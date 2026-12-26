@@ -15,7 +15,8 @@ sealed class FakeHost : IUpdateHost
     public string Busy; public Verdict Staged=new Verdict { KindName="Allow", TestedVersion="37.0.0", FoundVersion="37.0.0", Reasons=new string[0], Message="ok" };
     public int StagedRuns; public string LastStaged; public Action DuringStagedCheck, DuringSwapHandOff;
     public Func<string,Verdict> StagedSource; public Verdict Prepared; public string LastSource; public long? FreeClientBytes;
-    public string IdleProblem() => Busy;
+    public Action AfterIdleCheck;
+    public string IdleProblem() { string busy=Busy; AfterIdleCheck?.Invoke(); return busy; }
     public IEnumerable<string> RegisteredFolders() => new string[0];
     // The real host starts another process and this one exits. Here the "other process" runs in place, with its own view of where it runs.
     public string Root; public bool InApp=true; public Action<string> Fault; public Func<string,string,bool> SameVolume; public Func<string,bool> IsMountPoint; public UpdateResult HelperResult; public int HandOffs; public string LastHelper;
@@ -772,6 +773,19 @@ static partial class Program
             && !added.JournalActive && added.Attempts().Failures==0 && coupled.Code==oldCode
             && Directory.Exists(added.StagedApp(release.Version)) && !Directory.Exists(coupled.Record.Stage),
             "a new V30 save slot refuses a combined update and clears only its prepared client copy");
+
+        string saves=TreeHash(coupled.Saves);
+        var started=coupled.Engine(point=>{
+            if(point=="backup:done") coupled.Host.AfterIdleCheck=()=>coupled.Host.Busy="Game running";
+        });
+        refused=started.FinishSwap(release.Version,source);
+        Check(refused.Outcome==UpdateOutcome.Refused && refused.Message=="Game running"
+            && !started.JournalActive && started.Attempts().Failures==0 && coupled.Code==oldCode
+            && TreeHash(coupled.Saves)==saves && !Directory.Exists(coupled.Record.Stage),
+            "a game starting during backup verification refuses the combined swap and cleans up its prepared copy");
+        coupled.Host.AfterIdleCheck=null;
+        coupled.Host.Busy=null;
+
         var coupledRetry=coupled.Engine();
         Check(coupledRetry.FinishSwap(release.Version,source).Outcome==UpdateOutcome.Swapped
             && new Backups(coupled.Root).ListVerified().First().Files.ContainsKey("saves/profiles/"+slot+"/profile.xml"),

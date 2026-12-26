@@ -910,7 +910,7 @@ namespace SoloStone
                 var backups=new Backups(root);
                 string backupId=BackUpOnce(backups,version,record);
                 Point("backup:done");
-                idle=IdleProblem(info.SaveSchema)??UpdateBackupProblem(backups,backupId);
+                idle=IdleProblem(info.SaveSchema)??UpdateBackupProblem(backups,backupId)??host.IdleProblem();
                 if(idle!=null) {
                     if(client!=null) ClientUpgrade.DeleteOwnedCopy(record.Stage,record.InstallId);
                     return stop(UpdateOutcome.Refused,idle);
