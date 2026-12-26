@@ -19,6 +19,7 @@ using ClassicAiMatch = SoloStone.ClassicAi.ClassicAiMatch;
 using ClassicAiPilot = SoloStone.ClassicAi.ClassicAiPilot;
 using ClassicBrainSource = SoloStone.ClassicAi.ClassicBrainSource;
 using NeuralMatchEvidence = SoloStone.ClassicAi.NeuralMatchEvidence;
+using NeuralOpeningOffer = SoloStone.ClassicAi.NeuralOpeningOffer;
 using NeuralOpeningJob = SoloStone.ClassicAi.NeuralOpeningJob;
 using NeuralWeakeningJob = SoloStone.ClassicAi.NeuralWeakeningJob;
 using StandardAiMatch = SoloStone.StandardAi.StandardAiMatch;
@@ -660,7 +661,7 @@ public sealed class NativeMatch
     internal EncounterSpec ActiveEncounter => Game != null ? activeEncounter : Encounter ?? DebugScenario?.Encounter;
     // The NPC plays an encounter's own deck (a boss), not the ladder opponent's.
     private bool BossDeck => activeEncounter != null && activeEncounter.ReplacesNpcDeck;
-    // The NPC's deck list as dealt: the encounter's deck when it replaced one, else the ladder deck.
+    // The NPC's registered main list: the replacement encounter deck or the registered ladder deck.
     private List<string> BotDeckIds => activeEncounter != null && activeEncounter.ReplacesNpcDeck ? activeEncounter.NpcDeck.ToList() : opponentDeck.CardIds;
     internal Action<string> DebugScenarioLog { get; set; }
     internal string DebugScenarioApplied { get; private set; }
@@ -1183,7 +1184,8 @@ public sealed class NativeMatch
             || NpcWorldRuntime.Active?.Reason == NpcWorldRuntime.ArenaReason)
             return;
         bool classicNeural = Game.PoolFormat == GenerationFormat.Classic && IsClassic && NpcAi.Pool == "classic";
-        bool standard = Game.PoolFormat == GenerationFormat.Standard && NpcAi.Pool == StandardAiMatch.TrainedPool
+        bool standard = Game.PoolFormat == GenerationFormat.Standard && Game.OfflinePools?.IsInstalled == true
+            && NpcAi.Pool == StandardAiMatch.TrainedPool
             && OfflinePoolPolicy.Load().ActiveMetaId == StandardAiMatch.TrainedPool;
         if (!classicNeural && !standard) return;
 
@@ -1194,8 +1196,13 @@ public sealed class NativeMatch
         neuralEvidence = new NeuralMatchEvidence();
         if (Game.Player2.Choice?.ChoiceType == ChoiceType.MULLIGAN
             && !NpcAiPolicy.Weaken(StableSeed.Derive(seed, 0x4d554c4c), neuralWeakening))
-            neuralOpening = new NeuralOpeningJob(NpcMulliganView(Game.Player2.Choice), Game.Player2.HeroClass, source);
+            neuralOpening = new NeuralOpeningJob(NpcNeuralOpening(Game.Player2.Choice), Game.Player2.HeroClass, source);
     }
+#endif
+
+#if ENGINE_SOURCE
+    internal NeuralOpeningOffer NpcNeuralOpening(Choice choice) =>
+        NeuralOpeningOffer.FromGame(Game, Game.Player2, choice, opponentDeck.CardIds, opponentDeck.Sideboards);
 #endif
 
     private MulliganView NpcMulliganView(Choice choice) => new MulliganView(choice.Choices.Select(id => new MulliganCard(id,
@@ -1210,7 +1217,7 @@ public sealed class NativeMatch
         neuralOpening = null;
         if (opening != null)
         {
-            var keeps = opening.Take(view);
+            var keeps = opening.Take(NpcNeuralOpening(choice));
             if (keeps != null) return keeps;
             neuralEvidence?.MarkRuntimeFallback();
             BotTrace?.Invoke("neural-mulligan-fallback");

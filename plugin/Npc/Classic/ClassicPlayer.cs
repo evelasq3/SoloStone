@@ -126,7 +126,10 @@ namespace SoloStone.ClassicAi
             other.Class = (byte)view.OpponentClass;
             me.Power = HeroPowers.OfClass(ownClass);
             other.Power = HeroPowers.OfClass(view.OpponentClass);
-            foreach (string id in view.OwnDeckIds)
+            var opening = view as NeuralOpeningOffer;
+            if (opening != null && (opening.RemainingDeckIds == null || opening.OwnDeckIds.Count != DeckSize))
+                return false;
+            foreach (string id in opening?.RemainingDeckIds ?? view.OwnDeckIds)
             {
                 if (!TryIndex(id, out short entry) || me.DeckCount >= me.Deck.Length) return false;
                 me.Deck[me.DeckCount++] = entry;
@@ -136,7 +139,7 @@ namespace SoloStone.ClassicAi
                 if (!TryIndex(card.CardId, out short entry)) return false;
                 me.Hand[me.HandCount++] = new HeldCard { Id = card.EntityId, Card = entry };
                 // The list may or may not still hold the offered cards: a whole list does, and they leave the deck.
-                if (me.DeckCount + me.HandCount > DeckSize) Take(me, entry);
+                if (opening == null && me.DeckCount + me.HandCount > DeckSize) Take(me, entry);
             }
             Array.Sort(me.Deck, 0, me.DeckCount);
             int theirs = seat == 0 ? 4 : 3;

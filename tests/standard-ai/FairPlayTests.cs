@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using SabberStoneCore.Enums;
 using SabberStoneCore.Model;
 using SabberStoneCore.Model.Entities;
 using SabberStoneCore.Tasks.PlayerTasks;
+using SoloStone.ClassicAi;
 using SoloStone.StandardAi;
 
 // The AI may only use what a player in its seat can see, as tests/classic-ai/FairPlayTests.cs checks for the Classic AI: whole games
@@ -70,6 +72,7 @@ internal static class FairPlayTests
     internal static bool WorkerTwins()
     {
         Twin.InFormat = OfflinePoolPolicy.Load().IsStandard;
+        OpeningWorkerTwins();
         var game = Matches.New(Matches.Decks["npc-hunter-face"], Matches.Decks["npc-recipe-manastorm-mage"], 8806, 1, true);
         var changed = new int[Twin.Kinds.Length];
         var random = new Random(8806);
@@ -96,6 +99,70 @@ internal static class FairPlayTests
         }
         Console.WriteLine("PASS Violet Hold worker twins: " + compared + " decisions; changes " + string.Join(", ", changed));
         return changed.All(n => n > 0);
+    }
+
+    private static void OpeningWorkerTwins()
+    {
+        var baseline = Matches.Decks["npc-hunter-face"];
+        var deck = Matches.Decks["npc-pure-paladin"];
+        var game = Matches.New(baseline, deck, 8806, 1);
+        var visible = Matches.Offer(game, game.Player2, deck);
+        var twin = Twin.Of(game, game.Player2.PlayerId, 9811, Twin.Kinds, null);
+        var alternate = Matches.Offer(twin, twin.Player2, deck);
+        if (!visible.Matches(alternate) || visible.RemainingDeckIds == null
+            || visible.OwnDeckIds.Count != 40 || visible.RemainingDeckIds.Count != 36)
+            throw new InvalidOperationException("the worker needs the same complete 40-card Beatrix opening in both games");
+
+        var first = Start(visible, CardClass.PALADIN);
+        var second = Start(alternate, CardClass.PALADIN);
+        var keeps = Complete(first, alternate);
+        var same = Complete(second, visible);
+        if (keeps == null || same == null || !keeps.SequenceEqual(same))
+            throw new InvalidOperationException("Beatrix mulligan worker depends on hidden state");
+
+        var hunter = Matches.Decks["npc-companion-hunter"];
+        var underbelly = Matches.New(baseline, hunter, 8806, 2);
+        var hunterOffer = Matches.Offer(underbelly, underbelly.Player2, hunter);
+        if (hunter.Sideboards.Count == 0 || hunterOffer.OwnDeckIds.Count != 30
+            || hunterOffer.RemainingDeckIds?.Count != 27)
+            throw new InvalidOperationException("King of the Underbelly's sideboard stays outside the opening deck");
+
+        var priest = Matches.Decks["npc-priest-thief"];
+        var stolen = Matches.New(baseline, priest, 8806, 1);
+        var hidden = stolen.CloneExact(true);
+        var azalina = hidden.Player2.DeckZone.Concat(hidden.Player2.HandZone).Single(c => c.Card.Id == "JAIL_430").Id;
+        var copied = hidden.Player2.DeckZone.Where(c => c[GameTag.CREATOR] == azalina).ToArray();
+        foreach (var card in copied) card.Card = Cards.FromId(card.Card.Id == "CS2_231" ? "CS2_182" : "CS2_231");
+        var theft = Matches.Offer(stolen, stolen.Player2, priest);
+        var hiddenTheft = Matches.Offer(hidden, hidden.Player2, priest);
+        if (copied.Length == 0 || !theft.Matches(hiddenTheft) || theft.UnresolvedOpeningCards != 20
+            || theft.OwnHealth != 40 || theft.RemainingDeckIds != null)
+            throw new InvalidOperationException("Azalina opening may expose only the known list, offer, health and counts");
+
+        int started = 0;
+        var fallback = new NeuralOpeningJob(theft, CardClass.PRIEST, (out string reason) =>
+        {
+            Interlocked.Increment(ref started);
+            reason = null;
+            return StandardPlayer.Create(Lines);
+        }, clock: () => 0);
+        if (Complete(fallback, hiddenTheft) != null || started != 0)
+            throw new InvalidOperationException("Azalina's unknown deck must take the same heuristic fallback for both twins");
+        Console.WriteLine("PASS Violet Hold mulligan worker twins: complete Beatrix deck and unresolved Azalina deck");
+
+        NeuralOpeningJob Start(NeuralOpeningOffer offer, CardClass hero) =>
+            new NeuralOpeningJob(offer, hero, (out string reason) =>
+            {
+                reason = null;
+                return StandardPlayer.Create(Lines);
+            }, clock: () => 0);
+
+        IReadOnlyList<int> Complete(NeuralOpeningJob job, NeuralOpeningOffer offer)
+        {
+            if (!SpinWait.SpinUntil(() => job.Finished, TimeSpan.FromSeconds(15)))
+                throw new InvalidOperationException("mulligan worker did not complete");
+            return job.Take(offer);
+        }
     }
 
     internal static bool Run(int games = 24, int first = 0)
@@ -169,13 +236,17 @@ internal static class FairPlayTests
         for (int i = 0; i < 2; i++)
         {
             var twin = Twin.Of(game, seats[i].PlayerId, random.Next(), Twin.Kinds, null);
-            var keep = real[i].Player.Mulligan(new Matches.Opening(Matches.Offer(game, seats[i], decks[i])), seats[i].Hero.Card.Class)
-                .ToList();
-            var same = blind[i].Player.Mulligan(new Matches.Opening(Matches.Offer(twin, Twin.Player(twin, seats[i].PlayerId), decks[i])),
+            var offer = Matches.Offer(game, seats[i], decks[i]);
+            var keep = real[i].Player.Mulligan(offer, seats[i].Hero.Card.Class);
+            var same = blind[i].Player.Mulligan(Matches.Offer(twin, Twin.Player(twin, seats[i].PlayerId), decks[i]),
                 seats[i].Hero.Card.Class);
             count.Openings++;
-            if (!keep.SequenceEqual(same)) Bad("the opening hand depends on hidden cards");
-            if (!game.Process(ChooseTask.Mulligan(seats[i], keep))) throw new InvalidOperationException("mulligan rejected");
+            if (keep == null ? same != null : same == null || !keep.SequenceEqual(same))
+                Bad("the opening hand depends on hidden cards");
+            if (keep == null)
+                keep = BotDriver.Mulligan(new MulliganView(offer.Offered.Select(c => new MulliganCard(c.EntityId, c.CardId, c.Cost)),
+                    offer.HasCoin, decks[i].ExpandedCardIds(), offer.OpponentClass), new DeckPlanMulligan(AutoDeckPlan.Derive(decks[i])));
+            if (!game.Process(ChooseTask.Mulligan(seats[i], keep.ToList()))) throw new InvalidOperationException("mulligan rejected");
         }
         if (game.Step == Step.BEGIN_MULLIGAN) game.MainBegin();
         for (int moves = 0; game.State != State.COMPLETE && moves < 250; moves++)

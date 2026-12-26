@@ -169,7 +169,7 @@ internal static class NeuralWorkerChecks
         int main = Thread.CurrentThread.ManagedThreadId;
         var cards = new List<MulliganCard> { new MulliganCard(3, "CS2_231", 0), new MulliganCard(5, "GAME_005", 0) };
         var deck = new List<string> { "CS2_231" };
-        var offer = new MulliganView(cards, true, deck, CardClass.WARRIOR);
+        var offer = new NeuralOpeningOffer(cards, true, deck, CardClass.WARRIOR, 0, 30, 30, 27, 3);
         cards.Clear();
         deck.Clear();
 
@@ -193,7 +193,8 @@ internal static class NeuralWorkerChecks
             return new OpeningBrain(_ => new[] { 3 });
         });
         Wait(() => stale.Finished);
-        Check(stale.Take(new MulliganView(offer.Offered, false, offer.OwnDeck, offer.OpponentClass)) == null,
+        Check(stale.Take(new NeuralOpeningOffer(offer.Offered.Select(c => new MulliganCard(c.EntityId, c.CardId, c.Cost)), false,
+            offer.OwnDeckIds, offer.OpponentClass, 0, 30, 30, 27, 3)) == null,
             "an offer whose seat or contents changed rejects a previously published result");
 
         long now = 0;
@@ -266,7 +267,7 @@ internal static class NeuralWorkerChecks
         private readonly Func<IGoldenMulliganView, IReadOnlyList<int>> mulligan;
         internal OpeningBrain(Func<IGoldenMulliganView, IReadOnlyList<int>> mulligan) { this.mulligan = mulligan; }
         public IClassicSearchJob Begin(FairBotState view, out string reason) => throw new NotSupportedException();
-        public IReadOnlyList<int> Mulligan(IGoldenMulliganView view, CardClass ownClass) => mulligan(view);
+        public IReadOnlyList<int> Mulligan(NeuralOpeningOffer view, CardClass ownClass) => mulligan(view);
     }
 
     private static void Coin(Game game, FairBotState original)
@@ -355,7 +356,7 @@ internal static class NeuralWorkerChecks
             reason = search == null ? "unsupported-position" : null;
             return search;
         }
-        public IReadOnlyList<int> Mulligan(IGoldenMulliganView view, CardClass ownClass) => throw new NotSupportedException();
+        public IReadOnlyList<int> Mulligan(NeuralOpeningOffer view, CardClass ownClass) => throw new NotSupportedException();
     }
 
     private sealed class Search : IClassicSearchJob

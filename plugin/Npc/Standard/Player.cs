@@ -216,9 +216,16 @@ namespace SoloStone.StandardAi
         }
 
         // Entity ids of the opening cards to keep: every choice is tried on the same guessed redraws and valued by the network.
-        public IReadOnlyList<int> Mulligan(IGoldenMulliganView view, CardClass ownClass)
+        public IReadOnlyList<int> Mulligan(NeuralOpeningOffer view, CardClass ownClass)
         {
             var offered = view.Offered.Where(c => c.CardId != "GAME_005").ToList();
+            var rest = view.RemainingDeckIds;
+            if (rest == null || rest.Count > Side.DeckMax || offered.Count > 4
+                || rest.Count(id => !Db.D[Db.Of(id)].NeverOpening) < offered.Count
+                || view.OpponentHandCount < 0 || view.OpponentHandCount > 4
+                || view.OpponentRemainingCount > Side.DeckMax)
+                return null;
+
             int seat = view.HasCoin ? 1 : 0;
             var g = new Sim();
             var x = g.p[seat];
@@ -227,20 +234,15 @@ namespace SoloStone.StandardAi
             y.cls = (byte)view.OpponentClass;
             x.power = Meta.Power[x.cls];
             y.power = Meta.Power[y.cls];
+            x.hp = x.maxHp = view.OwnHealth;
+            y.hp = y.maxHp = view.OpponentHealth;
             foreach (var card in offered) x.h[x.nh++] = Opening(card.EntityId, card.CardId);
-            // The list may or may not still hold the offered cards: a whole list does, and they leave the deck.
-            var rest = view.OwnDeckIds.ToList();
-            if (rest.Count + offered.Count > 30
-                + (rest.Contains("JAIL_397") ? 10 : 0)) foreach (var card in offered) rest.Remove(card.CardId);
-            foreach (string id in rest.OrderBy(id => Db.Of(id))) if (x.nd < Side.DeckMax) x.d[x.nd++] = Opening(++g.ids, id);
+            foreach (string id in rest.OrderBy(id => Db.Of(id))) x.d[x.nd++] = Opening(++g.ids, id);
             x.groups = Meta.GroupsOf(x.h.Take(x.nh).Concat(x.d.Take(x.nd)).Select(h => h.card).ToArray());
-            int theirs = seat == 0 ? 4 : 3;
-            for (int i = 0; i < 30; i++)
-            {
-                var hidden = new Held { id = ++g.ids, fix = -1, st = Held.START };
-                if (i < theirs) y.h[y.nh++] = hidden;
-                else y.d[y.nd++] = hidden;
-            }
+            for (int i = 0; i < view.OpponentHandCount; i++)
+                y.h[y.nh++] = new Held { id = ++g.ids, fix = -1, st = Held.START };
+            for (int i = 0; i < view.OpponentRemainingCount; i++)
+                y.d[y.nd++] = new Held { id = ++g.ids, fix = -1, st = Held.START };
             var second = g.p[1];
             second.h[second.nh++] = new Held { id = ++g.ids, card = C.GAME_005, fix = -1, st = Held.PUB | Held.NEW };
             belief.Update(g, seat);

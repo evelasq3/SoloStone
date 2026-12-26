@@ -17,6 +17,9 @@ namespace SabberStoneCore.Model
             new Lazy<OfflinePoolManifest>(() => OfflinePoolPolicy.Load().BuildManifest());
         internal static OfflinePoolManifest Installed => InstalledCache.Value;
 
+        /// <summary>Whether this game uses the installed manifest, rather than an alternate pool with the same card metadata.</summary>
+        public bool IsInstalled => ReferenceEquals(this, Installed);
+
         public const int CurrentSchemaVersion = 1;
         public const string CurrentSamplingVersion = "partial-fisher-yates/1";
         public int SchemaVersion => CurrentSchemaVersion;

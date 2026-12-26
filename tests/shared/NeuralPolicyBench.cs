@@ -113,10 +113,13 @@ internal static class NeuralPolicyBench
             IReadOnlyList<int> keep = null;
             if (neural != null && !NpcAiPolicy.Weaken(StableSeed.Derive(seed, 0x4d554c4c), tuning.WeakeningPercent))
             {
-                var opening = new NeuralOpeningJob(view, player.HeroClass, brain);
+                var snapshot = NeuralOpeningOffer.FromGame(game, player, player.Choice,
+                    deck.ExpandedCardIds(), deck.Sideboards.ToDictionary(s => s.Owner,
+                        s => s.Cards.SelectMany(c => Enumerable.Repeat(c.Id, c.Count)).ToArray()));
+                var opening = new NeuralOpeningJob(snapshot, player.HeroClass, brain);
                 // Headless play has no scene-loading interval. Give it the same opening computation window.
                 SpinWait.SpinUntil(() => opening.Finished, (int)NeuralOpeningJob.WindowMilliseconds);
-                keep = opening.Take(view);
+                keep = opening.Take(snapshot);
                 if (keep == null) mulliganFallback++;
             }
             if (keep == null) keep = BotDriver.Mulligan(view, new SkilledMulligan(plan, skill,

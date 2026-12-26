@@ -10,7 +10,7 @@ namespace SoloStone.ClassicAi
     internal interface IClassicBrain
     {
         IClassicSearchJob Begin(FairBotState view, out string reason);
-        IReadOnlyList<int> Mulligan(IGoldenMulliganView view, CardClass ownClass);
+        IReadOnlyList<int> Mulligan(NeuralOpeningOffer view, CardClass ownClass);
     }
 
     internal interface IClassicSearchJob
@@ -153,23 +153,5 @@ namespace SoloStone.ClassicAi
             public IReadOnlyList<BotAction> Candidates => candidates;
         }
 
-        internal static IReadOnlyList<int> Mulligan(IClassicBrain brain, MulliganView view, CardClass ownClass) =>
-            brain.Mulligan(new Offer(view), ownClass);
-
-        private sealed class Offer : IGoldenMulliganView
-        {
-            public IReadOnlyList<GoldenMulliganCard> Offered { get; }
-            public bool HasCoin { get; }
-            public IReadOnlyList<string> OwnDeckIds { get; }
-            public CardClass OpponentClass { get; }
-
-            internal Offer(MulliganView view)
-            {
-                Offered = view.Offered.Select(c => new GoldenMulliganCard(c.EntityId, c.CardId, c.Cost)).ToArray();
-                HasCoin = view.Coin;
-                OwnDeckIds = view.OwnDeck;
-                OpponentClass = view.OpponentClass;
-            }
-        }
     }
 }

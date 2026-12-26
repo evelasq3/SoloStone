@@ -7,6 +7,7 @@ using SabberStoneCore.Enums;
 using SabberStoneCore.Model;
 using SabberStoneCore.Model.Entities;
 using SabberStoneCore.Tasks.PlayerTasks;
+using SoloStone.ClassicAi;
 using SoloStone.StandardAi;
 
 // Whole Standard matches on the engine, set up as NativeMatch and tests/npc-world/ClassicBench.cs do.
@@ -38,10 +39,11 @@ internal static class Matches
     internal static readonly Lazy<Dictionary<string, SkillProfile>> Tiers = new Lazy<Dictionary<string,
         SkillProfile>>(() => SkillCatalog.Parse(Data("skills-v1.json")).Tiers.ToDictionary(s => s.Id));
 
+    internal static Dictionary<string, string[]> Beside(NpcDeckEntry deck) => deck.Sideboards.Count == 0 ? null
+        : deck.Sideboards.ToDictionary(s => s.Owner, s => s.Cards.SelectMany(c => Enumerable.Repeat(c.Id, c.Count)).ToArray());
+
     internal static Game New(NpcDeckEntry a, NpcDeckEntry b, int seed, int first, bool skipMulligan = false)
     {
-        Dictionary<string, string[]> Beside(NpcDeckEntry d) => d.Sideboards.Count == 0 ? null
-            : d.Sideboards.ToDictionary(s => s.Owner, s => s.Cards.SelectMany(c => Enumerable.Repeat(c.Id, c.Count)).ToArray());
         List<Card> List(NpcDeckEntry d) => d.ExpandedCardIds().Select(Cards.FromId).ToList();
         var game = new Game(new GameConfig
         {
@@ -73,23 +75,6 @@ internal static class Matches
     internal static NpcProfile Profile(NpcDeckEntry d, SkillProfile skill) => new NpcProfile(d.Id, 1, d.Name, d.Id, null, 0,
         NpcCatalog.All[0].Personality, skill.Budget, d.EffectivePlanId, fixes: new AiFixes().ForSoftmax(skill.Temperature));
 
-    // The mulligan offer of one seat.
-    internal static MulliganView Offer(Game game, Controller seat, NpcDeckEntry deck) => new MulliganView(seat.Choice.Choices.Select(id =>
-        new MulliganCard(id, game.IdEntityDic[id].Card.Id, game.IdEntityDic[id].Card.Cost)), seat != game.FirstPlayer,
-        deck.ExpandedCardIds(), seat.Opponent.Hero.Card.Class);
-
-    internal sealed class Opening : IGoldenMulliganView
-    {
-        public IReadOnlyList<GoldenMulliganCard> Offered { get; }
-        public bool HasCoin { get; }
-        public IReadOnlyList<string> OwnDeckIds { get; }
-        public CardClass OpponentClass { get; }
-        internal Opening(MulliganView view)
-        {
-            Offered = view.Offered.Select(c => new GoldenMulliganCard(c.EntityId, c.CardId, c.Cost)).ToArray();
-            HasCoin = view.Coin;
-            OwnDeckIds = view.OwnDeck;
-            OpponentClass = view.OpponentClass;
-        }
-    }
+    internal static NeuralOpeningOffer Offer(Game game, Controller seat, NpcDeckEntry deck) =>
+        NeuralOpeningOffer.FromGame(game, seat, seat.Choice, deck.ExpandedCardIds(), Beside(deck));
 }

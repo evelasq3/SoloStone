@@ -83,6 +83,7 @@ internal static partial class Program
             if (args.Contains(moved)) throw new ArgumentException(moved + " moved to the native-match-logic suite");
         ControllerAdmissionInvariant.Install();
         if (args.Contains("--npc-neural-only")) { NpcTurnRunnerTests.NeuralAuthorization(); return; }
+        if (args.Contains("--npc-classic-neural-only")) { NpcTurnRunnerTests.ClassicNeuralAuthorization(); return; }
         if (args.Contains("--batch5-presentation-only"))
         {
             NativeMatch.ClockFreeBot = true;

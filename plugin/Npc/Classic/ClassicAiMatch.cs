@@ -37,7 +37,7 @@ namespace SoloStone.ClassicAi
                 return decision == null ? null : new Search(decision);
             }
 
-            public IReadOnlyList<int> Mulligan(IGoldenMulliganView view, CardClass ownClass) => player.Mulligan(view, ownClass);
+            public IReadOnlyList<int> Mulligan(NeuralOpeningOffer view, CardClass ownClass) => player.Mulligan(view, ownClass);
         }
 
         private sealed class Search : IClassicSearchJob

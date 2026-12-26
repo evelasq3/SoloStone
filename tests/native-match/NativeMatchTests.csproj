@@ -44,7 +44,7 @@
     <Compile Include="../../plugin/arena/ArenaMatchmaker.cs" LinkBase="arena" />
     <Compile Include="../../plugin/StableSeed.cs" Link="StableSeed.cs" />
     <Compile Include="../../plugin/NpcPetSeats.cs" Link="NpcPetSeats.cs" />
-    <None Include="../../data/npc/*.json" LinkBase="data/npc" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../data/npc/*.json;../../data/npc/classic-ai-net.txt;../../data/npc/classic-ai-mulligan.txt" LinkBase="data/npc" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="../../plugin/CopyTransportBridge.cs" Link="CopyTransportBridge.cs" />
     <Compile Include="../../plugin/AuraTransportBridge.cs" Link="AuraTransportBridge.cs" />
     <Compile Include="../../plugin/LocalNativeText.cs" Link="LocalNativeText.cs" />
