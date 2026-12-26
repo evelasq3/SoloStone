@@ -815,7 +815,7 @@ public sealed partial class LocalProfile : IDisposable
     // V32: Rewards Track, version 8 match receipts and deferred feat grants; a V31 build cannot read them.
     // Every V31 save upgrades with a .v31.bak backup.
     private const int TrackProfileVersion = 32;
-    private const int CurrentVersion = TrackProfileVersion;
+    private const int CurrentVersion = 32; // the installer builds read this number from the source
     internal const int SaveVersion = CurrentVersion;
     internal const string ClassicFormat = "Classic";
     internal const string StandardFormat = "Standard";
