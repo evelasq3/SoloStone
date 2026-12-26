@@ -23,7 +23,7 @@ namespace SabberStoneCore.CardSets.Client.Sets
             card.Power=new Power { PowerTask=new CustomTask((g,c,s,t,stack)=> {
                 if(!Ready((IPlayable)s)) return;
                 var candidates=OfflinePoolDeclarations.Cards.Single(d=>d.CardId=="BE_588").Pools.SelectMany(pool=>
-                        OfflineCardPools.Candidates(g,c.HeroClass,pool.Filter,s.Card.AssetId, controller: c))
+                        OfflineCardPools.CandidateDefinitions(g,c.HeroClass,pool.Filter,s.Card.AssetId, controller: c))
                     .Where(candidate=>Tech.Contains(candidate.Id)).OrderBy(candidate=>candidate.AssetId).ToArray();
                 var enemy=c.Opponent;
                 bool Matches(Card candidate)

@@ -99,7 +99,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
 
         private static void PuzzleBox(Game g, Controller c, IEntity s, IPlayable t, TaskStack stack)
         {
-            var pool = Cards.RandomPool(g, PoolDestination.Other, s, c);
+            var pool = Cards.RandomPoolForMatch(g, PoolDestination.Other, s, c);
             var spells = pool.WithoutSource(pool.All.Where(x => x.Type == CardType.SPELL && x.Implemented &&
                 !x.HideStat && !x.IsQuest && !x.IsSameCardAs(s.Card)).ToArray(), s);
             if (spells.Count == 0) return;

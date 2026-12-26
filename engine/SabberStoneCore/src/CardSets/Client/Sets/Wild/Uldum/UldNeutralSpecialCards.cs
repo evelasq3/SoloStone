@@ -34,7 +34,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
             Add(53413, "ULD_209", new Power { PowerTask = new DecisionBattlecryTask("client/ULD_209/v1",
                 new DiscoverThenContinueTask((g, c, s, stack) =>
                 {
-                    var spells = Cards.RandomPool(g, PoolDestination.Hand, s, c).All
+                    var spells = Cards.RandomPoolForMatch(g, PoolDestination.Hand, s, c).All
                         .Where(x => x.Type == CardType.SPELL && (x.Class == CardClass.NEUTRAL ||
                             CardClassRules.IsClassCard(x, c.HeroClass))).ToArray();
                     var offers = spells.Length <= 3 ? spells : DiscoverTask.GetChoices(new[] { spells }, 3, g.Random);
@@ -67,7 +67,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
             }) });
             Add(53336, "ULD_304", new Power { PowerTask = new CustomTask((g, c, s, t, stack) =>
             {
-                var pool = Cards.RandomPool(g, PoolDestination.Summon, s);
+                var pool = Cards.RandomPoolForMatch(g, PoolDestination.Summon, s);
                 foreach (int cost in c.HandZone.OfType<Spell>().Select(spell => spell.Cost).ToArray())
                 {
                     if (c.BoardZone.IsFull) break;

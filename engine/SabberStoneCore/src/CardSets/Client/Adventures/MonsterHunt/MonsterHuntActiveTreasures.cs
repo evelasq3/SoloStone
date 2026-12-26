@@ -210,7 +210,7 @@ namespace SabberStoneCore.CardSets.Client.Adventures.MonsterHunt
         }
 
         internal static Card[] Pool(Game game, IEntity source, PoolDestination destination, Func<Card, bool> condition) =>
-            MatchRandomPool.For(game, destination, source).All
+            MatchRandomPool.ForMatch(game, destination, source).All
                 .Where(card => card.Collectible && card.Implemented && condition(card))
                 .OrderBy(card => card.Id, StringComparer.Ordinal).Distinct(CardIdentity.Comparer).ToArray();
 

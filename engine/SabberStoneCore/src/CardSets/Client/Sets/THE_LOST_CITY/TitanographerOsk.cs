@@ -166,7 +166,7 @@ namespace SabberStoneCore.CardSets.Client.Sets
                 case 13: if (t != null) ctx.Damage(t.Id,5); break;
                 case 14:
                     if (c.SecretZone.IsFull) break;
-                    var secrets = OfflineCardPools.Candidates(g,c.HeroClass,Secrets,DbfId, PoolDestination.Other, controller: c)
+                    var secrets = OfflineCardPools.CandidateDefinitions(g,c.HeroClass,Secrets,DbfId, PoolDestination.Other, controller: c)
                         .Where(card => !c.SecretZone.HasSameCard(card)).ToArray();
                     if (secrets.Length > 0) AutoPlayRules.Play(Entity.FromCard(c,secrets[g.Random.Next(secrets.Length)]),s);
                     break;

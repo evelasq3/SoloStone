@@ -39,7 +39,7 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 			// Uncached: the old process cache ignored format, and a conditional cache hit fell through
 			// to the unconditional pool.
 			// The match's pool (legacy replays keep the frozen list).
-			var pool = Cards.RandomPool(game, PoolDestination.Other, source, controller);
+			var pool = Cards.RandomPoolForMatch(game, PoolDestination.Other, source, controller);
 			Card[] cards = (Card[])pool.WithoutSource(pool.All
 				.Where(card => card.Type == CardType.SPELL && (_condition?.Invoke(card) ?? (!pool.Legacy || !card.IsQuest)))
 				.ToArray(), source);

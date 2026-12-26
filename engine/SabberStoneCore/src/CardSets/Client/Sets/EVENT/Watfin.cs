@@ -24,11 +24,11 @@ namespace SabberStoneCore.CardSets.Client.Sets
         }
         internal static Card[] Offers(Game g, Controller c, IEntity source, TaskStack stack)
         {
-            var offers = OfflineCardPools.SampleDistinct(g, Pool(), c.HeroClass, 129959, sourceClassMask: OfflineCardPools.PrintedClassMask(source.Card), controller: c);
+            var offers = OfflineCardPools.SampleDefinitions(g, Pool(), c.HeroClass, 129959, sourceClassMask: OfflineCardPools.PrintedClassMask(source.Card), controller: c);
             if (offers.Length == 0) return offers;
             int suspicious = g.Random.Next(offers.Length);
             var original = offers[suspicious];
-            var candidates = OfflineCardPools.Candidates(g,c.HeroClass,Pool(),129959,sourceClassMask:OfflineCardPools.PrintedClassMask(source.Card), controller: c);
+            var candidates = OfflineCardPools.CandidateDefinitions(g,c.HeroClass,Pool(),129959,sourceClassMask:OfflineCardPools.PrintedClassMask(source.Card), controller: c);
             bool Compatible(Card card, int mutation) => mutation == 0 ? card.Cost > 0
                 : mutation == 3 ? SpiritOfTheMountain.Types.Any(r => !card.IsRace(r))
                 : mutation != 4 || candidates.Any(other => other.Name != card.Name);

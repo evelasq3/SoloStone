@@ -693,7 +693,7 @@ namespace SabberStoneCore.CardSets
 					// AT_061e, and the collectible spell is not its own card identity.
 					SingleTask = new CustomTask((game, controller, source, target, stack) =>
 					{
-						var pool = Cards.RandomPool(game, PoolDestination.Hand, source, controller);
+						var pool = Cards.RandomPoolForMatch(game, PoolDestination.Hand, source, controller);
 						if (pool.Legacy)
 						{
 							// Legacy replays keep the frozen behaviour (including rolling AT_061)

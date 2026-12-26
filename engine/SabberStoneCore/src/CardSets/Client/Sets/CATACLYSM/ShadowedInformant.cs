@@ -34,7 +34,7 @@ namespace SabberStoneCore.CardSets.Client.Sets
                         if (s.Zone == c.HandZone) Reroll(g, c.HeroClass, s);
                     }) },
                 PowerTask = new DecisionBattlecryTask("client/CATA_614/v1",
-                    new DiscoverThenContinueTask((g, c, s, stack) => OfflineCardPools.SampleDistinct(g,
+                    new DiscoverThenContinueTask((g, c, s, stack) => OfflineCardPools.SampleDefinitions(g,
                         Filter(SelectedClass(s, c.HeroClass)), c.HeroClass, DbfId, controller: c), DiscoverRealRules.PrepareDiscover),
                     new AddStackTo(EntityType.HAND))
             };

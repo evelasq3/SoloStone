@@ -34,7 +34,7 @@ namespace SabberStoneCore.CardSets.Client.Sets
         }));
         [StandardCard("BE_090t2", 130670)]
         internal static void Subjugation(Card card) => ObjectiveRules.Declare(card, 2, new CustomTask((g,c,s,t,stack) => {
-            var pool = OfflineCardPools.Candidates(g,c.HeroClass,Filter(),129824, PoolDestination.Summon, controller: c);
+            var pool = OfflineCardPools.CandidateDefinitions(g,c.HeroClass,Filter(),129824, PoolDestination.Summon, controller: c);
             if (pool.Count == 0) return;
             var selected = Enumerable.Range(0,3).Select(_ => pool[g.Random.Next(pool.Count)]).ToArray();
             foreach (var chosen in selected) {

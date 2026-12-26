@@ -25,7 +25,7 @@ namespace SabberStoneCore.CardSets.Client
             new PoolRequirement("evolve", Minions(), new[] { "SHAMAN" }, PoolCostBinding.StackNumber, 2,
                 allowThinExactCost: true, destination: PoolDestination.Transform) };
         internal static Card[] MinionCandidates(Game game, Controller controller, IEntity source, int cost, PoolDestination destination) =>
-            OfflineCardPools.Candidates(game, controller.HeroClass, Minions().WithCost(cost), source.Card.AssetId, destination, controller: controller).ToArray();
+            OfflineCardPools.CandidateDefinitions(game, controller.HeroClass, Minions().WithCost(cost), source.Card.AssetId, destination, controller: controller).ToArray();
         internal static Card PickMinion(Game game, Controller controller, IEntity source, int cost, PoolDestination destination)
         {
             var candidates = MinionCandidates(game, controller, source, cost, destination);

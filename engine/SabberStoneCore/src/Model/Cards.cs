@@ -246,6 +246,8 @@ namespace SabberStoneCore.Model
 		/// The acting controller unlocks their starting deck's conditional ban groups (#481); omitted means none.</summary>
 		public static RandomPools.MatchRandomPool RandomPool(Game game, PoolDestination destination = PoolDestination.Other, Model.Entities.IEntity source = null, Model.Entities.Controller controller = null) => RandomPools.MatchRandomPool.For(game, destination, source, controller);
 
+		internal static RandomPools.MatchRandomPool RandomPoolForMatch(Game game, PoolDestination destination = PoolDestination.Other, Model.Entities.IEntity source = null, Model.Entities.Controller controller = null) => RandomPools.MatchRandomPool.ForMatch(game, destination, source, controller);
+
 		/// <summary>
 		/// Checks implemented deck-card legality against the configured format sets, independently of random-generation pools.
 		/// Includes collectible Hero cards; this is not a complete deck validator or a current rotation policy.

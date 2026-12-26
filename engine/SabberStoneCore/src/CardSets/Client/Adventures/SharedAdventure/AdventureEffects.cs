@@ -83,7 +83,7 @@ namespace SabberStoneCore.CardSets.Client.Adventures.SharedAdventure
 
         internal static Card RandomBoardMinion(Game g, int cost, Func<Card, bool> where)
         {
-            if (!MatchRandomPool.For(g, PoolDestination.Summon).TryMinionsOfCost(cost, out var all)) return null;
+            if (!MatchRandomPool.ForMatch(g, PoolDestination.Summon).TryMinionsOfCost(cost, out var all)) return null;
             Card self = GeneratingCard(g);
             var pool = all.Where(card => (self == null || !card.IsSameCardAs(self)) && where(card)).ToList();
             return pool.Count > 0 ? pool[g.Random.Next(pool.Count)] : null;
@@ -92,7 +92,7 @@ namespace SabberStoneCore.CardSets.Client.Adventures.SharedAdventure
         internal static Card RandomCard(Game g, Func<Card, bool> where)
         {
             Card self = GeneratingCard(g);
-            return Pick(g, MatchRandomPool.For(g, PoolDestination.Hand, g.CurrentEventData?.EventSource).All.Where(card => (self == null || !card.IsSameCardAs(self)) && where(card)), 1).FirstOrDefault();
+            return Pick(g, MatchRandomPool.ForMatch(g, PoolDestination.Hand, g.CurrentEventData?.EventSource).All.Where(card => (self == null || !card.IsSameCardAs(self)) && where(card)), 1).FirstOrDefault();
         }
 
         internal static void Summon(Game g, Controller c, Card card, IEntity source, int position = -1)
@@ -137,7 +137,7 @@ namespace SabberStoneCore.CardSets.Client.Adventures.SharedAdventure
 
         /// <summary>A random collectible minion for the battlefield matching <paramref name="where"/> (any Cost), or null.</summary>
         internal static Card RandomBoardMinion(Game g, Func<Card, bool> where) =>
-            Pick(g, MatchRandomPool.For(g, PoolDestination.Summon, g.CurrentEventData?.EventSource).All
+            Pick(g, MatchRandomPool.ForMatch(g, PoolDestination.Summon, g.CurrentEventData?.EventSource).All
                 .Where(card => card.Type == CardType.MINION && !card.IsSameCardAs(GeneratingCard(g))
                     && ColossalRules.AppendagesFor(card.Id) == null && where(card)), 1).FirstOrDefault();
 
@@ -145,7 +145,7 @@ namespace SabberStoneCore.CardSets.Client.Adventures.SharedAdventure
         internal static Card RandomMinionOfCost(Game g, int cost) => RandomBoardMinion(g, cost, _ => true);
 
         /// <summary>The cards of the match's format that can be generated for <paramref name="c"/>.</summary>
-        internal static IEnumerable<Card> GenerationPool(Game g, Controller c) => MatchRandomPool.For(g, PoolDestination.Hand, controller: c).All;
+        internal static IEnumerable<Card> GenerationPool(Game g, Controller c) => MatchRandomPool.ForMatch(g, PoolDestination.Hand, controller: c).All;
 
         /// <summary>A card an effect generates from a dead one is a new entity (CREATOR = the dead one).</summary>
         internal static IPlayable NewFromGraveyard(Controller c, IPlayable dead)

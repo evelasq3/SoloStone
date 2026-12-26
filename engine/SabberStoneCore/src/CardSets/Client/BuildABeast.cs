@@ -47,7 +47,7 @@ namespace SabberStoneCore.CardSets.Client
         internal static Card[] StormCandidates(Game g, Controller c, PoolScope scope, bool text)
         {
             var banned = new[] { "Shockspitter", "Elwynn Boar", "Ravenous Kraken", "King of Beasts" };
-            return OfflineCardPools.Candidates(g,c.HeroClass,StormTheGatesPools.Beasts(scope),120648, controller: c)
+            return OfflineCardPools.CandidateDefinitions(g,c.HeroClass,StormTheGatesPools.Beasts(scope),120648, controller: c)
                 .Where(card => !banned.Contains(card.Name) && !card.Echo && !new[] { "Corrupt", "Infuse", "Forge" }.Any(word => card.Text.Contains("<b>" + word))
                     && (card.Power?.PowerTask != null || card.Power?.DeathrattleTask != null || card.Power?.Trigger != null || card.Power?.Aura != null) == text)
                 .ToArray();

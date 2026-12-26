@@ -64,7 +64,7 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 		{
 			// The match's pool (policy GameConfig.PoolFormat, never FormatType). A summon cannot roll its own source
 			// (the modern code's rule); legacy replays keep the frozen lists and their behaviour.
-			var pool = Cards.RandomPool(game, PoolDestination.Summon, source, controller);
+			var pool = Cards.RandomPoolForMatch(game, PoolDestination.Summon, source, controller);
 			// A local: the task instance is shared, so it must not carry per-call state.
 			int value = Value;
 			IReadOnlyList<Card> cardsList = null;

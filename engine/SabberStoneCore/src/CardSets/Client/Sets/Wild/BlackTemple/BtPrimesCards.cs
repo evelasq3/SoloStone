@@ -208,7 +208,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild.BlackTemple
         // board has room, and every captured Murloc takes the Divine Shield through the shared tag task.
         private static void SummonFourMurlocs(Game game, Controller c, IEntity source, IPlayable target, TaskStack stack)
         {
-            var pool = Cards.RandomPool(game, PoolDestination.Summon, source, c);
+            var pool = Cards.RandomPoolForMatch(game, PoolDestination.Summon, source, c);
             var murlocs = pool.WithoutSource(pool.All.Where(card => card.Type == CardType.MINION
                 && card.IsRace(Race.MURLOC) && card.Implemented && !card.HideStat).ToArray(), source);
             if (murlocs.Count == 0) return;

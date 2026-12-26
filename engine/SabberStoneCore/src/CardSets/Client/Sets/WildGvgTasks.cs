@@ -34,7 +34,7 @@ namespace SabberStoneCore.CardSets.Client.Sets
 			new CustomTask((g, c, s, t, stack) =>
 			{
 				if (!(t is Minion target) || target.Zone?.Type != Zone.PLAY) return;
-				var pool = Cards.RandomPool(g, PoolDestination.Transform, s, c);
+				var pool = Cards.RandomPoolForMatch(g, PoolDestination.Transform, s, c);
 				if (!pool.TryMinionsOfCost(target.Cost, out var bucket)) return;
 				var eligible = pool.WithoutSource(bucket, s);
 				if (eligible.Count == 0) return;

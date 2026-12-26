@@ -471,7 +471,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
         private static void SummonRandomMinion(Game g, Controller c, IEntity source, int cost)
         {
             if (c.BoardZone.IsFull) return;
-            var pool = Cards.RandomPool(g, PoolDestination.Summon, source);
+            var pool = Cards.RandomPoolForMatch(g, PoolDestination.Summon, source);
             if (!pool.TryMinionsOfCost(cost, out var bucket)) return;
             var candidates = pool.WithoutSource(bucket, source);
             if (candidates.Count != 0)

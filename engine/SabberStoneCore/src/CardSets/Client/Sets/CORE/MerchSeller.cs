@@ -17,7 +17,7 @@ namespace SabberStoneCore.CardSets.Client.Sets
             card.Power=new Power { Trigger=new Trigger(TriggerType.TURN_END) {
                 SingleTask=new CustomTask((g,c,s,t,stack)=>{
                     if(c.Opponent.DeckZone.IsFull) return;
-                    var pick=OfflineCardPools.Pick(g,Pool(),c.HeroClass,DbfId, PoolDestination.Deck, c);
+                    var pick=OfflineCardPools.PickDefinition(g,Pool(),c.HeroClass,DbfId, PoolDestination.Deck, c);
                     if(pick!=null) c.Opponent.DeckZone.AddGenerated(pick,s);
                 }) } };
         }

@@ -98,7 +98,7 @@ namespace SabberStoneCore.CardSets.Client.Sets
         [StandardCard("CAP_405t6",132850)]
         internal static void Contract(Card card) => ConfigurePart(card,new CustomTask((g,c,s,t,stack) => {
             for(int i=0;i<3;i++) {
-                var picked=OfflineCardPools.Pick(g,Minions(),c.HeroClass,127067, PoolDestination.Summon, c);
+                var picked=OfflineCardPools.PickDefinition(g,Minions(),c.HeroClass,127067, PoolDestination.Summon, c);
                 if(picked!=null) new SummonTask(picked.Id).Process(g,c,s,t,stack);
             }
         }));

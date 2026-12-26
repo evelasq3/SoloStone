@@ -100,7 +100,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild.BlackTemple
         {
             if (game.CurrentEventData?.EventTarget is not Minion defender
                 || defender.Controller != c || defender.Zone != c.BoardZone || defender.IsDead) return;
-            var pool = Cards.RandomPool(game, PoolDestination.Transform, source, c);
+            var pool = Cards.RandomPoolForMatch(game, PoolDestination.Transform, source, c);
             var candidates = TransformMinionTask.Candidates(pool, source, defender, 3);
             if (candidates.Count == 0) return;
             var chosen = candidates.Count == 1 ? candidates[0] : candidates[game.Random.Next(candidates.Count)];

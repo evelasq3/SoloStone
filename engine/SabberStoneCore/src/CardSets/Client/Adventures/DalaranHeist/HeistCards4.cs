@@ -557,7 +557,7 @@ namespace SabberStoneCore.CardSets.Client.Adventures.DalaranHeist
 			cards.Add("DALA_711", new CardDef(new Power
 			{
 				PowerTask = new DecisionSpellTask("adventure/DALA_711/v1",
-                    DiscoverOffers((g, c) => MatchRandomPool.For(g, PoolDestination.Summon, controller: c).ClassAndNeutral(c.HeroClass)
+                    DiscoverOffers((g, c) => MatchRandomPool.ForMatch(g, PoolDestination.Summon, controller: c).ClassAndNeutral(c.HeroClass)
                         .Where(x => x.Type == CardType.MINION && x.Rarity == Rarity.LEGENDARY && !IsColossal(x))),
                     new CustomTask((g, c, s, t, stack) =>
                     {

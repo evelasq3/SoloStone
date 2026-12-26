@@ -266,7 +266,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild.Dragons
         private static void AddRandomMech(Game game, Controller c, IEntity source, IPlayable target, TaskStack stack)
         {
             if (c.HandZone.IsFull) return;
-            var pool = Cards.RandomPool(game, PoolDestination.Hand, source, c).All
+            var pool = Cards.RandomPoolForMatch(game, PoolDestination.Hand, source, c).All
                 .Where(card => card.Type == CardType.MINION && card.IsRace(Race.MECHANICAL))
                 .ToArray();
             if (pool.Length == 0) return;
@@ -334,7 +334,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild.Dragons
 
         private static Card[] DarkProphecyOffers(Game game, Controller c, IEntity s, TaskStack stack)
         {
-            var pool = Cards.RandomPool(game, PoolDestination.Summon, s, c)
+            var pool = Cards.RandomPoolForMatch(game, PoolDestination.Summon, s, c)
                 .ClassAndNeutral(c.HeroClass)
                 .Where(card => card.Type == CardType.MINION && card.Cost == 2)
                 .ToArray();
@@ -361,7 +361,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild.Dragons
 
         private static Card[] WaxmancyOffers(Game game, Controller c, IEntity s, TaskStack stack)
         {
-            var pool = Cards.RandomPool(game, PoolDestination.Hand, s, c)
+            var pool = Cards.RandomPoolForMatch(game, PoolDestination.Hand, s, c)
                 .ClassAndNeutral(c.HeroClass)
                 .Where(card => card.Type == CardType.MINION && card[GameTag.BATTLECRY] != 0)
                 .ToArray();
@@ -383,7 +383,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild.Dragons
         {
             if (!(target is Minion victim) || victim.IsDead) return;
             int targetCost = victim.Card.Cost + 3;
-            var allMinions = Cards.RandomPool(game, PoolDestination.Transform, source, c).All
+            var allMinions = Cards.RandomPoolForMatch(game, PoolDestination.Transform, source, c).All
                 .Where(card => card.Type == CardType.MINION)
                 .ToArray();
             var exact = allMinions.Where(card => card.Cost == targetCost).ToArray();
@@ -404,7 +404,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild.Dragons
             var spell = target as Spell ?? game.CurrentEventData?.EventSource as Spell;
             if (spell == null) return;
             int spellCost = Math.Max(0, spell[GameTag.TAG_LAST_KNOWN_COST_IN_HAND]);
-            var pool = Cards.RandomPool(game, PoolDestination.Summon, source, c).All
+            var pool = Cards.RandomPoolForMatch(game, PoolDestination.Summon, source, c).All
                 .Where(card => card.Type == CardType.MINION && card.Rarity == Rarity.LEGENDARY && card.Cost == spellCost)
                 .ToArray();
             if (pool.Length == 0) return;
@@ -420,7 +420,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild.Dragons
 
         private static Card[] WarlockCardOffers(Game game, Controller c, IEntity s, TaskStack stack)
         {
-            var pool = Cards.RandomPool(game, PoolDestination.Hand, s, c).ClassOnly(CardClass.WARLOCK);
+            var pool = Cards.RandomPoolForMatch(game, PoolDestination.Hand, s, c).ClassOnly(CardClass.WARLOCK);
             if (pool.Count == 0) return Array.Empty<Card>();
             if (pool.Count > 3) game.OnRandomHappened(true);
             return pool.ChooseNElements(Math.Min(3, pool.Count), game.Random).ToArray();
@@ -433,7 +433,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild.Dragons
             game.OnRandomHappened(true);
             offers.Add(lackey);
 
-            var pool = Cards.RandomPool(game, PoolDestination.Hand, s, c).ClassAndNeutral(c.HeroClass);
+            var pool = Cards.RandomPoolForMatch(game, PoolDestination.Hand, s, c).ClassAndNeutral(c.HeroClass);
             var mechs = pool.Where(card => card.Type == CardType.MINION && card.IsRace(Race.MECHANICAL)).ToArray();
             if (mechs.Length > 0)
             {

@@ -33,7 +33,7 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 			in TaskStack stack = null)
 		{
 			// The match's pool; a summon never rolls its own source in the current policy.
-			var pool = Cards.RandomPool(game, PoolDestination.Summon, source, controller);
+			var pool = Cards.RandomPoolForMatch(game, PoolDestination.Summon, source, controller);
 			IReadOnlyList<Card> cardsList;
 			if (Tag == GameTag.COST)
 			{

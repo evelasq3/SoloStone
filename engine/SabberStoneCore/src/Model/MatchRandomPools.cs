@@ -38,6 +38,9 @@ namespace SabberStoneCore.Model.RandomPools
 
         private readonly FormatType _legacyFormat;
         private readonly Card[] _all;
+        private readonly bool _customStage;
+        private bool _detachedView;
+        private static readonly ConditionalWeakTable<MatchRandomPool, MatchRandomPool> PublicViews = new();
         private readonly OfflinePoolPolicy.Member[] _members;
         private readonly Dictionary<int, List<Card>> _costMinions;
         private readonly ConcurrentDictionary<CardClass, Card[]> _classOnly = new ConcurrentDictionary<CardClass, Card[]>();
@@ -67,7 +70,8 @@ namespace SabberStoneCore.Model.RandomPools
         private MatchRandomPool(OfflinePoolManifest manifest, GenerationFormat format, PoolDestination destination,
             GenerationBans.Groups unlocked)
         {
-            Format = format; Destination = destination; ManifestHash = manifest.Hash;
+            Format = format;
+            _customStage = manifest.EraStage != null; Destination = destination; ManifestHash = manifest.Hash;
             var members = new List<OfflinePoolPolicy.Member>();
             var cards = new List<Card>();
             IEnumerable<OfflinePoolPolicy.Member> source = manifest.Standard;
@@ -107,6 +111,18 @@ namespace SabberStoneCore.Model.RandomPools
         public static MatchRandomPool For(Game game, PoolDestination destination = PoolDestination.Other, IEntity source = null,
             Controller controller = null)
         {
+            var pool = ForMatch(game, destination, source, controller);
+            return pool._customStage ? PublicViews.GetValue(pool, canonical =>
+            {
+                var view = (MatchRandomPool)canonical.MemberwiseClone();
+                view._detachedView = true;
+                return view;
+            }) : pool;
+        }
+
+        internal static MatchRandomPool ForMatch(Game game, PoolDestination destination = PoolDestination.Other, IEntity source = null,
+            Controller controller = null)
+        {
             if (game == null) throw new ArgumentNullException(nameof(game));
             bool legacy = game.FormatType != FormatType.FT_CLASSIC && (game.LegacyPoolReplay || game.UnversionedRandomPoolReplay);
             Census?.Invoke(source?.Card?.Id, legacy);
@@ -120,23 +136,30 @@ namespace SabberStoneCore.Model.RandomPools
         /// <summary>Every generatable card (the AllStandard shape): no heroes.</summary>
         public IReadOnlyList<Card> All => Legacy
             ? (IReadOnlyList<Card>)(_legacyFormat == FormatType.FT_STANDARD ? Cards.AllStandard : Cards.AllWild)
-            : _all;
+            : View(_all);
+
+        private IReadOnlyList<Card> View(IReadOnlyList<Card> cards) => _detachedView
+            ? Array.AsReadOnly(cards.Select(card => card.CloneForStage(card.Identity)).ToArray()) : cards;
 
         /// <summary>Minions with exactly this CURRENT cost. Legacy mode indexes the frozen bucket and throws on a missing cost, as before.</summary>
         public List<Card> MinionsOfCost(int cost)
         {
             if (Legacy) return Cards.CostMinionCards(_legacyFormat)[cost];
-            return _costMinions.TryGetValue(cost, out var list) ? list : new List<Card>();
+            return TryMinionsOfCost(cost, out var list) ? list : new List<Card>();
         }
 
         public bool TryMinionsOfCost(int cost, out List<Card> minions)
         {
             if (Legacy) return Cards.CostMinionCards(_legacyFormat).TryGetValue(cost, out minions);
-            return _costMinions.TryGetValue(cost, out minions);
+            if (!_costMinions.TryGetValue(cost, out minions)) return false;
+            if (_detachedView) minions = minions.Select(card => card.CloneForStage(card.Identity)).ToList();
+            return true;
         }
 
         /// <summary>Cards for a deck of this class: the class's cards plus neutrals (the Standard[class] shape).</summary>
-        public IReadOnlyList<Card> ClassAndNeutral(CardClass heroClass)
+        public IReadOnlyList<Card> ClassAndNeutral(CardClass heroClass) => View(FindClassAndNeutral(heroClass));
+
+        private IReadOnlyList<Card> FindClassAndNeutral(CardClass heroClass)
         {
             if (Legacy) return Cards.FormatTypeClassCards(_legacyFormat)[heroClass];
             return _classAndNeutral.GetOrAdd(heroClass, c =>
@@ -150,22 +173,22 @@ namespace SabberStoneCore.Model.RandomPools
         public IReadOnlyList<Card> ClassOnly(CardClass cardClass)
         {
             if (Legacy) throw new NotSupportedException("ClassOnly is a new-mode accessor; legacy sites keep their frozen predicate.");
-            return _classOnly.GetOrAdd(cardClass, c =>
+            return View(_classOnly.GetOrAdd(cardClass, c =>
             {
                 string name = OfflineCardPools.ClassName(c);
                 return Pick(m => m.Classes.Contains(name));
-            });
+            }));
         }
 
         /// <summary>New mode: the neutral side of a class pool (class+neutral cards that do not list the class).</summary>
         public IReadOnlyList<Card> NonClass(CardClass heroClass)
         {
             if (Legacy) throw new NotSupportedException("NonClass is a new-mode accessor.");
-            return _nonClass.GetOrAdd(heroClass, c =>
+            return View(_nonClass.GetOrAdd(heroClass, c =>
             {
                 string name = OfflineCardPools.ClassName(c);
                 return Pick(m => !m.Classes.Contains(name) && m.Classes.Contains("NEUTRAL"));
-            });
+            }));
         }
 
         /// <summary>New mode: does the card list this class (a multi-class card counts for each class it lists)?</summary>
@@ -179,7 +202,7 @@ namespace SabberStoneCore.Model.RandomPools
         public IReadOnlyList<Card> Secrets(CardClass cardClass)
         {
             if (Legacy) throw new NotSupportedException("Legacy secrets use the frozen format-keyed memo.");
-            return _secrets.GetOrAdd(cardClass, c => ClassAndNeutral(c).Where(card => card.IsSecret).ToArray());
+            return View(_secrets.GetOrAdd(cardClass, c => FindClassAndNeutral(c).Where(card => card.IsSecret).ToArray()));
         }
 
         /// <summary>New mode: a generated card never rolls its own source (modern code's rule). Legacy keeps the old behaviour.</summary>

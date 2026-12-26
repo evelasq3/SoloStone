@@ -26,7 +26,7 @@ namespace SabberStoneCore.CardSets.Client.Sets
                 .SelectMany(p => p.Races).ToHashSet();
             if (used.Contains(Race.ALL)) return Array.Empty<Card>();
             var remaining = SpiritOfTheMountain.Types.Where(r => !used.Contains(r)).ToArray();
-            var candidates = OfflineCardPools.Candidates(g, c.HeroClass, Pool(), source.Card.AssetId, sourceClassMask: OfflineCardPools.PrintedClassMask(source.Card), controller: c)
+            var candidates = OfflineCardPools.CandidateDefinitions(g, c.HeroClass, Pool(), source.Card.AssetId, sourceClassMask: OfflineCardPools.PrintedClassMask(source.Card), controller: c)
                 .Where(card => remaining.Any(card.IsRace)).ToList();
             return DiscoverRealRules.Take(candidates, 3, g).ToArray();
         }

@@ -266,7 +266,7 @@ namespace SabberStoneCore.Actions
         internal static void AddRandomPriestMinion(Game game, Controller controller, IEntity source)
         {
             if (controller.HandZone.IsFull) return;
-            var pool = Cards.RandomPool(game, PoolDestination.Hand, source, controller)
+            var pool = Cards.RandomPoolForMatch(game, PoolDestination.Hand, source, controller)
                 .ClassOnly(CardClass.PRIEST)
                 .Where(c => c.Type == CardType.MINION)
                 .ToArray();

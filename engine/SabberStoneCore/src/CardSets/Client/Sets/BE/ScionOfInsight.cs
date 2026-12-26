@@ -48,7 +48,7 @@ namespace SabberStoneCore.CardSets.Client.Sets
             var offers = new System.Collections.Generic.List<Card>();
             foreach (var colour in Colours)
             {
-                var candidates = OfflineCardPools.Candidates(g, c.HeroClass, Filter(colour), s.Card.AssetId, controller: c)
+                var candidates = OfflineCardPools.CandidateDefinitions(g, c.HeroClass, Filter(colour), s.Card.AssetId, controller: c)
                     .Where(card => Colours.Sum(tag => card[tag]) <= 2 && !offers.Any(prior => prior.IsSameCardAs(card))).ToArray();
                 if (candidates.Length != 0) offers.Add(candidates[g.Random.Next(candidates.Length)]);
             }

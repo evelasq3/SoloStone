@@ -20,7 +20,7 @@ namespace SabberStoneCore.CardSets.Client.Sets
             card.Power = new Power { LocationActivation = new LocationActivation {
                 Target = LocationTargetKind.None,
                 Task = new CustomTask((g, c, s, t, stack) => {
-                    var selected = OfflineCardPools.Pick(g, Filter(), c.HeroClass, 126938, controller: c);
+                    var selected = OfflineCardPools.PickDefinition(g, Filter(), c.HeroClass, 126938, controller: c);
                     if (selected != null) PlayLockRules.LockHand(Generic.DrawCard(c, selected), (IPlayable)s, "JAIL_987e", 0);
                 })
             } };

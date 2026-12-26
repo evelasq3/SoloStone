@@ -119,17 +119,23 @@ namespace SabberStoneCore.Actions
 
         public static Card[] Candidates(Game game, Controller controller, string recipe, int sourceDbfId)
         {
+            var cards = CandidateDefinitions(game, controller, recipe, sourceDbfId);
+            return game.HasCustomEraStage ? cards.Select(card => card.CloneForStage(card.Identity)).ToArray() : cards;
+        }
+
+        private static Card[] CandidateDefinitions(Game game, Controller controller, string recipe, int sourceDbfId)
+        {
             var pool = recipe == "BE_004" ? CardSets.Client.Sets.Rajh.Pool : Pool;
             if (!OfflinePoolDeclarations.Cards.Any(c => c.DbfId == sourceDbfId && c.Pools.Any(p => p.Filter == pool)))
                 throw new InvalidOperationException("Assemble requires its declared offline pool.");
-            return OfflineCardPools.Candidates(game, controller.HeroClass, pool, sourceDbfId, PoolDestination.Other, controller: controller)
+            return OfflineCardPools.CandidateDefinitions(game, controller.HeroClass, pool, sourceDbfId, PoolDestination.Other, controller: controller)
                 .Where(AssembleCatalog.Supports).ToArray();
         }
 
         private static Card[] DonorOffers(Game game, Controller controller, IEntity source, string recipe, int dbfId, TaskStack stack)
         {
             if (recipe == "BE_702" && !controller.IsComboActive) return Array.Empty<Card>();
-            var candidates = Candidates(game, controller, recipe, dbfId);
+            var candidates = CandidateDefinitions(game, controller, recipe, dbfId);
             var primaries = candidates.Where(c => PrimaryMatches(c, recipe, controller.HeroClass)
                 && candidates.Any(d => DonorMatches(c, d, recipe, controller.HeroClass))).ToArray();
             if (primaries.Length == 0) return Array.Empty<Card>();

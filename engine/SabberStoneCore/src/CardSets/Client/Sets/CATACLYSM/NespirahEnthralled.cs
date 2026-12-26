@@ -43,7 +43,7 @@ namespace SabberStoneCore.CardSets.Client.Sets
         {
             card.Implemented = true; card.ExcludeFromLegacyRandomPools = true;
             card.Power = new Power { Trigger = Fel(new CustomTask((g, c, s, t, stack) => {
-                var pool = OfflineCardPools.Candidates(g, c.HeroClass, Pool(), 122845, controller: c)
+                var pool = OfflineCardPools.CandidateDefinitions(g, c.HeroClass, Pool(), 122845, controller: c)
                     .Where(candidate => candidate[(GameTag)2247] <= 0 &&
                         (candidate.ColossalAppendageIds == null || candidate.ColossalAppendageIds.Count == 0)).ToArray();
                 if (pool.Length == 0) return;

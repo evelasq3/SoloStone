@@ -89,7 +89,7 @@ namespace SabberStoneCore.CardSets.Client.Sets
         private static bool HoldingDragon(IPlayable source) => source.Controller.HandZone.Any(h => h.Id != source.Id && h.Card.IsRace(Race.DRAGON));
         internal static Card[] Candidates(Game game, Controller controller, bool dragon, int budget = 10) =>
             new[] { PoolScope.Wild }.SelectMany(scope =>
-                OfflineCardPools.Candidates(game, controller.HeroClass, Components(scope, dragon).WithMaxCost(budget), 122778, PoolDestination.Other, controller: controller))
+                OfflineCardPools.CandidateDefinitions(game, controller.HeroClass, Components(scope, dragon).WithMaxCost(budget), 122778, PoolDestination.Other, controller: controller))
                 .GroupBy(c => c.Identity).Select(group => group.First()).OrderBy(c => c.Id, StringComparer.Ordinal).ToArray();
         private static Card[] Dragons(Game g, Controller c, IEntity s, TaskStack stack) =>
             // First pick caps at 8 so a 10-Cost dragon can never strand the second pick with an empty budget.

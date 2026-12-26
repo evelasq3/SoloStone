@@ -23,7 +23,7 @@ namespace SabberStoneCore.CardSets.Client.Sets
             card.Implemented = true; card.ExcludeFromLegacyRandomPools = true;
             card.Power = new Power {
                 PowerTask = new DecisionBattlecryTask("client/DINO_430/v1",
-                    new DiscoverThenContinueTask((g,c,s,stack) => OfflineCardPools.Candidates(g,c.HeroClass,Filter(),DbfId, PoolDestination.Summon, controller: c)
+                    new DiscoverThenContinueTask((g,c,s,stack) => OfflineCardPools.CandidateDefinitions(g,c.HeroClass,Filter(),DbfId, PoolDestination.Summon, controller: c)
                         .Where(x => x.ColossalAppendageIds == null && x[(GameTag)2247] == 0).ToArray().Distinct(CardIdentity.Comparer).ToArray().ChooseNElements(3,g.Random), DiscoverRealRules.PrepareDiscover),
                     new CustomTask((g,c,s,t,stack) => {
                         var chosen = stack.Playables.SingleOrDefault(); if (chosen == null) return;

@@ -81,7 +81,7 @@ namespace SabberStoneCore.CardSets.Client.Sets
             {
                 case "CFM_621t9":
                     card.Power = new Power { PowerTask = new CustomTask((g,c,s,t,stack) => {
-                        var demon = OfflineCardPools.Pick(g, Demons, c.HeroClass, 125989, controller: c);
+                        var demon = OfflineCardPools.PickDefinition(g, Demons, c.HeroClass, 125989, controller: c);
                         if (demon != null) Generic.DrawCard(c, demon);
                     }) }; break;
                 case "CFM_621t5":

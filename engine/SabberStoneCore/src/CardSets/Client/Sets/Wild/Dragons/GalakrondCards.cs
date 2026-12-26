@@ -131,7 +131,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild.Dragons
 
         private static void SummonRandomDemons(Game game, Controller c, IEntity source, int count, bool equipClaw)
         {
-            var pool = Cards.RandomPool(game, PoolDestination.Summon, source, c).All
+            var pool = Cards.RandomPoolForMatch(game, PoolDestination.Summon, source, c).All
                 .Where(card => card.Type == CardType.MINION && card.IsRace(Race.DEMON))
                 .ToArray();
             for (int i = 0; i < count && !c.BoardZone.IsFull && pool.Length > 0; i++)

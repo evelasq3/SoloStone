@@ -21,7 +21,7 @@ namespace SabberStoneCore.CardSets.Client.Sets
             card.Power = new Power { PowerTask = new DecisionBattlecryTask("client/TIME_860/v1",
                 new DiscoverThenContinueTask((g, c, s, stack) => {
                     var ctx = new EffectContext(g, c.Id, s.Id);
-                    var offers = ctx.SampleDistinct(OfflineCardPools.Candidates(g, c.HeroClass, TimeTravelPools.Secrets(), DbfId, PoolDestination.Other, controller: c), 2).ToArray();
+                    var offers = ctx.SampleDistinct(OfflineCardPools.CandidateDefinitions(g, c.HeroClass, TimeTravelPools.Secrets(), DbfId, PoolDestination.Other, controller: c), 2).ToArray();
                     stack.Number1 = offers.Length > 0 ? offers[0].AssetId : 0;
                     stack.Number2 = offers.Length > 1 ? offers[1].AssetId : 0;
                     return offers;

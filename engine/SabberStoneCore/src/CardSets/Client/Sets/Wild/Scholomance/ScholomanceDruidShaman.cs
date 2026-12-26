@@ -171,7 +171,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
 
         private static void PartnerAssignment(Game g, Controller c, IEntity s, IPlayable t, TaskStack stack)
         {
-            var pool = Cards.RandomPool(g, PoolDestination.Hand, s);
+            var pool = Cards.RandomPoolForMatch(g, PoolDestination.Hand, s);
             foreach (int cost in new[] { 2, 3 })
             {
                 if (!pool.TryMinionsOfCost(cost, out var bucket)) continue;

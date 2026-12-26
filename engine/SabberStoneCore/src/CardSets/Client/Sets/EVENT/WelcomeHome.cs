@@ -36,7 +36,7 @@ namespace SabberStoneCore.CardSets.Client.Sets
             card.Implemented = true; card.ExcludeFromLegacyRandomPools = true;
             card.Power = new Power { DeathrattleTask = new CustomTask((g,c,s,t,stack) => {
                 if (c.BoardZone.IsFull) return;
-                var picked = OfflineCardPools.Pick(g, Pool(), c.HeroClass, 123416, PoolDestination.Summon, c);
+                var picked = OfflineCardPools.PickDefinition(g, Pool(), c.HeroClass, 123416, PoolDestination.Summon, c);
                 if (picked == null) return;
                 var dead = (s as Model.Entities.Enchantment)?.Target as BoardObject ?? s as BoardObject;
                 // Minions that died in the same batch may already have shrunk the board below the location's last slot.

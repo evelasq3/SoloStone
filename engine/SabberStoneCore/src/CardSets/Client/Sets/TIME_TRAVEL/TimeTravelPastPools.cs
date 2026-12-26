@@ -62,15 +62,15 @@ namespace SabberStoneCore.CardSets.Client
         private static PoolRequirement Requirement(string id,string name) => OfflinePoolDeclarations.Cards.Single(d=>d.CardId==id).Pools.Single(p=>p.Name==name);
         internal static OfflinePoolFilter Filter(string id,string name) => Requirement(id,name).Filter;
         internal static Card[] Offers(Game g,Controller c,IEntity source,string id,string name,CardClass? hero=null) =>
-            OfflineCardPools.SampleDistinct(g,Filter(id,name),hero??c.HeroClass,source.Card.AssetId,Requirement(id,name).Destination,OfflineCardPools.PrintedClassMask(source.Card), c);
+            OfflineCardPools.SampleDefinitions(g,Filter(id,name),hero??c.HeroClass,source.Card.AssetId,Requirement(id,name).Destination,OfflineCardPools.PrintedClassMask(source.Card), c);
         internal static Card Pick(Game g,Controller c,IEntity source,string id,string name) =>
-            OfflineCardPools.Pick(g,Filter(id,name),c.HeroClass,source.Card.AssetId,Requirement(id,name).Destination, c);
+            OfflineCardPools.PickDefinition(g,Filter(id,name),c.HeroClass,source.Card.AssetId,Requirement(id,name).Destination, c);
         internal static Card[] EternalHoldOffers(Game g,Controller c,IEntity source)
         {
             // The match's pool policy decides, not FormatType (live matches run as FT_WILD with the Standard policy).
             if(g.PoolFormat!=Config.GenerationFormat.Wild) return Offers(g,c,source,"TIME_446","demon");
-            var candidates=OfflineCardPools.Candidates(g,c.HeroClass,Filter("TIME_446","demon"),source.Card.AssetId,sourceClassMask:OfflineCardPools.PrintedClassMask(source.Card), controller: c)
-                .Concat(OfflineCardPools.Candidates(g,c.HeroClass,Filter("TIME_446","wild-demon"),source.Card.AssetId,sourceClassMask:OfflineCardPools.PrintedClassMask(source.Card), controller: c))
+            var candidates=OfflineCardPools.CandidateDefinitions(g,c.HeroClass,Filter("TIME_446","demon"),source.Card.AssetId,sourceClassMask:OfflineCardPools.PrintedClassMask(source.Card), controller: c)
+                .Concat(OfflineCardPools.CandidateDefinitions(g,c.HeroClass,Filter("TIME_446","wild-demon"),source.Card.AssetId,sourceClassMask:OfflineCardPools.PrintedClassMask(source.Card), controller: c))
                 .OrderBy(card=>card.AssetId).ToArray();
             return new EffectContext(g,c.Id,source.Id).SampleDistinct(candidates,Math.Min(3,candidates.Length));
         }

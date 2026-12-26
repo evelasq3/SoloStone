@@ -59,7 +59,7 @@ namespace SabberStoneCore.CardSets.Client.Adventures.TombsOfTerror
 				Card tinyfin = Cards.FromId("LOEA10_3");
 				var pool = new List<Card> { tinyfin };
 				if (maxCost > 0)
-					pool.AddRange(MatchRandomPool.For(g, PoolDestination.Summon, s).All.Where(card =>
+					pool.AddRange(MatchRandomPool.ForMatch(g, PoolDestination.Summon, s).All.Where(card =>
 						card.Type == CardType.MINION && card.Cost <= maxCost && card.IsRace(Race.MURLOC) && !card.IsSameCardAs(tinyfin)));
 				for (int i = 0; i < quantity && !c.BoardZone.IsFull; i++)
 					TombsSummon(g, c, pool.Count == 1 ? tinyfin : TombsPick(g, pool), s);

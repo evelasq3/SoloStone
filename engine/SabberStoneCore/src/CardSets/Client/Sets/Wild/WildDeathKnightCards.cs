@@ -202,7 +202,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
 
         private static void TheScourge(Game game, Controller controller, IEntity source, IPlayable target, TaskStack stack)
         {
-            var pool = Cards.RandomPool(game, PoolDestination.Summon, source);
+            var pool = Cards.RandomPoolForMatch(game, PoolDestination.Summon, source);
             var undead = pool.All.Where(card => card.Type == CardType.MINION && card.IsRace(Race.UNDEAD)).ToArray();
             if (undead.Length == 0) return;
 

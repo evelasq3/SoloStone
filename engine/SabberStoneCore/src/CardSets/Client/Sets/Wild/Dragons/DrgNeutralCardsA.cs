@@ -206,7 +206,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild.Dragons
 
         private static void WyrmrestPurifier(Game game, Controller c, IEntity source, IPlayable target, TaskStack stack)
         {
-            var pool = Cards.RandomPool(game, PoolDestination.Deck, source, c).ClassOnly(c.HeroClass);
+            var pool = Cards.RandomPoolForMatch(game, PoolDestination.Deck, source, c).ClassOnly(c.HeroClass);
             if (pool.Count == 0) return;
             foreach (var card in c.DeckZone.ToArray())
             {
@@ -234,7 +234,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild.Dragons
 
         private static void ZulDrakRitualist(Game game, Controller c, IEntity source, IPlayable target, TaskStack stack)
         {
-            var pool = Cards.RandomPool(game, PoolDestination.Summon, source, c).All
+            var pool = Cards.RandomPoolForMatch(game, PoolDestination.Summon, source, c).All
                 .Where(card => card.Type == CardType.MINION && card.Cost == 1)
                 .ToArray();
             for (int i = 0; i < 3 && !c.Opponent.BoardZone.IsFull && pool.Length > 0; i++)
@@ -261,7 +261,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild.Dragons
         private static void SkyfinBattlecry(Game game, Controller c, IEntity source, IPlayable target, TaskStack stack)
         {
             if (!LegacyPoweredUpRules.HoldingDragon((IPlayable)source)) return;
-            var pool = Cards.RandomPool(game, PoolDestination.Summon, source, c).All
+            var pool = Cards.RandomPoolForMatch(game, PoolDestination.Summon, source, c).All
                 .Where(card => card.Type == CardType.MINION && card.IsRace(Race.MURLOC))
                 .ToArray();
             for (int i = 0; i < 2 && !c.BoardZone.IsFull && pool.Length > 0; i++)
@@ -285,7 +285,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild.Dragons
 
         private static void CobaltSpellkin(Game game, Controller c, IEntity source, IPlayable target, TaskStack stack)
         {
-            var pool = Cards.RandomPool(game, PoolDestination.Hand, source, c)
+            var pool = Cards.RandomPoolForMatch(game, PoolDestination.Hand, source, c)
                 .ClassOnly(c.HeroClass)
                 .Where(card => card.Type == CardType.SPELL && card.Cost == 1)
                 .ToArray();

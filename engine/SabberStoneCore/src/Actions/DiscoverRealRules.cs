@@ -263,7 +263,7 @@ namespace SabberStoneCore.Actions
                         d.DbfId == (recipeDbfId ?? source.Card.AssetId) && d.Pools.Any(p => p.Filter == fallback.Value)))
                         throw new InvalidOperationException("Guess fallback requires a declared offline pool.");
                     var names = new HashSet<string>(candidates.Select(p => p.Card.Name).Concat(handNames), StringComparer.Ordinal);
-                    var fallbackCards = OfflineCardPools.Candidates(game, chooser.HeroClass, fallback.Value, source.Card.AssetId, sourceClassMask: OfflineCardPools.PrintedClassMask(source.Card), controller: chooser)
+                    var fallbackCards = OfflineCardPools.CandidateDefinitions(game, chooser.HeroClass, fallback.Value, source.Card.AssetId, sourceClassMask: OfflineCardPools.PrintedClassMask(source.Card), controller: chooser)
                         .Where(c => !names.Contains(c.Name)).GroupBy(c => c.Name, StringComparer.Ordinal).Select(g => g.First()).ToList();
                     foreach (var card in Take(fallbackCards, count - candidates.Count, game)) candidates.Add((card, 0, false, null));
                 }

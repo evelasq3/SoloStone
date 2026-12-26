@@ -2552,7 +2552,7 @@ namespace SabberStoneCore.CardSets.Standard
 				PowerTask = ComplexTask.Create(
 					new CustomTask((game, controller, source, target, stack) =>
 					{
-						var pool = Cards.RandomPool(game, PoolDestination.Hand, source, controller);
+						var pool = Cards.RandomPoolForMatch(game, PoolDestination.Hand, source, controller);
 						stack.Playables = System.Array.Empty<IPlayable>();
 						if (pool.Legacy)
 						{

@@ -76,7 +76,7 @@ namespace SabberStoneCore.Actions
         private static Card[] FirstOffers(Game g, Controller c, IEntity s, TaskStack stack) => Offers(g, c, s, GameTag.MODULAR_ENTITY_PART_1);
         private static Card[] SecondOffers(Game g, Controller c, IEntity s, TaskStack stack) => Offers(g, c, s, GameTag.MODULAR_ENTITY_PART_2);
         private static Card[] Offers(Game g, Controller c, IEntity s, GameTag tag) => Kind(Part(s, tag)) != 3
-            ? Array.Empty<Card>() : AssembleRules.Take(g, OfflineCardPools.Candidates(g, c.HeroClass, Spells, 117762, PoolDestination.Other, OfflineCardPools.PrintedClassMask(s.Card), c).ToList(), 3);
+            ? Array.Empty<Card>() : AssembleRules.Take(g, OfflineCardPools.CandidateDefinitions(g, c.HeroClass, Spells, 117762, PoolDestination.Other, OfflineCardPools.PrintedClassMask(s.Card), c).ToList(), 3);
         private static void First(Game g, Controller c, IEntity s, IPlayable t, TaskStack stack) => Execute(g, c, s, t, stack, Part(s, GameTag.MODULAR_ENTITY_PART_1));
         private static void Second(Game g, Controller c, IEntity s, IPlayable t, TaskStack stack) => Execute(g, c, s, t, stack, Part(s, GameTag.MODULAR_ENTITY_PART_2));
         private static void Execute(Game g, Controller c, IEntity s, IPlayable t, TaskStack stack, Card part)

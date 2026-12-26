@@ -133,7 +133,7 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 			CardClass cardClass = CardClass.INVALID, CardSet cardSet = CardSet.INVALID, Race race = Race.INVALID,
 			Rarity rarity = Rarity.INVALID, GameTag[] gameTagFilter = null, Controller controller = null)
 		{
-			var pool = Cards.RandomPool(source.Game, PoolDestination.Hand, source, controller);
+			var pool = Cards.RandomPoolForMatch(source.Game, PoolDestination.Hand, source, controller);
 			if (!pool.Legacy)
 			{
 				// The match's pool: a multi-class card counts for every class it lists, a dual-type minion for both

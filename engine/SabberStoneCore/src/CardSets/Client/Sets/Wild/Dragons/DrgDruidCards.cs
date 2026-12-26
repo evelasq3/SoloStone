@@ -138,7 +138,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild.Dragons
         private static void SummonRandomDragon(Game game, Controller c, IEntity source, IPlayable target, TaskStack stack)
         {
             if (c.BoardZone.IsFull) return;
-            var dragons = Cards.RandomPool(game, PoolDestination.Summon, source, c).All
+            var dragons = Cards.RandomPoolForMatch(game, PoolDestination.Summon, source, c).All
                 .Where(card => card.Type == CardType.MINION && card.IsRace(Race.DRAGON)).ToArray();
             if (dragons.Length == 0) return;
             var dragon = dragons.Length == 1 ? dragons[0] : dragons[game.Random.Next(dragons.Length)];

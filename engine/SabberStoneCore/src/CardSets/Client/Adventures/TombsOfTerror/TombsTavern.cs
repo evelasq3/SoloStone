@@ -176,7 +176,7 @@ namespace SabberStoneCore.CardSets.Client.Adventures.TombsOfTerror
 			// minion type; each of the host's minions becomes a random minion of that type.)
 			cards.Add("ULDA_604", new CardDef(new Power
 			{
-				PowerTask = DiscoverThen("tombs/ULDA_604/v1", c => MatchRandomPool.For(c.Game, PoolDestination.Summon).All.Where(x => x.Type == CardType.MINION && x.Races.Count == 1 && x.Races[0] != Race.ALL
+				PowerTask = DiscoverThen("tombs/ULDA_604/v1", c => MatchRandomPool.ForMatch(c.Game, PoolDestination.Summon).All.Where(x => x.Type == CardType.MINION && x.Races.Count == 1 && x.Races[0] != Race.ALL
 						&& !IsColossal(x)).GroupBy(x => x.Races[0]).Select(group => group.OrderBy(x => x.Id, StringComparer.Ordinal).First()).ToArray(),
 					ChoiceAction.STACK, (g, c, s, picked) =>
 					{

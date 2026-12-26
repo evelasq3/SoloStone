@@ -183,7 +183,7 @@ namespace SabberStoneCore.CardSets.Client.Adventures.TombsOfTerror
 			foreach (string id in new[] { "ULDA_BOSS_12p", "ULDA_BOSS_12px" })
 				cards.Add(id, new CardDef(TombsHandNotFull, new Power
 				{
-					PowerTask = PowerDiscover("tombs/" + id + "/v1", c => MatchRandomPool.For(c.Game, PoolDestination.Hand).ClassAndNeutral(c.HeroClass)
+					PowerTask = PowerDiscover("tombs/" + id + "/v1", c => MatchRandomPool.ForMatch(c.Game, PoolDestination.Hand).ClassAndNeutral(c.HeroClass)
 							.Where(x => x.Type == CardType.MINION && x.IsRace(Race.ELEMENTAL)).ToArray(),
 						ChoiceAction.HAND, (g, c, s, picked) =>
 						{

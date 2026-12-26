@@ -152,7 +152,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild.Dragons
             if (hand.Length > 1) game.OnRandomHappened(true);
             var realCard = real.Card;
 
-            var pool = Cards.RandomPool(game, PoolDestination.Hand, source, c).ClassAndNeutral(c.Opponent.HeroClass)
+            var pool = Cards.RandomPoolForMatch(game, PoolDestination.Hand, source, c).ClassAndNeutral(c.Opponent.HeroClass)
                 .Where(x => !x.IsSameCardAs(realCard))
                 .ToList();
             var handIdentities = new HashSet<int>(hand.Select(h => h.Card.Identity));

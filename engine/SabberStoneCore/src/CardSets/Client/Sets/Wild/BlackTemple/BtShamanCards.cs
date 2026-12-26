@@ -131,7 +131,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild.BlackTemple
         private static void EvolveEach(Game game, Controller c, IEntity source, Minion[] minions)
         {
             if (minions.Length == 0) return;
-            var pool = Cards.RandomPool(game, PoolDestination.Transform, source, c);
+            var pool = Cards.RandomPoolForMatch(game, PoolDestination.Transform, source, c);
             foreach (var minion in minions)
             {
                 if (minion.IsDead || minion.Zone != c.BoardZone) continue;

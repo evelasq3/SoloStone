@@ -125,7 +125,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild.Dragons
             if (card?.Zone != c.HandZone ||
                 (recurrence == null && card.AppliedEnchantments?.Any(e => e.Card.Id == "DRG_096e") == true)) return;
 
-            var pool = Cards.RandomPool(game, PoolDestination.Hand, card, c).All
+            var pool = Cards.RandomPoolForMatch(game, PoolDestination.Hand, card, c).All
                 .Where(x => x.Type == CardType.MINION && x.Rarity == Rarity.LEGENDARY && x.Id != "DRG_096")
                 .ToArray();
             if (pool.Length == 0) return;

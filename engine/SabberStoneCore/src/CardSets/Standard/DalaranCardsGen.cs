@@ -29,7 +29,7 @@ namespace SabberStoneCore.CardSets.Standard
 			minion.Destroy();
 			g.DeathProcessingAndAuraUpdate();
 
-			var pool = Cards.RandomPool(g, PoolDestination.Summon, source, owner);
+			var pool = Cards.RandomPoolForMatch(g, PoolDestination.Summon, source, owner);
 			if (!pool.TryMinionsOfCost(cost, out var bucket) || bucket.Count == 0) return;
 			for (int i = 0; i < 2 && !owner.BoardZone.IsFull && g.State != State.COMPLETE; i++)
 			{
@@ -82,7 +82,7 @@ namespace SabberStoneCore.CardSets.Standard
 			if (!g.IdEntityDic.TryGetValue(stack.Number, out var horror) || horror.Zone != c.HandZone)
 				return Array.Empty<Card>();
 			bool hasTargetedSpell = TargetedHorrorSpell(horror) != null;
-			var pool = Cards.RandomPool(g, PoolDestination.Hand, source, c).All
+			var pool = Cards.RandomPoolForMatch(g, PoolDestination.Hand, source, c).All
 				.Where(card => card.Type == CardType.SPELL && CardClassRules.IsClassCard(card, CardClass.SHAMAN)
 					&& (!hasTargetedSpell || card.TargetingType == TargetingType.None)).Distinct(CardIdentity.Comparer).ToList();
 			if (pool.Count > 3) g.OnRandomHappened(true);

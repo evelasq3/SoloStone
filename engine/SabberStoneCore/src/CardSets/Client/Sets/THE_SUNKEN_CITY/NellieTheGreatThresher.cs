@@ -70,7 +70,7 @@ namespace SabberStoneCore.CardSets.Client.Sets
         {
             if (!g.IdEntityDic.TryGetValue(k.Number, out var ship) || ship.Zone != c.BoardZone) return Array.Empty<Card>();
             var repeated = PayloadRules.Entries(ship, Crew).GroupBy(p => p.Card.Identity).Where(group => group.Count() >= 2).Select(group => group.Key).ToHashSet();
-            var candidates = OfflineCardPools.Candidates(g,c.HeroClass,Pirates(),74894,sourceClassMask:OfflineCardPools.PrintedClassMask(s.Card), controller: c).Where(card => !repeated.Contains(card.Identity)).ToList();
+            var candidates = OfflineCardPools.CandidateDefinitions(g,c.HeroClass,Pirates(),74894,sourceClassMask:OfflineCardPools.PrintedClassMask(s.Card), controller: c).Where(card => !repeated.Contains(card.Identity)).ToList();
             var offers = new List<Card>();
             while (candidates.Count > 0 && offers.Count < 3) {
                 int index = g.Random.Next(candidates.Count); offers.Add(candidates[index]); candidates.RemoveAt(index);

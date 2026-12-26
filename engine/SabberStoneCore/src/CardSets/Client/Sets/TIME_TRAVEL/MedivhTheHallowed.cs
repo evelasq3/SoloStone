@@ -48,7 +48,7 @@ namespace SabberStoneCore.CardSets.Client.Sets
                     Task=new CustomTask((g,c,s,t,stack)=> {
                         var ctx=new EffectContext(g,c.Id,s.Id);
                         for(int i=0;i<2 && !c.BoardZone.IsFull;i++) {
-                            var chosen=OfflineCardPools.Pick(g,CombatTimeTravelPools.EightCostMinion(),c.HeroClass,120068, PoolDestination.Summon, c);
+                            var chosen=OfflineCardPools.PickDefinition(g,CombatTimeTravelPools.EightCostMinion(),c.HeroClass,120068, PoolDestination.Summon, c);
                             if(chosen==null) break;
                             g.OnRandomHappened(true); ctx.SummonAtLocation(chosen.Id);
                             g.DeathProcessingAndAuraUpdate();

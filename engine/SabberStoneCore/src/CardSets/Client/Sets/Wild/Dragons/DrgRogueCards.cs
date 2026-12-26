@@ -94,7 +94,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild.Dragons
 
         private static void DragonHoard(Game game, Controller c, IEntity source, IPlayable target, TaskStack stack)
         {
-            var pool = Cards.RandomPool(game, PoolDestination.Hand, source, c);
+            var pool = Cards.RandomPoolForMatch(game, PoolDestination.Hand, source, c);
             var candidates = pool.All.Where(card => card.Type == CardType.MINION && card.Rarity == Rarity.LEGENDARY
                 && card.Class != CardClass.NEUTRAL
                 && !(pool.Legacy ? card.Class == c.HeroClass : pool.InClass(card, c.HeroClass))).ToList();

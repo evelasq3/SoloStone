@@ -68,7 +68,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
             {
                 PowerTask = new CustomTask((g, c, s, t, stack) =>
                 {
-                    var murlocs = Cards.RandomPool(g, PoolDestination.Transform, s, c).All
+                    var murlocs = Cards.RandomPoolForMatch(g, PoolDestination.Transform, s, c).All
                         .Where(card => card.Type == CardType.MINION && card.IsRace(Race.MURLOC)).ToArray();
                     if (murlocs.Length == 0)
                         return;

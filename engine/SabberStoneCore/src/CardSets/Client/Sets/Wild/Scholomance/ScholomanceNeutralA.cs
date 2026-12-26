@@ -195,7 +195,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
         private static void Wandmaker(Game g, Controller c, IEntity s, IPlayable t, TaskStack stack)
         {
             if (c.HandZone.IsFull) return;
-            var pool = Cards.RandomPool(g, PoolDestination.Hand, s, c).ClassAndNeutral(c.HeroClass)
+            var pool = Cards.RandomPoolForMatch(g, PoolDestination.Hand, s, c).ClassAndNeutral(c.HeroClass)
                 .Where(x => x.Type == CardType.SPELL && x.Cost == 1).ToArray();
             if (pool.Length == 0) return;
             var pick = pool[g.Random.Next(pool.Length)];
@@ -254,7 +254,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
         private static void DualClassCard(Game g, Controller c, IEntity s, IPlayable t, TaskStack stack)
         {
             if (c.HandZone.IsFull) return;
-            var pool = Cards.RandomPool(g, PoolDestination.Hand, s, c).All
+            var pool = Cards.RandomPoolForMatch(g, PoolDestination.Hand, s, c).All
                 .Where(x => CountBits(OfflineCardPools.PrintedClassMask(x)) == 2)
                 .ToArray();
             if (pool.Length == 0) return;
@@ -268,7 +268,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
         // adds no missiles and the same minion can be hit twice.
         private static void DevolvingMissiles(Game g, Controller c, IEntity s, IPlayable t, TaskStack stack)
         {
-            var pool = Cards.RandomPool(g, PoolDestination.Transform, s, c);
+            var pool = Cards.RandomPoolForMatch(g, PoolDestination.Transform, s, c);
             for (int i = 0; i < 3; i++)
             {
                 var enemies = c.Opponent.BoardZone.Interactable
@@ -350,7 +350,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
         private static void Jandice(Game g, Controller c, IEntity s, IPlayable t, TaskStack stack)
         {
             var source = (IPlayable)s;
-            var pool = Cards.RandomPool(g, PoolDestination.Summon, source, c);
+            var pool = Cards.RandomPoolForMatch(g, PoolDestination.Summon, source, c);
             var candidates = new System.Collections.Generic.List<int>();
             for (int i = 0; i < 2; i++)
             {

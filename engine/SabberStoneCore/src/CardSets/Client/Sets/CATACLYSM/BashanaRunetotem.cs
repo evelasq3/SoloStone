@@ -19,7 +19,7 @@ namespace SabberStoneCore.CardSets.Client.Sets
             card.Power = new Power { PowerTask = new CustomTask((g, c, s, t, stack) => {
                 int count = Math.Min(3, c.HandZone.FreeSpace);
                 if (count == 0) return;
-                var pool = OfflineCardPools.Candidates(g, c.BaseClass, CataclysmPools.NatureSpell(), DbfId, controller: c);
+                var pool = OfflineCardPools.CandidateDefinitions(g, c.BaseClass, CataclysmPools.NatureSpell(), DbfId, controller: c);
                 var tuples = new List<Card[]>();
                 var carving = new Card[count];
                 int best = -1;

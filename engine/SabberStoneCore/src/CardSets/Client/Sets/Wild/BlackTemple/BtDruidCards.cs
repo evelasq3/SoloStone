@@ -77,7 +77,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild.BlackTemple
             Register(56685, "BT_133", card => card.Power = new Power { Trigger = new Trigger(TriggerType.AFTER_ATTACK) {
                 TriggerSource = TriggerSource.SELF,
                 SingleTask = new CustomTask((g, c, s, t, stack) => {
-                    var pool = Cards.RandomPool(g, PoolDestination.Hand, s, c);
+                    var pool = Cards.RandomPoolForMatch(g, PoolDestination.Hand, s, c);
                     if (!pool.TryMinionsOfCost(8, out var bucket)) return;
                     var choices = pool.WithoutSource(bucket, s);
                     if (choices.Count == 0) return;

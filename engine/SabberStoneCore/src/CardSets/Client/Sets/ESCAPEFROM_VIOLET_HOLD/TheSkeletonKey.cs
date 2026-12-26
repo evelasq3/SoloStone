@@ -28,7 +28,7 @@ namespace SabberStoneCore.CardSets.Client.Sets
         private static Card[] Offers(Game g, Controller c, IEntity source, TaskStack stack)
         {
             if (g.State == State.COMPLETE) return Array.Empty<Card>();
-            var cards = OfflineCardPools.SampleDistinct(g, Pool(), c.HeroClass, source.Card.AssetId, sourceClassMask: OfflineCardPools.PrintedClassMask(source.Card), controller: c);
+            var cards = OfflineCardPools.SampleDefinitions(g, Pool(), c.HeroClass, source.Card.AssetId, sourceClassMask: OfflineCardPools.PrintedClassMask(source.Card), controller: c);
             return cards.Length == 0 ? cards : cards.Append(Cards.FromId("JAIL_319t")).ToArray();
         }
         [StandardCard("JAIL_319t", 131199)]

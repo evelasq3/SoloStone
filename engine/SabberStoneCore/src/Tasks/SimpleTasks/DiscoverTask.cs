@@ -157,14 +157,14 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 		{
 			Card[][] cardsToDiscover;
 			ChoiceAction choiceAction;
-			var pool = Cards.RandomPool(game, PoolDestination.Hand, source, controller);
+			var pool = Cards.RandomPoolForMatch(game, PoolDestination.Hand, source, controller);
 
 			// Direct-summon Discover types summon the picked card, so they must use the summon pool;
 			// a hand pool would offer Colossal minions whose battlefield form is prohibited (#225).
 			// Legacy pools keep their frozen hand-pool draws.
 			if (!pool.Legacy && _discoverType is DiscoverType.SIX_COST_SUMMON
 				or DiscoverType.COST_8_MORE_SUMMON or DiscoverType.LEGENDARY_MINIONS)
-				pool = Cards.RandomPool(game, PoolDestination.Summon, source, controller);
+				pool = Cards.RandomPoolForMatch(game, PoolDestination.Summon, source, controller);
 
 			// Sets of cards to discover.
 			if (_discoverType != DiscoverType.INVALID)

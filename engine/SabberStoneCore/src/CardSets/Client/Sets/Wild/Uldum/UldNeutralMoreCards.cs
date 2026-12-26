@@ -50,7 +50,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
             {
                 DeathrattleTask = new CustomTask((g, c, s, t, stack) =>
                 {
-                    var pool = Cards.RandomPool(g, PoolDestination.Hand, s, c);
+                    var pool = Cards.RandomPoolForMatch(g, PoolDestination.Hand, s, c);
                     var candidates = pool.WithoutSource(pool.MinionsOfCost(1), s);
                     if (candidates.Count == 0) return;
                     var chosen = candidates[g.Random.Next(candidates.Count)];
@@ -63,7 +63,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
             {
                 PowerTask = new CustomTask((g, c, s, t, stack) =>
                 {
-                    var pool = Cards.RandomPool(g, PoolDestination.Hand, s, c);
+                    var pool = Cards.RandomPoolForMatch(g, PoolDestination.Hand, s, c);
                     var murlocs = pool.All
                         .Where(card => card.Type == CardType.MINION && card.IsRace(Race.MURLOC)).ToArray();
                     var candidates = pool.WithoutSource(murlocs, s);

@@ -62,7 +62,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
         private static ISimpleTask Generate(CardType type, Func<Card, bool> predicate, bool otherClass = false, int count = 1) =>
             new CustomTask((g, c, s, t, stack) =>
             {
-                var pool = Cards.RandomPool(g, PoolDestination.Hand, s, c);
+                var pool = Cards.RandomPoolForMatch(g, PoolDestination.Hand, s, c);
                 var choices = pool.WithoutSource(pool.All.Where(x => (type == CardType.INVALID || x.Type == type) &&
                     (!otherClass || CardClassRules.IsFromAnotherClass(x, c.HeroClass)) && predicate(x)).ToArray(), s);
                 if (choices.Count == 0) return;

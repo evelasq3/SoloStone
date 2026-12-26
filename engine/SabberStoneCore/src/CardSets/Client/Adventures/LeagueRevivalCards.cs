@@ -106,7 +106,7 @@ namespace SabberStoneCore.CardSets.Client.Adventures
                             new EffectContext(game, controller.Id, source.Id).GiveBuff(controller.Hero.Weapon.Id, "GIL_902e");
                             return;
                         }
-                        var weapons = Cards.RandomPool(game, PoolDestination.Other, source, controller).All
+                        var weapons = Cards.RandomPoolForMatch(game, PoolDestination.Other, source, controller).All
                             .Where(c => c.Collectible && c.Type == CardType.WEAPON && c.Implemented)
                             .OrderBy(c => c.Id, StringComparer.Ordinal)
                             .Distinct(CardIdentity.Comparer)

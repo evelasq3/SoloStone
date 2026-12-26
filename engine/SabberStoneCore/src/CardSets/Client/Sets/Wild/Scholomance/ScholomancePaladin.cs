@@ -96,7 +96,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
             // First Day of School: Add 2 random 1-Cost minions to your hand.
             Register(59038, "SCH_247", card => card.Power = new Power {
                 PowerTask = new CustomTask((Game g, Controller c, IEntity s, IPlayable t, TaskStack stack) => {
-                    Card[] candidates = Cards.RandomPool(g, PoolDestination.Hand, (IPlayable)s).All
+                    Card[] candidates = Cards.RandomPoolForMatch(g, PoolDestination.Hand, (IPlayable)s).All
                         .Where(card => card.Type == CardType.MINION && card.Cost == 1).ToArray();
                     if (candidates.Length == 0) return;
                     for (int i = 0; i < 2 && !c.HandZone.IsFull; i++)

@@ -229,7 +229,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild.Dragons
 
         private static Card[] ChromaticEggOffers(Game game, Controller c, IEntity s, TaskStack stack)
         {
-            var pool = Cards.RandomPool(game, PoolDestination.Summon, s, c)
+            var pool = Cards.RandomPoolForMatch(game, PoolDestination.Summon, s, c)
                 .ClassAndNeutral(c.HeroClass)
                 .Where(card => card.Type == CardType.MINION && card.IsRace(Race.DRAGON))
                 .ToArray();
@@ -263,7 +263,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild.Dragons
         private static void DragonqueenAlexstrasza(Game game, Controller c, IEntity source, IPlayable target, TaskStack stack)
         {
             if (!DragonsModules.IsHighlanderDeck((IPlayable)source)) return;
-            var pool = Cards.RandomPool(game, PoolDestination.Hand, source, c).All
+            var pool = Cards.RandomPoolForMatch(game, PoolDestination.Hand, source, c).All
                 .Where(card => card.Type == CardType.MINION && card.IsRace(Race.DRAGON) && card.Id != "DRG_089")
                 .ToArray();
             var discount = Cards.FromId("DRG_089e");
@@ -287,7 +287,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild.Dragons
         {
             var drawn = target ?? game.CurrentEventData?.EventSource as IPlayable;
             if (drawn == null || drawn.Zone != c.HandZone) return;
-            var pool = Cards.RandomPool(game, PoolDestination.Hand, source, c).All
+            var pool = Cards.RandomPoolForMatch(game, PoolDestination.Hand, source, c).All
                 .Where(card => card.Type == CardType.MINION && card.Rarity == Rarity.LEGENDARY)
                 .ToArray();
             if (pool.Length == 0) return;

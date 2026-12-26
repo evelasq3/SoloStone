@@ -26,7 +26,7 @@ namespace SabberStoneCore.CardSets.Client.Sets
         internal static void Discover(Game game, Controller owner, IEntity source, int recipeDbfId, OfflinePoolFilter filter)
         {
             var context = new EffectContext(game, owner.Id, source.Id);
-            var offers = OfflineCardPools.SampleDistinct(owner.Game, filter, owner.HeroClass, recipeDbfId, sourceClassMask: OfflineCardPools.PrintedClassMask(source.Card), controller: owner);
+            var offers = OfflineCardPools.SampleDefinitions(owner.Game, filter, owner.HeroClass, recipeDbfId, sourceClassMask: OfflineCardPools.PrintedClassMask(source.Card), controller: owner);
             if (context.Discover(offers))
             {
                 var choice = owner.Choice;

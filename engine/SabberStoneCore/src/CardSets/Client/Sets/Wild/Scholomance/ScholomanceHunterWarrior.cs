@@ -152,7 +152,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
 
         private static void TeachersPet(Game g, Controller c, IEntity s, IPlayable t, TaskStack stack)
         {
-            var pool = Cards.RandomPool(g, PoolDestination.Summon, s);
+            var pool = Cards.RandomPoolForMatch(g, PoolDestination.Summon, s);
             if (!pool.TryMinionsOfCost(3, out var bucket)) return;
             var candidates = pool.WithoutSource(bucket.Where(card => card.IsRace(Race.BEAST)).ToList(), s);
             if (candidates.Count == 0) return;
@@ -226,7 +226,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
 
         private static void InFormation(Game g, Controller c, IEntity s, IPlayable t, TaskStack stack)
         {
-            var pool = Cards.RandomPool(g, PoolDestination.Hand, s);
+            var pool = Cards.RandomPoolForMatch(g, PoolDestination.Hand, s);
             var candidates = pool.WithoutSource(
                 pool.All.Where(card => card.Type == CardType.MINION && card.Taunt).ToList(), s);
             for (int i = 0; i < 2 && candidates.Count > 0; i++)

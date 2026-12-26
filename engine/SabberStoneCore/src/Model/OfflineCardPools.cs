@@ -103,14 +103,36 @@ namespace SabberStoneCore.Model
         // The acting controller unlocks their starting deck's conditional ban groups for the pool (#481); omitted means none.
         public static IReadOnlyList<Card> Candidates(Game game, CardClass heroClass,
             OfflinePoolFilter filter, int sourceDbfId, PoolDestination destination = PoolDestination.Hand, int? sourceClassMask = null,
+            Controller controller = null)
+        {
+            var cards = CandidateDefinitions(game, heroClass, filter, sourceDbfId, destination, sourceClassMask, controller);
+            return game.HasCustomEraStage ? Array.AsReadOnly(cards.Select(card => card.CloneForStage(card.Identity)).ToArray()) : cards;
+        }
+
+        internal static IReadOnlyList<Card> CandidateDefinitions(Game game, CardClass heroClass,
+            OfflinePoolFilter filter, int sourceDbfId, PoolDestination destination = PoolDestination.Hand, int? sourceClassMask = null,
             Controller controller = null) =>
             Candidates(Manifest(game), game.PoolFormat, heroClass, filter, sourceDbfId, destination, true, sourceClassMask, GenerationBans.Unlocked(controller));
 
         public static Card[] SampleDistinct(Game game, OfflinePoolFilter filter, CardClass heroClass, int sourceDbfId,
+            PoolDestination destination = PoolDestination.Hand, int? sourceClassMask = null, Controller controller = null)
+        {
+            var cards = SampleDefinitions(game, filter, heroClass, sourceDbfId, destination, sourceClassMask, controller);
+            return game.HasCustomEraStage ? cards.Select(card => card.CloneForStage(card.Identity)).ToArray() : cards;
+        }
+
+        internal static Card[] SampleDefinitions(Game game, OfflinePoolFilter filter, CardClass heroClass, int sourceDbfId,
             PoolDestination destination = PoolDestination.Hand, int? sourceClassMask = null, Controller controller = null) =>
             SampleDistinct(Manifest(game), game.PoolFormat, game.Random, filter, heroClass, sourceDbfId, destination, sourceClassMask, GenerationBans.Unlocked(controller));
 
         public static Card Pick(Game game, OfflinePoolFilter filter, CardClass heroClass, int sourceDbfId,
+            PoolDestination destination = PoolDestination.Hand, Controller controller = null)
+        {
+            var card = PickDefinition(game, filter, heroClass, sourceDbfId, destination, controller);
+            return card != null && game.HasCustomEraStage ? card.CloneForStage(card.Identity) : card;
+        }
+
+        internal static Card PickDefinition(Game game, OfflinePoolFilter filter, CardClass heroClass, int sourceDbfId,
             PoolDestination destination = PoolDestination.Hand, Controller controller = null) =>
             Pick(Manifest(game), game.PoolFormat, game.Random, filter, heroClass, sourceDbfId, destination, GenerationBans.Unlocked(controller));
 
