@@ -287,8 +287,8 @@ internal sealed class BoundedFallbackJob : INodeJob
     internal IReadOnlyList<KeyValuePair<BotAction, double>> Compared => compared;
     internal BotAction Result { get; private set; }
     internal int Nodes => index;
-    // An engine fault, not an action that private history keeps this seat from simulating: those are skipped by design.
-    internal bool HadSimulationFault { get; private set; }
+    // An action that was not scored because the engine failed on it, or because it depends on history this seat cannot see.
+    internal bool SkippedAction { get; private set; }
     internal bool ScoredAction { get; private set; }
     public bool IsDone => index == actions.Length;
     private readonly bool zeroDoomed;
@@ -317,7 +317,7 @@ internal sealed class BoundedFallbackJob : INodeJob
             ScoredAction = true;
             if (score > value) { Result = action; value = score; }
         }
-        catch (Exception error) when (FairHistory.IsPrivate(error)) { }
-        catch (SimulationFailureException error) { HadSimulationFault = true; state.ReportFault(error); }
+        catch (Exception error) when (FairHistory.IsPrivate(error)) { SkippedAction = true; }
+        catch (SimulationFailureException error) { SkippedAction = true; state.ReportFault(error); }
     }
 }

@@ -45,6 +45,8 @@ internal sealed class BackgroundDecisionJob : IGoldenDecisionJob, INpcThinkingCa
 
     private readonly IGoldenDecisionJob inner;
     private readonly IBoundedOffloadDecision bounded;
+    // Its nodes are model evaluations, not simulated plays.
+    internal bool IsBounded => bounded != null;
     private readonly object boundedReservation = new object();
     private readonly Action<string> originalFaultReporter;
     private readonly List<string> bufferedFaults = new List<string>();

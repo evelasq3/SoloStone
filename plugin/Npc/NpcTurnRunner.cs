@@ -676,7 +676,8 @@ public sealed class NpcTurnRunner
             decisionWall = Math.Max(0, clock() - thinkStarted); ThinkWallMilliseconds += decisionWall;
             matchSearch += decisionSearch; matchThinkWall += decisionWall;
             // Plan-dominated decisions only: reused continuations and tiny searches say nothing about the node rate.
-            if (decisionSearch >= 50 && searched >= 50)
+            // A neural line costs far more than a simulated play, so it must not size an ordinary plan after a handoff.
+            if (decisionSearch >= 50 && searched >= 50 && (job as BackgroundDecisionJob)?.IsBounded != true)
             {
                 double rate = searched / decisionSearch;
                 nodeRate = nodeRate > 0 ? (nodeRate + rate) / 2 : rate;

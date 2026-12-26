@@ -36,8 +36,9 @@ namespace SoloStone.ClassicAi
             }
             if (!search.IsDone && search.Nodes < limit) search.StepNode();
             if (!search.IsDone && search.Nodes < limit && Now - started < softMilliseconds) return;
-            // One action the engine cannot simulate does not discard the others that were scored.
-            if (search.HadSimulationFault && !search.ScoredAction)
+            // One action that cannot be simulated does not discard the others that were scored. With none scored, ending the
+            // turn would not be deliberate weakness.
+            if (search.SkippedAction && !search.ScoredAction)
                 throw new NeuralDecisionFailure("policy weakening simulation failed");
             var best = search.Result;
             if (!search.IsDone && best?.Type == PlayerTaskType.END_TURN)

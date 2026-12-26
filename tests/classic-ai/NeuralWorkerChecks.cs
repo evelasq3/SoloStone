@@ -147,6 +147,7 @@ internal static class NeuralWorkerChecks
         WithRunner(view, end, new Search(BotAction.From(HeroPowerTask.Any(game.CurrentPlayer, game.CurrentPlayer.Hero))),
             "no evaluated legal action");
         HandOff(view, end);
+        NodeRate(view, end);
         Check(!NpcAiPolicy.WantsNeural(NpcDifficultyIds.Hard, NpcAiPolicy.Heuristic) && NpcAiPolicy.WantsNeural(NpcDifficultyIds.Extreme, NpcAiPolicy.Heuristic)
             && NpcAiPolicy.WantsNeural(NpcDifficultyIds.Medium, NpcAiPolicy.Neural), "only a save that uses a neural opponent loads the networks");
         bool[] Pattern(int match) => Enumerable.Range(1, 40).Select(i => NpcAiPolicy.Weaken(NpcAiPolicy.DecisionSeed(match, 2, i), 50)).ToArray();
@@ -250,12 +251,25 @@ internal static class NeuralWorkerChecks
         while (runner.SpendFallbackNode()) reserve++;
         Check(reserve == 16, "deliberate weakness leaves all sixteen emergency fallback nodes");
 
-        var partial = FairBotState.Create(game, game.CurrentPlayer.PlayerId, 5, DeckStyle.Value,
-            new FairOptions { FallbackEvaluator = new PartlyPrivateEvaluator() });
-        var skipped = new NeuralWeakeningJob(partial, partial.Actions);
-        while (!skipped.IsDone) skipped.StepNode();
-        Check(!skipped.Result.Action.Equals(end) && skipped.Result.DriverKind == ClassicAiPilot.PolicyWeakening,
-            "one action hidden by private history does not discard the scored ones");
+        var hidden = new NotSupportedException("Private historical test entity");
+        var broken = new SimulationFailureException(end, new InvalidOperationException("planted engine fault"));
+        foreach (Exception error in new Exception[] { hidden, broken })
+        {
+            var partial = FairBotState.Create(game, game.CurrentPlayer.PlayerId, 5, DeckStyle.Value,
+                new FairOptions { FallbackEvaluator = new SkippingEvaluator(error, 1) });
+            var skipped = new NeuralWeakeningJob(partial, partial.Actions);
+            while (!skipped.IsDone) skipped.StepNode();
+            Check(!skipped.Result.Action.Equals(end) && skipped.Result.DriverKind == ClassicAiPilot.PolicyWeakening,
+                "one action that cannot be simulated does not discard the scored ones: " + error.GetType().Name);
+
+            var none = FairBotState.Create(game, game.CurrentPlayer.PlayerId, 5, DeckStyle.Value,
+                new FairOptions { FallbackEvaluator = new SkippingEvaluator(error, int.MaxValue) });
+            var empty = new NeuralWeakeningJob(none, none.Actions);
+            bool refused = false;
+            try { while (!empty.IsDone) empty.StepNode(); }
+            catch (NeuralDecisionFailure) { refused = true; }
+            Check(refused, "a turn end is not deliberate weakness when no action was scored: " + error.GetType().Name);
+        }
 
         var fault = FairBotState.Create(game, game.CurrentPlayer.PlayerId, 5, DeckStyle.Value,
             new FairOptions { FallbackEvaluator = new FailingEvaluator() });
@@ -274,12 +288,14 @@ internal static class NeuralWorkerChecks
         public double Evaluate(FairFacts facts) => throw new InvalidOperationException("planted weakening fault");
     }
 
-    // Turn end scores 0, the first action needs private history, the others are good.
-    private sealed class PartlyPrivateEvaluator : IStateEvaluator
+    // Turn end scores 0, the first actions fail, the others are good.
+    private sealed class SkippingEvaluator : IStateEvaluator
     {
+        private readonly Exception error;
+        private readonly int failing;
         private int calls;
-        public double Evaluate(FairFacts facts) => ++calls == 1 ? 0
-            : calls == 2 ? throw new NotSupportedException("Private historical test entity") : 5;
+        internal SkippingEvaluator(Exception error, int failing) { this.error = error; this.failing = failing; }
+        public double Evaluate(FairFacts facts) => calls++ == 0 ? 0 : calls - 2 < failing ? throw error : 5;
     }
 
     private sealed class OpeningBrain : IClassicBrain
@@ -371,6 +387,27 @@ internal static class NeuralWorkerChecks
         }
     }
 
+    // The ordinary planner sizes its plan by the measured node rate. Neural lines are another unit.
+    private static void NodeRate(FairBotState view, BotAction end)
+    {
+        var profile = NpcCatalog.All[0];
+        GoldenDecision played = null;
+        var pilot = new ClassicAiPilot((out string reason) =>
+        {
+            reason = null;
+            return new Brain(new Search(end, () => Thread.Sleep(2), lines: 60));
+        }, 60, 5000);
+        var runner = new NpcTurnRunner(profile, "neural-rate", Now, () => played == null,
+            () => new GoldenContext(1, 1, 12, profile),
+            _ => BackgroundDecisionJob.WrapIfEligible(pilot.Begin(view, new[] { end }), false, true, null, null),
+            reason => throw new InvalidOperationException("unexpected fallback " + reason),
+            decision => played = decision, () => true);
+        runner.Start();
+        runner.RunSynchronously();
+        Check(played?.Nodes >= 50 && runner.SearchMilliseconds >= 50, "the neural decision was long enough to be measured");
+        Check(runner.NodeRate == 0, "neural lines do not set the ordinary planner's node rate");
+    }
+
     private static BackgroundDecisionJob Wrap(FairBotState view, BotAction end, Search search, int nodes = 4,
         double soft = 500, Func<double> clock = null, Func<double> watchdogClock = null)
     {
@@ -406,9 +443,10 @@ internal static class NeuralWorkerChecks
     {
         private readonly Action step;
         private readonly bool terminalAtRoot, completesLine;
-        internal Search(BotAction best, Action step = null, bool terminalAtRoot = false, bool completesLine = true, double win = .5)
-        { Best = best; this.step = step; this.terminalAtRoot = terminalAtRoot; this.completesLine = completesLine; Win = win; }
-        public bool IsDone => terminalAtRoot || Lines >= 10;
+        private readonly int lines;
+        internal Search(BotAction best, Action step = null, bool terminalAtRoot = false, bool completesLine = true, double win = .5, int lines = 10)
+        { Best = best; this.step = step; this.terminalAtRoot = terminalAtRoot; this.completesLine = completesLine; Win = win; this.lines = lines; }
+        public bool IsDone => terminalAtRoot || Lines >= lines;
         public void Step() { step?.Invoke(); Lines++; }
         private BotAction Best { get; }
         public BotAction BestEvaluated => terminalAtRoot || Lines > 0 && completesLine ? Best : null;
