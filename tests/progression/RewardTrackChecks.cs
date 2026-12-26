@@ -746,6 +746,56 @@ internal static class RewardTrackChecks
             "a callback after termination cannot clear the replacement tiles");
     }
 
+    private static void ResumeWildXpOnly(string root)
+    {
+        string id;
+        int xp;
+        string path;
+        using (var profile = Open(Path.Combine(root, "wild-track-resume"), out path))
+        {
+            var cards = LocalDecks.Get("mage").CardIds;
+            profile.CommitChange(data => {
+                foreach (var group in cards.Where(card => !LocalCardCatalog.IsCore(card)).GroupBy(card => card))
+                {
+                    data.Collection.RemoveAll(card => card.Id == group.Key);
+                    data.Collection.Add(new LocalCardCount { Id = group.Key, Count = group.Count(), Acquired = group.Count() });
+                }
+                return true;
+            });
+            var draft = profile.CreateDraftFromCode("Wild", "HERO_08", cards, null, LocalProfile.WildFormat);
+            var pending = profile.Begin("custom:" + draft.Id, "priest", 17, null, null, null, CasualRules.WildMode);
+            var match = profile.Settle(pending.Id, "Lost", 12, true, FullGame);
+            id = match.Id;
+            xp = match.Track.XpGained;
+            Check(xp > 0 && !LocalProfile.ShouldDiscardUnavailableFormatPresentation(match, true, false),
+                "a missing Wild catalog does not suppress the committed V8 XP-only result");
+            match.Track.LevelGold = 200;
+            Check(LocalProfile.ShouldDiscardUnavailableFormatPresentation(match, true, false),
+                "the missing Wild catalog still suppresses a result with an item grant");
+        }
+        using var reopened = new LocalProfile(path);
+        var saved = reopened.PendingRewardPresentation;
+        var receipt = LocalResultsReceipt.FromHistory(reopened.History, saved);
+        var flow = new LocalResultsFlow();
+        int generation = flow.Begin(receipt, inHub: true);
+        Check(saved.Id == id && receipt.TrackXpGained == xp && !receipt.HasItems
+            && !receipt.CanSkipEmptyRewards(false, saved.RewardVersion)
+            && flow.Phase == LocalResultsPhase.Boxes && !flow.CanAcknowledge,
+            "Hub resume rebuilds XP-only Boxes without item assets or automatic acknowledgment");
+        Check(LocalRewardPresentation.NoItemsText(LocalRewardPresentation.Summary(saved)).Contains(xp + " XP"),
+            "the compact Hub result presents committed XP");
+        Action continueResult = null;
+        flow.PresentNoItems(continuation => { continueResult = continuation; return true; }, () => {
+            Check(flow.Acknowledge(id, generation) && reopened.AcknowledgeRewardPresentation(id),
+                "Continue acknowledges the pending result");
+        });
+        Check(continueResult != null && reopened.PendingRewardPresentation?.Id == id,
+            "the XP result remains pending until Continue");
+        continueResult();
+        Check(reopened.PendingRewardPresentation == null && reopened.History.Last().Track.XpGained == xp,
+            "Continue retires the presentation without changing XP history");
+    }
+
     internal static void Run(string root)
     {
         CosmeticIdentity(root);
@@ -757,6 +807,7 @@ internal static class RewardTrackChecks
         Upgrade(root);
         Save(root);
         ParticipationAndRivalry(root);
+        ResumeWildXpOnly(root);
         Console.WriteLine("PASS Rewards Track migration and match settlement");
         BonusCards(root);
         Paces(root);

@@ -121,6 +121,12 @@ internal static partial class Program
         if (args.Length == 2 && args[0] == "--classic-mastery-fallback") { ClassicMasteryFallback(args[1]); return; }
         if (args.Contains("--finley-overlay-only")) { FinleyChoiceOverlay(); return; }
         if (args.Contains("--dec20-classic-only")) { Dec20ClassicProfile(); return; }
+        if (args.Contains("--classic-track-resume-only")) {
+            using var temp = new TemporaryClassicDirectory();
+            VerifyClassicTrackResume(Path.Combine(temp.Path, "track-resume.xml"));
+            return;
+        }
+        if (args.Contains("--classic-ranked-track-only")) { ClassicRankedTrackProof(); return; }
         if (args.Contains("--classic-profile-only")) { ClassicProfileProof(); return; }
         if (args.Contains("--wild-profile-only")) { WildProfileProof(); return; }
         if (args.Contains("--uldum-fx")) { NativeMatch.ClockFreeBot = true; UldumFxHistory(); return; }

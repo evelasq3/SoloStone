@@ -123,7 +123,10 @@
     <Exec Command="&quot;$(SoloStonePython)&quot; -X utf8 &quot;$(MSBuildProjectDirectory)/extract_native_cosmetics.py&quot; &quot;$(IntermediateOutputPath)NativeCosmetics.g.cs&quot;" />
     <ItemGroup><Compile Include="$(IntermediateOutputPath)NativeCosmetics.g.cs" /></ItemGroup>
   </Target>
-  <ItemGroup><Compile Include="../shared/CosmeticsFixture.cs" Link="CosmeticsFixture.cs" /></ItemGroup>
+  <ItemGroup>
+    <Compile Include="../shared/CosmeticsFixture.cs" Link="CosmeticsFixture.cs" />
+    <Compile Include="../shared/GoldReceipts.cs" Link="GoldReceipts.cs" />
+  </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="../../data/progression/card-mastery.json" LogicalName="SoloStone.Progression.card-mastery.json" />
     <Compile Include="../../plugin/LocalCardMastery.cs" Link="LocalCardMastery.cs" />

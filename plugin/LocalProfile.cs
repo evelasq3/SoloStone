@@ -1112,12 +1112,8 @@ public sealed partial class LocalProfile : IDisposable
                 if (data.PackRevealPending && FairPackRules.IsWildPackType(data.LastPack.PackType) && !FairPackRules.IsKnown(data.LastPack.PackType))
                     CompleteNativePackReveal(PackSequence, PendingPacks.SelectMany(pack => pack.Cards.Select(card => card.Key)));
                 var reward = PendingRewardPresentation;
-                // A missing Classic catalog cannot render the Arena pack preview. Clear only the match
-                // presentation, leaving the paid run and its chest intact until Classic returns.
-                if (reward != null && (reward.Mode == CasualRules.ClassicRanked || reward.Mode == CasualRules.ClassicMode
-                    || reward.ArenaMode == ArenaMode.Classic) && !FairPackRules.IsKnown(FairPackRules.Classic))
-                    AcknowledgeRewardPresentation(reward.Id);
-                if (reward != null && CasualRules.IsWild(reward.Mode) && !FairPackRules.IsKnown(FairPackRules.Wild))
+                if (reward != null && ShouldDiscardUnavailableFormatPresentation(reward,
+                    FairPackRules.IsKnown(FairPackRules.Classic), FairPackRules.IsKnown(FairPackRules.Wild)))
                     AcknowledgeRewardPresentation(reward.Id);
                 if (data.Pending == null && data.LadderCalibration == null && LegacyPrefix(data) > 0) {
                     var next = Snapshot();
@@ -1129,6 +1125,24 @@ public sealed partial class LocalProfile : IDisposable
         }
         catch { ReleaseLease(); throw; }
     }
+
+    // Catalog-dependent presentations can be unavailable after a restart. XP-only results
+    // can still show their committed XP in the Hub without the format's assets.
+    internal static bool ShouldDiscardUnavailableFormatPresentation(LocalMatchRecord match, bool classicAvailable, bool wildAvailable) =>
+        (!classicAvailable && (CasualRules.IsClassic(match.Mode) || match.ArenaMode == ArenaMode.Classic)
+            || !wildAvailable && CasualRules.IsWild(match.Mode))
+        && !CanResumeTrackXpWithoutFormat(match);
+
+    internal static bool CanResumeTrackXpWithoutFormat(LocalMatchRecord match) =>
+        match.RewardVersion == LocalEconomy.TrackRewardVersion && match.Track?.XpGained > 0
+        && match.Track.XpBefore < RewardTrackRules.Current.TotalXpAt(RewardTrackRules.Current.LastLevel)
+        && !ArenaRules.IsArena(match.Mode) && match.ArenaMode != ArenaMode.Classic
+        && match.Gold == 0 && match.RivalGold == 0 && match.DustReward == 0 && !match.PackReward && !(match.Packs?.Count > 0)
+        && match.BonusCardId == null && match.BonusCardBackId == 0 && match.BonusHeroSkinId == null
+        && match.Track.LevelGold == 0 && !(match.Track.LevelCards?.Count > 0)
+        && !(match.AchievementGrants?.Count > 0) && !(match.TierRewards?.Any(tier => tier.Grants?.Count > 0) ?? false)
+        && !(match.UnlockedCardIds?.Count > 0) && !(match.ClassRewardGrants?.Count > 0)
+        && !(match.PortraitGrants?.Count > 0) && !(match.MasteryGrants?.Count > 0);
 
     public LocalMatchRecord Begin(string deck, string opponent, int seed) => Begin(deck, opponent, seed, null, null, null);
 
