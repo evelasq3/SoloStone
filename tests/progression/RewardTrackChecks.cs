@@ -616,6 +616,18 @@ internal static class RewardTrackChecks
         }
         Check(old.SequenceEqual(File.ReadAllBytes(path + ".v29.bak")), "the V29 backup preserves the exact input bytes");
         new LocalProfile(path).Dispose();
+
+        string invalidPath = Path.Combine(Path.GetDirectoryName(path), "v29-with-track-match.xml");
+        var withTrackMatch = System.Xml.Linq.XDocument.Load(path);
+        withTrackMatch.Root.Element("Version").Value = "29";
+        withTrackMatch.Save(invalidPath);
+        byte[] invalid = File.ReadAllBytes(invalidPath);
+        string rejection = null;
+        try { new LocalProfile(invalidPath).Dispose(); }
+        catch (InvalidOperationException error) { rejection = error.Message; }
+        Check(rejection == "A rewards track match requires a V30 profile."
+            && invalid.SequenceEqual(File.ReadAllBytes(invalidPath)) && !File.Exists(invalidPath + ".v29.bak"),
+            "a genuine V8 match in a V29 save is refused before any migration write");
     }
 
     internal static void OldReceipts()

@@ -183,7 +183,8 @@ internal static partial class Program
             Check(matchPool.All.Any(c => c.Id == "GVG_001") && !matchPool.All.Any(c => c.Id == "BOT_914"),
                 "Wild match random pool contains admitted Wild cards and excludes unadmitted ones");
 
-            var ranked = p.Begin("custom:" + wildDeckId, "priest", 42, null, null, null, CasualRules.WildRanked);
+            // This history must also be readable by the V22 and V24 migration fixtures below.
+            var ranked = p.PaysGold(p.Begin("custom:" + wildDeckId, "priest", 42, null, null, null, CasualRules.WildRanked));
             p.Settle(ranked.Id, "Won", 8, false);
             p.AcknowledgeRewardPresentation(ranked.Id);
             wildStars = p.WildLadder.StarIndex;
@@ -191,7 +192,7 @@ internal static partial class Program
                 && p.WildRankedHistory.Count == 1 && p.RankedHistory.Count == 0,
                 "Wild Ranked advances WildLadder without touching Standard or Classic ladders");
 
-            var casual = p.Begin("custom:" + wildDeckId, "priest", 43, null, null, null, CasualRules.WildMode);
+            var casual = p.PaysGold(p.Begin("custom:" + wildDeckId, "priest", 43, null, null, null, CasualRules.WildMode));
             p.Settle(casual.Id, "Won", 8, false);
             p.AcknowledgeRewardPresentation(casual.Id);
             Check(p.WildLadder.StarIndex == wildStars && p.WildCasualHistory.Count == 1 && p.CasualHistory.Count == 0,
@@ -302,6 +303,10 @@ internal static partial class Program
 
         string v22Path = Path.Combine(Path.GetDirectoryName(path), "v22.xml");
         var v22Doc = XDocument.Load(path);
+        Check(v22Doc.Root.Element("RewardTrack") == null && !v22Doc.Descendants("Track").Any()
+            && v22Doc.Root.Element("Matches").Elements().All(match =>
+                (int)match.Element("RewardVersion") == LocalEconomy.ParticipationRewardVersion),
+            "the V22 and V24 fixtures contain only pre-track match receipts");
         v22Doc.Root.Element("Version").Value = "22";
         v22Doc.Save(v22Path);
         byte[] v22Bytes = File.ReadAllBytes(v22Path);

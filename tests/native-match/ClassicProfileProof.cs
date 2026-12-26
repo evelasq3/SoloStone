@@ -654,6 +654,7 @@ internal static partial class Program
         int standardStars, classicStars;
         string unseenClassic;
         long draftId;
+        string v18Path = Path.Combine(Path.GetDirectoryName(path), "v18.xml");
         using (var p = new LocalProfile(path, options)) {
             Check((p.CustomDecks.Single().Format ?? LocalProfile.StandardFormat) == LocalProfile.StandardFormat, "old Standard save loads");
             p.DeleteDraft(p.CustomDecks.Single().Id);
@@ -679,6 +680,7 @@ internal static partial class Program
             Refuses(() => p.SaveDraft(draft.Id, draft.Name, draft.Hero, Enumerable.Repeat(starter.CardIds[0], 3), 1));
             Refuses(() => p.SaveDraft(draft.Id, draft.Name, draft.Hero, new[] { "VAN_EX1_572", "VAN_EX1_572" }, 1));
             Refuses(() => p.SaveDraft(draft.Id, draft.Name, draft.Hero, starter.CardIds, 1, new[] { new LocalSideboard { Source = starter.CardIds[0] } }));
+            File.Copy(path, v18Path);
             var standard = p.Begin("mage", "priest", 0);
             p.Settle(standard.Id, "Won", 12, false);
             p.AcknowledgeRewardPresentation(standard.Id);
@@ -728,6 +730,7 @@ internal static partial class Program
             finally { LocalProfile.NpcLegendNumber = null; }
             var pool = FairPackRules.Eligible(FairPackRules.Classic, FairPackRules.RuleVersion);
             Check(pool.Count == 249 && pool.All(c => LocalDecks.IsLegalClassicCard(c.Id) && c.Rarity != Rarity.FREE), "Classic pack pool");
+            p.CommitChange(next => { next.GoldBalance = 500; return true; });
             int gold = p.Gold;
             Check(p.PackCounters.All(row => row.PackType != FairPackRules.Classic), "old save needs no Classic counters until first opening");
             var request = Guid.NewGuid().ToString();
@@ -805,15 +808,30 @@ internal static partial class Program
                 p.IsDeckComplete(draftId) && p.ClassicLadder.StarIndex == classicStars && p.Ladder.StarIndex == standardStars &&
                 p.FeatsSnapshot().ClassicLegendDeck.Cards.SequenceEqual(starter.CardIds), "persisted Classic profile");
         }
-        string v18Path = Path.Combine(Path.GetDirectoryName(path), "v18.xml");
-        var v18 = XDocument.Load(path);
+        // The V18 fixture branches from the prepared deck before the current track matches.
+        string legacyMatchId;
+        using (var legacy = new LocalProfile(v18Path, options))
+        {
+            legacy.SetPreferredPlayMode(false, true);
+            var pending = legacy.PaysGold(legacy.Begin(starter.Id, starters[0].Id, 17, null, null, null, CasualRules.ClassicRanked));
+            legacyMatchId = legacy.Settle(pending.Id, "Won", 12, false).Id;
+            legacy.AcknowledgeRewardPresentation(legacyMatchId);
+        }
+        var v18 = XDocument.Load(v18Path);
+        Check(v18.Root.Element("RewardTrack") == null && !v18.Descendants("Track").Any(),
+            "the V18 fixture predates the rewards track");
         v18.Root.Element("Version").Value = "18";
         v18.Save(v18Path);
         var v18Bytes = File.ReadAllBytes(v18Path);
         using (var upgraded = new LocalProfile(v18Path, options))
+        {
             Check(upgraded.IsClassicPreferred && upgraded.GetDraft(draftId).Format == LocalProfile.ClassicFormat &&
                 XDocument.Load(v18Path).Root.Element("Version").Value == LocalProfile.SaveVersion.ToString(),
                 "V18 upgrades with Classic preference and decks intact");
+            var match = upgraded.ClassicRankedHistory.Single();
+            Check(match.Id == legacyMatchId && match.RewardVersion == LocalEconomy.ParticipationRewardVersion && match.Track == null
+                && upgraded.ClassicLadder.StarIndex > 0, "V18 upgrades with its pre-track Classic match and rank intact");
+        }
         Check(File.ReadAllBytes(v18Path + ".v18.bak").SequenceEqual(v18Bytes), "V18 migration saves a byte-exact backup");
 
         foreach (var cause in new[] { "catalog", "ui", "arena" }) {

@@ -1189,7 +1189,8 @@ internal static class RunProfileChecks
         string path = Path.Combine(dir, "fight-xp.xml");
         LocalMatchRecord Practice(LocalProfile profile, int seed, int ticks)
         {
-            var match = profile.Begin("warrior", "priest", seed);
+            // These matches are part of the prerelease V17 save below.
+            var match = profile.PaysGold(profile.Begin("warrior", "priest", seed));
             var receipt = profile.Settle(match.Id, "Lost", 8, false, petXp: new LocalPetXpCounts { Medium = ticks });
             profile.AcknowledgeRewardPresentation(match.Id);
             return receipt;
@@ -1287,6 +1288,10 @@ internal static class RunProfileChecks
         Check(LocalProfile.SaveVersion >= 18 && currentXml.Contains(currentVersion), "Dungeon Run XP writes a schema newer than V17");
         var legacy = System.Xml.Linq.XDocument.Parse(currentXml);
         UseLegacyRunLayout(legacy, 17);
+        Check(legacy.Root.Element("RewardTrack") == null && !legacy.Descendants("Track").Any()
+            && legacy.Root.Element("Matches").Elements().All(match =>
+                (int)match.Element("RewardVersion") == LocalEconomy.ParticipationRewardVersion),
+            "the V17 fixture contains only pre-track match receipts");
         legacy.Save(path);
         byte[] v17 = File.ReadAllBytes(path);
         using (var profile = new LocalProfile(path))
