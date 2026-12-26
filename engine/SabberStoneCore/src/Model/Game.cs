@@ -149,11 +149,13 @@ namespace SabberStoneCore.Model
         {
             if (card != null && HasCustomEraStage)
             {
-                if (ReferenceEquals(card.StageOwner, EraStage)) return card;
-                var matchCard = EraStage.Definition(card.Id);
-                if (matchCard == null || matchCard.AssetId != card.AssetId)
+                var printing = EraStage.ExactDefinition(card.Id, card.AssetId);
+                if (printing == null)
                     throw new InvalidOperationException("Printing is unavailable in this stage: " + card.Id);
-                return matchCard;
+                if (!ReferenceEquals(card.StageOwner, EraStage)) return printing;
+                if (!printing.IsSameCardAs(card))
+                    throw new InvalidOperationException("Card form has the wrong stage copy identity: " + card.Id);
+                return card;
             }
             return _gameConfig.Coop ? CardSets.Client.Adventures.NefarianRises.NefarianBoss.Printing(card)
                 : Loader.ClassicMatchCatalog.Resolve(this, card);

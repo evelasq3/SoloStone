@@ -553,8 +553,8 @@ namespace SabberStoneCore.Model.Snapshots
             {
                 var card = (Card)instance;
                 // Copy identity comes from the pinned printing. The serialized fields keep the generated form.
-                var printing = _manifest?.EraStage?.Definition(card.Id);
-                if (printing == null || printing.AssetId != card.AssetId)
+                var printing = _manifest?.EraStage?.ExactDefinition(card.Id, card.AssetId);
+                if (printing == null)
                     throw new SerializationException("Unknown stage snapshot card form: " + card.Id);
                 card.BindStageForm(printing);
             }

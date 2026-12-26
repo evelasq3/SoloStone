@@ -104,6 +104,14 @@ namespace SabberStoneCore.Formats
         internal Card Definition(int assetId) => UsesInstalledDefinitions ? Cards.FromAssetId(assetId)
             : _definitionsByAssetId.TryGetValue(assetId, out var card) ? card : null;
 
+        // Both keys must resolve to the same printing. Reprints share a copy identity but never a catalogue entry.
+        internal Card ExactDefinition(string id, int assetId)
+        {
+            if (assetId <= 0) return null;
+            var printing = Definition(id);
+            return ReferenceEquals(printing, Definition(assetId)) ? printing : null;
+        }
+
         /// <summary>A detached copy of an admitted printing, or null if the printing is unavailable.</summary>
         public Card FindCard(string id)
         {

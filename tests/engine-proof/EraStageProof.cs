@@ -6,6 +6,7 @@ using SabberStoneCore.Enums;
 using SabberStoneCore.Formats;
 using SabberStoneCore.Model;
 using SabberStoneCore.Model.Entities;
+using SabberStoneCore.Model.Snapshots;
 using SabberStoneCore.Model.Decisions;
 using SabberStoneCore.Model.Effects;
 using SabberStoneCore.Enchants;
@@ -312,6 +313,22 @@ internal static class EraStageProof
             "real generation deduplicates Core reprints and excludes all printings of its source");
         Reject<InvalidOperationException>(() => Entity.FromCard(firstGame.Player1, Cards.FromId(LaterCard)),
             "direct resolution of an unadmitted installed printing");
+        var originalPrinting = firstGame.MatchCardById(Original);
+        var otherPrinting = firstGame.MatchCardById(Reprint);
+        var mismatchedPrinting = Reissue(originalPrinting, Original, otherPrinting.AssetId);
+        Check(mismatchedPrinting.IsSameCardAs(originalPrinting), "the wrong DBF still belongs to the same reprint family");
+        Reject<InvalidOperationException>(() => firstGame.MatchCard(mismatchedPrinting),
+            "the right ID paired with a different reprint DBF");
+        Reject<InvalidOperationException>(() => secondGame.MatchCard(firstGame.MatchCardById(Body)),
+            "a foreign stage definition with the right ID and wrong DBF");
+        Check(ReferenceEquals(secondGame.MatchCard(firstGame.MatchCardById(RewindCard)), secondGame.MatchCardById(RewindCard)),
+            "a foreign printing with both keys matching uses the destination definition");
+        mismatchedPrinting.BindStageForm(originalPrinting);
+        Reject<InvalidOperationException>(() => firstGame.MatchCard(mismatchedPrinting), "a stage-owned form with mismatched printing keys");
+        Reject<SerializationException>(() => SnapshotCodec.DecodeDefinition(
+            SnapshotCodec.EncodeDefinition(mismatchedPrinting), firstGame.EraStage),
+            "an encoded stage form paired with the wrong printing DBF");
+
         Check(installed.EraStage == null && Game.LoadSnapshot(installed.SaveSnapshot()).EraStage == null &&
             OfflinePoolSnapshotProof.Fixture().OfflinePools.Hash == installed.OfflinePools.Hash &&
             OfflinePoolPolicy.Load().ActiveMetaId == "violet-hold", "resolving and opening previews never retarget the installed catalog");
