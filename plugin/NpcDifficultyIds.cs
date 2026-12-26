@@ -24,6 +24,13 @@ public static class NpcDifficultyIds
         return id;
     }
 
+    internal static string ResolveStored(string id, bool extreme)
+    {
+        if (id == Extreme || (extreme && id != Hard))
+            throw new InvalidOperationException("Invalid stored NPC difficulty.");
+        return extreme ? Extreme : Resolve(id);
+    }
+
     public static string Name(string id)
     {
         switch (Resolve(id))

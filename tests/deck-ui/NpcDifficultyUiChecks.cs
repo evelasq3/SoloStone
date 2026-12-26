@@ -18,7 +18,10 @@ internal static class NpcDifficultyUiChecks
         {
             foreach (string id in NpcDifficultyIds.All)
             {
-                File.WriteAllText(path, "<LocalProfileData><NpcDifficulty>" + id + "</NpcDifficulty></LocalProfileData>");
+                string header = id == NpcDifficultyIds.Extreme
+                    ? "<NpcDifficulty>hard</NpcDifficulty><ExtremeNpcDifficulty>true</ExtremeNpcDifficulty>"
+                    : "<NpcDifficulty>" + id + "</NpcDifficulty>";
+                File.WriteAllText(path, "<LocalProfileData>" + header + "<Version>29</Version><Matches>unread tail");
                 check(DifficultyReadHarness.ReadDifficulty(path) == id, "picker reads root difficulty: " + id);
             }
             File.WriteAllText(path, "<LocalProfileData><History><Match><NpcDifficulty>easy</NpcDifficulty></Match></History></LocalProfileData>");
@@ -36,6 +39,8 @@ internal static class NpcDifficultyUiChecks
             check(DifficultyReadHarness.ReadDifficulty(path) == "hard", "an old save stops at its first other root element, never read to the end");
             foreach (string xml in new[] {
                 "<LocalProfileData><NpcDifficulty>unknown</NpcDifficulty></LocalProfileData>",
+                "<LocalProfileData><NpcDifficulty>extreme</NpcDifficulty></LocalProfileData>",
+                "<LocalProfileData><NpcDifficulty>easy</NpcDifficulty><ExtremeNpcDifficulty>true</ExtremeNpcDifficulty></LocalProfileData>",
                 "<!DOCTYPE LocalProfileData [<!ENTITY level 'easy'>]><LocalProfileData><NpcDifficulty>&level;</NpcDifficulty></LocalProfileData>",
                 "<LocalProfileData><NpcDifficulty>easy"
             })

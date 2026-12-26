@@ -208,7 +208,7 @@ internal sealed class LocalProfile
 }
 internal sealed class GrindTier { internal LadderPace Ladder = new(); }
 internal sealed class LadderPace { }
-internal sealed class LocalMatchRecord { internal string Id; internal double? NpcRating; internal string Mode; internal string GrindTier; internal string NpcDifficulty; }
+internal sealed class LocalMatchRecord { internal string Id; internal double? NpcRating; internal string Mode; internal string GrindTier; internal string NpcDifficulty; internal string EffectiveNpcDifficulty => NpcDifficulty; }
 // Stand-in for the production shown-rating rule (NpcDifficultyLevel.DisplayRating, tested in npc-world): an Easy/Medium NPC is
 // shown at the player's rank, a Hard one at its real rating. Records each call so the hook is proven to pass the player's rank.
 internal static class NpcPetSeats

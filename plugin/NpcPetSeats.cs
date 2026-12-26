@@ -31,5 +31,5 @@ internal static class NpcPetSeats
     // The rating an NPC opponent is shown at: Easy/Medium at the player's rank (NpcDifficultyLevel.DisplayRating), Hard its
     // real rating. The medal, the premium finishes and the pet all read this.
     internal static double ShownRating(LocalMatchRecord record, double real, int playerStarIndex, double playerRating) =>
-        NpcDifficulties.Find(record?.NpcDifficulty).DisplayRating(real, playerStarIndex, playerRating);
+        NpcDifficulties.Find(record?.EffectiveNpcDifficulty).DisplayRating(real, playerStarIndex, playerRating);
 }

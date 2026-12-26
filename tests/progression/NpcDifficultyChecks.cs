@@ -83,13 +83,13 @@ internal static class NpcDifficultyChecks
             Check(profile.SetNpcDifficulty("extreme"), "Extreme can be selected on an existing save");
             profile.ArmNpcDifficulty("extreme");
             var extreme = profile.Begin("player-core-mage", "priest", 15, "npc.c", "npc-dragon-warrior", 1200);
-            Check(extreme.NpcDifficulty == "extreme", "Extreme is stamped at match start");
+            Check(extreme.NpcDifficulty == null && extreme.EffectiveNpcDifficulty == "extreme", "Extreme is stamped at match start");
             profile.Settle(extreme.Id, "Won", 8, false); profile.AcknowledgeRewardPresentation(extreme.Id);
         }
         using (var profile = new LocalProfile(chosen))
         {
             Check(profile.NpcDifficulty == "extreme" && profile.History.Count(m => m.NpcDifficulty == "easy") == 1
-                && profile.History.Last().NpcDifficulty == "extreme", "level and stamps reopen");
+                && profile.History.Last().EffectiveNpcDifficulty == "extreme", "level and stamps reopen");
         }
 
         foreach (int oldVersion in new[] { 15, 16 })
@@ -98,6 +98,8 @@ internal static class NpcDifficultyChecks
             var older = Read(chosen);
             older.Version = oldVersion;
             older.NpcDifficulty = NpcDifficultyIds.Easy;
+            older.ExtremeNpcDifficulty = false;
+            foreach (var match in older.Matches) match.ExtremeNpcDifficulty = false;
             Write(migrate, older);
             using var profile = new LocalProfile(migrate);
             Check(Read(migrate).Version == LocalProfile.SaveVersion && profile.NpcDifficulty == NpcDifficultyIds.Easy,
@@ -105,8 +107,45 @@ internal static class NpcDifficultyChecks
             Check(profile.History.Any(match => match.NpcDifficulty == NpcDifficultyIds.Easy), $"V{oldVersion} upgrade preserves match difficulty");
         }
 
+        string catalog = Path.Combine(dir, "rollback", "profile.xml");
+        var slot = ProfileCatalog.Create(catalog, "Extreme rollback", new ProfileOptions { NpcDifficulty = NpcDifficultyIds.Extreme });
+        string slotPath = ProfileCatalog.ProfilePathForId(catalog, slot.Id);
+        Check(Read(slotPath).NpcDifficulty == NpcDifficultyIds.Hard && Read(slotPath).ExtremeNpcDifficulty, "wizard stamps the compatible root fields");
+        var options = ProfileCatalog.OptionsForProfile(catalog, slotPath);
+        Check(options.NpcDifficulty == NpcDifficultyIds.Hard && !File.ReadAllText(Path.Combine(Path.GetDirectoryName(slotPath), "profile-options.xml")).Contains("ExtremeNpcDifficulty"),
+            "wizard writes only a legacy Hard choice to portable options");
+        using (var profile = new LocalProfile(slotPath, options))
+        {
+            Check(profile.NpcDifficulty == NpcDifficultyIds.Extreme, "profile choice overrides portable options");
+            profile.CreateDraft("Retained draft", "HERO_08");
+            profile.ArmNpcDifficulty(NpcDifficultyIds.Extreme);
+            var ranked = profile.Begin("mage", "priest", 30, "npc.g.0001", "priest", 1450);
+            profile.Settle(ranked.Id, "Won", 10, false);
+            profile.AcknowledgeRewardPresentation(ranked.Id);
+            profile.ArmChosenOpponent("Retained opponent", "PRIEST");
+            const string synthetic = "npc-own-custom123-12345678";
+            var casual = profile.Begin("mage", synthetic, 31, "npc.g.0001", synthetic, 1450, CasualRules.Mode);
+            profile.Settle(casual.Id, "Won", 10, false);
+            profile.AcknowledgeRewardPresentation(casual.Id);
+            profile.SetNpcDifficulty(NpcDifficultyIds.Hard);
+        }
+        using (var profile = new LocalProfile(slotPath, options))
+            Check(profile.NpcDifficulty == NpcDifficultyIds.Hard && profile.History.First().EffectiveNpcDifficulty == NpcDifficultyIds.Extreme
+                && profile.History.Last().ChosenOpponent.Name == "Retained opponent", "Hard preference preserves historical metadata");
+
+        string contradictory = Path.Combine(dir, "contradictory.xml");
+        var invalid = Read(chosen);
+        invalid.NpcDifficulty = NpcDifficultyIds.Easy;
+        invalid.ExtremeNpcDifficulty = true;
+        Write(contradictory, invalid);
+        Reject<InvalidOperationException>(() => { using var _ = new LocalProfile(contradictory); });
+        invalid.NpcDifficulty = NpcDifficultyIds.Hard;
+        invalid.Matches.Last().NpcDifficulty = NpcDifficultyIds.Easy;
+        Write(contradictory, invalid);
+        Reject<InvalidOperationException>(() => { using var _ = new LocalProfile(contradictory); });
+
         // Unknown values in a save are refused, never silently changed.
-        foreach (string bad in new[] { "nightmare" })
+        foreach (string bad in new[] { "nightmare", "extreme" })
         {
             string path = Path.Combine(dir, "bad-" + bad + ".xml");
             File.Copy(chosen, path);

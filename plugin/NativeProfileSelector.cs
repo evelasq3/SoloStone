@@ -220,17 +220,32 @@ internal static class NativeProfileSelector
     internal static string ReadDifficulty(string path)
     {
         OfflineGuard.ValidateProfileFiles(path);
+        string difficulty = null;
+        bool? extreme = null;
         using (var reader = System.Xml.XmlReader.Create(path, new System.Xml.XmlReaderSettings {
             DtdProcessing = System.Xml.DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = 64 * 1024 * 1024
         }))
-            // Optional Arena fields and pace precede difficulty. Stop at Version, before match history.
             while (reader.Read())
             {
                 if (reader.NodeType != System.Xml.XmlNodeType.Element || reader.Depth != 1) continue;
-                if (reader.LocalName == "NpcDifficulty") return NpcDifficultyIds.Resolve(reader.ReadElementContentAsString());
                 if (reader.LocalName == "Version" || reader.LocalName == "Matches" || reader.LocalName == "History") break;
+                if (reader.LocalName != "NpcDifficulty" && reader.LocalName != "ExtremeNpcDifficulty") continue;
+                using (var field = reader.ReadSubtree())
+                {
+                    field.Read();
+                    if (field.LocalName == "NpcDifficulty")
+                    {
+                        if (difficulty != null) throw new InvalidOperationException("Duplicate NPC difficulty.");
+                        difficulty = field.ReadElementContentAsString();
+                    }
+                    else
+                    {
+                        if (extreme.HasValue) throw new InvalidOperationException("Duplicate Extreme difficulty.");
+                        extreme = field.ReadElementContentAsBoolean();
+                    }
+                }
             }
-        return NpcDifficultyIds.Default;
+        return NpcDifficultyIds.ResolveStored(difficulty, extreme == true);
     }
 
     internal static string SlotDifficulty(string id)
