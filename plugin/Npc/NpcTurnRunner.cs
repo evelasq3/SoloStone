@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Collections.Generic;
 using System.Linq;
+using SabberStoneCore.Tasks.PlayerTasks;
 
 // Optional planner progress hook; final-result candidates remain available for existing decision jobs.
 public interface INpcThinkingCandidates
@@ -468,7 +469,8 @@ public sealed class NpcTurnRunner
                             decision = new GoldenDecision(decision.Action, decision.Value, decision.Nodes + offload.WorkerLethalNodes,
                                 decision.Depth, decision.Stop, decision.FallbackReason, decision.Candidates, decision.DriverKind) { SearchInfo = decision.SearchInfo };
                         lethal = job.LethalResult; reuse = job.PlanReused;
-                        if (decision.FallbackReason == "turn-nodes") decision = chooseFallback("turn-nodes");
+                        if (!FallbackFromUnvalidatedPass(chooseFallback) && decision.FallbackReason == "turn-nodes")
+                            decision = chooseFallback("turn-nodes");
                         break;
                     }
 
@@ -479,7 +481,10 @@ public sealed class NpcTurnRunner
                             decision = ((INpcPassValidation)job).StopValidation();
                             SyncOffload(offload);
                             if (offload.LastStopCutWork) MarkClockCut();
-                            if (decision != null) { lethal = job.LethalResult; reuse = job.PlanReused; }
+                            if (decision != null) {
+                                lethal = job.LethalResult; reuse = job.PlanReused;
+                                FallbackFromUnvalidatedPass(chooseFallback);
+                            }
                             break;
                         }
                         if (!offload.OffloadRunning)
@@ -526,8 +531,9 @@ public sealed class NpcTurnRunner
                         SyncOffload(offload);
                         if (decision == null && (job as INpcPassValidation)?.Validating == true) continue;
                         if (decision == null) decision = chooseFallback("turn-nodes");
-                        if (!selectingFallback && decision?.FallbackReason == "turn-nodes") decision = chooseFallback("turn-nodes");
                         lethal = job.LethalResult; reuse = job.PlanReused;
+                        if (!selectingFallback && !FallbackFromUnvalidatedPass(chooseFallback) && decision?.FallbackReason == "turn-nodes")
+                            decision = chooseFallback("turn-nodes");
                         break;
                     }
 
@@ -550,7 +556,11 @@ public sealed class NpcTurnRunner
                             validationReserveNodes++; job.StepNode();
                             if (job.IsDone) decision = job.Result;
                         }
-                        if (decision != null) { lethal = job.LethalResult; reuse = job.PlanReused; break; }
+                        if (decision != null) {
+                            lethal = job.LethalResult; reuse = job.PlanReused;
+                            FallbackFromUnvalidatedPass(chooseFallback);
+                            break;
+                        }
                         if (!synchronous && clock() - start >= slice) break;
                         continue;
                     }
@@ -591,13 +601,15 @@ public sealed class NpcTurnRunner
                         if (lethalScheduler != null && lethalNodes > 0) decision = new GoldenDecision(decision.Action, decision.Value, decision.Nodes + lethalScheduler.Nodes,
                             decision.Depth, decision.Stop, decision.FallbackReason, decision.Candidates, decision.DriverKind) { SearchInfo = decision.SearchInfo };
                         lethal = job.LethalResult; reuse = job.PlanReused;
-                        if (decision.FallbackReason == "turn-nodes") decision = chooseFallback("turn-nodes");
+                        if (!FallbackFromUnvalidatedPass(chooseFallback) && decision.FallbackReason == "turn-nodes")
+                            decision = chooseFallback("turn-nodes");
                     }
                     else if (status == NodeStepResult.Done) {
                         decision = (job as INpcSearchContinuation)?.StopSearch(SearchStop.Nodes);
                         if (decision == null && (job as INpcPassValidation)?.Validating != true) decision = chooseFallback("turn-nodes");
-                        if (!selectingFallback && decision?.FallbackReason == "turn-nodes") decision = chooseFallback("turn-nodes");
                         lethal = job.LethalResult; reuse = job.PlanReused;
+                        if (!selectingFallback && !FallbackFromUnvalidatedPass(chooseFallback) && decision?.FallbackReason == "turn-nodes")
+                            decision = chooseFallback("turn-nodes");
                     }
                     if (!synchronous && clock() - start >= slice) break;
                 }
@@ -663,7 +675,7 @@ public sealed class NpcTurnRunner
                 nodeRate = nodeRate > 0 ? (nodeRate + rate) / 2 : rate;
             }
             if (decision.DriverKind == FastFinish.DriverKind && decision.Action != null
-                && decision.Action.Type != SabberStoneCore.Tasks.PlayerTasks.PlayerTaskType.END_TURN) fastFinishing = true;
+                && decision.Action.Type != PlayerTaskType.END_TURN) fastFinishing = true;
             until = waitStarted = clock(); State = NpcTurnState.WaitForIdle;
         }
     }
@@ -907,10 +919,31 @@ public sealed class NpcTurnRunner
             decision = new GoldenDecision(decision.Action, decision.Value, decision.Nodes + doneOffload.WorkerLethalNodes,
                 decision.Depth, decision.Stop, decision.FallbackReason, decision.Candidates, decision.DriverKind) { SearchInfo = decision.SearchInfo };
         }
-        if (decision == null && (job as INpcPassValidation)?.Validating != true) decision = chooseFallback("clock-cut");
-        if (continuation != null && decision?.FallbackReason == "clock-cut") decision = chooseFallback("clock-cut");
-        if (!cutWork && decision?.FallbackReason == "turn-nodes") decision = chooseFallback("turn-nodes");
         lethal = job?.LethalResult ?? "incomplete"; reuse = job?.PlanReused ?? false;
+        if (!FallbackFromUnvalidatedPass(chooseFallback))
+        {
+            if (decision == null && (job as INpcPassValidation)?.Validating != true) decision = chooseFallback("clock-cut");
+            if (continuation != null && decision?.FallbackReason == "clock-cut") decision = chooseFallback("clock-cut");
+            if (!cutWork && decision?.FallbackReason == "turn-nodes") decision = chooseFallback("turn-nodes");
+        }
+    }
+    private bool FallbackFromUnvalidatedPass(Func<string, GoldenDecision> chooseFallback)
+    {
+        if (decision?.Action?.Type != PlayerTaskType.END_TURN || !decision.SearchInfo.UnvalidatedPrimaryPass) return false;
+        var search = decision.SearchInfo;
+        decision = chooseFallback(decision.Stop == nameof(SearchStop.Clock) ? "clock-cut" : "turn-nodes");
+        reuse = false;
+        // Keep the new action and its policy trace, along with the discarded pass's search costs and validation outcome.
+        var info = decision.SearchInfo;
+        info.PlanNodeCap = search.PlanNodeCap;
+        info.Interrupted = search.Interrupted;
+        info.UnscheduledNodes += search.UnscheduledNodes;
+        info.ValidationNodeCap = search.ValidationNodeCap;
+        info.ValidationNodes = search.ValidationNodes;
+        info.ValidationCompared = search.ValidationCompared;
+        info.ValidationDeadline = search.ValidationDeadline;
+        info.ValidationFallback = true;
+        return true;
     }
     private void Pause(bool preTurn)
     {

@@ -55,7 +55,7 @@ with Path(sys.argv[1]).open("a") as output:
     for name, methods in (
         ("ClientBridge", ("RecoverSpecialMatchStart", "ReleaseMatch")),
         ("NativeRunModes", ("IsStarting", "InterruptFight", "GiveUpFight", "ResetFight")),
-        ("NativeCoopMode", ("OwnsMatch", "RecoverStartFailure", "UpdateStartRecovery", "Leave")),
+        ("NativeCoopMode", ("OwnsMatch", "RecoverStartFailure", "UpdateStartRecovery", "Leave", "TrySettleCoopWin")),
         ("NativeMatchTracker", ("Tick",)),
     ):
         source = (plugin / (name + ".cs")).read_text()

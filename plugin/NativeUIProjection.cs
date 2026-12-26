@@ -214,7 +214,7 @@ internal static class NativeUIProjection
     // Illidan (HERO_10) to the "bt_gameplay" event, which is never active offline, so Demon Hunter decks showed
     // "This class is not yet available." The other base heroes use "always".
     internal static bool ForcesHeroPlayability(bool active, string cardId) =>
-        active && cardId != null && (LocalDecks.PlayerHeroes.Contains(cardId) || MonsterHuntAchievements.IsHeroSkin(cardId) || SoloBrawlAchievements.IsHeroSkin(cardId));
+        active && cardId != null && (LocalDecks.PlayerHeroes.Contains(cardId) || LocalAchievementCatalog.IsSyntheticHeroSkin(cardId));
 
     internal static bool OwnsEarnedPortrait(LocalProfile profile, string cardId) =>
         profile != null && (LocalClassRewards.IsEarnOnlySkin(cardId) || AchievementExclusiveCosmetics.ContainsHeroSkin(cardId))

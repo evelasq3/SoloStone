@@ -743,26 +743,37 @@ static class Program
             && File.ReadAllText(profile) == arenaGroups && File.ReadAllText(Path.Combine(r.Client, plugin)) == "payload-0.7",
             "a V29 bundle cannot replace the payload over a V30 Arena legendary groups save");
 
-        string rewardTrack = arenaGroups.Replace("<Version>30</Version>", "<Version>31</Version>")
+        string advFeats = arenaGroups.Replace("<Version>30</Version>", "<Version>31</Version>")
+            .Replace("</OwnedHeroSkins>", "<string>DALA_Rakanishu</string><string>GILA_400h</string></OwnedHeroSkins>")
+            .Replace("</LocalProfileData>", "<DalaranHeistFeatUnlocks><LocalDalaranHeistFeatUnlock><Id>dalaran-heist-clear-mage</Id>"
+                + "<UnlockedUtc>2026-12-23T00:00:00.0000000Z</UnlockedUtc><Shown>true</Shown></LocalDalaranHeistFeatUnlock></DalaranHeistFeatUnlocks></LocalProfileData>");
+        File.WriteAllText(profile, advFeats);
+        string beforeAdvFeats = BundleDir(Path.Combine(temp, "bundle-v30"), "1.4.0", "payload-v30", 30);
+        Check(Saves.Scan(saves).MaxVersion == 31 && MacInstaller.SyncBundledPayloadIfNeeded(r.Root, beforeAdvFeats, saves) == null
+            && File.ReadAllText(profile) == advFeats && File.ReadAllText(Path.Combine(r.Client, plugin)) == "payload-0.7",
+            "a V30 bundle cannot replace the payload over a V31 adventure feats save");
+
+        string rewardTrack = arenaGroups.Replace("<Version>30</Version>", "<Version>32</Version>")
             .Replace("</LocalProfileData>", "<RewardTrack><Xp>130</Xp><Claimed><int>1</int></Claimed></RewardTrack></LocalProfileData>");
         File.WriteAllText(profile, rewardTrack);
-        string beforeRewardTrack = BundleDir(Path.Combine(temp, "bundle-v30"), "1.4.0", "payload-v30", 30);
-        Check(Saves.Scan(saves).MaxVersion == 31 && MacInstaller.SyncBundledPayloadIfNeeded(r.Root, beforeRewardTrack, saves) == null
+        string beforeRewardTrack = BundleDir(Path.Combine(temp, "bundle-v31"), "1.5.0", "payload-v31", 31);
+        Check(Saves.Scan(saves).MaxVersion == 32 && MacInstaller.SyncBundledPayloadIfNeeded(r.Root, beforeRewardTrack, saves) == null
             && File.ReadAllText(profile) == rewardTrack && File.ReadAllText(Path.Combine(r.Client, plugin)) == "payload-0.7",
-            "a V30 bundle cannot replace the payload over a V31 Rewards Track save");
+            "a V31 bundle cannot replace the payload over a V32 Rewards Track save");
         foreach (string marker in new[] {
             "<RewardTrack><Claimed><int>1</int></Claimed></RewardTrack>",
             "<Pending><RewardVersion>8</RewardVersion></Pending>",
             "<Matches><LocalMatchRecord><RewardVersion>8</RewardVersion><Result>Abandoned</Result></LocalMatchRecord></Matches>",
             "<Achievements><Unlocks><LocalAchievementUnlock><Unpaid>true</Unpaid></LocalAchievementUnlock></Unlocks></Achievements>"
         }) {
-            string preview = arenaGroups.Replace("</LocalProfileData>", marker + "</LocalProfileData>");
-            File.WriteAllText(profile, preview);
-            Check(Saves.Scan(saves).MaxVersion == 31 && MacInstaller.SyncBundledPayloadIfNeeded(r.Root, beforeRewardTrack, saves) == null
-                && File.ReadAllText(profile) == preview && File.ReadAllText(Path.Combine(r.Client, plugin)) == "payload-0.7",
-                "a V30 bundle cannot replace the payload over a preview V30 Rewards Track save");
+            foreach (string source in new[] { arenaGroups, advFeats }) {
+                string preview = source.Replace("</LocalProfileData>", marker + "</LocalProfileData>");
+                File.WriteAllText(profile, preview);
+                Check(Saves.Scan(saves).MaxVersion == 32 && MacInstaller.SyncBundledPayloadIfNeeded(r.Root, beforeRewardTrack, saves) == null
+                    && File.ReadAllText(profile) == preview && File.ReadAllText(Path.Combine(r.Client, plugin)) == "payload-0.7",
+                    "a V31 bundle cannot replace the payload over a preview V30 or V31 Rewards Track save");
+            }
         }
-
     }
 
     // #9: a cancelled or space-refused upgrade never costs the existing rollback backup.

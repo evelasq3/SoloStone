@@ -176,6 +176,10 @@ internal static class AchievementExclusiveCosmetics
         new AchievementExclusiveCosmetic(452, "Warlord Draka"),
         new AchievementExclusiveCosmetic(138, "Lightforged"),
         new AchievementExclusiveCosmetic(189, "Book of Explorers"),
+        new AchievementExclusiveCosmetic(168, "Dalaran Defenders"),
+        new AchievementExclusiveCosmetic(169, "Heist Master"),
+        new AchievementExclusiveCosmetic(178, "Titanic"),
+        new AchievementExclusiveCosmetic(179, "Heroic Tombs"),
         new AchievementExclusiveCosmetic("HERO_11n", "Zombie Queen Scarlet", "HERO_11"),
         new AchievementExclusiveCosmetic("HERO_10bm", "Gunglaive Kurtrus", "HERO_10"),
         new AchievementExclusiveCosmetic("HERO_06k", "Guff Runetotem", "HERO_06"),
@@ -195,7 +199,35 @@ internal static class AchievementExclusiveCosmetics
         new AchievementExclusiveCosmetic("GILA_500h3", "Tess Greymane", "HERO_03"),
         new AchievementExclusiveCosmetic("GILA_600h", "Darius Crowley", "HERO_01"),
         new AchievementExclusiveCosmetic("GILA_900h", "Toki, Time-Tinker", "HERO_08"),
-        new AchievementExclusiveCosmetic("TB_EVILBRM_HagathaH", "Hagatha", "HERO_02")
+        new AchievementExclusiveCosmetic("TB_EVILBRM_HagathaH", "Hagatha", "HERO_02"),
+        new AchievementExclusiveCosmetic("DALA_Squeamlish", "Squeamlish", "HERO_06"),
+        new AchievementExclusiveCosmetic("DALA_Barkeye", "Ol' Barkeye", "HERO_05"),
+        new AchievementExclusiveCosmetic("DALA_Rakanishu", "Rakanishu", "HERO_08"),
+        new AchievementExclusiveCosmetic("DALA_George", "George the Fallen", "HERO_04"),
+        new AchievementExclusiveCosmetic("DALA_Kriziki", "Kriziki", "HERO_09"),
+        new AchievementExclusiveCosmetic("DALA_Eudora", "Captain Eudora", "HERO_03"),
+        new AchievementExclusiveCosmetic("DALA_Vessina", "Vessina", "HERO_02"),
+        new AchievementExclusiveCosmetic("DALA_Tekahn", "Tekahn", "HERO_07"),
+        new AchievementExclusiveCosmetic("DALA_Chu", "Mr. Chu", "HERO_01"),
+        new AchievementExclusiveCosmetic("TB_EVILBRM_LazulH", "Madame Lazul", "HERO_09"),
+        new AchievementExclusiveCosmetic("TB_EVILBRM_BoomH", "Dr. Boom", "HERO_01"),
+        new AchievementExclusiveCosmetic("TB_EVILBRM_RafaamH", "Rafaam", "HERO_07"),
+        new AchievementExclusiveCosmetic("DALA_BOSS_60h", "Archmage Khadgar", "HERO_08"),
+        new AchievementExclusiveCosmetic("ULDA_Reno", "Reno Jackson", "HERO_08"),
+        new AchievementExclusiveCosmetic("ULDA_Finley", "Sir Finley", "HERO_04"),
+        new AchievementExclusiveCosmetic("ULDA_Elise", "Elise Starseeker", "HERO_06"),
+        new AchievementExclusiveCosmetic("ULDA_Brann", "Brann Bronzebeard", "HERO_05"),
+        new AchievementExclusiveCosmetic("ULDA_BOSS_39h", "Vesh, Plague Lord of Murlocs", "HERO_02"),
+        new AchievementExclusiveCosmetic("ULDA_BOSS_38h", "K'zrath, Plague Lord of Madness", "HERO_03"),
+        new AchievementExclusiveCosmetic("ULDA_BOSS_37h", "Xatma, Plague Lord of Death", "HERO_09"),
+        new AchievementExclusiveCosmetic("ULDA_BOSS_40h", "Icarax, Plague Lord of Wrath", "HERO_01"),
+        new AchievementExclusiveCosmetic("ULDA_BOSS_67h", "Tekahn, Plague Lord of Flame", "HERO_07"),
+        new AchievementExclusiveCosmetic("LOOTA_BOSS_34h", "Azari, the Devourer", "HERO_07"),
+        new AchievementExclusiveCosmetic("TB_EVILBRM_TogwaggleH", "King Togwaggle", "HERO_03"),
+        new AchievementExclusiveCosmetic("LOOTA_BOSS_49h", "The Darkness", "HERO_09"),
+        new AchievementExclusiveCosmetic("LOOTA_BOSS_25h", "Vustrasz the Ancient", "HERO_09"),
+        new AchievementExclusiveCosmetic("LOOTA_BOSS_26h", "Xol the Unscathed", "HERO_07"),
+        new AchievementExclusiveCosmetic("TB_EVILBRM_Nefarian", "Nefarian", "HERO_07")
     });
 
     static AchievementExclusiveCosmetics()
@@ -203,7 +235,7 @@ internal static class AchievementExclusiveCosmetics
         var rewardIds = LocalAchievementCatalog.All.Select(row => row.Reward)
             .Where(row => row.CardBackId > 0 || row.HeroSkinId != null)
             .Select(row => row.CardBackId > 0 ? "cardback-" + row.CardBackId : "heroskin-" + row.HeroSkinId);
-        if (All.Count != 26 || All.Count(row => row.Kind == "CardBack") != 6 || All.Count(row => row.Kind == "HeroSkin") != 20
+        if (All.Count != 58 || All.Count(row => row.Kind == "CardBack") != 10 || All.Count(row => row.Kind == "HeroSkin") != 48
             || All.Select(row => row.Id).Distinct(StringComparer.Ordinal).Count() != All.Count
             || All.Any(row => string.IsNullOrWhiteSpace(row.Name) || row.Kind == "CardBack" && row.CardBackId <= 0
                 || row.Kind == "HeroSkin" && (!LocalCoreProgression.Heroes.Contains(row.Class) || string.IsNullOrWhiteSpace(row.HeroSkinId)))
@@ -397,7 +429,7 @@ public sealed class LocalShop
                 foreach (var id in heroes.Keys) {
                     string hero = EmbeddedJson.Text(heroes, id);
                     if (!LocalCoreProgression.Heroes.Contains(hero) || !ValidId(id)
-                        || (!id.StartsWith(hero, StringComparison.Ordinal) && !MonsterHuntAchievements.IsHeroSkin(id) && !SoloBrawlAchievements.IsHeroSkin(id)) || id == hero)
+                        || (!id.StartsWith(hero, StringComparison.Ordinal) && !LocalAchievementCatalog.IsSyntheticHeroSkin(id)) || id == hero)
                         throw new InvalidOperationException("Invalid client hero skin.");
                     parsed.ClientHeroSkins.Add(id, hero);
                 }
@@ -816,35 +848,34 @@ public sealed partial class LocalProfile
         return changed;
     }
 
-    // Older saves that cleared Monster Hunt before hunter skins were attached have the clear feat without the skin.
+    // Older saves that unlocked adventure/co-op feats before cosmetics were attached receive their skins and card backs on load.
     // A paused adventure holds its backfill, like its feats; turning it back on runs it on a later load.
-    private static bool BackfillMonsterHuntHeroSkins(LocalProfileData profile)
+    private static bool BackfillAdventureFeatCosmetics(LocalProfileData profile)
     {
-        if (profile?.MonsterHuntFeatUnlocks == null || profile.OwnedHeroSkins == null) return false;
-        if (RunModePaused(MonsterHuntAchievements.Mode)) return false;
+        if (profile == null || profile.OwnedHeroSkins == null || profile.OwnedCardBacks == null) return false;
         bool changed = false;
-        foreach (var row in profile.MonsterHuntFeatUnlocks)
+        void Apply(string featId)
         {
-            string skin = MonsterHuntAchievements.HunterHeroSkin(row?.Id);
-            if (skin == null || profile.OwnedHeroSkins.Contains(skin)) continue;
-            GrantHeroSkin(profile, skin);
-            changed = true;
+            if (featId == null || RunFeatHidden(featId)) return;
+            var reward = LocalAchievementCatalog.Get(featId)?.Reward;
+            if (reward == null) return;
+            if (reward.CardBackId > 0 && !profile.OwnedCardBacks.Contains(reward.CardBackId))
+            {
+                profile.OwnedCardBacks.Add(reward.CardBackId);
+                changed = true;
+            }
+            if (reward.HeroSkinId != null && !profile.OwnedHeroSkins.Contains(reward.HeroSkinId))
+            {
+                GrantHeroSkin(profile, reward.HeroSkinId);
+                changed = true;
+            }
         }
-        return changed;
-    }
-
-    // A paused adventure holds its skin backfill until a later load with the adventure enabled.
-    private static bool BackfillSoloBrawlHeroSkins(LocalProfileData profile)
-    {
-        if (profile?.SoloBrawlFeatUnlocks == null || profile.OwnedHeroSkins == null) return false;
-        bool changed = false;
-        foreach (var row in profile.SoloBrawlFeatUnlocks)
-        {
-            var brawl = SoloBrawlAchievements.Brawls.FirstOrDefault(entry => string.Equals(entry.FeatId, row?.Id, StringComparison.Ordinal));
-            if (brawl.HeroSkin == null || profile.OwnedHeroSkins.Contains(brawl.HeroSkin) || RunModePaused(brawl.Mode)) continue;
-            GrantHeroSkin(profile, brawl.HeroSkin);
-            changed = true;
-        }
+        foreach (var row in profile.DungeonRunFeatUnlocks ?? Enumerable.Empty<LocalDungeonRunFeatUnlock>()) Apply(row?.Id);
+        foreach (var row in profile.MonsterHuntFeatUnlocks ?? Enumerable.Empty<LocalMonsterHuntFeatUnlock>()) Apply(row?.Id);
+        foreach (var row in profile.SoloBrawlFeatUnlocks ?? Enumerable.Empty<LocalSoloBrawlFeatUnlock>()) Apply(row?.Id);
+        foreach (var row in profile.DalaranHeistFeatUnlocks ?? Enumerable.Empty<LocalDalaranHeistFeatUnlock>()) Apply(row?.Id);
+        foreach (var row in profile.TombsOfTerrorFeatUnlocks ?? Enumerable.Empty<LocalTombsOfTerrorFeatUnlock>()) Apply(row?.Id);
+        foreach (var row in profile.CoopFeatUnlocks ?? Enumerable.Empty<LocalCoopFeatUnlock>()) Apply(row?.Id);
         return changed;
     }
     // Native GetHeroPremium: the vanilla hero shows Golden whenever a Golden copy is owned; skins have no premium.
@@ -1590,17 +1621,22 @@ public sealed partial class LocalProfile
         backs.UnionWith(p.Achievements.Grants.Where(row => row.CardBackId > 0).Select(row => row.CardBackId));
         backs.UnionWith((p.Runs ?? new List<LocalRunSlot>()).SelectMany(slot => slot.CardBacks ?? new List<int>()));
         skins.UnionWith(p.Achievements.Grants.Where(row => row.HeroSkinId != null).Select(row => row.HeroSkinId));
-        // Paused adventures can have an earned skin or a feat still waiting for its backfill.
-        foreach (var row in p.MonsterHuntFeatUnlocks ?? Enumerable.Empty<LocalMonsterHuntFeatUnlock>())
+        // Paused adventures can have an earned skin/card back or a feat still waiting for its backfill.
+        void AddFeatCosmetics(string featId)
         {
-            string skin = MonsterHuntAchievements.HunterHeroSkin(row?.Id);
-            if (skin != null && (p.OwnedHeroSkins.Contains(skin) || !RunModePaused(MonsterHuntAchievements.Mode))) skins.Add(skin);
+            if (featId == null) return;
+            var reward = LocalAchievementCatalog.Get(featId)?.Reward;
+            if (reward == null) return;
+            bool hidden = RunFeatHidden(featId);
+            if (reward.HeroSkinId != null && (p.OwnedHeroSkins.Contains(reward.HeroSkinId) || !hidden)) skins.Add(reward.HeroSkinId);
+            if (reward.CardBackId > 0 && (p.OwnedCardBacks.Contains(reward.CardBackId) || !hidden)) backs.Add(reward.CardBackId);
         }
-        foreach (var brawl in SoloBrawlAchievements.Brawls)
-        {
-            if (brawl.HeroSkin != null && p.SoloBrawlFeatUnlocks?.Any(row => row?.Id == brawl.FeatId) == true
-                && (p.OwnedHeroSkins.Contains(brawl.HeroSkin) || !RunModePaused(brawl.Mode))) skins.Add(brawl.HeroSkin);
-        }
+        foreach (var row in p.DungeonRunFeatUnlocks ?? Enumerable.Empty<LocalDungeonRunFeatUnlock>()) AddFeatCosmetics(row?.Id);
+        foreach (var row in p.MonsterHuntFeatUnlocks ?? Enumerable.Empty<LocalMonsterHuntFeatUnlock>()) AddFeatCosmetics(row?.Id);
+        foreach (var row in p.SoloBrawlFeatUnlocks ?? Enumerable.Empty<LocalSoloBrawlFeatUnlock>()) AddFeatCosmetics(row?.Id);
+        foreach (var row in p.DalaranHeistFeatUnlocks ?? Enumerable.Empty<LocalDalaranHeistFeatUnlock>()) AddFeatCosmetics(row?.Id);
+        foreach (var row in p.TombsOfTerrorFeatUnlocks ?? Enumerable.Empty<LocalTombsOfTerrorFeatUnlock>()) AddFeatCosmetics(row?.Id);
+        foreach (var row in p.CoopFeatUnlocks ?? Enumerable.Empty<LocalCoopFeatUnlock>()) AddFeatCosmetics(row?.Id);
         // #602 bonus post-game drops: the settled match receipt itself is the cosmetic's provenance.
         foreach (var match in p.Matches)
         {

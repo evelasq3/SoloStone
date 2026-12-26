@@ -524,3 +524,4 @@ FairViewTests.Run();
 OwnSecretFairnessTests.Run();
 
 FairnessClosureTests.Run();
+TombsPhaseFairViewTests.Run();

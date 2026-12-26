@@ -474,6 +474,14 @@ public sealed class LocalProfileData
     public bool ShouldSerializeMonsterHuntFeatUnlocks() => MonsterHuntFeatUnlocks?.Count > 0;
     public List<LocalSoloBrawlFeatUnlock> SoloBrawlFeatUnlocks = new List<LocalSoloBrawlFeatUnlock>();
     public bool ShouldSerializeSoloBrawlFeatUnlocks() => SoloBrawlFeatUnlocks?.Count > 0;
+    public List<LocalDalaranHeistFeatUnlock> DalaranHeistFeatUnlocks = new List<LocalDalaranHeistFeatUnlock>();
+    public bool ShouldSerializeDalaranHeistFeatUnlocks() => DalaranHeistFeatUnlocks?.Count > 0;
+    public List<LocalTombsOfTerrorFeatUnlock> TombsOfTerrorFeatUnlocks = new List<LocalTombsOfTerrorFeatUnlock>();
+    public bool ShouldSerializeTombsOfTerrorFeatUnlocks() => TombsOfTerrorFeatUnlocks?.Count > 0;
+    public List<LocalCoopStats> CoopStats = new List<LocalCoopStats>();
+    public bool ShouldSerializeCoopStats() => CoopStats?.Count > 0;
+    public List<LocalCoopFeatUnlock> CoopFeatUnlocks = new List<LocalCoopFeatUnlock>();
+    public bool ShouldSerializeCoopFeatUnlocks() => CoopFeatUnlocks?.Count > 0;
     public List<string> PendingAchievementToastMatchIds = new List<string>();
     [XmlIgnore] public bool PendingAchievementToastMatchIdsSpecified;
     public LocalCardTokens CardTokens = new LocalCardTokens();
@@ -681,7 +689,9 @@ public sealed class LocalRunRecord
     public LocalRunOffer Offer;
     public bool RunEndSeen;
     public bool DebugRun;
+    public bool HadTie;
     public bool ShouldSerializeDebugRun() => DebugRun;
+    public bool ShouldSerializeHadTie() => HadTie;
 }
 
 public sealed class LocalRunOffer
@@ -793,16 +803,19 @@ public sealed partial class LocalProfile : IDisposable
     // V26 (#638): League Revival persists TB_LEAGUE_REVIVAL_Elise ownership and favourites, which V25 rejects.
     // V27: difficulty slots, typed chapter progress, deck slots, and tavern/checkpoint fields.
     private const int RunLayoutVersion = 27;
+    private const int AdventureFeatsVersion = 31;
     // V28: Wild expansion packs persist per-expansion unopened packs and counters, which a V27 build cannot read;
     // every V27 save upgrades with a .v27.bak backup.
     // V29: Monster Hunt clear/Final Challenge feats persist hunter/Hagatha hero skin ownership and favourites, which
     // a V28 build rejects during purchase/favourite validation; every V28 save upgrades with a .v28.bak backup.
     // V30 (#721): updates 20 Arena legendary packages which a V29 build's ArenaRun.Validate() rejects on load;
     // every V29 save upgrades with a .v29.bak backup.
-    private const int ArenaPackageVersion = 30;
-    // V31: Rewards Track, version 8 match receipts and deferred feat grants.
-    private const int CurrentVersion = 31;
-    private const int TrackProfileVersion = 31;
+    // V31: Dalaran Heist, Tombs of Terror, Dungeon Run boss, and Co-op feats/skins/card backs and run tie/debug
+    // markers; a V30 build rejects those hero skin IDs and ledgers. Every V30 save upgrades with a .v30.bak backup.
+    // V32: Rewards Track, version 8 match receipts and deferred feat grants; a V31 build cannot read them.
+    // Every V31 save upgrades with a .v31.bak backup.
+    private const int TrackProfileVersion = 32;
+    private const int CurrentVersion = TrackProfileVersion;
     internal const int SaveVersion = CurrentVersion;
     internal const string ClassicFormat = "Classic";
     internal const string StandardFormat = "Standard";
@@ -1002,7 +1015,10 @@ public sealed partial class LocalProfile : IDisposable
     public string PendingNonMatchAchievementNoticeId => data.PendingNonMatchAchievementNoticeId
         ?? data.DungeonRunFeatUnlocks.FirstOrDefault(row => !row.Shown && !RunFeatHidden(row.Id))?.Id
         ?? data.MonsterHuntFeatUnlocks.FirstOrDefault(row => !row.Shown && !RunFeatHidden(row.Id))?.Id
-        ?? data.SoloBrawlFeatUnlocks.FirstOrDefault(row => !row.Shown && !RunFeatHidden(row.Id))?.Id;
+        ?? data.SoloBrawlFeatUnlocks.FirstOrDefault(row => !row.Shown && !RunFeatHidden(row.Id))?.Id
+        ?? data.DalaranHeistFeatUnlocks.FirstOrDefault(row => !row.Shown && !RunFeatHidden(row.Id))?.Id
+        ?? data.TombsOfTerrorFeatUnlocks.FirstOrDefault(row => !row.Shown && !RunFeatHidden(row.Id))?.Id
+        ?? data.CoopFeatUnlocks.FirstOrDefault(row => !row.Shown && !RunFeatHidden(row.Id))?.Id;
 
 #if STANDARD_PROOF
     internal static LocalProfile OpenSnapshot(string path)
@@ -1016,7 +1032,7 @@ public sealed partial class LocalProfile : IDisposable
 
     // Versions the constructor loads (older ones are upgraded in place). The startup preflight shares this so the two cannot drift.
     internal static bool IsSupportedVersion(int version) =>
-        version == 13 || version == 14 || version == 15 || version == ClassicMigrationVersion || version == 17 || version == 18 || version == 19 || version == 20 || version == 21 || version == 22 || version == 23 || version == 24 || version == 25 || version == 26 || version == 27 || version == 28 || version == 29 || version == ArenaPackageVersion || version == CurrentVersion;
+        version == 13 || version == 14 || version == 15 || version == ClassicMigrationVersion || version == 17 || version == 18 || version == 19 || version == 20 || version == 21 || version == 22 || version == 23 || version == 24 || version == 25 || version == 26 || version == 27 || version == 28 || version == 29 || version == 30 || version == AdventureFeatsVersion || version == CurrentVersion;
 
     public LocalProfile(string path) : this(path, false) { }
 
@@ -1072,15 +1088,17 @@ public sealed partial class LocalProfile : IDisposable
                             .Any(match => match.Pet != null || match.PetXpBefore.HasValue || match.PetXpAfter.HasValue))
                         throw new InvalidOperationException("V13 cannot contain pet state.");
                 }
+                // Unreleased Rewards Track builds wrote V30 and V31 before the track became V32.
+                bool trackPreview = false;
                 if (fromVersion < TrackProfileVersion)
                 {
                     bool IsTrackMatch(LocalMatchRecord match) => match != null
                         && (match.RewardVersion == LocalEconomy.TrackRewardVersion || match.Track != null);
                     bool hasTrackMatch = loaded.Matches.Any(IsTrackMatch) || IsTrackMatch(loaded.Pending);
                     var unlocks = loaded.Achievements?.Unlocks ?? Enumerable.Empty<LocalAchievementUnlock>();
-                    // Public Arena and the Rewards Track preview both wrote V30. Preserve preview state
-                    // and let the current validators check it before making a backup or writing the save.
-                    bool trackPreview = fromVersion == ArenaPackageVersion
+                    // Preserve preview state and let the current validators check it before making a backup or
+                    // writing the save.
+                    trackPreview = (fromVersion == 30 || fromVersion == AdventureFeatsVersion)
                         && (loaded.RewardTrack != null || hasTrackMatch || unlocks.Any(unlock => unlock?.Unpaid == true));
                     if (trackPreview)
                     {
@@ -1100,10 +1118,15 @@ public sealed partial class LocalProfile : IDisposable
                 }
                 if (upgrade) loaded.Version = CurrentVersion;
                 var classicMigration = fromVersion < ClassicMigrationVersion ? MigrateClassicToV16(loaded) : Array.Empty<string>();
-                bool huntSkinsBackfilled = BackfillMonsterHuntHeroSkins(loaded);
-                bool brawlSkinsBackfilled = BackfillSoloBrawlHeroSkins(loaded);
+                bool adventureCosmeticsBackfilled = BackfillAdventureFeatCosmetics(loaded);
                 bool classicLegendBackRestored = RestoreClassicLegendCardBack(loaded);
                 if (fromVersion < RunLayoutVersion) MigrateRunLayout(loaded);
+                // A V31 preview save never went through the adventure feats upgrade.
+                if (fromVersion < AdventureFeatsVersion || trackPreview)
+                {
+                    MigrateRunDebugProvenance(loaded);
+                    BackfillLegacyAdventureConsumables(loaded);
+                }
                 ValidateV14(loaded, profileOptions.AllCosmetics, profileOptions.LegendRating, profileOptions.AllDecks);
                 bool paidDeferredBonuses = false;
                 if (!snapshot && !loaded.PackRevealPending)
@@ -1119,7 +1142,7 @@ public sealed partial class LocalProfile : IDisposable
                 if (paceChanged && !snapshot) loaded.GrindTier = successor.Id;
                 var repaired = RepairDeckPremiums(loaded, profileOptions.AllCosmetics);
                 var reprintGrants = GrantClassicReprints(loaded);
-                bool granted = huntSkinsBackfilled | brawlSkinsBackfilled | AdoptAchievementHeroSkins(loaded) | GrantCoreUnlocks(loaded) | reprintGrants.Count > 0 | GrantClassRewards(loaded, null) | LocalCardMastery.Grant(loaded, null);
+                bool granted = adventureCosmeticsBackfilled | AdoptAchievementHeroSkins(loaded) | GrantCoreUnlocks(loaded) | reprintGrants.Count > 0 | GrantClassRewards(loaded, null) | LocalCardMastery.Grant(loaded, null);
                 if ((granted || classicLegendBackRestored || paceChanged || repaired.Count > 0 || paidDeferredBonuses) && !snapshot) { Commit(loaded); LogDeckRepairs(repaired); LogDeckRepairs(reprintGrants); }
                 else data = loaded;
             }
@@ -2594,6 +2617,14 @@ public sealed partial class LocalProfile : IDisposable
             Id = row.Id, UnlockedUtc = row.UnlockedUtc, Shown = row.Shown, Unclaimed = row.Unclaimed }).ToList(),
         SoloBrawlFeatUnlocks = data.SoloBrawlFeatUnlocks.Select(row => new LocalSoloBrawlFeatUnlock {
             Id = row.Id, UnlockedUtc = row.UnlockedUtc, Shown = row.Shown, Unclaimed = row.Unclaimed }).ToList(),
+        DalaranHeistFeatUnlocks = data.DalaranHeistFeatUnlocks.Select(row => new LocalDalaranHeistFeatUnlock {
+            Id = row.Id, UnlockedUtc = row.UnlockedUtc, Shown = row.Shown, Unclaimed = row.Unclaimed }).ToList(),
+        TombsOfTerrorFeatUnlocks = data.TombsOfTerrorFeatUnlocks.Select(row => new LocalTombsOfTerrorFeatUnlock {
+            Id = row.Id, UnlockedUtc = row.UnlockedUtc, Shown = row.Shown, Unclaimed = row.Unclaimed }).ToList(),
+        CoopStats = data.CoopStats.Select(row => new LocalCoopStats {
+            Id = row.Id, Wins = row.Wins, DebugWins = row.DebugWins }).ToList(),
+        CoopFeatUnlocks = data.CoopFeatUnlocks.Select(row => new LocalCoopFeatUnlock {
+            Id = row.Id, UnlockedUtc = row.UnlockedUtc, Shown = row.Shown, Unclaimed = row.Unclaimed }).ToList(),
         PendingAchievementToastMatchIds = AchievementToastIds(data).ToList(), PendingAchievementToastMatchIdsSpecified = true,
         CardTokens = Copy(data.CardTokens), DeckKits = data.DeckKits.Select(Copy).ToList(), Trophies = data.Trophies.Select(Copy).ToList(),
         LegendDeck = Copy(data.LegendDeck), MilestoneCatchUp = Copy(data.MilestoneCatchUp), Welcome = Copy(data.Welcome),
@@ -2845,6 +2876,7 @@ public sealed partial class LocalProfile : IDisposable
             Require(slot.ChapterProgress != null && slot.ChapterProgress.All(row => row != null && ValidName(row.ChapterId, 64)
                     && OptionalId(row.CheckpointBossId) && (row.CheckpointBossId == null) == !row.RemainingBossHealth.HasValue
                     && (!row.RemainingBossHealth.HasValue || row.RemainingBossHealth > 0)
+                    && (!row.DebugCleared || row.Cleared)
                     && row.ClearLoadouts != null && (row.Cleared || row.ClearLoadouts.Count == 0)
                     && row.ClearLoadouts.All(loadout => loadout != null && ValidName(loadout.HeroId, 64) && OptionalId(loadout.HeroPowerId)
                         && OptionalId(loadout.StarterDeckId) && OptionalId(loadout.SignatureTreasureId))
@@ -2852,7 +2884,7 @@ public sealed partial class LocalProfile : IDisposable
                 && slot.ChapterProgress.Select(row => row.ChapterId).Distinct(StringComparer.Ordinal).Count() == slot.ChapterProgress.Count,
                 slot.Definition + " chapter progress");
             Require(slot.Counters != null && slot.Counters.All(row => row != null && ValidName(row.HeroId, 64)
-                    && ValidName(row.CounterId, 64) && row.Value >= 0)
+                    && ValidName(row.CounterId, 64) && row.Value >= 0 && row.DebugValue >= 0 && row.DebugValue <= row.Value)
                 && slot.Counters.Select(row => (row.HeroId, row.CounterId)).Distinct().Count() == slot.Counters.Count,
                 slot.Definition + " counters");
             Require(slot.BonusFightId == null || ValidName(slot.BonusFightId, 64), slot.Definition + " bonus fight marker");
@@ -3488,7 +3520,7 @@ public sealed partial class LocalProfile : IDisposable
         Offer = run.Offer == null ? null : new LocalRunOffer { Kind = run.Offer.Kind,
             Options = run.Offer.Options?.Select(o => o == null ? null
                 : new LocalRunOption { BucketId = o.BucketId, Title = o.Title, Cards = o.Cards?.ToList() }).ToList() },
-        RunEndSeen = run.RunEndSeen, DebugRun = run.DebugRun
+        RunEndSeen = run.RunEndSeen, DebugRun = run.DebugRun, HadTie = run.HadTie
     };
     private static LocalWelcome Copy(LocalWelcome welcome) => welcome == null ? null : new LocalWelcome {
         Version = welcome.Version, PackType = welcome.PackType, Packs = welcome.Packs, Gold = welcome.Gold, Dust = welcome.Dust,

@@ -333,6 +333,7 @@ public sealed class DecisionSearchInfo
     public int PlanNodeCap, ValidationNodeCap, ValidationNodes, UnscheduledNodes;
     public double SearchBudgetMilliseconds;
     public bool Interrupted, Reused, ValidationCompared, ValidationDeadline, ValidationFallback;
+    internal bool UnvalidatedPrimaryPass;
     public string Mistake = "none";
     // Live runner only (null/0 on the node-budget harness path, so harness records keep their shape).
     // FastFinish: attack|mana|none when the search-free completion chose this decision (FastFinish.cs).

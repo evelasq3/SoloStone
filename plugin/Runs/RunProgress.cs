@@ -7,12 +7,14 @@ public sealed class LocalRunChapterProgress
 {
     public string ChapterId;
     public bool Cleared;
+    public bool DebugCleared;
+    public bool ShouldSerializeDebugCleared() => DebugCleared;
     public List<LocalRunClearLoadout> ClearLoadouts = new List<LocalRunClearLoadout>();
     public string CheckpointBossId;
     public int? RemainingBossHealth;
 
     internal LocalRunChapterProgress Copy() => new LocalRunChapterProgress {
-        ChapterId = ChapterId, Cleared = Cleared, CheckpointBossId = CheckpointBossId,
+        ChapterId = ChapterId, Cleared = Cleared, DebugCleared = DebugCleared, CheckpointBossId = CheckpointBossId,
         RemainingBossHealth = RemainingBossHealth, ClearLoadouts = ClearLoadouts.Select(row => row.Copy()).ToList()
     };
 }
@@ -20,6 +22,8 @@ public sealed class LocalRunChapterProgress
 public sealed class LocalRunClearLoadout
 {
     public string HeroId, HeroPowerId, StarterDeckId, SignatureTreasureId;
+    public bool DebugClear;
+    public bool ShouldSerializeDebugClear() => DebugClear;
 
     internal (string, string, string, string) Key => (HeroId, HeroPowerId, StarterDeckId, SignatureTreasureId);
     internal LocalRunClearLoadout Copy() => (LocalRunClearLoadout)MemberwiseClone();
@@ -29,6 +33,8 @@ public sealed class LocalRunCounter
 {
     public string HeroId, CounterId;
     public long Value;
+    public long DebugValue;
+    public bool ShouldSerializeDebugValue() => DebugValue != 0;
 
     internal LocalRunCounter Copy() => (LocalRunCounter)MemberwiseClone();
 }

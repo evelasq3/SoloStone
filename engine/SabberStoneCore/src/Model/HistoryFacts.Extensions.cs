@@ -18,6 +18,8 @@ namespace SabberStoneCore.Model
     {
         internal CardDiscardedFact(long s,int t,int c,int a,int e,HistoryDefinition d,Card card,bool? o)
             : base(s,t,c,a,e,d,card,o) { }
+        internal CardDiscardedFact(CardDiscardedFact source, int entity)
+            : base(source, entity) { }
         internal override string Payload() => CardText();
     }
     public sealed class MinionRebornFact : HistoryCardFact
@@ -29,6 +31,9 @@ namespace SabberStoneCore.Model
             long sourceIncarnation,int returnedEntity,long returnedIncarnation)
             : base(s,t,c,a,e,d,card,o)
         { SourceIncarnation=sourceIncarnation;ReturnedEntityId=returnedEntity;ReturnedIncarnation=returnedIncarnation; }
+        internal MinionRebornFact(MinionRebornFact source, int entity, int returnedEntity)
+            : base(source, entity)
+        { SourceIncarnation=source.SourceIncarnation;ReturnedEntityId=returnedEntity;ReturnedIncarnation=source.ReturnedIncarnation; }
         internal override string Payload() => FormattableString.Invariant($"{CardText()},{SourceIncarnation},{ReturnedEntityId},{ReturnedIncarnation}");
     }
     public sealed class CardPlayCompletedFact : HistoryFact
@@ -151,6 +156,8 @@ namespace SabberStoneCore.Model
         public long Incarnation { get; } public int SourceId { get; } public int SourceControllerId { get; } public long ResolutionId { get; }
         internal MinionAwakenedFact(long s,int t,int c,int a,int e,HistoryDefinition d,Card card,bool? o,long incarnation,int source,int sourceController,long resolution):base(s,t,c,a,e,d,card,o)
         { Incarnation=incarnation;SourceId=source;SourceControllerId=sourceController;ResolutionId=resolution; }
+        internal MinionAwakenedFact(MinionAwakenedFact orig, int entity, int source):base(orig, entity)
+        { Incarnation=orig.Incarnation;SourceId=source;SourceControllerId=orig.SourceControllerId;ResolutionId=orig.ResolutionId; }
         internal override string Payload()=>FormattableString.Invariant($"{CardText()},{Incarnation},{SourceId},{SourceControllerId},{ResolutionId}");
     }
     public sealed class CardTransferredFact : HistoryCardFact
@@ -159,6 +166,8 @@ namespace SabberStoneCore.Model
         public int SourceId { get; } public int SourceControllerId { get; } public long CastId { get; } public long ResolutionId { get; }
         internal CardTransferredFact(long s,int t,int c,int a,int e,HistoryDefinition d,Card card,bool? o,long transfer,int from,Zone fromZone,int source,int sourceController,long cast,long resolution):base(s,t,c,a,e,d,card,o)
         { TransferId=transfer;FromControllerId=from;FromZone=fromZone;SourceId=source;SourceControllerId=sourceController;CastId=cast;ResolutionId=resolution; }
+        internal CardTransferredFact(CardTransferredFact orig, int entity, int source):base(orig, entity)
+        { TransferId=orig.TransferId;FromControllerId=orig.FromControllerId;FromZone=orig.FromZone;SourceId=source;SourceControllerId=orig.SourceControllerId;CastId=orig.CastId;ResolutionId=orig.ResolutionId; }
         internal override string Payload()=>FormattableString.Invariant($"{CardText()},{TransferId},{FromControllerId},{(int)FromZone},{SourceId},{SourceControllerId},{CastId},{ResolutionId}");
     }
     public sealed class MatchTerminalFact : HistoryFact
