@@ -473,7 +473,6 @@ namespace SoloStone.StandardAi.CardFiles
                 if (id != 0) { ref Held h = ref s.H(x.side, id); h.atk += 2; h.hp += 2; }
             });
 
-            short sister = Of("DREAM_01");
             // Shaladrassil: h.d is set once a dearer card was paid for while it was held.
             Card("EDR_846").InHand(Ev.PlayCard, (s, x, e) =>
             {
@@ -490,7 +489,7 @@ namespace SoloStone.StandardAi.CardFiles
                         : new[] { "DREAM_01", "DREAM_02", "DREAM_03", "DREAM_04", "DREAM_05" };
                     for (int i = 0; i < 5; i++) l[i] = Of(ids[i]);
                     for (int i = 4; i > 0; i--) { int j = s.Roll(i + 1); (l[i], l[j]) = (l[j], l[i]); }
-                    foreach (short c in l) s.ToHand(x.side, c, c == sister ? -1 : 0);       // the engine hands this Sister out at (2)
+                    foreach (short c in l) s.ToHand(x.side, c);
                 });
             Card("DREAM_01").Done();
             Card("DREAM_03").Done();

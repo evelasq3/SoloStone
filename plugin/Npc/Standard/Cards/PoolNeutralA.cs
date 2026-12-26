@@ -174,8 +174,7 @@ namespace SoloStone.StandardAi.CardFiles
             Card("DINO_419").OnPlay((s, x) => { if (x.target != 0) s.Buff(x.target, 2, 2, RUSH); });
             Card("DINO_419e").Done();
             short[] dreams = { Of("DREAM_01"), Of("DREAM_02"), Of("DREAM_03"), Of("DREAM_04"), Of("DREAM_05") };
-            // The engine hands the Laughing Sister out at (2).
-            Card("EDR_001").OnPlay((s, x) => { short c = s.Random(dreams); s.ToHand(x.side, c, c == dreams[0] ? -1 : 0); });
+            Card("EDR_001").OnPlay((s, x) => s.ToHand(x.side, s.Random(dreams)));
             Card("CATA_EVENT_000").OnPlay((s, x) => Gain(s, x.side, PastColossals, x.card));
             Card("CATA_EVENT_000e").Done();
 
