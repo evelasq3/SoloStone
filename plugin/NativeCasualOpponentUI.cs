@@ -30,7 +30,7 @@ internal static class NativeCasualOpponentUI
     private static float unit;
     private static Vector3 middle;
     private static Vector2 pressed;
-    private static string pool, cachedSetting, previousSlotLabel, previousStrengthLabel;
+    private static string pool, poolIdentity, cachedSetting, previousSlotLabel, previousStrengthLabel;
 
     internal static void Initialize(ManualLogSource logger) => log = logger;
     internal static UIBButton Settings => settings != null && settings.gameObject.activeInHierarchy ? settings : null;
@@ -92,15 +92,18 @@ internal static class NativeCasualOpponentUI
     }
 
     internal static int Suggested => owner == null ? -1 : RefreshSuggestion();
-    internal static bool SupportsNeural => NpcAiPolicy.SupportsNeural(pool);
-    private static bool DialEnabled => SupportsNeural && owner?.CasualAiMode == NpcAiPolicy.Neural;
+    internal static bool UsesCustomContext => poolIdentity != null;
+    internal static bool SupportsNeural => !UsesCustomContext && NpcAiPolicy.SupportsNeural(pool);
+    internal static string EffectiveMode => UsesCustomContext ? NpcAiPolicy.Heuristic : owner?.CasualAiMode;
+    private static bool DialEnabled => SupportsNeural && EffectiveMode == NpcAiPolicy.Neural;
     internal static int FilterCount(OpponentDeckFilter filter) => LocalLadder.CasualFilterCount(classic, wild, filter.Matches);
     internal static bool HasDeck => chosenKey != null;
     internal static string ChosenName => chosenName;
 
     internal static CasualOpponentPreference Request(bool matchClassic, bool matchWild)
     {
-        if (!ReferenceEquals(owner, LocalLadder.Profile) || classic != matchClassic || wild != matchWild)
+        if (!ReferenceEquals(owner, LocalLadder.Profile) || classic != matchClassic || wild != matchWild
+            || poolIdentity != LocalLadder.CustomOpponentContext?.Identity)
             return null;
         var filter = NativeOpponentFilterUI.Current;
         return !HasDeck && !filter.Active ? null
@@ -151,10 +154,16 @@ internal static class NativeCasualOpponentUI
         owner = LocalLadder.Profile;
         if (owner == null) return;
 
-        NativeUIProbe.CasualPickerFormat(picker, out bool nextClassic, out bool nextWild);
-        if (pool == null || nextClassic != classic || nextWild != wild)
+        var context = LocalLadder.CustomOpponentContext;
+        bool nextClassic = false, nextWild = context?.IsWild == true;
+        if (context == null) NativeUIProbe.CasualPickerFormat(picker, out nextClassic, out nextWild);
+        string identity = context?.Identity;
+        if (pool == null || nextClassic != classic || nextWild != wild || identity != poolIdentity)
         {
-            classic = nextClassic; wild = nextWild; pool = LocalLadder.CasualPool(classic, wild);
+            classic = nextClassic;
+            wild = nextWild;
+            poolIdentity = identity;
+            pool = LocalLadder.CasualPool(classic, wild);
             CancelInput(); ClearDeck(); NativeOpponentFilterUI.Reset();
         }
 
@@ -298,7 +307,7 @@ internal static class NativeCasualOpponentUI
     private static void Display()
     {
         int strength = held >= 0 ? held : owner.CasualAiStrength;
-        bool neural = owner.CasualAiMode == NpcAiPolicy.Neural;
+        bool neural = EffectiveMode == NpcAiPolicy.Neural;
         int tip = RefreshSuggestion();
         dial.enabled = needle.enabled = playVisible && DialEnabled;
         if (tip != suggested)
@@ -536,7 +545,7 @@ internal static class NativeCasualOpponentUI
         CancelInput(); ClearDeck(); NativeOpponentFilterUI.Reset(); DestroyWedge();
         if (root != null) UnityEngine.Object.Destroy(root);
         if (settings != null) UnityEngine.Object.Destroy(settings.gameObject);
-        tray = null; root = null; settings = null; owner = null; pool = null;
+        tray = null; root = null; settings = null; owner = null; pool = null; poolIdentity = null;
         slotLabel = null; strengthLabel = null; suggested = -1; suggestionMatches = -1; suggestionPool = null;
     }
 
@@ -554,7 +563,7 @@ internal static class NativeCasualOpponentUI
     internal static JsonNode State() => new JsonNode
     {
         { "visible", Settings != null }, { "pool", pool }, { "neuralAvailable", SupportsNeural },
-        { "mode", owner?.CasualAiMode }, { "strength", held >= 0 ? held : owner?.CasualAiStrength ?? 0 },
+        { "mode", EffectiveMode }, { "strength", held >= 0 ? held : owner?.CasualAiStrength ?? 0 },
         { "suggested", suggested }, { "chosenId", chosenId }, { "chosenKey", chosenKey },
         { "dragging", movingDeck != null }, { "filterClass", NativeOpponentFilterUI.Current.HeroClass },
         { "filterArchetype", NativeOpponentFilterUI.Current.Archetype?.ToString() },

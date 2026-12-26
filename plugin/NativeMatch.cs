@@ -37,7 +37,7 @@ using EngineCards = SabberStoneCore.Model.Cards;
 using EngineZone = SabberStoneCore.Enums.Zone;
 using NativeOption = PegasusGame.Option;
 
-public sealed class NativeMatch
+public sealed partial class NativeMatch
 {
     // The seat this client controls: 1 in every ordinary match. A hot-seat match (two people at one client, the Nefarian Rises!
     // co-op brawl) hands the client the other seat whenever the other player owes the next input (SwapSeat); everything the
@@ -1174,12 +1174,17 @@ public sealed class NativeMatch
     }
 
 #if ENGINE_SOURCE
+    partial void LimitNeuralPilot(ref bool allowed);
+
     private void ConfigureNeuralPilot()
     {
         requestedNeural = NpcAi?.UseNeural == true;
         neuralPilot = null;
         neuralEvidence = null;
-        if (!requestedNeural || npcPilot == null || hotSeat || BossDeck || activeEncounter != null || DebugScenario != null
+        if (!requestedNeural) return;
+        bool allowed = true;
+        LimitNeuralPilot(ref allowed);
+        if (!allowed || npcPilot == null || hotSeat || BossDeck || activeEncounter != null || DebugScenario != null
             || WildMatch || opponentDeck?.IsWild == true || playerDeck?.Drafted == true || opponentDeck?.Drafted == true
             || NpcWorldRuntime.Active?.Reason == NpcWorldRuntime.ArenaReason)
             return;

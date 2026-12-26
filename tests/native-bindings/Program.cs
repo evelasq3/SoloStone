@@ -90,6 +90,27 @@ if (!IlCalls.Calls(plugin.GetMethodBody(casualDrag.RelativeVirtualAddress).GetIL
     throw new Exception("Casual deck dragging must release the native deck's mouse-down ownership.");
 Console.WriteLine("PASS Casual picker drag bindings and validated match-start path");
 
+// Registering model sources at boot must leave the actual warm-up to a bound, supported save.
+var registerModels = Calls(plugin, pluginMetadata, Method(pluginMetadata, "NpcWorldBoot", "InstallNeuralModels"));
+if (registerModels.Any(call => call.Method == "Warm"))
+    throw new Exception("Model source installation must not warm a network before the save is bound.");
+var readyUpdate = Calls(plugin, pluginMetadata, Method(pluginMetadata, "ClientBridge", "Update")).ToList();
+int ladderReady = readyUpdate.IndexOf(("LocalLadder", "Ready"));
+if (ladderReady < 0 || readyUpdate.IndexOf(("NpcWorldBoot", "WarmNeuralModels")) <= ladderReady)
+    throw new Exception("Warm ordinary models once the client and attached save are ready.");
+var warmModels = Calls(plugin, pluginMetadata, Method(pluginMetadata, "NpcWorldBoot", "WarmNeuralModels")).ToList();
+int boundProfile = warmModels.IndexOf(("LocalLadder", "get_Profile"));
+int opponentContext = warmModels.IndexOf(("LocalLadder", "get_CustomOpponentContext"));
+if (boundProfile < 0 || opponentContext <= boundProfile
+    || warmModels.IndexOf(("ClassicAiMatch", "Warm")) <= opponentContext
+    || warmModels.IndexOf(("StandardAiMatch", "Warm")) <= opponentContext)
+    throw new Exception("Check the attached save and its opponent context before either network is warmed.");
+foreach (string entryPoint in new[] { "CasualPool", "CasualFilterCount", "ResolveCasualOpponent" })
+    if (!Calls(plugin, pluginMetadata, Method(pluginMetadata, "LocalLadder", entryPoint))
+        .Contains(("LocalLadder", "get_CustomOpponentContext")))
+        throw new Exception(entryPoint + " must use the same active opponent context as the picker.");
+Console.WriteLine("PASS Casual opponent context and model warm-up bindings");
+
 var pickerCollection = MethodSignature(gameMetadata, "DeckPickerTrayDisplay", "NavigateToCollectionManager",
     Array.Empty<string>(), "Void", signatures);
 var pickerCollectionCalls = Calls(game, gameMetadata, pickerCollection).ToList();

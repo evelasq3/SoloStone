@@ -5,7 +5,7 @@ using System.Linq;
 using SabberStoneCore.Enums;
 using UnityEngine;
 
-internal static class LocalLadder
+internal static partial class LocalLadder
 {
     private static LocalProfile profile;
     private static LocalCollectionUI collectionUi;
@@ -253,7 +253,7 @@ internal static class LocalLadder
                 if (wantsCasualPreference) throw new InvalidOperationException("Opponent preferences need a constructed Casual match.");
             }
 #endif
-            var casualAi = casual && !classicProof && playtest == null && IsWorldSelection(selected)
+            var casualAi = casual && !classicProof && playtest == null && IsWorldSelection(selected) && CustomOpponentContext == null
                 ? NpcAiPolicy.Casual(CasualPool(classic, isWild), profile.CasualAiMode, profile.CasualAiStrength) : null;
             // Seam S7: world matchmaker for plain ladder play. The playtest knob still overrides it, proof and test-fixture
             // selections keep their fixed opponents, and a missing/failed world keeps today's LocalDecks.NextOpponent.
@@ -309,7 +309,7 @@ internal static class LocalLadder
             if (encounter != null && !arena && playtest == null && scenario == null)
             {
                 if (casual) prepared.Match.NpcAi = casualAi;
-                else if (encounter.Difficulty == NpcDifficultyIds.Extreme)
+                else if (encounter.Difficulty == NpcDifficultyIds.Extreme && CustomOpponentContext == null)
                     prepared.Match.NpcAi = NpcAiPolicy.Ranked(CasualPool(classic, isWild), encounter.Difficulty, starIndex, LadderRules.LegendIndex);
             }
             LocalAchievementPendingContext achievementContext = encounter != null && playtest == null && scenario == null && NativeMatch.SupportsAchievementEvidence
@@ -534,8 +534,39 @@ internal static class LocalLadder
         return band > LadderBand.Platinum ? LadderBand.Platinum : band;
     }
 
+    // A custom context owns its legal catalog and uses a heuristic instead of the installed models.
+    internal sealed class OpponentContext
+    {
+        internal string Identity { get; }
+        internal bool IsWild { get; }
+        internal IReadOnlyList<NpcDeckEntry> Catalog { get; }
+        internal Func<string, LocalDeck> ResolveDeck { get; }
+
+        internal OpponentContext(string identity, bool wild, IReadOnlyList<NpcDeckEntry> catalog, Func<string, LocalDeck> resolveDeck)
+        {
+            Identity = identity ?? throw new ArgumentNullException(nameof(identity));
+            IsWild = wild;
+            Catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
+            ResolveDeck = resolveDeck ?? throw new ArgumentNullException(nameof(resolveDeck));
+        }
+    }
+
+    static partial void ResolveOpponentContext(LocalProfile owner, ref OpponentContext context);
+
+    internal static OpponentContext CustomOpponentContext
+    {
+        get
+        {
+            OpponentContext context = null;
+            if (profile != null) ResolveOpponentContext(profile, ref context);
+            return context;
+        }
+    }
+
     internal static string CasualPool(bool classic, bool wild)
     {
+        var context = CustomOpponentContext;
+        if (context != null) return context.IsWild ? NpcAiPolicy.Wild : NpcAiPolicy.Other;
         if (classic) return NpcAiPolicy.Classic;
         if (wild) return NpcAiPolicy.Wild;
 #if ENGINE_SOURCE
@@ -551,6 +582,8 @@ internal static class LocalLadder
     internal static int CasualFilterCount(bool classic, bool wild, Func<NpcDeckEntry, bool> filter)
     {
         if (filter == null) return 0;
+        var context = CustomOpponentContext;
+        if (context != null) return context.Catalog.Count(filter);
         var library = CasualMatchmakerFor(classic, wild)?.World.Catalogs.Decks;
         return library == null ? 0 : CasualOpponent.FilterChoices(library, filter, classic, wild).Count();
     }
@@ -559,6 +592,8 @@ internal static class LocalLadder
     internal static LocalDeck ResolveCasualOpponent(string deckKey, bool classic, bool wild)
     {
         if (string.IsNullOrWhiteSpace(deckKey)) return null;
+        var context = CustomOpponentContext;
+        if (context != null) return context.ResolveDeck(deckKey);
         const string savedPrefix = "custom:";
         LocalDeck deck;
         if (deckKey.StartsWith(savedPrefix, StringComparison.Ordinal))

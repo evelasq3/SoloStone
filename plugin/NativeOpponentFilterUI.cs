@@ -150,16 +150,16 @@ internal sealed class NativeOpponentFilterUI : ButtonListMenu
         if (profile == null) { Close(); return; }
         Page(Word("settings", "Opponent Settings"), () =>
         {
-            bool neural = profile.CasualAiMode == NpcAiPolicy.Neural;
+            bool neural = NativeCasualOpponentUI.EffectiveMode == NpcAiPolicy.Neural;
             string mode = neural ? Word("neural", "Neural") : Word("heuristic", "Heuristic");
             Row("ai-mode", LocalUiText.Format("picker.opponent-ai-mode", "AI mode · {0}", mode), () =>
             {
                 profile.SetCasualAi(neural ? NpcAiPolicy.Heuristic : NpcAiPolicy.Neural, profile.CasualAiStrength);
                 Main();
-            });
-            if (!NativeCasualOpponentUI.SupportsNeural)
+            }, !NativeCasualOpponentUI.UsesCustomContext);
+            if (!NativeCasualOpponentUI.UsesCustomContext && !NativeCasualOpponentUI.SupportsNeural)
                 Row("actual-mode", Word("heuristic-pool", "Uses Heuristic in this format"), null, false);
-            if (!neural || !NativeCasualOpponentUI.SupportsNeural)
+            if (!NativeCasualOpponentUI.UsesCustomContext && (!neural || !NativeCasualOpponentUI.SupportsNeural))
                 Row("difficulty", Word("difficulty-source", "Uses NPC difficulty, up to Hard"), null, false);
 
             if (neural && NativeCasualOpponentUI.SupportsNeural)
