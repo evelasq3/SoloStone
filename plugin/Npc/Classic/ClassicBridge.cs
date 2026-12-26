@@ -359,7 +359,7 @@ namespace SoloStone.ClassicAi
                         break;
                     case ClassicSim.PlayType:
                         if (o.Type != PlayerTaskType.PLAY_CARD || o.Source != me.Hand[source].Id) break;
-                        if (o.Target != target || Math.Max(0, o.ChooseOne) != ClassicSim.ChoiceOf(action)) break;
+                        if (o.Target != target || Math.Max(0, o.ChooseOne) != EngineChoice(me.Hand[source].Card, ClassicSim.ChoiceOf(action))) break;
                         if (Kind[me.Hand[source].Card] != CardKind.Minion) return o;
                         if (o.Position == ClassicSim.PositionOf(action)) return o;
                         // No option for that position: the append option, else any.
@@ -371,6 +371,14 @@ namespace SoloStone.ClassicAi
                 }
             }
             return near;
+        }
+
+        // The network's action features retain their trained branch numbers.
+        // The engine offers these three Classic cards in card-text order.
+        private static int EngineChoice(int card, int choice)
+        {
+            if (choice == 0) return 0;
+            return card == EX1_160 || card == EX1_178 || card == NEW1_007 ? 3 - choice : choice;
         }
 
         // The card a one-card choice takes. BotAction keeps the chosen entity ids only in its text form.

@@ -226,7 +226,11 @@ namespace SoloStone.ClassicAi
                     {
                         for (int i = 0; i < me.BoardCount; i++) if (i != at) Buff(s * 8 + i, 2, 2);
                     }
-                    else { Summon(s, EX1_573t); Summon(s, EX1_573t); }
+                    else if (me.BoardCount < 7)
+                    {
+                        Summon(s, EX1_573t, at);
+                        Summon(s, EX1_573t, at + 2);
+                    }
                     break;
                 case EX1_590:                                                       // Blood Knight
                     int shields = 0;

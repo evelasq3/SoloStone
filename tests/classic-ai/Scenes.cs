@@ -124,6 +124,50 @@ internal static partial class Scenes
         if (difference != null) failed.Add(title + ": " + difference);
     }
 
+    internal static bool ChooseOneParity()
+    {
+        failed.Clear();
+        run = 0;
+        foreach (int branch in new[] { 1, 2 })
+        {
+            Scene("Starfall option " + branch, () =>
+            {
+                End(); Play("CS2_200"); Play("CS2_172"); End(); Give("NEW1_007");
+            }, t => Cast("NEW1_007")(t) && t.ChooseOne == branch
+                && (branch == 1 ? t.Target == M(Foe, "CS2_200") : t.Target == null), CardClass.DRUID);
+            Scene("Ancient of War option " + branch, () => Give("EX1_178"),
+                t => Cast("EX1_178")(t) && t.ChooseOne == branch, CardClass.DRUID);
+            Scene("Power of the Wild option " + branch + " on an empty board", () => Give("EX1_160"),
+                t => Cast("EX1_160")(t) && t.ChooseOne == branch, CardClass.DRUID);
+        }
+        Scene("Power of the Wild buffs a full board",
+            () =>
+            {
+                for (int i = 0; i < 7; i++) Play("CS2_168");
+                Give("EX1_160");
+                var sim = new ClassicSim();
+                if (ClassicBridge.Read(g, sim, -1) != null) throw new InvalidOperationException("cannot read full board");
+                var actions = new int[ClassicSim.MaxActions];
+                if (actions.Take(sim.LegalActions(actions)).Any(a =>
+                    ClassicSim.TypeOf(a) == ClassicSim.PlayType && ClassicSim.ChoiceOf(a) == 1))
+                    throw new InvalidOperationException("the simulator offered Panther with no board space");
+            },
+            t => Cast("EX1_160")(t) && t.ChooseOne == 1, CardClass.DRUID);
+        foreach (string aura in new[] { "EX1_162", "EX1_565" })
+            foreach (int vacant in new[] { 1, 2 })
+                Scene("Cenarius next to " + aura + " with " + vacant + " Treant slots", () =>
+                {
+                    Play("CS2_168"); Play(aura);
+                    for (int i = 0; i < 3 - vacant; i++) Play("CS2_168");
+                    Play("CS2_182");
+                    Give("EX1_573");
+                }, t => Cast("EX1_573")(t) && t.ChooseOne == 2 && ((PlayCardTask)t).ZonePosition == 2,
+                    CardClass.DRUID);
+        foreach (string failure in failed) Console.WriteLine(failure);
+        if (failed.Count == 0) Console.WriteLine("PASS Classic Choose One engine parity (" + run + " scenes)");
+        return failed.Count == 0;
+    }
+
     internal static bool Run()
     {
         failed.Clear();

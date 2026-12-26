@@ -25,6 +25,7 @@ internal static class QuickTests
         CardWithoutRulesIsRefused();
         ArenaGuesses();
         SureWinIsTaken();
+        Check("Classic Choose One options agree with the engine", Scenes.ChooseOneParity);
         Check("rare rule cases agree with the engine", Scenes.Run);
         Check("the actual model sees the same position through the worker", FairPlayTests.WorkerTwins);
         Check("the AI plays only on what its seat can see", FairPlayTests.Run);

@@ -38,6 +38,7 @@ internal static class Program
             Matches.Rare = args.Length == 4 && args[3] == "rare";
             return RulesCheck.Run(int.Parse(args[1]), int.Parse(args[2])) ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--choose-one") return Scenes.ChooseOneParity() ? 0 : 1;
         if (args.Length == 1 && args[0] == "--worker-twins") return FairPlayTests.WorkerTwins() ? 0 : 1;
         if (args.Length == 1 && args[0] == "--fair-play") return FairPlayTests.Run() ? 0 : 1;
         if (args.Length >= 1 && args[0] == "--speed")
