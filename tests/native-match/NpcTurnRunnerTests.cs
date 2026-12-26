@@ -259,19 +259,21 @@ internal static class NpcTurnRunnerTests
         const string mayor = "CORE_CFM_670";
         var profile = NpcCatalog.All[0];
         var rig = new NativeRig(profile.DeckId, false, ai: NpcAiPolicy.Ranked(NpcAiPolicy.VioletHold, NpcDifficultyIds.Extreme, 0, 100));
-        rig.Match.BackgroundNpc = true;
+        // The model's own answer to such a position, without loading the model.
+        typeof(NativeMatch).GetField("neuralPilot", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(rig.Match,
+            new SoloStone.ClassicAi.ClassicAiPilot((out string reason) => { reason = "a card without rules: " + mayor; return null; }, 10, 100));
         var game = rig.Match.Game;
         SabberStoneCore.Model.Entities.Entity.FromCard(game.Player1, Cards.FromId(mayor), zone: game.Player1.BoardZone);
         var ready = Enumerable.Range(0, 5).Select(_ => (SabberStoneCore.Model.Entities.Minion)SabberStoneCore.Model.Entities.Entity
             .FromCard(game.Player2, Cards.FromId("CS2_182"), zone: game.Player2.BoardZone)).ToList();
         foreach (var minion in ready) minion.IsExhausted = false;
-        int turn = game.Turn + 1;
         rig.EndHumanTurn();
         Check(rig.Log.Count(line => line.StartsWith("neural-handoff=NeuralDecisionFailure:a card without rules: " + mayor)) == 1,
             "the ordinary pilot takes over once for the turn: " + string.Join(" | ", rig.Log.Where(line => line.StartsWith("neural-"))));
         Check(!rig.Log.Any(line => line.StartsWith("neural-fallback=")), "the emergency fallback stays unused");
-        Check(ready.All(minion => minion.Zone != game.Player2.BoardZone || minion.NumAttacksThisTurn > 0),
-            "every ready minion attacked on turn " + turn);
+        // The log line of each decision names its action.
+        var attacks = ready.Count(minion => rig.Log.Any(line => line.StartsWith("npc=") && line.Contains("MINION_ATTACK") && line.Contains(minion.Id.ToString())));
+        Check(attacks == ready.Count, "every ready minion attacked, not " + attacks + ": " + string.Join(" | ", rig.Log.Where(line => line.Contains("action="))));
         Check(!rig.Match.PlayedRequestedNpcAi, "a turn played by the ordinary pilot excludes the match from the strength history");
         rig.Match.StopNpc();
     }

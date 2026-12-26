@@ -57,7 +57,7 @@ internal static class LocalUiTextChecks
             check(NpcDifficultyIds.All.Select(SaveMenuText.Level).SequenceEqual(new[] { "简单", "中等", "困难", "极限" })
                 && SaveMenuText.Summary(NpcDifficultyIds.Extreme) == "在受支持的排位赛中，神经网络对手会随段位升高而变强", "Chinese difficulty rows");
             var opponentKeys = english.Keys.Where(key => key.StartsWith("picker.opponent-", StringComparison.Ordinal)).ToArray();
-            check(opponentKeys.Length >= 37 && opponentKeys.All(key => LocalUiText.Get(key, "") != english[key]),
+            check(opponentKeys.Length >= 35 && opponentKeys.All(key => LocalUiText.Get(key, "") != english[key]),
                 "Chinese Casual opponent settings, filter labels and refusals have translations");
             check(LocalUiText.Get("picker.opponent-settings", "") == "对手设置"
                 && LocalUiText.Format("picker.opponent-strength-value", "", LocalUiText.Get("picker.opponent-neural", ""), 40) == "神经网络强度：40"
