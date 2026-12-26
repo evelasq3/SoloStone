@@ -812,10 +812,14 @@ namespace SoloStone
                 return new UpdateResult { Outcome=UpdateOutcome.Refused, Version=latest.Version, Verdict=verdict, Message="This update no longer requires a new copy. Choose Update now again." };
             if(verdict.Kind==VerdictKind.Warning && !acceptWarning)
                 return new UpdateResult { Outcome=UpdateOutcome.NeedsConfirmation, Version=latest.Version, Verdict=verdict, Message=verdict.Message };
-            string idle=IdleProblem();
+            string idle=IdleProblem(latest.SaveSchema);
             if(idle!=null) return new UpdateResult { Outcome=UpdateOutcome.Refused, Version=latest.Version, Verdict=verdict, Message=idle };
             committing?.Invoke();
             cancel.ThrowIfCancellationRequested();
+            if(committing!=null) {
+                idle=IdleProblem(latest.SaveSchema);
+                if(idle!=null) return new UpdateResult { Outcome=UpdateOutcome.Refused, Version=latest.Version, Verdict=verdict, Message=idle };
+            }
             Say("Installing SoloStone "+latest.Version+"…");
             ClearNote(); // From here on only this attempt's result may speak.
             host.HandOffSwap(staged,latest.Version,source,acceptWarning);
@@ -837,7 +841,7 @@ namespace SoloStone
             var info=ReleaseInfo.TryRead(staged);
             if(info==null || info.Version!=version) { int bad=CountFailure(version,null); return stop(UpdateOutcome.Failed,"The staged update is damaged, so the previous version stayed in place."+WaitWords(bad)); }
             if(!NoSwapInProgress) return stop(UpdateOutcome.Refused,"Another update is still finishing. Start SoloStone again.");
-            string idle=IdleProblem();
+            string idle=IdleProblem(info.SaveSchema);
             if(idle!=null) return stop(UpdateOutcome.Refused,idle);
             SwapJournal journal=null;
             try {
@@ -886,7 +890,7 @@ namespace SoloStone
                         ClientUpgrade.DeleteOwnedCopy(record.Stage,record.InstallId);
                         throw;
                     }
-                    idle=IdleProblem();
+                    idle=IdleProblem(info.SaveSchema);
                     if(idle!=null) {
                         ClientUpgrade.DeleteOwnedCopy(record.Stage,record.InstallId);
                         return stop(UpdateOutcome.Refused,idle);
@@ -895,6 +899,11 @@ namespace SoloStone
                 journal=Plan(record,new LatestRelease { Version=version, SaveSchema=info.SaveSchema },staged,client);
                 BackUpOnce(version,record,staged);
                 Point("backup:done");
+                idle=IdleProblem(info.SaveSchema);
+                if(idle!=null) {
+                    if(client!=null) ClientUpgrade.DeleteOwnedCopy(record.Stage,record.InstallId);
+                    return stop(UpdateOutcome.Refused,idle);
+                }
                 Say("Installing SoloStone "+version+"…");
                 Save(journal); Point("phase:"+journal.Phase);
                 for(int i=0;i<journal.Moves.Count;i++) {
@@ -935,10 +944,14 @@ namespace SoloStone
             InstallerLog.Write(root,what+at+": "+e.GetType().FullName+" (0x"+e.HResult.ToString("X8")+"): "+e.Message);
         }
         static string FriendlyError(Exception e) => e is InvalidOperationException?e.Message:"A file was busy or could not be changed.";
-        string IdleProblem() {
+        string IdleProblem(int? saveSchema=null) {
             string busy=host.IdleProblem();
             if(busy!=null) return busy;
-            return Saves.Scan(host.SaveRoot).Problem;
+            var scan=Saves.Scan(host.SaveRoot);
+            if(scan.Problem!=null) return scan.Problem;
+            if(saveSchema.HasValue && scan.MaxVersion>saveSchema.Value)
+                return "Your saves need support for version "+scan.MaxVersion+". This update supports only version "+saveSchema.Value+". Keep the installed SoloStone.";
+            return null;
         }
         static string ClientConfig(InstallRecord record) => Path.Combine(record.Client,"BepInEx","config");
         SwapJournal Plan(InstallRecord record,LatestRelease latest,string staged,InstallRecord client=null) {

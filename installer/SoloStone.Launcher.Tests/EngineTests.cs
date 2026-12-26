@@ -13,7 +13,7 @@ sealed class FakeHost : IUpdateHost
 {
     public string SaveRoot { get; set; }
     public string Busy; public Verdict Staged=new Verdict { KindName="Allow", TestedVersion="37.0.0", FoundVersion="37.0.0", Reasons=new string[0], Message="ok" };
-    public int StagedRuns; public string LastStaged; public Action DuringStagedCheck;
+    public int StagedRuns; public string LastStaged; public Action DuringStagedCheck, DuringSwapHandOff;
     public Func<string,Verdict> StagedSource; public Verdict Prepared; public string LastSource; public long? FreeClientBytes;
     public string IdleProblem() => Busy;
     public IEnumerable<string> RegisteredFolders() => new string[0];
@@ -22,7 +22,7 @@ sealed class FakeHost : IUpdateHost
     public bool RunningFrom(string folder) => InApp;
     UpdateEngine Child() { var engine=new UpdateEngine(Root,this) { Fault=Fault, FreeClientBytes=FreeClientBytes }; if(SameVolume!=null) engine.SameVolume=SameVolume; if(IsMountPoint!=null) engine.IsMountPoint=IsMountPoint; return engine; }
     void AsHelper(Action run) { HandOffs++; bool was=InApp; InApp=false; try { run(); } finally { InApp=was; } }
-    public void HandOffSwap(string stagedApp,string version,string source=null,bool acceptWarning=false) { LastHelper=stagedApp; AsHelper(()=>HelperResult=Child().FinishSwap(version,source,acceptWarning)); }
+    public void HandOffSwap(string stagedApp,string version,string source=null,bool acceptWarning=false) { LastHelper=stagedApp; DuringSwapHandOff?.Invoke(); AsHelper(()=>HelperResult=Child().FinishSwap(version,source,acceptWarning)); }
     public void HandOffUndo(string helperFolder) { LastHelper=helperFolder; if(!File.Exists(Path.Combine(helperFolder,"SoloStone.exe"))) throw new Exception("helper has no launcher"); AsHelper(()=>Child().FinishUndo()); }
     public Verdict CheckStaged(string stagedApp,string root,string source=null,bool prepared=false) {
         if(prepared && Prepared!=null) return Prepared;
@@ -678,6 +678,43 @@ static partial class Program
         var failed=g.Host.HelperResult;
         Check(failed.Outcome==UpdateOutcome.Failed && g.Code==code && !failing.JournalActive,"file error mid-swap restores the old version in-process");
     }
+    static void UpdateSaveSchemaTests(string temp) {
+        string ordinary=ProfileXml(30);
+        string preview=ProfileXml(30,extra:"<RewardTrack><Claimed><int>1</int></Claimed></RewardTrack>");
+        var refused=NewFixture(temp,profile:preview,saveSchema:30);
+        string refusedCode=refused.Code, refusedPath=Path.Combine(refused.Saves,"profile.xml");
+        var result=Update(refused,"2.0.0",30);
+        Check(result.Outcome==UpdateOutcome.Refused && result.Message.Contains("Your saves need support for version 31. This update supports only version 30.")
+            && refused.Host.HandOffs==0 && refused.Code==refusedCode && File.ReadAllText(refusedPath)==preview,
+            "the current launcher refuses a newer release that cannot read the V30 Rewards Track preview");
+        Check(Update(NewFixture(temp,profile:ordinary,saveSchema:30),"2.0.0",30).Outcome==UpdateOutcome.Swapped,
+            "a newer V30 release still accepts an ordinary V30 save");
+        Check(Update(refused,"2.0.0",31).Outcome==UpdateOutcome.Swapped && File.ReadAllText(refusedPath)==preview,
+            "a V31 update can start with the untouched V30 preview save");
+
+        var changed=NewFixture(temp,profile:ordinary,saveSchema:30);
+        string changedCode=changed.Code, changedPath=Path.Combine(changed.Saves,"profile.xml");
+        var incoming=BuildRelease(changed,"2.0.0",30);
+        var engine=changed.Engine();
+        engine.Stage(ZipOf(changed,incoming.Version),incoming);
+        var afterCommitCallback=engine.Apply(incoming,false,committing:()=>File.WriteAllText(changedPath,preview));
+        Check(afterCommitCallback.Outcome==UpdateOutcome.Refused && changed.Host.HandOffs==0 && changed.Code==changedCode,
+            "the current launcher rechecks the save after the commit callback and refuses before handoff");
+        File.WriteAllText(changedPath,ordinary);
+        changed.Host.DuringSwapHandOff=()=>File.WriteAllText(changedPath,preview);
+        engine.Apply(incoming,false);
+        Check(changed.Host.HandOffs==1 && changed.Host.HelperResult.Outcome==UpdateOutcome.Refused
+            && changed.Code==changedCode && File.ReadAllText(changedPath)==preview,
+            "the helper rechecks save compatibility after handoff");
+
+        File.WriteAllText(changedPath,ordinary);
+        var atCommit=changed.Engine(point=>{ if(point=="backup:done") File.WriteAllText(changedPath,preview); });
+        var late=atCommit.FinishSwap(incoming.Version);
+        Check(late.Outcome==UpdateOutcome.Refused && !atCommit.JournalActive
+            && changed.Code==changedCode && File.ReadAllText(changedPath)==preview,
+            "a save changed during backup is rechecked before writing the swap journal or moving payload files");
+    }
+
     static void RollbackTests(string temp) {
         // No previous release.
         var f=NewFixture(temp);
@@ -1013,7 +1050,7 @@ static partial class Program
         foreach(int version in new[] {30,31}) {
             var rewardTrack=NewFixture(temp,profile:arenaGroupsSave,saveSchema:30);
             Check(Update(rewardTrack,"2.2.0",31).Outcome==UpdateOutcome.Swapped,"swap from V30 Arena to Rewards Track V31");
-            string code=rewardTrack.Code, path=Path.Combine(rewardTrack.Saves,"profile.xml");
+            string rewardTrackCode=rewardTrack.Code, path=Path.Combine(rewardTrack.Saves,"profile.xml");
             string save=ProfileXml(version,extra:"<RewardTrack><Xp>130</Xp><Claimed><int>1</int></Claimed></RewardTrack>");
             File.WriteAllText(path,save);
             var backups=new Backups(rewardTrack.Root);
@@ -1024,19 +1061,19 @@ static partial class Program
                 Atomic.Save(Path.Combine(backups.PathOf(previewId),"backup.json"),manifest);
                 Check(backups.Verified(previewId).SaveSchema==30,"the original V30 preview backup manifest still verifies");
             }
-            var timeout=rewardTrack.Engine().ReportHealth(HealthOutcome.RetryLater,"First start timed out.");
-            Check(!timeout.Restored && rewardTrack.Engine().JournalActive && rewardTrack.Code==code && File.ReadAllText(path)==save,
+            var rewardTrackTimeout=rewardTrack.Engine().ReportHealth(HealthOutcome.RetryLater,"First start timed out.");
+            Check(!rewardTrackTimeout.Restored && rewardTrack.Engine().JournalActive && rewardTrack.Code==rewardTrackCode && File.ReadAllText(path)==save,
                 "a Rewards Track save blocks automatic rollback to upstream V30");
-            var rollback=rewardTrack.Engine().Rollback();
-            Check(rollback.Outcome==RollbackOutcome.SaveSchemaTooNew && rollback.OffersBackup
-                && rollback.BackupId!=previewId && backups.Verified(rollback.BackupId).SaveSchema==30
-                && rewardTrack.Code==code && File.ReadAllText(path)==save,
+            var rewardTrackRollback=rewardTrack.Engine().Rollback();
+            Check(rewardTrackRollback.Outcome==RollbackOutcome.SaveSchemaTooNew && rewardTrackRollback.OffersBackup
+                && rewardTrackRollback.BackupId!=previewId && backups.Verified(rewardTrackRollback.BackupId).SaveSchema==30
+                && rewardTrack.Code==rewardTrackCode && File.ReadAllText(path)==save,
                 "manual rollback skips the Rewards Track backup and offers the original V30 Arena backup");
             RejectsBecause(()=>rewardTrack.Engine().RestoreRollbackBackup(previewId),"no longer available for rollback",
                 "the verified Rewards Track backup cannot be selected for rollback to V30");
             rewardTrack.Engine().RestoreBackup(previewId);
             Check(File.ReadAllText(path)==save,"the V31 launcher restores the Rewards Track backup intact");
-            rewardTrack.Engine().RestoreBackup(rollback.BackupId);
+            rewardTrack.Engine().RestoreBackup(rewardTrackRollback.BackupId);
             Check(File.ReadAllText(path)==arenaGroupsSave && rewardTrack.Engine().Rollback().Outcome==RollbackOutcome.Done,
                 "the original V30 Arena backup allows rollback");
         }
@@ -2317,6 +2354,7 @@ static partial class Program
             Throws<OperationCanceledException>(()=>engine.Apply(release,false,cancel.Token,cancel.Cancel),"cancel queued at the handoff boundary");
             Check(fixture.Host.HandOffs==0 && !engine.JournalActive,"late cancel wins before handing off the swap");
         }
+        UpdateSaveSchemaTests(temp);
         RollbackTests(temp);
         ServiceTests(temp);
     }

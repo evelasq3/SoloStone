@@ -677,6 +677,16 @@ internal static class RewardTrackChecks
         Migrate("pending", profile => profile.BeginLaunch("mage", "priest", 7, _ => { }), profile => {
             Check(profile.Pending?.RewardVersion == LocalEconomy.TrackRewardVersion && profile.Pending.Track == null,
                 "the migrated preview can retain an unsettled V8 match without a receipt");
+            string id = profile.Pending.Id;
+            int xpBefore = profile.RewardTrackView().Xp;
+            int goldBefore = profile.StoredGoldBalance;
+            var paid = profile.Settle(id, "Won", 12, false, FullGame);
+            var replay = profile.Settle(id, "Won", 12, false, FullGame);
+            Check(paid.Track.XpGained > 0 && replay.Track.XpGained == paid.Track.XpGained
+                && profile.RewardTrackView().Xp == xpBefore + paid.Track.XpGained
+                && profile.StoredGoldBalance == goldBefore && profile.History.Count == 1,
+                "the migrated pending match awards XP exactly once and preserves its receipt on retry");
+
         });
         Migrate("abandoned", profile => {
             var match = profile.BeginLaunch("mage", "priest", 7, _ => { });
