@@ -3,6 +3,8 @@ using UnityEngine;
 
 NativeTestControl.CheckBoardTrace();
 NativeTestControl.CheckSandboxStageProtocol();
+NativeTestControl.CheckAdventureStageProtocol();
+NativeTestControl.CheckShopViewportProtocol();
 
 foreach (string command in new[] { "emote", "npc-emote" })
 {
@@ -153,5 +155,42 @@ internal sealed partial class NativeTestControl
         control.StartBoardTrace(1);
         Check(control.boardTrace.Sampled == 1 && control.boardTrace.Records == 0 && control.boardTrace.Samples.Count == 1, "empty board still records complete frame");
         Console.WriteLine($"PASS {checks} board trace and protocol checks");
+    }
+
+    internal static void CheckShopViewportProtocol()
+    {
+        int checks = 0;
+        void Check(bool ok, string name) { if (!ok) throw new Exception(name); checks++; }
+        string Request(string command, string fields = "") => "{\"v\":1,\"id\":\"shopvp\",\"cmd\":\"" + command + "\"" + fields + "}";
+        var perfDefault = TestControlProtocol.Parse(Request("shop-perf"));
+        Check(!perfDefault.Mutation, "shop-perf is read-only");
+        foreach (int reset in new[] { 0, 1 })
+        {
+            var req = TestControlProtocol.Parse(Request("shop-perf", ",\"reset\":" + reset));
+            Check(!req.Mutation && req.Integer("reset") == reset, "shop-perf reset bounds " + reset);
+        }
+        foreach (string fields in new[] { ",\"reset\":-1", ",\"reset\":2", ",\"reset\":\"1\"", ",\"extra\":1" })
+        {
+            bool rejected = false;
+            try { TestControlProtocol.Parse(Request("shop-perf", fields)); } catch (FormatException) { rejected = true; }
+            Check(rejected, "shop-perf rejects: " + fields);
+        }
+        foreach (int percent in new[] { 0, 50, 100 })
+        {
+            var req = TestControlProtocol.Parse(Request("shop-scroll", ",\"percent\":" + percent));
+            Check(req.Mutation && req.Integer("percent") == percent, "shop-scroll is mutation with percent " + percent);
+        }
+        foreach (int snap in new[] { 0, 1 })
+        {
+            var req = TestControlProtocol.Parse(Request("shop-scroll", ",\"percent\":25,\"snap\":" + snap));
+            Check(req.Mutation && req.Integer("snap") == snap, "shop-scroll snap bounds " + snap);
+        }
+        foreach (string fields in new[] { "", ",\"percent\":-1", ",\"percent\":101", ",\"percent\":50.5", ",\"percent\":\"50\"", ",\"percent\":50,\"snap\":2", ",\"percent\":50,\"snap\":-1", ",\"percent\":50,\"extra\":1" })
+        {
+            bool rejected = false;
+            try { TestControlProtocol.Parse(Request("shop-scroll", fields)); } catch (FormatException) { rejected = true; }
+            Check(rejected, "shop-scroll rejects: " + fields);
+        }
+        Console.WriteLine($"PASS {checks} shop viewport protocol checks");
     }
 }

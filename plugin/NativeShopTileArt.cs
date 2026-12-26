@@ -35,6 +35,14 @@ internal static class NativeShopTileArt
     private static readonly NativeShopArtQueue queue = new NativeShopArtQueue();
     private static readonly Dictionary<Renderer, Painted> painted = new Dictionary<Renderer, Painted>();
     private static readonly HashSet<GameObject> hidden = new HashSet<GameObject>();
+    private static readonly List<ShopSlot> slotBuffer = new List<ShopSlot>();
+    private sealed class SlotCache
+    {
+        internal object Product;
+        internal MeshRenderer TicketRenderer;
+        internal int RetryAt;
+    }
+    private static readonly Dictionary<ShopSlot, SlotCache> slotCache = new Dictionary<ShopSlot, SlotCache>();
     private static readonly Vector2 TicketUvMin = new Vector2(0f, 0.326f), TicketUvMax = new Vector2(0.493f, 1f);
     private sealed class Painted { internal Material Original, Mine; }
 
@@ -75,26 +83,47 @@ internal static class NativeShopTileArt
         try
         {
             if (Time.frameCount % 120 == 0) Sweep();
-            foreach (var slot in shop.GetComponentsInChildren<ShopSlot>(false))
+            var shopObj = shop as Shop;
+            if (shopObj != null && shopObj.TryGetCurrentTabIds(out string mainTabId, out string subTabId)
+                && !NativeShopViewportMath.TabNeedsTileArt(mainTabId, subTabId)) return;
+            slotBuffer.Clear();
+            if (shopObj != null) NativeShopViewport.CollectVisibleSlots(shopObj, slotBuffer);
+            else shop.GetComponentsInChildren(false, slotBuffer);
+            for (int i = 0; i < slotBuffer.Count; i++)
             {
+                var slot = slotBuffer[i];
                 var shown = slot.BrowserButtonDataModel?.DisplayProduct;
                 if (shown == null || !NativeShopPurchase.TryProduct(shown.PmtId, out var local) || !Wants(local)) continue;
-                foreach (var item in slot.GetComponentsInChildren<Transform>(false))
+                if (!slotCache.TryGetValue(slot, out var cached))
+                    slotCache[slot] = cached = new SlotCache();
+                if (!ReferenceEquals(cached.Product, shown))
                 {
-                    if (!item.name.StartsWith(TicketPrefix, StringComparison.Ordinal)) continue;
-                    foreach (var node in item.GetComponentsInChildren<Transform>(false))
-                    {
-                        if (node.name == "ArenaText" || node.name == "Dust Particle") { node.gameObject.SetActive(false); hidden.Add(node.gameObject); continue; }
-                        if (node.name != "ArenaTicket") continue;
-                        var renderer = node.GetComponent<MeshRenderer>();
-                        if (renderer == null) continue;
-                        var art = Art(local, renderer.isVisible);
-                        if (art != null) Paint(renderer, art);
-                    }
+                    cached.Product = shown;
+                    cached.TicketRenderer = null;
+                    cached.RetryAt = 0;
                 }
+                if (cached.TicketRenderer == null)
+                {
+                    if (Time.frameCount < cached.RetryAt) continue;
+                    foreach (var item in slot.GetComponentsInChildren<Transform>(true))
+                    {
+                        if (!item.name.StartsWith(TicketPrefix, StringComparison.Ordinal)) continue;
+                        foreach (var node in item.GetComponentsInChildren<Transform>(true))
+                        {
+                            if (node.name == "ArenaText" || node.name == "Dust Particle") { node.gameObject.SetActive(false); hidden.Add(node.gameObject); continue; }
+                            if (node.name != "ArenaTicket") continue;
+                            var renderer = node.GetComponent<MeshRenderer>();
+                            if (renderer != null) cached.TicketRenderer = renderer;
+                        }
+                    }
+                    if (cached.TicketRenderer == null) { cached.RetryAt = Time.frameCount + 30; continue; }
+                }
+                var art = Art(local, cached.TicketRenderer.isVisible);
+                if (art != null) Paint(cached.TicketRenderer, art);
             }
         }
         catch (Exception error) { inert = true; log?.Invoke("[NativeShop] inert: tile art: " + error.Message); }
+        finally { slotBuffer.Clear(); }
     }
 
     // The ticket mesh's UVs cover a sub-rect of the ticket texture; the material's texture transform maps that sub-rect
@@ -144,6 +173,7 @@ internal static class NativeShopTileArt
             painted.Remove(renderer);
         }
         hidden.RemoveWhere(node => node == null);
+        foreach (var dead in slotCache.Keys.Where(s => s == null).ToList()) slotCache.Remove(dead);
     }
 
     // TileArt = none mid-session: native ticket material, header and dust come back at once.
@@ -155,6 +185,7 @@ internal static class NativeShopTileArt
             if (pair.Value.Mine != null) UnityEngine.Object.Destroy(pair.Value.Mine);
         }
         painted.Clear();
+        slotCache.Clear();
         foreach (var node in hidden) if (node != null) node.SetActive(true);
         hidden.Clear();
     }

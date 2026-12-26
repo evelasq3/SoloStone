@@ -15,7 +15,6 @@ namespace SabberStoneCore.CardSets.Client.Sets
         internal static void ConfigureBuff(Card card)
         {
             card.Implemented = true;
-            if (card.Id == "UNG_999t5e") card.Text = "<b>Elusive</b>.";
             card.Power = card.Id == "UNG_999t10e" ? Power.OneTurnStealthEnchantmentPower
                 : new Power { Enchant = new Enchant(card.Id == "UNG_999t5e" ? Effects.CantBeTargetedBySpellsAndHeroPowers : Effects.Windfury) };
         }

@@ -126,7 +126,6 @@ internal static class EvHooksRegressionProof
         // the fixture deck carries one card of each group; everything else mirrors QuestLifecycleProof.Fixture.
         var g = new Game(new SabberStoneCore.Config.GameConfig { RandomSeed = 19, StartPlayer = 1, Shuffle = false,
             SkipMulligan = true, History = true, Logging = false, FormatType = FormatType.FT_WILD,
-            UnversionedRandomPoolReplay = true,
             Player1HeroClass = CardClass.PALADIN, Player2HeroClass = CardClass.MAGE,
             Player1Deck = Enumerable.Repeat(Cards.FromId("CS2_182"), 26).Concat(new[] { Cards.FromId("CATA_722"),
                 Cards.FromId("EDR_800"), Cards.FromId("OG_280"), Cards.FromId("DRG_019") }).ToList(),

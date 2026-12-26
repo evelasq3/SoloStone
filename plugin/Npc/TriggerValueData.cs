@@ -104,6 +104,7 @@ END_026|OwnSpell|NoEffect|0|
 EX1_007|SelfDamage|Priced|1|0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0
 EX1_044|OwnCard|Priced|1|0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 EX1_055|OwnSpell|Priced|1|0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+EX1_084|OwnMinion|NoEffect|0|
 EX1_095|OwnSpell|Priced|1|0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0
 EX1_187|OwnSpell|Priced|1|0,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 EX1_258|OwnCard|NoEffect|0|
@@ -211,13 +212,13 @@ TLC_622t|SelfDamage|Priced|1|0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 TLC_630|SelfDamage|Priced|1|0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1,0,0,0,0
 TLC_836|OwnMinion|Partial|0.222|0,1.5,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 TLC_840|SelfAttack|Priced|1|0,0,0,0,0,0,0,0,0,-2,0,0,0,0,0,0,0,0,0,0
-TRL_060|OwnSpell|Partial|0.25|0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0
+TRL_060|OwnSpell|Priced|0.625|0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0
 TRL_131|OwnSpell|Priced|1|1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 TRL_223|HeroAttack|NoEffect|0|
 TRL_241|HeroAttack|NoEffect|0|
-TRL_309|OwnSpell|Priced|1|1,1.5,1.5,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-TRL_405|OwnDraw|Priced|1|0,0,0,0,0,0,0,0,0,0,0,0,0,4,0,0,0,0,0,0
+TRL_309|OwnSpell|Priced|0.875|1,1.714,1.714,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 TRL_327|OwnMinion|NoEffect|0|
+TRL_405|OwnDraw|Priced|1|0,0,0,0,0,0,0,0,0,0,0,0,0,4,0,0,0,0,0,0
 TRL_507|HeroAttack|Priced|1|1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 TRL_901|OwnMinion|Partial|0.111|0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 TSC_030|SelfAttack|NoEffect|0|

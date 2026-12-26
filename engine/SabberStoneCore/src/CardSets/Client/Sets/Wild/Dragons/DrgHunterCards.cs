@@ -112,8 +112,9 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild.Dragons
         private static void SummonGryphon(Spell quest) =>
             DragonsModules.SummonMinion(quest.Game, quest.Controller, quest, "DRG_251t");
 
+        // 37.0: the reward summons three 2/1 Leper Gnomes (EX1_029); the old 1/1 DRG_255t2 stays registered.
         private static void SummonLeperGnomes(Spell quest) =>
-            DragonsModules.SummonMinion(quest.Game, quest.Controller, quest, "DRG_255t2", 3);
+            DragonsModules.SummonMinion(quest.Game, quest.Controller, quest, "EX1_029", 3);
 
         private static void CastSecretFromDeck(Game game, Controller c, IEntity source, IPlayable target, TaskStack stack)
         {

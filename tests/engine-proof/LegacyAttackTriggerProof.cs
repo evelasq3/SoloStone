@@ -24,7 +24,7 @@ internal static class LegacyAttackTriggerProof
                 {
                     if (positive) Core2026Proof.Check(g.Process(HeroAttackTask.Any(p, p.Opponent.Hero)), "Truesilver hero attack");
                     else Attack(g, Summon(p, "CS2_182"), p.Opponent.Hero);
-                    Core2026Proof.Check(p.Hero.Damage == (positive ? 8 : 10), "Truesilver heals only its attacking hero");
+                    Core2026Proof.Check(p.Hero.Damage == (positive ? 7 : 10), "Truesilver heals only its attacking hero");
                 }
                 else
                 {

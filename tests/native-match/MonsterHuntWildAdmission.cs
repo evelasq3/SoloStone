@@ -614,7 +614,7 @@ internal static partial class Program
     {
         var encounter = new EncounterSpec {
             PlayerHero = "GILA_500h3", PlayerStartingHealth = 30, PlayerDeck = Enumerable.Repeat("CS2_182", 15).ToArray(),
-            PlayerBoard = new[] { "CS2_182", "UNG_034", "UNG_034" }, NpcHero = "GILA_BOSS_60h",
+            PlayerBoard = new[] { "CS2_182" }, PlayerLoadout = new[] { "LOOTA_824", "LOOTA_824" }, NpcHero = "GILA_BOSS_60h",
             NpcBoard = new[] { "CS2_182" }, NpcDeck = Enumerable.Repeat("CS2_182", 15).ToArray(),
             FirstPlayer = 1, MissionId = 2706, BoardId = 64
         };

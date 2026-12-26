@@ -29,7 +29,7 @@ internal static class HeroImmuneTargetingProof
             }
             Core2026Proof.Check(hero.IsImmune && hero[GameTag.IMMUNE] == 1, "hero exposes derived IMMUNE for raw and aura immunity");
             hero.Damage = 6;
-            Play(game, owner, "CS2_089", hero);
+            Play(game, owner, "CS2_007", hero);
             Core2026Proof.Check(hero.Damage == 0, "owner can target and heal own Immune hero");
             hero.TakeDamage(owner.Opponent.Hero, 5);
             Core2026Proof.Check(hero.Damage == 0, "Immune hero prevents damage");

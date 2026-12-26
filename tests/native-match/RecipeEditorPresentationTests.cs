@@ -18,6 +18,7 @@ internal static partial class PoweredUpGlowTests
         Assembly ResolvePluginReference(object sender, ResolveEventArgs args)
         {
             string name = new AssemblyName(args.Name).Name;
+            if (name == "0Harmony") return typeof(Harmony).Assembly;
             foreach (string directory in new[] { "references/bepinex", "references/game" })
             {
                 string path = Path.GetFullPath(Path.Combine(directory, name + ".dll"));

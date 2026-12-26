@@ -746,7 +746,7 @@ namespace SabberStoneCore.Kettle
                 new PowerHistoryMetaData { Type = MetaDataType.TARGET, Data = 0, Info = new List<int> { card.Id } }
             });
             if (!ownSpell) presentation.Add(new PowerHistorySubSpellEnd());
-            int open = ownSpell || customPrefab ? -1 : JoinableShuffleEnd(card, creation);
+            int open = ownSpell ? -1 : JoinableShuffleEnd(card, creation, scopePrefab, scopeSource);
             if (open >= 0)
             {
                 // Retail SpawnToDeckSpell.AddPowerTargets flies every DECK FULL of one sub-spell together;
@@ -766,7 +766,7 @@ namespace SabberStoneCore.Kettle
         // same block, and in between only the scope cards' own deck-side tag changes and enchantments attached to
         // them (e.g. Academic Espionage's cost buff), stored snapshots, Choose One options, or retirement of a replaced card from that deck.
         // Any other row, such as a listener's effect, keeps its own scope.
-        private int JoinableShuffleEnd(IPlayable card, int creation)
+        private int JoinableShuffleEnd(IPlayable card, int creation, string scopePrefab, int scopeSource)
         {
             var game = card.Game;
             int end = creation - 1;
@@ -785,8 +785,8 @@ namespace SabberStoneCore.Kettle
                 else if (!(entry is PowerHistoryShowEntity || entry is PowerHistoryHideEntity || entry is PowerHistoryTagChange
                     || entry is PowerHistoryMetaData meta && meta.Type == MetaDataType.TARGET)) return -1;
             }
-            if (start < 0 || !(Last[start] is PowerHistorySubSpellStart scope) || scope.SpellPrefabGuid != GeneratedShufflePrefab
-                || scope.Source != card.Controller.Hero.Id || scope.Targets.Count != 0 || scope.RequirePublicOrigin) return -1;
+            if (start < 0 || !(Last[start] is PowerHistorySubSpellStart scope) || scope.SpellPrefabGuid != scopePrefab
+                || scope.Source != scopeSource || scope.Targets.Count != 0 || scope.RequirePublicOrigin) return -1;
             var attachments = new HashSet<int>();
             var retirements = new List<IPowerHistoryEntry>();
             // A stored minion can have its own enchantments and payloads (Shadow of Death).
@@ -940,6 +940,43 @@ namespace SabberStoneCore.Kettle
             Add(new PowerHistorySubSpellStart { SpellPrefabGuid = prefab, Source = source,
                 Targets = new List<int>(targets) });
             return new EffectSourceScope(() => Add(new PowerHistorySubSpellEnd()));
+        }
+
+        // Wraps a minion created right before SummonBlock without placing a sub-spell edge between
+        // its FULL_ENTITY and PublishCreatedInPlay (so neighbour shifts and final slot still fold).
+        internal IDisposable SummonSubSpell(string prefab, int source, int minionId)
+        {
+            if (!_enabled || CurrentBlock == null) return null;
+            var block = CurrentBlock;
+            int openFull = Full.Count, openLast = Last.Count;
+            return new EffectSourceScope(() =>
+            {
+                if (!_enabled || CurrentBlock != block) return;
+                int at = Full.FindLastIndex(e => e is PowerHistoryFullEntity full && full.Entity.Id == minionId);
+                if (at >= 0)
+                {
+                    int depth = 0; bool safe = true;
+                    for (int i = at; i < Full.Count; i++)
+                    {
+                        var entry = Full[i];
+                        if (entry is PowerHistoryBlockStart) depth++;
+                        else if (entry is PowerHistoryBlockEnd) { if (--depth < 0) { safe = false; break; } }
+                        else if (entry is PowerHistoryResetGame || (depth == 0 && entry is PowerHistorySubSpellEnd))
+                        { safe = false; break; }
+                    }
+                    if (safe && depth == 0)
+                    {
+                        int atLast = Last.IndexOf(Full[at]);
+                        if (atLast >= 0) { openFull = at; openLast = atLast; }
+                    }
+                }
+                if (openLast < 0 || Last.Count < openLast || Full.Count < openFull
+                    || Full.Skip(openFull).Any(e => e is PowerHistoryResetGame)) return;
+                var start = new PowerHistorySubSpellStart { SpellPrefabGuid = prefab, Source = source };
+                Full.Insert(openFull, start);
+                Last.Insert(openLast, start);
+                Add(new PowerHistorySubSpellEnd());
+            });
         }
 
         internal IDisposable CardSubSpell(string cardId, int actor, IEnumerable<int> targets = null, int effectIndex = 0)
@@ -1106,11 +1143,23 @@ namespace SabberStoneCore.Kettle
                             || tag.Tag == GameTag.RUSH && tag.Value != _rush)
                     || entry is PowerHistoryTagChange armor && armor.EntityId == _target && _phase == VisualPhase.Armor
                         && armor.Tag == GameTag.ARMOR
+                    // A transformation publishes CHANGE_ENTITY for the transformed entity itself; a world-sourced
+                    // transform cue (Targets None, target 0) plays on any CHANGE_ENTITY in its block.
+                    || entry is PowerHistoryChangeEntity change && _phase == VisualPhase.Transform
+                        && (_target == 0 || change.Entity.Id == _target)
                     || entry is PowerHistoryShowEntity show && show.Entity.Id == _target && _phase == VisualPhase.Summon
                         && show.Entity.Tags.TryGetValue(GameTag.ZONE, out int zone) && zone == (int)Zone.PLAY
                     // A minion created straight into play has no SHOW_ENTITY (PublishCreatedInPlay).
                     || entry is PowerHistoryFullEntity created && created.Entity.Id == _target && _phase == VisualPhase.Summon
                         && created.Entity.Tags.TryGetValue(GameTag.ZONE, out int createdZone) && createdZone == (int)Zone.PLAY
+                    || entry is PowerHistoryTagChange destroy && destroy.EntityId == _target && _phase == VisualPhase.Destroy
+                        && destroy.Tag == GameTag.TO_BE_DESTROYED && destroy.Value == 1
+                    || entry is PowerHistoryTagChange silence && silence.EntityId == _target && _phase == VisualPhase.Silence
+                        && silence.Tag == GameTag.SILENCED && silence.Value == 1
+                    || entry is PowerHistoryTagChange equip && equip.EntityId == _target && _phase == VisualPhase.EquipWeapon
+                        && equip.Tag == GameTag.WEAPON && equip.Value > 0
+                    || entry is PowerHistoryTagChange mana && mana.EntityId == _target && _phase == VisualPhase.Mana
+                        && (mana.Tag == GameTag.RESOURCES || mana.Tag == GameTag.TEMP_RESOURCES || mana.Tag == GameTag.RESOURCES_USED)
                     || entry is PowerHistoryTagChange move && move.EntityId == _target && move.Tag == GameTag.ZONE
                         && ((_phase == VisualPhase.Draw || _phase == VisualPhase.Create) && move.Value == (int)Zone.HAND
                             || _phase == VisualPhase.Summon && move.Value == (int)Zone.PLAY);

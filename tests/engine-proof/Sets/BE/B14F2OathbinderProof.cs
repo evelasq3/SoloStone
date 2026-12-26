@@ -33,7 +33,7 @@ internal static class B14F2OathbinderProof
             {
                 var owner = branch.Player1;
                 if (suspended) PlayerDecisionProof.Answer(branch, owner.Choice.Choices.First());
-                else Play(branch, owner, "CS2_089", owner.BoardZone.First());
+                else Play(branch, owner, "CS2_089"); // Holy Light is now untargeted (heals own hero)
                 Core2026Proof.Check(owner.BoardZone.Count == 7
                     && owner.BoardZone.Count(m => m.Card.Id == "BAR_878t") == (auraFirst ? 0 : 1)
                     && owner.BoardZone.Count(m => m.Card.Id == "BE_142t") == (auraFirst ? 1 : 0),
@@ -67,7 +67,7 @@ internal static class B14F2OathbinderProof
         Core2026Proof.Check(p.BoardZone.Count(m => m.Card.Id == "BE_142t" && m.AttackDamage == 2) == 2,
             "effect cast uses effective invocation Cost despite no resource payment");
         int own = p.BoardZone.Count;
-        Generic.CastSpell(p.Opponent, g, (Spell)Entity.FromCard(p.Opponent, Cards.FromId("CS2_089")), p.Opponent.Hero, 0);
+        Generic.CastSpell(p.Opponent, g, (Spell)Entity.FromCard(p.Opponent, Cards.FromId("CS2_089")), null, 0);
         Core2026Proof.Check(p.BoardZone.Count == own, "opponent Holy cast cannot trigger friendly Aura");
     }
 
@@ -79,7 +79,7 @@ internal static class B14F2OathbinderProof
             Install(p, "BE_146"); p.Hero.Armor = 10;
             var holy = (Playable)Add(p, "CS2_089"); Effects.SetCost(1).ApplyTo(holy);
             CostRules.AddPaymentOverride(holy, kind);
-            Core2026Proof.Check(g.Process(PlayCardTask.SpellTarget(p, holy, p.Hero)), "alternate-resource Holy play");
+            Core2026Proof.Check(g.Process(PlayCardTask.Spell(p, holy)), "alternate-resource Holy play");
             Core2026Proof.Check(p.BoardZone.Single().AttackDamage == 1 && p.BoardZone.Single().Health == 1,
                 "Health/Armor payment retains numeric committed quote");
             p.BoardZone.Single().Silence();

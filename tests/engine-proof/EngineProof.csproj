@@ -17,7 +17,6 @@
     <Compile Include="../native-match-logic/DungeonRunPresentationProof.cs" Link="DungeonRunPresentationProof.cs" />
     <EmbeddedResource Include="definition-fixtures/*.b64" LogicalName="DefinitionFixtures/%(Filename).b64" />
     <None Include="legacy-generation-v1.sha256" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="event-traces/*.txt" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Condition="'$(EngineDll)' == ''" Include="../../engine/SabberStoneCore/SabberStoneCore.csproj" />
     <Reference Condition="'$(EngineDll)' != ''" Include="SabberStoneCore"><HintPath>$(EngineDll)</HintPath><Private>true</Private></Reference>
     <Compile Include="../../sim/HsSim/Canonical.cs" Link="Canonical.cs" />

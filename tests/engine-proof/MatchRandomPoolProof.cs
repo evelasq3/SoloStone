@@ -6,7 +6,7 @@ using SabberStoneCore.Model.RandomPools;
 
 // #141: the legacy random tasks read the match's offline pool (GameConfig.PoolFormat), not the frozen V1 lists.
 // This proof pins the accessor itself: membership against the manifest, current-value cost buckets, the Wild hook,
-// legacy identity, per-manifest isolation and the policy surviving clone and snapshot.
+// per-manifest isolation and the policy surviving clone and snapshot.
 internal static class MatchRandomPoolProof
 {
     private static void Check(bool value, string message)
@@ -15,12 +15,12 @@ internal static class MatchRandomPoolProof
     }
 
     private static Game NewGame(int seed = 5, GenerationFormat format = GenerationFormat.Standard,
-        FormatType formatType = FormatType.FT_WILD, bool legacy = false, bool unversioned = false,
+        FormatType formatType = FormatType.FT_WILD,
         OfflinePoolManifest pools = null, CardClass hero = CardClass.MAGE)
     {
         var config = new GameConfig {
             RandomSeed = seed, StartPlayer = 1, Shuffle = false, SkipMulligan = true, Logging = false, History = true,
-            FormatType = formatType, PoolFormat = format, LegacyPoolReplay = legacy, UnversionedRandomPoolReplay = unversioned,
+            FormatType = formatType, PoolFormat = format,
             ReplayPools = pools, EnableCorpses = hero == CardClass.DEATHKNIGHT,
             Player1HeroClass = hero, Player2HeroClass = CardClass.WARRIOR,
             Player1Deck = Enumerable.Repeat(Cards.FromId("CS2_179"), 30).ToList(),
@@ -39,12 +39,11 @@ internal static class MatchRandomPoolProof
         Membership();
         CostBuckets();
         WildHook();
-        LegacyIdentity();
         Isolation();
         PolicySurvives();
         ReplayGate();
         Console.WriteLine("PASS match random pools: Standard membership and current values, current-cost buckets, Wild hook, " +
-            "legacy list identity, per-manifest isolation, clone/snapshot policy, record version gate");
+            "per-manifest isolation, clone/snapshot policy, record version gate");
     }
 
     private static void Membership()
@@ -55,7 +54,6 @@ internal static class MatchRandomPoolProof
         foreach (var dest in new[] { PoolDestination.Hand, PoolDestination.Deck, PoolDestination.Summon, PoolDestination.Transform, PoolDestination.Other })
         {
             var pool = Cards.RandomPool(game, dest);
-            Check(!pool.Legacy, "a normal game must not take the legacy branch");
             Check(pool.All.Count > 1000, "pool size " + pool.All.Count);
             Check(pool.All.All(c => standardIds.Contains(c.Id)), dest + ": every pool card is a manifest Standard member");
             Check(pool.All.All(c => c.Type != CardType.HERO && c.Implemented), dest + ": no heroes, all implemented");
@@ -143,7 +141,6 @@ internal static class MatchRandomPoolProof
         var wildGame = NewGame(format: GenerationFormat.Wild);
         var standard = Cards.RandomPool(standardGame, PoolDestination.Hand);
         var wild = Cards.RandomPool(wildGame, PoolDestination.Hand);
-        Check(!wild.Legacy, "Wild policy is not legacy");
         Check(wild.Format == GenerationFormat.Wild && standard.Format == GenerationFormat.Standard, "formats are keyed");
         var standardIds = standard.All.Select(c => c.Id).ToHashSet();
         var wildIds = wild.All.Select(c => c.Id).ToHashSet();
@@ -166,33 +163,6 @@ internal static class MatchRandomPoolProof
             "FormatType does not select the pool");
         Check(ReferenceEquals(standard, Cards.RandomPool(NewGame(formatType: FormatType.FT_WILD), PoolDestination.Hand)),
             "FT_WILD with Standard policy shares the Standard pool");
-    }
-
-    private static void LegacyIdentity()
-    {
-        foreach (var (legacy, unversioned) in new[] { (true, false), (false, true) })
-        foreach (var formatType in new[] { FormatType.FT_STANDARD, FormatType.FT_WILD })
-        {
-            var game = NewGame(legacy: legacy, unversioned: unversioned, formatType: formatType);
-            var pool = Cards.RandomPool(game);
-            string label = $"legacy={legacy} unversioned={unversioned} {formatType}";
-            Check(pool.Legacy, label + ": legacy mode");
-            var all = formatType == FormatType.FT_STANDARD ? Cards.AllStandard : Cards.AllWild;
-            Check(ReferenceEquals(pool.All, all), label + ": same All list object");
-            foreach (var cls in Classes)
-                Check(ReferenceEquals(pool.ClassAndNeutral(cls), Cards.FormatTypeClassCards(formatType)[cls]), label + ": same class list " + cls);
-            var buckets = Cards.CostMinionCards(formatType);
-            foreach (var cost in buckets.Keys)
-            {
-                Check(ReferenceEquals(pool.MinionsOfCost(cost), buckets[cost]), label + ": same cost list " + cost);
-                Check(pool.TryMinionsOfCost(cost, out var b) && ReferenceEquals(b, buckets[cost]), label + ": same TryGet list");
-            }
-            var sample = all.ToArray();
-            Check(ReferenceEquals(pool.WithoutSource(sample, game.Player1.Hero), sample), label + ": legacy keeps source rolls");
-        }
-        // The legacy flag survives clone.
-        var g = NewGame(unversioned: true);
-        Check(g.CloneExact().UnversionedRandomPoolReplay && Cards.RandomPool(g.CloneExact()).Legacy, "clone keeps the unversioned flag");
     }
 
     private static void Isolation()
@@ -222,26 +192,21 @@ internal static class MatchRandomPoolProof
         }
     }
 
-    // The sim records the policy version in every new record; a record without it (schema 3 written before #141) and a
-    // schema-2 record replay on the frozen lists. Same gate as Dark Gifts.
+    // The sim records the policy version in every new record; a schema-3 record without it replays on its pinned manifest.
     private static void ReplayGate()
     {
-        HsSim.GameRecord Record(string version, int schema) => new HsSim.GameRecord {
+        HsSim.GameRecord Record(int schema = 3, string version = null) => new HsSim.GameRecord {
             ReplaySchema = schema, Suite = "core-2026", Player = "core-2026-1", Opponent = "core-2026-1", Seed = 3, Policy = "random",
             PoolPolicyVersion = schema == 3 ? PinnedPoolFixture.Manifest.PolicyVersion : null,
             PoolManifestHash = schema == 3 ? PinnedPoolFixture.Hash : null, RandomPoolPolicyVersion = version };
-        var versioned = HsSim.Simulation.Create(Record(MatchRandomPool.PolicyVersion, 3), replay: true, pools: PinnedPoolFixture.Manifest);
-        Check(!Cards.RandomPool(versioned).Legacy && Cards.RandomPool(versioned).ManifestHash == PinnedPoolFixture.Hash, "a versioned schema-3 record replays on its pinned manifest");
-        var unversioned = HsSim.Simulation.Create(Record(null, 3), replay: true, pools: PinnedPoolFixture.Manifest);
-        Check(Cards.RandomPool(unversioned).Legacy, "an unversioned schema-3 record replays on the frozen lists");
-        var schema2 = HsSim.Simulation.Create(Record(null, 2), replay: true);
-        Check(Cards.RandomPool(schema2).Legacy, "a schema-2 record replays on the frozen lists");
-        var fresh = Record(null, 3); fresh.ReplaySchema = null; fresh.PoolPolicyVersion = null; fresh.PoolManifestHash = null;
+        var versioned = HsSim.Simulation.Create(Record(), replay: true, pools: PinnedPoolFixture.Manifest);
+        Check(Cards.RandomPool(versioned).ManifestHash == PinnedPoolFixture.Hash, "a versioned schema-3 record replays on its pinned manifest");
+        var fresh = Record(3); fresh.ReplaySchema = null; fresh.PoolPolicyVersion = null; fresh.PoolManifestHash = null;
         var live = HsSim.Simulation.Create(fresh, replay: false);
-        Check(fresh.RandomPoolPolicyVersion == MatchRandomPool.PolicyVersion && !Cards.RandomPool(live).Legacy && live.PoolFormat == GenerationFormat.Standard && live.FormatType == FormatType.FT_WILD,
+        Check(fresh.RandomPoolPolicyVersion == MatchRandomPool.PolicyVersion && live.PoolFormat == GenerationFormat.Standard && live.FormatType == FormatType.FT_WILD,
             "a new record pins the policy, plays the Standard pool and keeps FT_WILD");
         bool refused = false;
-        try { HsSim.Simulation.Create(Record("match-random/99", 3), replay: true, pools: PinnedPoolFixture.Manifest); }
+        try { HsSim.Simulation.Create(Record(version: "match-random/99"), replay: true, pools: PinnedPoolFixture.Manifest); }
         catch (HsSim.InvariantException) { refused = true; }
         Check(refused, "a record naming another policy version is refused");
     }
@@ -260,8 +225,6 @@ internal static class MatchRandomPoolProof
         try { Game.LoadSnapshot(bytes, new GameConfig { FormatType = FormatType.FT_WILD, History = true, Logging = false }); }
         catch (System.Runtime.Serialization.SerializationException) { mismatch = true; }
         Check(mismatch, "a config with another policy is rejected on load");
-        var unversioned = NewGame(unversioned: true);
-        Check(Game.LoadSnapshot(unversioned.SaveSnapshot()).UnversionedRandomPoolReplay, "snapshot keeps the unversioned replay flag");
         // The default policy is Standard; FT_WILD (what the live match sets) does not change it.
         Check(new GameConfig().PoolFormat == GenerationFormat.Standard && NewGame().PoolFormat == GenerationFormat.Standard, "default policy is Standard");
     }

@@ -173,7 +173,8 @@ internal static class DungeonRunLootCardsProof
         Check(friend.Health == 7 && genie.Health == 8, "Djinni of Zephyrs: a copy of the spell on the Djinni");
         Play(djinni, djinni.Player1, "CS2_004", genie);
         Check(genie.Health == 10 && friend.Health == 7, "Djinni of Zephyrs: a spell on the Djinni itself is not copied");
-        Play(djinni, djinni.Player1, "CS1_130", djinni.Player2.Hero);
+        var enemyMinion = Summon(djinni.Player2, "CS2_182");
+        Play(djinni, djinni.Player1, "CS1_130", enemyMinion);
         Check(genie.Damage == 0, "Djinni of Zephyrs: a spell on an enemy is not copied");
 
         foreach (bool reload in new[] { false, true })

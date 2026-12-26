@@ -252,6 +252,9 @@ public sealed class RunDefinition
         ref RunFightResult result, ref int? bossHealth, List<RunDeckEdit> edits,
         out IReadOnlyDictionary<string, long> counters);
     internal RunMatchSettlement SettleMatch;
+#if !SOLOSTONE_RELEASE
+    internal Action<IReadOnlyList<LocalRunChapterProgress>, Action<string, string, long>> GrantTestUnlocks;
+#endif
 #endif
     public const string Schema = "solostone.run/1";
     // The classes a run can be played with (CardClass names).

@@ -12,6 +12,8 @@
   "credits.intro.title": "致谢",
   "credits.lorekeepers.body": "正式服规则核验与狂野动画日志。\n\nZephyrus00 - 16 个以上主题帖的正式服规则核验、37.2 日志、8 处引擎缺陷发现\nEvan - 874 份脱敏正式服录像（5,578 张卡牌），支持新增 56 个正式服动画\nZercrow - 6 份 37.2 版本狂野日志、7 项规则验证、26 个卡牌动画\nkrushkavodu - 37.2 永恒侍僧录像日志与阿扎莉娜空牌库规则实测",
   "credits.lorekeepers.title": "典籍守望者",
+  "credits.modmancers.body": "基于 SoloStone 打造的社区模组、自定义战役与独立体验。\n\nLucho - ChronoClash：增强版地下城冒险肉鸽，含 11 职业、250+ 首领、\n分支地图、160+ 自定义遗物、4,600+ 智能选牌池、33 种英雄技能与进阶难度",
+  "credits.modmancers.title": "模组法师",
   "credits.stonesmiths.body": "代码、模式、工具与修复。\n\nKeyStarr - 创建者：离线引擎、插件、启动器、天梯、狂野、竞技场、AI\nSlayer - 地下城冒险、怪物狩猎、经典、双人合作、探险者协会、macOS、狂野扩展、CI\nbubbl3 - 记牌器与统计、Linux/Wine、设置、多语言、恶魔猎手\nblamefire - 达拉然大劫案、古墓惊魂、章节式冒险框架\nAyLmao - 可调大小记牌器、经典发光与界面、成就图标、后台备份、希尔瓦娜斯\nCR.OVER.9.8 & Tom - 卡特琳娜、弗洛普、增益缩略图、武器耐久与手牌槽位修复\nMryicode - 90 回合平局规则、正式服换牌顺序、替换英雄触发器迁移\nMolter - 竞技场电脑难度分级、经典与地下竞技场、200 套牌池\nkaister1231 - 简体中文存档选择界面与沙盒选项\nyoulingse - 启动器与游戏内帮助页面的免费防骗提示",
   "credits.stonesmiths.title": "铸石者",
   "difficulty.name.easy": "简单",

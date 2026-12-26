@@ -39,8 +39,6 @@ namespace SabberStoneCore.Model
         // New schema-3 recordings pin this policy; old gift-free goldens remain replayable.
         internal static void EnsureCompatible(Game game)
         {
-            if (game.LegacyPoolReplay)
-                throw new InvalidOperationException(PolicyVersion + " is unavailable in schema-2 legacy replay mode.");
             if (game.UnversionedDarkGiftReplay)
                 throw new InvalidOperationException(PolicyVersion + " requires a recorded Dark Gift policy.");
         }

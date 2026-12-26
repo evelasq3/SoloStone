@@ -54,7 +54,7 @@ internal static partial class MonsterHuntHeroesProof
         var weapon = owner.HandZone.First(c => c is Weapon);
         PlayCard(game, owner, outfitter);
         Check(candidates.Length == 2 && candidates.All(c => c.Minion.AttackDamage == c.Attack + 1 && c.Minion.Health == c.Health + 1 &&
-            c.Minion.AppliedEnchantments?.Any(e => e.Card.Id == "CFM_753e") == true) && outfitter.AttackDamage == 1 && outfitter.Health == 1 &&
+            c.Minion.AppliedEnchantments?.Any(e => e.Card.Id == "CFM_753e") == true) && outfitter.AttackDamage == 2 && outfitter.Health == 2 &&
             weapon.AppliedEnchantments?.Any(e => e.Card.Id == "CFM_753e") != true, "Outfitter buffs all hand minions across tribes");
         Console.WriteLine("PASS M7 mechanic CFM_753 CFM_753e: all hand minions gain +1/+1, excluding the source and a hand weapon");
     }

@@ -67,8 +67,7 @@ minions. The broader shuffle suites also validate card IDs against the client ex
 
 ## Where the fixtures come from
 
-- Games are played on the engine from seeds and decks written in the test code. `fixtures/invisible-greenwing.json` is
-  one stored game (seed, decks and pool hash).
+- Games are played on the engine from seeds and decks written in the test code.
 - `powered-up-inventory.tsv`, `powered-up-inventory/` and `entity-text-builders.tsv` are committed lists. The text
   builder list was made from the client's card data with a tool that is not in this repository.
 - Some checks read data built locally from a client and never committed: the card export `data/carddb/<build>/cards.json.gz`

@@ -1,4 +1,6 @@
 using SabberStoneCore.Actions;
+using SabberStoneCore.CardSets.Client.Adventures.SharedAdventure;
+using SabberStoneCore.CardSets.Client.Adventures.TombsOfTerror;
 using SabberStoneCore.Enums;
 using SabberStoneCore.Model;
 using SabberStoneCore.Model.Entities;
@@ -13,10 +15,42 @@ internal static class FairnessClosureTests
     internal static void Run()
     {
         var failures = new List<string>();
-        foreach (Action test in new Action[] { PhoenixPrivacyTests.Run, HiddenChildTopology, PublicOverdrawDeparture, SameEntityDeckTransform, OffboardSetaside, StormfuryDeparture, NabShuffle, EventTimelines, EventQueuedChoice, RetiredPublicBranches, PromotedPrivateOffer })
+        foreach (Action test in new Action[] { PhoenixPrivacyTests.Run, HiddenChildTopology, PublicOverdrawDeparture, SameEntityDeckTransform, OffboardSetaside, StormfuryDeparture, NabShuffle, EventTimelines, EventQueuedChoice, RetiredPublicBranches, PromotedPrivateOffer, TombsPhases })
             try { test(); Console.WriteLine("PASS fairness closure " + test.Method.Name); }
             catch (Exception e) { failures.Add(test.Method.Name + ": " + e); }
         DriverTests.Check(failures.Count == 0, string.Join("\n", failures));
+    }
+
+    private static void TombsPhases()
+    {
+        var game = DriverTests.Fixture(1);
+        var boss = game.Player2;
+        boss.AddHeroAndPower(Cards.FromId("ULDA_BOSS_37h"), Cards.FromId("ULDA_BOSS_37p1"));
+        AdventureHeroPowers.Activate(boss);
+        TombsBossPhases.Install(boss, new[]
+        {
+            new TombsBossPhase { HealthAtOrBelow = 200, HeroCardId = "ULDA_BOSS_37h2", HeroPowerCardId = "ULDA_BOSS_37p2", Deck = new[] { "TLC_100" } },
+            new TombsBossPhase { HealthAtOrBelow = 100, HeroCardId = "ULDA_BOSS_37h3", HeroPowerCardId = "ULDA_BOSS_37p3", Deck = new[] { "ULD_707" } },
+        });
+        void CheckView(string currentHero)
+        {
+            var before = game.SaveSnapshot();
+            var view = View(game, 1);
+            foreach (var copy in new[] { FairViewTests.Copy(view), FairViewTests.Copy(view.WithArtificialSeed(1)) })
+            {
+                DriverTests.Check(copy.Player2.Hero.Card.Id == currentHero, "the current phase portrait is public");
+                DriverTests.Check(copy.Player2.SetasideZone.Where(PayloadRules.IsStored).All(p => p is Unknown),
+                    "future phase heroes and deck cards stay anonymous");
+                DriverTests.Check(!copy.IdEntityDic.Values.Any(p => p.Card.Id == "ULDA_BOSS_37h3" || p.Card.Id == "ULD_707"),
+                    "future phase definitions do not leak through the entity registry");
+            }
+            DriverTests.Check(before.SequenceEqual(game.SaveSnapshot()), "phase projection leaves the authoritative match intact");
+        }
+        CheckView("ULDA_BOSS_37h");
+        boss.Hero.BaseHealth = 300;
+        boss.Hero.Damage = 102;
+        TombsBossPhases.Advance(game);
+        CheckView("ULDA_BOSS_37h2");
     }
     private static void PromotedPrivateOffer()
     {

@@ -1249,9 +1249,9 @@ namespace SabberStoneCore.CardSets.Standard
 
 					if (allMinions.Length == 2)
 					{
-						Generic.AttackBlock(c, allMinions[0], allMinions[1], true, true);
+						Generic.ForcedAttack(c, allMinions[0], allMinions[1], skipDeathPhase: true);
 						if (!allMinions[1].IsDead && !allMinions[0].IsDead)
-							Generic.AttackBlock(c, allMinions[1], allMinions[0], true, true);
+							Generic.ForcedAttack(c, allMinions[1], allMinions[0], skipDeathPhase: true);
 						g.DeathProcessingAndAuraUpdate();
 						g.CurrentEventData = temp;
 						return;
@@ -1292,8 +1292,7 @@ namespace SabberStoneCore.CardSets.Standard
 						if (target == null)
 							break;
 
-						Generic.AttackBlock(c, allMinions[i], target, true, true);
-						c.NumOptionsPlayedThisTurn--;
+						Generic.ForcedAttack(c, allMinions[i], target, skipDeathPhase: true);
 					}
 					g.DeathProcessingAndAuraUpdate();
 					g.CurrentEventData = temp;

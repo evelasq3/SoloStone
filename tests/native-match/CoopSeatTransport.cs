@@ -16,20 +16,20 @@ internal static partial class Program
         var match = new NativeMatch(capture.Send, "mage", "warrior", 42) {
             Encounter = new EncounterSpec {
                 Coop = true, HotSeat = true, FirstPlayer = 1, PlayerHero = "HERO_02", NpcHero = "HERO_09",
-                PlayerDeck = Enumerable.Repeat("EX1_110", 30).ToArray(),
+                PlayerDeck = Enumerable.Repeat("EX1_089", 30).ToArray(),
                 NpcDeck = Enumerable.Repeat("CS2_182", 30).ToArray(),
                 NpcBoard = new[] { "TB_CoOpv3_Boss" }
             }
         };
         match.Start();
-        var hand = match.Game.Player1.HandZone.Where(c => c.Card.Id == "EX1_110").ToArray();
-        Check(hand.Length == 3, "Cairne opening hand");
+        var hand = match.Game.Player1.HandZone.Where(c => c.Card.Id == "EX1_089").ToArray();
+        Check(hand.Length == 3, "Arcane Golem opening hand");
         foreach (var card in hand)
         {
             var shown = NativeHistory(capture).Select(row => row.HasFullEntity ? row.FullEntity : row.ShowEntity)
-                .Last(row => row != null && row.Entity == card.Id && row.Name == "EX1_110");
-            Check(card.Card.ATK == 5 && shown.DefTags.Any(t => t.Name == (int)GameTag.ATK && t.Value == 5),
-                "Cairne has five printed Attack at mulligan");
+                .Last(row => row != null && row.Entity == card.Id && row.Name == "EX1_089");
+            Check(card.Card.Health == 2 && shown.DefTags.All(t => t.Name != (int)GameTag.HEALTH || t.Value == 2),
+                "Arcane Golem has two printed Health at mulligan");
         }
     }
 

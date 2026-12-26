@@ -57,8 +57,8 @@ internal static class DrgPaladinProof
             DragonsProof.Check(p.Hero.Weapon?.Card.Id == "DRG_232t" && p.Hero.AttackDamage == 4 && p.Hero.Weapon.Durability == 2,
                 "Pure Lightforged Zealot equips the 4/2 Truesilver Champion");
             var attack = p.Options().Single(t => t.PlayerTaskType == PlayerTaskType.HERO_ATTACK && t.Target == p.Opponent.Hero);
-            DragonsProof.Check(game.Process(attack) && p.Hero.Damage == 2 && p.Hero.Weapon.Durability == 1 && p.Opponent.Hero.Damage == 4,
-                "Truesilver Champion restores two health when its hero attacks");
+            DragonsProof.Check(game.Process(attack) && p.Hero.Damage == 1 && p.Hero.Weapon.Durability == 1 && p.Opponent.Hero.Damage == 4,
+                "Truesilver Champion restores three health when its hero attacks");
         }, Deck("CS2_089"));
         PaladinCase("DRG_232", (game, p, card) =>
         {

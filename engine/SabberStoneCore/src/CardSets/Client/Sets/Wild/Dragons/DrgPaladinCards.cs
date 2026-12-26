@@ -52,7 +52,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild.Dragons
                 Trigger = new Trigger(TriggerType.ATTACK)
                 {
                     TriggerSource = TriggerSource.HERO,
-                    SingleTask = new HealTask(2, EntityType.HERO)
+                    SingleTask = new HealTask(3, EntityType.HERO)
                 }
             });
 

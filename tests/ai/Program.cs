@@ -263,17 +263,17 @@ Console.WriteLine("PASS Reinforce open/full-board policy");
 var holy = PaladinFixture();
 holy.Player1.Hero.Damage = 6; holy.Player2.Hero.Damage = 10;
 var holyLight = Entity.FromCard(holy.Player1, Cards.FromId("CS2_089"), zone:holy.Player1.HandZone);
-Check(ChooseCard(holy, holyLight).Target == holy.Player1.Hero, "Holy Light heals enemy instead of damaged friendly hero");
+Check(ChooseCard(holy, holyLight).Source == holyLight, "Holy Light heals damaged friendly hero");
 holy.Player1.Hero.Damage = 0;
 Check(ChooseCard(holy, holyLight).PlayerTaskType == PlayerTaskType.END_TURN,
-    "Holy Light heals enemy when no friendly healing is useful");
+    "Holy Light skipped when friendly hero is at full health");
 
 var invertedHoly = PaladinFixture();
 invertedHoly.Player1.Hero.Damage = 5; invertedHoly.Player2.Hero.Damage = 5;
 Entity.FromCard(invertedHoly.Player1, Cards.FromId("EX1_591"), zone:invertedHoly.Player1.BoardZone);
 var invertedLight = Entity.FromCard(invertedHoly.Player1, Cards.FromId("CS2_089"), zone:invertedHoly.Player1.HandZone);
-Check(ChooseCard(invertedHoly, invertedLight).Target == invertedHoly.Player2.Hero,
-    "Auchenai Holy Light damages friendly character");
+Check(ChooseCard(invertedHoly, invertedLight).PlayerTaskType == PlayerTaskType.END_TURN,
+    "Auchenai Holy Light skipped because it damages own hero");
 
 var lay = PaladinFixture();
 lay.Player1.Hero.Damage = 10; lay.Player2.Hero.Damage = 10;

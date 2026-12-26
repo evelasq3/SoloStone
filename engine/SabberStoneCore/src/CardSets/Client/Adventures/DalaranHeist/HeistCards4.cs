@@ -27,6 +27,54 @@ using SabberStoneCore.Triggers;
 
 namespace SabberStoneCore.CardSets.Client.Adventures.DalaranHeist
 {
+	/// <summary>Centralized activation policy for Wondrous Wisdomball (DALA_740 / DALA_740e).
+	/// State lives in serialized tags on the enchantment so CloneExact, snapshots, and rewind stay exact.</summary>
+	internal static class WisdomballPolicy
+	{
+		internal const GameTag LastTurnTag = GameTag.TAG_SCRIPT_DATA_NUM_1;
+		internal const GameTag ActivationCountTag = GameTag.TAG_SCRIPT_DATA_NUM_2;
+		internal const int MinCooldownTurns = 4;
+
+		[System.ThreadStatic]
+		private static bool s_resolving;
+
+		internal static int MaxActivations(int bossesDefeated) => bossesDefeated >= 4 ? 4 : 3;
+		internal static int ChancePercent(int bossesDefeated) => bossesDefeated >= 6 ? 10 : bossesDefeated >= 4 ? 8 : 6;
+
+		internal static Enchantment Find(Controller owner) =>
+			owner?.AppliedEnchantments?.FirstOrDefault(e => e.Card.Id == "DALA_740e");
+
+		internal static bool CanConsider(Game game, Controller owner) =>
+			CanConsider(game, owner, Find(owner));
+
+		internal static bool CanConsider(Game game, Controller owner, IEntity enchant)
+		{
+			if (s_resolving || game == null || owner == null || enchant == null) return false;
+			int bosses = SabberStoneCore.Actions.RunProgressRules.BossesDefeated(owner);
+			int count = enchant[ActivationCountTag];
+			if (count >= MaxActivations(bosses)) return false;
+			if (count > 0 && game.Turn - enchant[LastTurnTag] < MinCooldownTurns) return false;
+			return true;
+		}
+
+		internal static bool TryActivate(Game game, Controller owner, IEntity enchant)
+		{
+			if (!CanConsider(game, owner, enchant)) return false;
+			int bosses = SabberStoneCore.Actions.RunProgressRules.BossesDefeated(owner);
+			if (game.Random.Next(100) >= ChancePercent(bosses)) return false;
+			enchant[LastTurnTag] = game.Turn;
+			enchant[ActivationCountTag] = enchant[ActivationCountTag] + 1;
+			return true;
+		}
+
+		internal static void RunAdvice(System.Action action)
+		{
+			s_resolving = true;
+			try { action(); }
+			finally { s_resolving = false; }
+		}
+	}
+
 	internal static partial class HeistCardScripts
 	{
 		/// <summary>The Dalaran Heist's treasure pool (wiki The_Dalaran_Heist, Treasures: 29 dbf ids — "selected from one of three random
@@ -271,6 +319,9 @@ namespace SabberStoneCore.CardSets.Client.Adventures.DalaranHeist
 			// (TRIGGER index 18, MISSION_EVENT 523, 50216). The wiki lists ~21 kinds of advice (wiki Wondrous_Wisdomball, "it can trigger
 			// almost every turn" late in a run); only these two are recorded — the rest and the chances are unknown (doubtful).
 			// The client uses changes on the game entity to queue the Wisdomball portrait, subtitle and VO.
+			// All six triggers share one centralized WisdomballPolicy: pure conditions (zero RNG in Condition), serialized cooldown and
+			// per-match activation budget on DALA_740e (TAG_SCRIPT_DATA_NUM_1/2), an in-flight re-entrancy guard, and AFTER_ATTACK
+			// timing so enemy attacks resolve their damage cleanly before defensive Taunts appear.
 			void WisdomLine(Game game, int missionEvent)
 			{
 				if (game[GameTag.MISSION_EVENT] == missionEvent) game[GameTag.MISSION_EVENT] = 0;
@@ -281,62 +332,85 @@ namespace SabberStoneCore.CardSets.Client.Adventures.DalaranHeist
 				new CustomTask((g, c, s, t, stack) => {
 					if (g.Turn <= 1 && g.FirstPlayer == c) WisdomLine(g, 524);
 				})) }));
-			bool WisdomChance(Game g) => g.Random.Next(100) < 15;
-			ISimpleTask WisdomTaunts() => new CustomTask((g, c, s, t, stack) =>
-				PlayDummyEffect(c, s, "DALA_740ts5", c.Hero, () =>
-				{
-					for (int i = 0; i < 3 && !c.BoardZone.IsFull; i++)
-						if (RandomBoardMinion(g, x => x.Taunt) is Card taunt)
-						{
-							if (i == 0) WisdomLine(g, 518);
-							Summon(g, c, taunt, s);
-						}
-				}));
+			ISimpleTask WisdomTaunts(bool requireSummonThreat = false) => new CustomTask((g, c, s, t, stack) =>
+			{
+				if (g.State == State.COMPLETE || c.Hero.IsDead || c.Opponent.Hero.IsDead
+					|| c.BoardZone.IsFull || c.BoardZone.Interactable.Any(m => m.HasTaunt)) return;
+				if (requireSummonThreat
+					&& (!(t is Minion sm && !sm.Untouchable && sm.Zone?.Type == Zone.PLAY)
+						|| (c.Opponent.BoardZone.CountInteractable() < 2 && sm.AttackDamage < 3))) return;
+				if (!WisdomballPolicy.TryActivate(g, c, s)) return;
+				WisdomballPolicy.RunAdvice(() =>
+					PlayDummyEffect(c, s, "DALA_740ts5", c.Hero, () =>
+					{
+						for (int i = 0; i < 3 && !c.BoardZone.IsFull; i++)
+							if (RandomBoardMinion(g, x => x.Taunt) is Card taunt)
+							{
+								if (i == 0) WisdomLine(g, 518);
+								Summon(g, c, taunt, s);
+							}
+					}));
+			});
+			// OwnerCondition is pure (no RNG, no counter mutation): mutable conditions are re-checked and the
+			// roll/budget committed only when the queued task executes; empty DALA_740e blocks are discarded.
+			SelfCondition WisdomOwnerGate() => new SelfCondition(ench => WisdomballPolicy.CanConsider(ench.Game, ench.Controller, ench));
 			cards.Add("DALA_740e", new CardDef(new Power
 			{
 				Trigger = new MultiTrigger(
 					new Trigger(TriggerType.AFTER_PLAY_MINION)
 					{
 						TriggerSource = TriggerSource.FRIENDLY,
-						Condition = new SelfCondition(p => p is Minion m && m.Zone?.Type == Zone.PLAY && WisdomChance(p.Game)),
+						// PlayCard validates AFTER_PLAY_MINION before placing the minion on board; re-check Zone.PLAY in SingleTask.
+						Condition = new SelfCondition(p => p is Minion),
+						OwnerCondition = WisdomOwnerGate(),
 						SingleTask = new CustomTask((g, c, s, t, stack) =>
 						{
-							if (!(t is Minion m) || m.Zone?.Type != Zone.PLAY) return;
-							Card legend = RandomCard(g, x => x.Type == CardType.MINION && x.Rarity == Rarity.LEGENDARY && !IsColossal(x));
-							if (legend == null) return;
-							WisdomLine(g, 520);
-							PlayDummyEffect(c, s, "DALA_740ts4", m, () => Generic.ChangeEntityBlock(c, m, legend, true));
+							if (!(t is Minion m) || m.Zone?.Type != Zone.PLAY || m.Untouchable) return;
+							if (!WisdomballPolicy.TryActivate(g, c, s)) return;
+							WisdomballPolicy.RunAdvice(() =>
+							{
+								Card legend = RandomCard(g, x => x.Type == CardType.MINION && x.Rarity == Rarity.LEGENDARY && !IsColossal(x));
+								if (legend == null) return;
+								WisdomLine(g, 520);
+								PlayDummyEffect(c, s, "DALA_740ts4", m, () => Generic.ChangeEntityBlock(c, m, legend, true));
+							});
 						})
 					},
 					// (SoloStone: "Extra Spellcast" — after the spell, a copy of it is cast again, targets chosen randomly)
 					new Trigger(TriggerType.AFTER_CAST)
 					{
 						TriggerSource = TriggerSource.FRIENDLY,
-						Condition = new SelfCondition(p => WisdomChance(p.Game)),
+						Condition = new SelfCondition(p => !p.Controller.Hero.IsDead && !p.Controller.Opponent.Hero.IsDead),
+						OwnerCondition = WisdomOwnerGate(),
 						SingleTask = new CustomTask((g, c, s, t, stack) =>
 						{
-							if (t is Spell spell && !c.Hero.IsDead && !c.Opponent.Hero.IsDead)
+							if (!(t is Spell spell) || c.Hero.IsDead || c.Opponent.Hero.IsDead) return;
+							if (!WisdomballPolicy.TryActivate(g, c, s)) return;
+							WisdomballPolicy.RunAdvice(() =>
 							{
 								WisdomLine(g, 519);
 								CastSpellCopy(g, c, s, spell.Card);
-							}
+							});
 						})
 					},
-					// (2026-11-20) the rest of the advice, at the wiki's moments (wiki Wondrous_Wisdomball), each its client Tokenspell's
-					// amounts; not recorded: their effect indexes and chances (the recorded two's chance) are DOUBT
-					// "Drawing a minion or spell: Add 2-4 extra copies of it to your hand" — DALA_740ts: "2 - 5 extra copies"
+					// "Drawing a minion or spell: Add 2-5 extra copies of it to your hand" (skip Start-of-Game / MAIN_BEGIN draws)
 					new Trigger(TriggerType.DRAW)
 					{
 						TriggerSource = TriggerSource.FRIENDLY,
-						Condition = new SelfCondition(p => (p is Minion || p is Spell) && WisdomChance(p.Game)),
+						Condition = new SelfCondition(p => (p is Minion || p is Spell) && p.Game.Step != Step.MAIN_BEGIN && !p.Controller.HandZone.IsFull),
+						OwnerCondition = WisdomOwnerGate(),
 						SingleTask = new CustomTask((g, c, s, t, stack) =>
 						{
-							if (!(t is IPlayable drawn)) return;
-							int n = g.Random.Next(2, 5 + 1);
-							PlayDummyEffect(c, s, "DALA_740ts", drawn, () =>
+							if (!(t is IPlayable drawn) || g.Step == Step.MAIN_BEGIN || c.HandZone.IsFull) return;
+							if (!WisdomballPolicy.TryActivate(g, c, s)) return;
+							WisdomballPolicy.RunAdvice(() =>
 							{
-								if (n > 0 && !c.HandZone.IsFull) WisdomLine(g, 506);
-								for (int i = 0; i < n && !c.HandZone.IsFull; i++) AddToHand(c, drawn.Card);
+								int n = g.Random.Next(2, 5 + 1);
+								PlayDummyEffect(c, s, "DALA_740ts", drawn, () =>
+								{
+									if (n > 0 && !c.HandZone.IsFull) WisdomLine(g, 506);
+									for (int i = 0; i < n && !c.HandZone.IsFull; i++) AddToHand(c, drawn.Card);
+								});
 							});
 						})
 					},
@@ -344,32 +418,52 @@ namespace SabberStoneCore.CardSets.Client.Adventures.DalaranHeist
 					// (DALA_740ts2 "Empty Hand")
 					new Trigger(TriggerType.TURN_START)
 					{
-						Condition = new SelfCondition(p => p.Controller.HandZone.Count <= 2 && WisdomChance(p.Game)),
+						Condition = new SelfCondition(p => p.Controller.HandZone.Count <= 2),
+						OwnerCondition = WisdomOwnerGate(),
 						SingleTask = new CustomTask((g, c, s, t, stack) =>
 						{
-							bool empty = c.HandZone.Count == 0;
-							PlayDummyEffect(c, s, empty ? "DALA_740ts2" : "DALA_740ts3", c.Hero, () =>
+							if (c.HandZone.Count > 2) return;
+							if (!WisdomballPolicy.TryActivate(g, c, s)) return;
+							WisdomballPolicy.RunAdvice(() =>
 							{
-								for (int i = 0; i < (empty ? 5 : 3) && !c.HandZone.IsFull; i++)
-									if (RandomCard(g, x => empty || x.Type == CardType.MINION) is Card card)
-									{
-										if (i == 0) WisdomLine(g, empty ? 509 : 514);
-										AddToHand(c, card);
-									}
+								bool empty = c.HandZone.Count == 0;
+								PlayDummyEffect(c, s, empty ? "DALA_740ts2" : "DALA_740ts3", c.Hero, () =>
+								{
+									for (int i = 0; i < (empty ? 5 : 3) && !c.HandZone.IsFull; i++)
+										if (RandomCard(g, x => empty || x.Type == CardType.MINION) is Card card)
+										{
+											if (i == 0) WisdomLine(g, empty ? 509 : 514);
+											AddToHand(c, card);
+										}
+								});
 							});
 						})
 					},
-					// "Enemy summons a minion" / "Enemy minions attack your hero: Summon multiple minions with Taunt" (DALA_740ts5: 3)
+					// "Enemy summons a minion" — only when facing a real interactable threat (2+ enemy minions or 3+ Attack) and without an existing Taunt.
 					new Trigger(TriggerType.SUMMON)
 					{
 						TriggerSource = TriggerSource.OP_MINIONS,
-						Condition = new SelfCondition(p => WisdomChance(p.Game)),
-						SingleTask = WisdomTaunts()
+						Condition = new SelfCondition(p =>
+						{
+							Controller owner = p.Controller.Opponent;
+							return p.Game.State != State.COMPLETE && !owner.Hero.IsDead && !p.Controller.Hero.IsDead
+								&& !owner.BoardZone.IsFull && !owner.BoardZone.Interactable.Any(m => m.HasTaunt)
+								&& p is Minion sm && !sm.Untouchable
+								&& (p.Controller.BoardZone.CountInteractable() >= 2 || sm.AttackDamage >= 3);
+						}),
+						OwnerCondition = WisdomOwnerGate(),
+						SingleTask = WisdomTaunts(requireSummonThreat: true)
 					},
-					new Trigger(TriggerType.ATTACK)
+					// "After an enemy minion attacks your hero" — resolve attack damage first, then summon Taunts against remaining attackers.
+					new Trigger(TriggerType.AFTER_ATTACK)
 					{
 						TriggerSource = TriggerSource.OP_MINIONS,
-						Condition = new SelfCondition(p => p.Game.CurrentEventData?.EventTarget is Hero h && h.Controller != p.Controller && WisdomChance(p.Game)),
+						Condition = new SelfCondition(p =>
+							p.Game.State != State.COMPLETE
+							&& p.Game.CurrentEventData?.EventTarget is Hero h && h.Controller != p.Controller && !h.IsDead
+							&& !p.Controller.Hero.IsDead
+							&& !h.Controller.BoardZone.IsFull && !h.Controller.BoardZone.Interactable.Any(m => m.HasTaunt)),
+						OwnerCondition = WisdomOwnerGate(),
 						SingleTask = WisdomTaunts()
 					})
 			}));

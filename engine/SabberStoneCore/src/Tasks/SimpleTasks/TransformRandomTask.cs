@@ -55,7 +55,7 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 			// Herald Soldier so evolve bands follow its realized tier (#192).
 			int cost = p is Minion minion ? HeraldRules.TierCost(minion) : p.Card.Cost;
 			var minions = AtCost(cost + costChange);
-			if (!pool.Legacy && costChange > 0)
+			if (costChange > 0)
 			{
 				int desired = cost > 10 ? cost : Math.Min(10, cost + costChange);
 				minions = AtCost(desired);
@@ -65,7 +65,7 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 					if (minions.Count == 0 && desired >= gap) minions = AtCost(desired - gap);
 				}
 			}
-			else if (!pool.Legacy && costChange < 0)
+			else if (costChange < 0)
 			{
 				int desired = Math.Max(0, cost + costChange);
 				minions = AtCost(desired);

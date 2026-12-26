@@ -144,7 +144,7 @@ static class NativeShopArtTests
         check(!NativeShopArtQueue.Quiet(10f, 7f) && NativeShopArtQueue.Quiet(11f, 7f), "pre-warm waits for 4 s without input");
 
         // Open category: the first one with products.
-        check(NativeShopTabs.Ids.SequenceEqual(new[] { "standard", "wild", "classic", "cosmetics" }), "stable category ids in drawer order");
+        check(NativeShopTabs.Ids.SequenceEqual(new[] { "standard", "wild", "classic", "cosmetics", "hero_skins" }), "stable category ids in drawer order");
         check(NativeShopTabs.KitBadgeTabs.SetEquals(new[] { "standard", "wild", "classic" }), "kit badges on Standard, Wild and Classic categories");
         check(NativeShopTabs.DeckClasses.Select(c => c.Hero).SequenceEqual(new[] {
             "HERO_11", "HERO_10", "HERO_06", "HERO_05", "HERO_08", "HERO_04", "HERO_09", "HERO_03", "HERO_02", "HERO_07", "HERO_01"
@@ -154,15 +154,18 @@ static class NativeShopArtTests
             .Concat(NativeShopTabs.DeckStyles.Select(s => "standard_" + s.Style))
             .Concat(new[] { "wild_packs" })
             .Concat(NativeShopTabs.DeckStyles.Select(s => "wild_" + s.Style))
-            .Concat(new[] { "classic_packs", "classic_decks", "hero_skins", "card_backs", "coin_list", "pet_list", "board_list", "theme_list" })), "stable sub-tab ids");
+            .Concat(new[] { "classic_packs", "classic_decks", "card_backs", "coin_list", "pet_list", "board_list", "theme_list" })
+            .Concat(NativeShopTabs.HeroSkinTabs.Select(t => t.Id))), "stable sub-tab ids");
         check(NativeShopTabs.OpenTab(true, true, true, true) == NativeShopTabs.Standard, "standard first");
         check(NativeShopTabs.OpenTab(false, true, true, true) == NativeShopTabs.Wild, "wild when no standard");
         check(NativeShopTabs.OpenTab(false, false, true, true) == NativeShopTabs.Classic, "classic when only classic and cosmetics");
         check(NativeShopTabs.OpenTab(false, false, false, true) == NativeShopTabs.Cosmetics, "cosmetics when no format offers");
+        check(NativeShopTabs.OpenTab(false, false, false, false, true) == NativeShopTabs.HeroSkins, "hero skins when only hero skins offered");
         check(NativeShopTabs.OpenTab(false, false, false, false) == NativeShopTabs.Standard, "empty catalogue falls back to standard");
         check(NativeShopTabs.OpenTab(new[] { new LocalShopProduct { Kind = "Pack", PackType = FairPackRules.Wild } }) == NativeShopTabs.Wild, "wild pack opens wild");
         check(NativeShopTabs.OpenTab(new[] { new LocalShopProduct { Kind = "Deck", Format = LocalProfile.ClassicFormat } }) == NativeShopTabs.Classic, "classic deck opens classic");
         check(NativeShopTabs.OpenTab(new[] { new LocalShopProduct { Kind = "Board" } }) == NativeShopTabs.Cosmetics, "only boards: cosmetics");
+        check(NativeShopTabs.OpenTab(new[] { new LocalShopProduct { Kind = "HeroSkin" } }) == NativeShopTabs.HeroSkins, "only hero skins: hero_skins");
         check(NativeShopTabs.OpenTab(Array.Empty<LocalShopProduct>()) == NativeShopTabs.Standard && NativeShopTabs.OpenTab(null) == NativeShopTabs.Standard, "empty offered list: standard");
         var messages = new List<string>();
         try {
@@ -237,7 +240,7 @@ static class NativeShopArtTests
             string root = RepoRoot.Find(icons);
             check(root != null, "branding shop-icons directory found from test root");
             string iconDir = Path.Combine(root, icons);
-            foreach (string iconName in new[] { "standard.png", "wild.png", "classic.png" })
+            foreach (string iconName in new[] { "standard.png", "wild.png", "classic.png", "hero_skins.png" })
             {
                 byte[] bytes = File.ReadAllBytes(Path.Combine(iconDir, iconName));
                 byte[] decoded = NativeShopArtMath.DecodePngRgba(bytes, out int dw, out int dh);

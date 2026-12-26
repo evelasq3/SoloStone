@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><DefineConstants>$(DefineConstants);NATIVE_SHOP_POLICY_TEST;NATIVE_SHOP_LEDGER_TEST</DefineConstants></PropertyGroup>
-  <ItemGroup><Compile Include="../../plugin/NativeShop.cs" Link="NativeShop.cs" /><Compile Include="../../plugin/GameTypes.cs" Link="GameTypes.cs" /><Compile Include="../../plugin/NativeShopDecks.cs" /><Compile Include="../../plugin/NativeShopArtMath.cs" /><Compile Include="../../plugin/NativeUIProjection.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../plugin/NativeShop.cs" Link="NativeShop.cs" /><Compile Include="../../plugin/GameTypes.cs" Link="GameTypes.cs" /><Compile Include="../../plugin/NativeShopDecks.cs" /><Compile Include="../../plugin/NativeShopArtMath.cs" /><Compile Include="../../plugin/NativeShopViewport.cs" /><Compile Include="../../plugin/NativeUIProjection.cs" /></ItemGroup>
   <Import Project="../../data/packs/FairPackResources.props" />
   <PropertyGroup><EngineSource>true</EngineSource><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
   <ItemGroup>

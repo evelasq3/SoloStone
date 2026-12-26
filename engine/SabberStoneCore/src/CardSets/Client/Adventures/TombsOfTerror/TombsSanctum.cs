@@ -23,7 +23,10 @@ namespace SabberStoneCore.CardSets.Client.Adventures.TombsOfTerror
             cards.Add("ULDA_BOSS_67h", new CardDef(new Power
             {
                 Trigger = new Trigger(TriggerType.TAKE_DAMAGE) { TriggerSource = TriggerSource.HERO,
-                    SingleTask = new CustomTask((g, c, s, t, stack) => TombsBossPhases.Advance(g)) }
+                    SingleTask = new CustomTask((g, c, s, t, stack) =>
+                    {
+                        if (c == g.Player2 && c.Hero == s) TombsBossPhases.Advance(g);
+                    }) }
             }));
             cards.Add("ULDA_031", new CardDef(new Power()));
             cards.Add("ULDA_032", new CardDef(new Power

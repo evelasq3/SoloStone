@@ -307,23 +307,5 @@ internal static class HistoryRegressionProof
             && g.HistoryFacts.Query.Events<ShuffleOperationFact>().Single().EntityId == inserted.Id,
             "Prelate records one shuffle");
         Check(triggers.Single() == inserted && g.Random.Next() == control.Next(), "Prelate fires one shuffle trigger and consumes one RNG draw");
-
-        var archive = new Game(new GameConfig
-        {
-            RandomSeed = 73, StartPlayer = 1, Shuffle = false, SkipMulligan = true,
-            FormatType = FormatType.FT_WILD, UnversionedRandomPoolReplay = true,
-            Player1Deck = Enumerable.Repeat(Cards.FromId("CS2_182"), 15).ToList(),
-            Player2Deck = Enumerable.Repeat(Cards.FromId("CS2_182"), 15).ToList()
-        });
-        archive.StartGame();
-        var owner = archive.Player1;
-        var archivedSource = Summon(owner, "TRL_306");
-        var archivedRng = archive.Random.Clone();
-        int archivedIndex = archivedRng.Next(owner.DeckZone.Count);
-        int archivedTriggers = 0;
-        archive.TriggerManager.ShuffleIntoDeckTrigger += _ => archivedTriggers++;
-        SpecificTask.ImmortalPrelate.Process(archive, owner, archivedSource, null);
-        Check(owner.DeckZone[archivedIndex].Card.Id == archivedSource.Card.Id
-            && archivedTriggers == 0 && archive.Random.Next() == archivedRng.Next(), "archived Prelate preserves insertion, listeners and RNG");
     }
 }

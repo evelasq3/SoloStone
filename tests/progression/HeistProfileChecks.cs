@@ -94,6 +94,18 @@ internal static class HeistProfileChecks
             Project(reloaded, heroicKey, thresholds.Select((n, i) => n + (i == 0 ? 2 : 0)).ToArray());
         }
         Console.WriteLine("PASS Heist Hero Power counters persist separately in Normal and Heroic");
+
+        using (var profile = new LocalProfile(Path.Combine(dir, "heist-unlock-all.xml")))
+        {
+            void Unlock(RunEngine engine) => profile.StageRunForTest(engine, "unlock-all", null, false, 1, null, null, false, null);
+            Unlock(heroic);
+            Project(profile, heroicKey, thresholds);
+            Project(profile, normalKey, new long[18]);
+            Unlock(normal);
+            Project(profile, normalKey, thresholds);
+            Project(profile, heroicKey, thresholds);
+        }
+        Console.WriteLine("PASS Heist unlock-all grants all 18 Hero Power thresholds in each difficulty");
     }
 
     private static void Check(bool condition, string message)

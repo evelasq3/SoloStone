@@ -126,8 +126,8 @@ internal static partial class MonsterHuntHeroesProof
             "Cinderstorm distributes six one-damage missiles with one Spell Damage, excluding the Cannons and allies");
         int previous = enemy.Hero.Damage + opposingMech.Damage;
         PlayCard(game, owner, PlayToHand(owner, "GVG_004"));
-        Check(enemy.Hero.Damage + opposingMech.Damage == previous + 4 && cannon.Damage == 0,
-            "friendly Mech enables exactly four unscaled Blastmage missiles");
+        Check(enemy.Hero.Damage + opposingMech.Damage == previous + 6 && cannon.Damage == 0,
+            "friendly Mech enables exactly six unscaled Blastmage missiles");
         Console.WriteLine("PASS M7 mechanic GIL_147 GVG_004: damage distribution, Spell Damage, opposing-Mech control, and Cannon exclusion");
     }
 

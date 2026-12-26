@@ -414,6 +414,21 @@ namespace SabberStoneCore.Model.Entities
 
         internal void RebindTarget(IEntity target) { Target = target; }
 
+        internal void MoveHeroAttachment(Hero hero)
+        {
+            var previous = (Hero)Target;
+            var targetTrigger = ActivatedTrigger?.TriggerSource == TriggerSource.ENCHANTMENT_TARGET ? ActivatedTrigger : null;
+            var attachedAura = OngoingEffect is Aura { Type: AuraType.ATTACHED } aura ? aura : null;
+            targetTrigger?.Remove();
+            attachedAura?.DeApply(previous);
+            previous.AppliedEnchantments.Remove(this);
+            (hero.AppliedEnchantments ??= new List<Enchantment>()).Add(this);
+            Target = hero;
+            this[GameTag.ATTACHED] = hero.Id;
+            targetTrigger?.Activate(this, targetTrigger.TriggerActivation);
+            attachedAura?.EntityAdded(hero);
+        }
+
         internal void RebindController(Controller receiver, bool refreshAuras = true)
         {
             var trigger = ActivatedTrigger;

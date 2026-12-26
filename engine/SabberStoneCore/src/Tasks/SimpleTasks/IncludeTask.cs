@@ -305,9 +305,9 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 				}
 
 				case EntityType.TARGET:
-					return target == null ? new IPlayable[0] : new[] {(IPlayable) target};
+					return target == null ? new IPlayable[0] : new[] {Actions.HeroSwapRules.ResolvePhaseHero((IPlayable)target)};
 				case EntityType.SOURCE:
-					return new[] {(IPlayable) source};
+					return new[] {Actions.HeroSwapRules.ResolvePhaseHero((IPlayable)source)};
 				case EntityType.HERO:
 					return new[] {c.Hero};
 				case EntityType.HERO_POWER:
@@ -419,11 +419,11 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 				}
 				case EntityType.EVENT_SOURCE:
 					return c.Game.CurrentEventData != null
-						? new[] {c.Game.CurrentEventData.EventSource}
+						? new[] {Actions.HeroSwapRules.ResolvePhaseHero(c.Game.CurrentEventData.EventSource)}
 						: new IPlayable[0];
 				case EntityType.EVENT_TARGET:
 					return c.Game.CurrentEventData != null
-						? new[] {c.Game.CurrentEventData.EventTarget}
+						? new[] {Actions.HeroSwapRules.ResolvePhaseHero(c.Game.CurrentEventData.EventTarget)}
 						: new IPlayable[0];
 				default:
 					throw new NotImplementedException();

@@ -97,7 +97,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild.Dragons
             var pool = Cards.RandomPool(game, PoolDestination.Hand, source, c);
             var candidates = pool.All.Where(card => card.Type == CardType.MINION && card.Rarity == Rarity.LEGENDARY
                 && card.Class != CardClass.NEUTRAL
-                && !(pool.Legacy ? card.Class == c.HeroClass : pool.InClass(card, c.HeroClass))).ToList();
+                && !pool.InClass(card, c.HeroClass)).ToList();
             var offers = new List<Card>(3);
             while (offers.Count < 3 && candidates.Count > 0)
             {

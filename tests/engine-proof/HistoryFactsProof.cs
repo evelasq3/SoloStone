@@ -80,9 +80,10 @@ internal static class HistoryFactsProof
         var g = Fixture();
         Play(g, g.Player1, "CS2_231");
         Play(g, g.Player1, "GAME_005");
-        // The Coin at 10/10 leaves 1 temporary Mana (#178); Wisp (CS2_231) is Undead in modern retail (#728).
+        // The Coin at 10/10 leaves 1 temporary Mana (#178); Wisp (CS2_231) is Undead in modern retail (#728);
+        // hero tags 2839/2851, GAME_005 1107/2088, and CS2_231 3881 promoted in #736 Layer 1.
         var state = Canonical.State(g);
-        Core2026Proof.Check(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(state))) == "F675DAE6C8146FB2DB23A88597CED7D42B4CE9C604BFBBD3A9F1E3BEEA3C7469", "no-consumer canonical bytes changed");
+        Core2026Proof.Check(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(state))) == "9646D74FAC289524A8A28E73C98F40D4F85B37300D4AB117AE64B4012F1D6822", "no-consumer canonical bytes changed");
         Core2026Proof.Check(g.HistoryFacts.Query.Plays().Count() == 2, "committed plays exactly once");
         Core2026Proof.Check(g.HistoryFacts.Query.Casts().Count() == 2, "cast start and completion");
         Core2026Proof.Check(g.HistoryFacts.Query.Summons().Count() == 1, "play links one summon");

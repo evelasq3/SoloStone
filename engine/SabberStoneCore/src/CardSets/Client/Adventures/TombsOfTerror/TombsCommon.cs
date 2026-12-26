@@ -43,7 +43,10 @@ namespace SabberStoneCore.CardSets.Client.Adventures.TombsOfTerror
                         StartOfGameRules.ExcludeFromOpening(card);
                     }
                     if (card[(GameTag)968] != 0 && card.Type is CardType.SPELL or CardType.MINION or CardType.WEAPON)
-                        StartOfGameRules.Declare(card, source => Generic.Draw(source.Controller, source), neverOpening: true);
+                        StartOfGameRules.Declare(card, source =>
+                        {
+                            if (source.Zone == source.Controller.DeckZone) Generic.Draw(source.Controller, source);
+                        }, neverOpening: true);
                     if (card.Id == "ULDA_BOSS_52p2") Generic.DeclareFatigueMultiplier(card, 2);
                     if (card.Id == "ULDA_011") StartOfGameRules.Declare(card, _ => { });
                     if (card.Id == "ULDA_801t") StartOfGameRules.ExcludeFromOpening(card);

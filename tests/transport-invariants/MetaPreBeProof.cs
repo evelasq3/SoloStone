@@ -7,8 +7,8 @@ namespace TransportInvariants;
 // Secret twice and crashed the game (the original 67 actions are kept, then extended to completion). TIME_876e: a
 // held Shapeshifter's transform must not be read as a hand buff. CORE_BT_416, EDR_226, TIME_704: a held card becomes
 // its Genn form and gets its old buff layer back, which is a restore, not a new buff. TLC_100t3: an exhausted
-// location's Deathrattle arrives as its own block. A re-recorded replay must still pass its witness check below
-// (TLC_100t3, TIME_876e).
+// location's Deathrattle arrives as its own block (shape exemption is tested directly in HistoryShapeProof).
+// A re-recorded TIME_876e replay must still pass its witness check below.
 internal static class MetaPreBeProof
 {
     internal static int Run(string only = null)
@@ -25,11 +25,6 @@ internal static class MetaPreBeProof
                 SelfChecks.Check(replay.PlayerDeck?.Cards.Length == 30 && replay.OpponentDeck?.Cards.Length == 30,
                     name + " retains original stress decks independently of registry growth");
                 var shape = runner.Run(replay, verify: true);
-                if (name == "TLC_100t3")
-                    SelfChecks.Check(shape.Findings.Any(f => f.Rule == "SPLIT_EFFECT_BLOCK" && f.Card == name
-                        && f.Detail == "sibling-POWER under=PLAY header=differs meta=DAMAGE"
-                        && f.Conditions?.Contains(HistoryShapeCondition.ExhaustionDeathrattle) == true),
-                        name + " retains the original exhaustion Deathrattle regression witness");
                 if (name == "TIME_876e")
                     // The original regression: a held Shapeshifter (entity 17) turns into TIME_858 at step 99 (a definition reset, not a buff),
                     // and the classifier must not call it a hand buff. A re-record that drops the transform cannot pass.

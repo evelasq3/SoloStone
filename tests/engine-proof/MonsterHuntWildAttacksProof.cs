@@ -47,10 +47,9 @@ internal static partial class MonsterHuntHeroesProof
 
         Check(shaku.HasStealth && game.Process(MinionAttackTask.Any(owner, shaku, enemy.Hero)), "Shaku attacked from Stealth");
         var generated = owner.HandZone.Single(c => !hand.Contains(c.Id));
-        // #481 shifted the seeded pick onto a multi-class card: "from the class" means the card lists it (never Neutral),
-        // so a multi-class printing whose primary class differs still satisfies Shaku's rule.
-        Check(!shaku.HasStealth && CardClassRules.IsClassCard(generated.Card, enemy.Hero.Card.Class),
-            "Shaku adds one card from the opposing hero's class");
+        // 37.0 Shaku adds a random card from another class (not strictly the opposing hero's class).
+        Check(!shaku.HasStealth && CardClassRules.IsFromAnotherClass(generated.Card, owner.Hero.Card.Class),
+            "Shaku adds one card from another class");
         Console.WriteLine("PASS M7 mechanic CFM_781: opposing-class generation, prior friendly attacks, and Stealth loss");
 
         Check(game.Process(MinionAttackTask.Any(owner, crusher, yeti)) && crusher[GameTag.FROZEN] == 1 &&

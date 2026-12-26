@@ -264,6 +264,15 @@ public static class ArenaRules
     public const double UndergroundStartingRating = 1250;
     public const string Mode = "Arena";
     public static bool IsArena(string mode) => mode == Mode;
+    // Current-match ownership for Arena routing and presentation. Excludes run fights, co-op and hot-seat matches,
+    // and never infers ownership from historical settled matches (profile.LastSettledMode).
+    public static bool IsMatchOwned(bool hasNonArenaOwner, bool hasPendingMatch, string pendingMode,
+        bool inGameplay, bool currentSessionArenaMatch)
+    {
+        if (hasNonArenaOwner) return false;
+        if (hasPendingMatch) return IsArena(pendingMode);
+        return inGameplay && currentSessionArenaMatch;
+    }
     // A match that moves the ladder: every mode except Casual and Arena (Ranked records carry no mode).
     public static bool IsRanked(string mode) => !CasualRules.IsCasual(mode) && !IsArena(mode);
     // Arena has no rivals: an Arena opponent never brings Ranked/Casual head-to-head memory (rival emotes and lines).

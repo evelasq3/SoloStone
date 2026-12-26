@@ -91,9 +91,8 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 
 				if (Tag == GameTag.CARDRACE && RelaSign == RelaSign.EQ)
 				{
-					// Retail counts a dual-type minion as both types; the frozen pool read the primary race only.
-					cardsList = cards.Where(p => p.Type == CardType.MINION
-							 && (pool.Legacy ? p.IsRaceForLegacyRandomPool((Race)value) : p.IsRace((Race)value))).ToList();
+					// Retail counts a dual-type minion as both types.
+					cardsList = cards.Where(p => p.Type == CardType.MINION && p.IsRace((Race)value)).ToList();
 				}
 				else
 				{
@@ -110,13 +109,13 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 			var randomMinions = new List<IPlayable>(Amount);
 			if (Amount > 1)
 			{
-				var list = !pool.Legacy && MaxInDeckFlag
+				var list = MaxInDeckFlag
 					? CardIdentity.Distinct(cardsList.ToArray()).ToList()
 					: new List<Card>(cardsList);
-				while (randomMinions.Count < Amount && (pool.Legacy ? cardsList.Count : list.Count) > 0)
+				while (randomMinions.Count < Amount && list.Count > 0)
 				{
 					Card card = list.Choose(game.Random);
-					if (!pool.Legacy && MaxInDeckFlag) list.RemoveAll(p => p.IsSameCardAs(card));
+					if (MaxInDeckFlag) list.RemoveAll(p => p.IsSameCardAs(card));
 					else list.Remove(card);
 
 					// check for deck rules

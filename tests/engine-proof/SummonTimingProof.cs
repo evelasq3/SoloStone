@@ -280,6 +280,7 @@ internal static class SummonTimingProof
             foreach (var carrier in carriers.Take(mode == Mode.MassDeath ? 2 : 1))
                 if (mode == Mode.Reborn) carrier[GameTag.REBORN] = 1;
                 else new AddEnchantmentTask("CS2_038e", EntityType.TARGET).Process(g, summoner, carrier, carrier);
+            if (source is Spell q && q.Card.IsQuest) q.QuestProgress = 0;
             from = g.PowerHistory.Full.Count;
             foreach (var carrier in carriers) carrier.ToBeDestroyed = true;
             g.DeathProcessingAndAuraUpdate();

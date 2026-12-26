@@ -1139,7 +1139,8 @@ internal static class WildY0bM2EProof
             var stolen = (Minion)Play(f, f.Player2, id);
             End(f);
             MindControl(f, f.Player1, stolen); EmptyHand(f.Player1); EmptyHand(f.Player2);
-            PlayEntity(f, f.Player1, Add(f.Player1, "CS1_130"), f.Player2.Hero);
+            var foe = Summon(f.Player2, "CS2_182");
+            PlayEntity(f, f.Player1, Add(f.Player1, "CS1_130"), foe);
             Check(f.Player1.HandZone.Count == 1 && f.Player2.HandZone.Count == 0, "a 1-Cost spell of the new owner feeds the new owner");
         }
     }

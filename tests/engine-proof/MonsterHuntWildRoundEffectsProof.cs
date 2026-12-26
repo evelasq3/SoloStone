@@ -126,7 +126,7 @@ internal static partial class MonsterHuntHeroesProof
         var opponent = owner.Opponent.Hero;
         var health = opponent.Health;
         PlayCard(game, owner, petal, opponent);
-        Check(opponent.Health == health - 2 && petal.Zone == owner.GraveyardZone, "the generated Razorpetal deals one plus Spell Damage");
+        Check(opponent.Health == health - 3 && petal.Zone == owner.GraveyardZone, "the generated Razorpetal deals two plus Spell Damage");
         Console.WriteLine("PASS M7 mechanic ICC_069 UNG_058 UNG_057t1: generated Mirror Image and Razorpetal play correctly through their actual legal tasks");
     }
 

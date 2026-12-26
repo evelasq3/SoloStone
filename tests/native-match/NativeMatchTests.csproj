@@ -10,6 +10,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../shared/ClientTestInputs.cs" />
+    <Compile Include="../shared/AdventureRegressionInventory.cs" Link="AdventureRegressionInventory.cs" />
     <Compile Include="../progression/ClassicArenaChecks.cs" />
     <Compile Include="../../plugin/NativeStallClock.cs" Link="NativeStallClock.cs" />
     <Compile Include="../../plugin/ClientBridge.Reconnect.cs" />

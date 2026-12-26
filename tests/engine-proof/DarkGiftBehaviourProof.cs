@@ -130,7 +130,7 @@ internal static class DarkGiftBehaviourProof
             Futures(g, game => {
                 Kill(game, (Minion)game.IdEntityDic[m.Id]);
                 var reborn = game.Player1.BoardZone.Single();
-                Check(reborn.Health == 11 && reborn.AttackDamage == 9 && reborn.HasTaunt && reborn.HasLifeSteal &&
+                Check(reborn.Health == 12 && reborn.AttackDamage == 9 && reborn.HasTaunt && reborn.HasLifeSteal &&
                     reborn[GameTag.REBORN] == 0 && reborn[GameTag.HAS_BEEN_REBORN] == 1 &&
                     DarkGifts.GiftsOf(reborn).Count == 3 && DarkGifts.GiftsOf(reborn).All(e => !oldIds.Contains(e.Id) && e.Card.Id != "EDR_100t9e"),
                     "full enchanted rebirth, fresh attachments, duplicate Horror excluded, Living Nightmare not played");
@@ -292,7 +292,7 @@ internal static class DarkGiftBehaviourProof
                 var target = (Minion)game.IdEntityDic[m.Id]; var rng = game.Random.CaptureState();
                 Accept(game, Answer(game));
                 Check(game.Player1.DeckZone.TopCard == target && target.Zone == game.Player1.DeckZone &&
-                    target.AttackDamage == 10 && target.BaseHealth == 12 && !target.HasLifeSteal &&
+                    target.AttackDamage == 10 && target.BaseHealth == 13 && !target.HasLifeSteal &&
                     DarkGifts.GiftsOf(target).Single().Card.Id == "EDR_100t8e1", "Sweet Dreams keeps +4/+5, removes other gift per D6, preserves existing ordinary buff");
                 Check(game.Player1.DeckZone.Where(p => p != target).Select(p => p.Id).SequenceEqual(remaining) &&
                     game.Random.CaptureState().Equals(rng), "top insertion preserves deck order without RNG");

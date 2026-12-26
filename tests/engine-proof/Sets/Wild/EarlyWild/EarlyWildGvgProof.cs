@@ -32,7 +32,7 @@ internal static class EarlyWildGvgProof
         foreach (var (id, cost, attack, health) in new[]
         {
             ("GVG_004", 4, 5, 4), ("GVG_007", 7, 7, 7), ("GVG_011", 2, 3, 2),
-            ("GVG_021", 9, 9, 7), ("GVG_046", 5, 2, 6), ("GVG_056", 6, 6, 5),
+            ("GVG_021", 9, 9, 7), ("GVG_046", 3, 1, 5), ("GVG_056", 6, 6, 5),
             ("GVG_065", 3, 4, 4), ("GVG_066", 4, 5, 4), ("GVG_087", 2, 2, 3),
             ("GVG_088", 5, 6, 6), ("GVG_122", 4, 2, 5)
         })
@@ -75,8 +75,8 @@ internal static class EarlyWildGvgProof
 
         var friendlyMech = Summon(p, "GVG_044");
         Play(g, p, "GVG_004");
-        Check(enemyMech.Damage + p.Opponent.Hero.Damage == 4 && friendlyMech.Damage == 0
-            && p.Hero.Damage == 0, "Blastmage splits four damage among enemy characters only");
+        Check(enemyMech.Damage + p.Opponent.Hero.Damage == 6 && friendlyMech.Damage == 0
+            && p.Hero.Damage == 0, "Blastmage splits six damage among enemy characters only");
     }
 
     private static void FlameLeviathan()
@@ -92,12 +92,12 @@ internal static class EarlyWildGvgProof
         var leviathan = Entity.FromCard(p, Cards.FromId("GVG_007"), zone: p.DeckZone);
         Check(Generic.Draw(p, leviathan) == leviathan && leviathan.Zone == p.HandZone,
             "Flame Leviathan stays in hand after its draw effect");
-        Check(p.Hero.Damage == 2 && p.Opponent.Hero.Damage == 2 && friendlyMech.Damage == 2
-            && enemyMech.Damage == 2 && other.Damage == 2 && sleeper.Damage == 0,
-            "Flame Leviathan deals two to both heroes and all interactable minions, including Mechs");
+        Check(p.Hero.Damage == 2 && p.Opponent.Hero.Damage == 2 && friendlyMech.Damage == 0
+            && enemyMech.Damage == 0 && other.Damage == 2 && sleeper.Damage == 0,
+            "Flame Leviathan deals two to both heroes and all interactable non-Mech minions");
         PlayEntity(g, p, leviathan);
-        Check(p.Hero.Damage == 2 && other.Damage == 2 && leviathan[GameTag.RUSH] == 0,
-            "Flame Leviathan deals damage on draw and has no Rush");
+        Check(p.Hero.Damage == 2 && other.Damage == 2 && leviathan[GameTag.RUSH] == 1,
+            "Flame Leviathan deals damage on draw and has Rush");
     }
 
     private static void Shrinkmeister()
@@ -109,7 +109,7 @@ internal static class EarlyWildGvgProof
         Check(!shrink.IsValidPlayTarget(p.Opponent.Hero) && shrink.IsValidPlayTarget(enemy),
             "Shrinkmeister targets a minion");
         PlayEntity(g, p, shrink, enemy);
-        Check(enemy.AttackDamage == 2 && enemy.Health == 5, "Shrinkmeister reduces only Attack by two");
+        Check(enemy.AttackDamage == 1 && enemy.Health == 5, "Shrinkmeister reduces only Attack by three");
         End(g);
         Check(enemy.AttackDamage == 4, "Shrinkmeister expires at the end of the turn");
     }
@@ -124,6 +124,24 @@ internal static class EarlyWildGvgProof
         Summon(p, "CS2_142");
         Play(g, p, "GVG_015", enemy);
         Check(enemy.Damage == 4 && p.Opponent.Hero.Damage == 3, "Spell Damage scales Darkbomb on the selected minion");
+
+        // 37.0: if the target dies, Darkbomb draws a Shadow spell.
+        var doomed = Summon(p.Opponent, "CS2_172");
+        foreach (var card in p.DeckZone.ToArray()) p.DeckZone.Remove(card);
+        var shadow = Entity.FromCard(p, Cards.FromId("GVG_015"), zone: p.DeckZone);
+        Entity.FromCard(p, Cards.FromId("CS2_182"), zone: p.DeckZone);
+        int hand = p.HandZone.Count;
+        Play(g, p, "GVG_015", doomed);
+        var drawn = p.HandZone.Last();
+        Check(doomed.Zone.Type == Zone.GRAVEYARD && p.HandZone.Count == hand + 1
+            && drawn == shadow && drawn.Card.Type == CardType.SPELL && drawn[GameTag.SPELL_SCHOOL] == 6,
+            "Darkbomb draws a Shadow spell when its target dies");
+        var survivor = Summon(p.Opponent, "CS2_182");
+        survivor.BaseHealth = 30;
+        hand = p.HandZone.Count;
+        Play(g, p, "GVG_015", survivor);
+        Check(survivor.Zone.Type == Zone.PLAY && p.HandZone.Count == hand,
+            "Darkbomb draws nothing when its target survives");
     }
 
     private static void MalGanis()
@@ -159,10 +177,15 @@ internal static class EarlyWildGvgProof
         var dormant = Summon(p, "CS2_125");
         dormant[GameTag.DORMANT] = 1;
         var king = (Minion)Play(g, p, "GVG_046");
-        Check(king.HasTaunt && king.AttackDamage == 4 && king.Health == 6,
-            "King of Beasts counts only the two other interactable friendly Beasts");
+        Check(king.HasTaunt && king.AttackDamage == 3 && king.Health == 5,
+            "King of Beasts has +1 Attack per other interactable friendly Beast (1 base, two Beasts)");
         Kill(g, beast);
-        Check(king.AttackDamage == 4, "King of Beasts keeps its Battlecry buff after a Beast dies");
+        Check(king.AttackDamage == 2, "the continuous aura drops the dead Beast at once");
+        Kill(g, dormant); // Dormant Beasts never counted.
+        Check(king.AttackDamage == 2, "the Dormant Beast never counted");
+        Summon(p.Opponent, "CS2_125");
+        g.DeathProcessingAndAuraUpdate();
+        Check(king.AttackDamage == 2, "enemy Beasts do not count");
     }
 
     private static void IronJuggernaut()
@@ -299,7 +322,7 @@ internal static class EarlyWildGvgProof
         Check(Protected(left) && Protected(right) && Targetable(stopper) && Targetable(far),
             "Wee Spellstopper grants Elusive targeting rules to its immediate neighbors");
         var shrink = Add(p, "GVG_011");
-        Check(g.Process(PlayCardTask.Any(p, shrink, right, zonePosition: p.BoardZone.Count)) && right.AttackDamage == 2,
+        Check(g.Process(PlayCardTask.Any(p, shrink, right, zonePosition: p.BoardZone.Count)) && right.AttackDamage == 1,
             "Wee Spellstopper still allows targeted Battlecries");
         Kill(g, left);
         Check(Protected(far) && Protected(right), "Wee Spellstopper updates as adjacency changes");

@@ -81,9 +81,7 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 				CardClass cardClass = _opClass ? controller.Opponent.HeroClass : _cardClass;
 				IReadOnlyList<Card> randCards =
 					RandomCardTask.GetCardList(source, _cardType, cardClass, race: _race, rarity: _rarity);
-				if (randCards.Count == 0 && ((!game.LegacyPoolReplay && !game.UnversionedRandomPoolReplay)
-					|| cardClass == CardClass.DEMONHUNTER || cardClass == CardClass.DEATHKNIGHT))
-					return TaskState.STOP;
+				if (randCards.Count == 0) return TaskState.STOP;
 				foreach (IPlayable p in IncludeTask.GetEntities(_type, in controller, source, target, stack?.Playables))
 				{
 					Card pick = randCards.Choose(game.Random);

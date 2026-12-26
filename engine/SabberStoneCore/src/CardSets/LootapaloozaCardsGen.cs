@@ -209,7 +209,7 @@ namespace SabberStoneCore.CardSets
 			cards.Add("LOOT_392", new CardDef(new Power
 			{
 				DeathrattleTask = new SetControllerGameTagTask(GameTag.RESOURCES_USED, 0)
-			}) { Configure = card => card.Text = "<b>Deathrattle:</b> Refresh your Mana Crystals." }); // current retail text; the card file keeps the 38377 base text
+			}));
 
 		}
 
@@ -2028,10 +2028,7 @@ namespace SabberStoneCore.CardSets
 			// --------------------------------------------------------
 			cards.Add("LOOT_504", new CardDef(new Dictionary<PlayReq, int>() {{PlayReq.REQ_TARGET_TO_PLAY,0},{PlayReq.REQ_MINION_TARGET,0},{PlayReq.REQ_FRIENDLY_TARGET,0}}, new Power
 			{
-				CreatesOwnRepeatCopy = true,
-				PowerTask = ComplexTask.Create(
-					new TransformMinionTask(EntityType.TARGET, 1),
-					new AddCardTo("LOOT_504t", EntityType.HAND))
+				PowerTask = new TransformMinionTask(EntityType.TARGET, 1)
 			}));
 
 			// ---------------------------------------- WEAPON - SHAMAN
@@ -2276,7 +2273,7 @@ namespace SabberStoneCore.CardSets
 			{
 				PowerTask = ComplexTask.Create(
 					new DestroyTask(EntityType.TARGET),
-					new HealTask(4, EntityType.HERO))
+					new HealTask(8, EntityType.HERO))
 			}));
 
 			// ---------------------------------------- SPELL - WARLOCK
@@ -2317,7 +2314,7 @@ namespace SabberStoneCore.CardSets
 			{
 				PowerTask = ComplexTask.Create(
 					new DestroyTask(EntityType.ALLMINIONS),
-					new DiscardTask(EntityType.HAND))
+					ComplexTask.DiscardRandomCard(2))
 			}));
 
 			// --------------------------------------- WEAPON - WARLOCK
@@ -3937,11 +3934,11 @@ namespace SabberStoneCore.CardSets
 			// [LOOT_998le] Wand's Wonder (*) - COST:0
 			// - Set: lootapalooza,
 			// --------------------------------------------------------
-			// Text: Costs (0).
+			// Text: Costs (1).
 			// --------------------------------------------------------
 			cards.Add("LOOT_998le", new CardDef(new Power
 			{
-				Enchant = new Enchant(Effects.SetCost(0))
+				Enchant = new Enchant(Effects.SetCost(1))
 			}));
 
 			// --------------------------------------- MINION - NEUTRAL
@@ -4042,6 +4039,7 @@ namespace SabberStoneCore.CardSets
 						var definition = pool[g.Random.Next(pool.Count)];
 						var replacement = Entity.FromCard(c, definition,
 							new EntityData { [GameTag.CREATOR] = s.Id, [GameTag.DISPLAYED_CREATOR] = s.Id });
+						new ApplyEffectTask(EntityType.TARGET, Effects.ReduceCost(1)).Process(g, c, s, replacement, stack);
 						Generic.AddHandPhase(c, replacement);
 					}
 					g.OnRandomHappened(true);

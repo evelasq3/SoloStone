@@ -279,7 +279,7 @@ internal static class DrgNeutralProofB
         DragonsProof.Case("DRG_403", CardClass.MAGE, (game, p, card) =>
         {
             DragonsProof.Play(game, card);
-            DragonsProof.Check(p.Opponent.Hero.HeroPower.Cost == 3, "Wild Blowtorch Saboteur sets the next Hero Power cost to three");
+            DragonsProof.Check(p.Opponent.Hero.HeroPower.Cost == 4, "Blowtorch Saboteur raises the next Hero Power cost by two");
         });
 
         Console.WriteLine("PASS DRG Neutral B proofs (20 cards)");

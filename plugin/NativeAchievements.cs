@@ -1009,19 +1009,44 @@ internal static class NativeAchievements
 #if !SOLOSTONE_RELEASE
     internal static JsonNode State()
     {
-        var stats = feats?.Stats;
+        var profile = NativeUIProbe.RewardProfile;
+        var live = active && feats != null ? feats : profile == null ? null : LocalAchievementFeats.Create(profile.Achievements, profile.FeatsSnapshot());
+        var stats = live?.Stats;
         var tray = widget == null ? null : widget.GetComponentInChildren<JournalTrayDisplay>(true);
         var categories = new JsonList();
-        foreach (LocalFeatCategory category in feats?.Categories ?? new LocalFeatCategory[0])
+        foreach (LocalFeatCategory category in live?.Categories ?? new LocalFeatCategory[0])
+        {
+            var subcategories = new JsonList();
+            foreach (LocalFeatSubcategory sub in category.Subcategories ?? new LocalFeatSubcategory[0])
+                subcategories.Add(new JsonNode { { "id", sub.Id }, { "name", sub.Name },
+                    { "unclaimed", sub.Stats.Unclaimed }, { "completed", sub.Stats.Completed }, { "total", sub.Stats.Total } });
             categories.Add(new JsonNode { { "id", category.Id }, { "name", category.Name }, { "points", category.Stats.Points },
                 { "available", category.Stats.AvailablePoints }, { "percent", category.Stats.Percent },
-                { "unclaimed", category.Stats.Unclaimed }, { "completed", category.Stats.Completed }, { "total", category.Stats.Total } });
+                { "unclaimed", category.Stats.Unclaimed }, { "completed", category.Stats.Completed }, { "total", category.Stats.Total },
+                { "subcategories", subcategories } });
+        }
+        var unclaimedIds = new JsonList();
+        var unlockedIds = new JsonList();
+        foreach (LocalFeat feat in live?.All ?? new LocalFeat[0])
+        {
+            if (feat.Unclaimed) unclaimedIds.Add(feat.Id);
+            if (!feat.Generated && feat.Earned) unlockedIds.Add(feat.Id);
+        }
+        var packs = new JsonNode();
+        foreach (var pack in profile?.PackInventory ?? Array.Empty<LocalPackCount>())
+            packs[pack.PackType] = pack.Count;
         return new JsonNode {
             { "open", active }, { "shown", shown && JournalPopup.s_isShowing },
             { "tab", tray == null ? "none" : tray.GetActiveJournalTab().ToString() },
             { "points", stats?.Points ?? 0 }, { "availablePoints", stats?.AvailablePoints ?? 0 },
-            { "unclaimed", NativeUIProbe.RewardProfile?.UnclaimedFeatCount ?? 0 }, { "revealing", reveal?.Feat.Id },
+            { "unclaimed", profile?.UnclaimedFeatCount ?? 0 }, { "revealing", reveal?.Feat.Id },
             { "earnedCount", stats?.Completed ?? 0 }, { "catalogCount", LocalAchievementCatalog.All.Count },
+            { "pendingToastId", profile?.PendingNonMatchAchievementNoticeId },
+            { "unclaimedIds", unclaimedIds },
+            { "unlockedIds", unlockedIds },
+            { "gold", profile?.Gold ?? 0 },
+            { "dust", profile?.DustBalance ?? 0 },
+            { "packs", packs },
             { "categories", categories }
         };
     }

@@ -67,10 +67,10 @@ internal sealed partial class NativeTestControl
 }
 // Unrelated protocol verbs cannot use these boundaries in this suite.
 internal static class TestControlPacks { internal const int MaxCount = int.MaxValue; }
-internal static class UiRules
-{
-    internal const int MaxPressWaitMs = int.MaxValue;
-    internal static string CollectionCardId(string _) => throw new NotSupportedException();
-    internal static void RequireElementId(string _) => throw new NotSupportedException();
-    internal static string DragBlocker(string _, string __) => throw new NotSupportedException();
-}
+internal static class NativeReportText { internal static bool IsControl(string _) => false; }
+internal static class NativeShopPurchase { internal static bool IsLocalPmtId(long _) => false; }
+internal static class NativeWelcomeText { internal const string OkId = "welcome.ok", ScrollDoneId = "welcome.scroll.done"; }
+internal static class NativeDeckGuideText { internal static bool IsDialogButtonId(string _) => false; }
+internal static class GameLanguage { internal static bool IsDialogButtonId(string _) => false; }
+internal static class NativeHelpText { internal static bool IsDialogButtonId(string _) => false; }
+internal static class PackFlipText { internal const string ButtonId = "packs.flip"; }

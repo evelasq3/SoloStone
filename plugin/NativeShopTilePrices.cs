@@ -65,7 +65,11 @@ internal static class NativeShopTilePrices
         {
             if (Time.frameCount % 121 == 0) Sweep();
             if (!settings.Enabled || TextType == null || TextValue == null) { if (entries.Count != 0) Clear(); return; }
-            shop.GetComponentsInChildren(false, slots);
+            var shopObj = shop as Shop;
+            if (shopObj != null && shopObj.TryGetCurrentTabIds(out string mainTabId, out string subTabId)
+                && !NativeShopViewportMath.TabNeedsRecipePrices(mainTabId, subTabId)) return;
+            if (shopObj != null) NativeShopViewport.CollectVisibleSlots(shopObj, slots);
+            else shop.GetComponentsInChildren(false, slots);
             for (int i = 0; i < slots.Count; i++) Update(slots[i]);
         }
         catch (Exception error) { inert = true; Clear(); log?.Invoke("[NativeShop] inert: recipe tile price: " + error.Message); }

@@ -85,7 +85,6 @@ namespace SabberStoneCore.Model
         private static OfflinePoolManifest Manifest(Game game)
         {
             if (game == null) throw new ArgumentNullException(nameof(game));
-            if (game.LegacyPoolReplay) throw new InvalidOperationException("Offline pools are unavailable in schema-2 legacy replay mode.");
             return game.OfflinePools ?? throw new InvalidOperationException("Offline pools require StartGame.");
         }
 

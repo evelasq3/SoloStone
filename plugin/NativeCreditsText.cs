@@ -2,7 +2,7 @@ using System;
 using System.Globalization;
 
 // SoloStone Credits popup: copy, pages, pagination state and test-control ids. Pure logic (no Unity), so deck-ui and test-control check it on the Mac.
-// Opening Blizzard/core credits followed by the five contributor roles from Discord #credits.
+// Opening Blizzard/core credits followed by the six contributor roles from Discord #credits.
 // Plain text only (no em-dashes, rich tags, or emojis) so the pinned enUS font renders cleanly.
 internal static class NativeCreditsText
 {
@@ -78,7 +78,11 @@ internal static class NativeCreditsText
             "LetGaming - Selectable NPC difficulty tiers\n" +
             "From Lions - Random post-game drops, Phone tracker side, Arena wheel and skip\n\n" +
             "More ideas: tsukii (Ranked chest), Blaidd (AI concedes), fiambre (tracker UI),\n" +
-            "xiebian (deck export), Liukupukki (multi-pack), Sheikah (Arena), Slayer (concede)")
+            "xiebian (deck export), Liukupukki (multi-pack), Sheikah (Arena), Slayer (concede)"),
+        new CreditsPage("modmancers", "MODMANCERS",
+            "Community mods, custom campaigns, and standalone experiences.\n\n" +
+            "Lucho - ChronoClash: enhanced Dungeon Run roguelike with 11 classes, 250+ bosses,\n" +
+            "branching map, 160+ custom relics, 4,600+ card smart draft, 33 Hero Powers, Ascension")
     };
 
     internal static int PageCount => Pages.Length;

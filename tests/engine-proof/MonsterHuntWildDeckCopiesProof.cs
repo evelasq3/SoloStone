@@ -51,7 +51,7 @@ internal static partial class MonsterHuntHeroesProof
             "Frenzy can target a Beast on either side and excludes the Yeti");
         PlayCard(game, owner, frenzy, boar);
         var copies = owner.DeckZone.OfType<Minion>().Where(m => m.Card.Id == "CS2_171").ToArray();
-        Check(boar.AttackDamage == 6 && boar.Health == 5 && copies.Length == 3 && copies.All(m => m.AttackDamage == 4 && m.Health == 4 &&
+        Check(boar.AttackDamage == 6 && boar.Health == 6 && copies.Length == 3 && copies.All(m => m.AttackDamage == 4 && m.Health == 4 &&
             m.AppliedEnchantments.Single().Card.Id == "GIL_828e"), "only Frenzy's +3/+3 is applied to the three fresh copies");
         var drawn = (Minion)Generic.Draw(owner, copies[0]);
         Check(drawn.Zone == owner.HandZone && drawn.AttackDamage == 4 && drawn.Health == 4, "the Frenzy buff persists through a draw");
@@ -133,9 +133,9 @@ internal static partial class MonsterHuntHeroesProof
         game.DeathProcessingAndAuraUpdate();
         var child = (Minion)Generic.Draw(owner, owner.DeckZone.Single(c => c.Card.Id == "UNG_957t1"));
         PlayCard(game, owner, child);
-        Check(child.Zone == owner.BoardZone && child.HasTaunt && child.AttackDamage == 6 && child.Health == 9 && child.Card.IsRace(Race.BEAST),
-            "the exact 6/9 Taunt Beast survives shuffle, draw and play");
-        Console.WriteLine("PASS M7 mechanic UNG_957 UNG_957t1: Deathrattle shuffle and playable 6/9 Taunt Beast");
+        Check(child.Zone == owner.BoardZone && child.HasTaunt && child.AttackDamage == 8 && child.Health == 12 && child.Card.IsRace(Race.BEAST),
+            "the exact 8/12 Taunt Beast survives shuffle, draw and play");
+        Console.WriteLine("PASS M7 mechanic UNG_957 UNG_957t1: Deathrattle shuffle and playable 8/12 Taunt Beast");
     }
 
     private static void EliseTrailblazer()

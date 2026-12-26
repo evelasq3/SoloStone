@@ -5,6 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../shared/AdventureRegressionInventory.cs" Link="AdventureRegressionInventory.cs" />
     <ProjectReference Include="../progression/ProgressionTests.csproj" />
   </ItemGroup>
 </Project>

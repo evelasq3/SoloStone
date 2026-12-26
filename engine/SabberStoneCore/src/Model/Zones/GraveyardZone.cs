@@ -34,7 +34,7 @@ namespace SabberStoneCore.Model.Zones
 		public override void Add(IPlayable entity, int zonePosition = -1)
 		{
 			// Both minion-only and mixed board deaths admit the corpse here before resolving its Deathrattles.
-			if (!Game.HistoricalCardReplay && entity is Minion { ToBeDestroyed: true, HasDeathrattle: true } minion
+			if (entity is Minion { ToBeDestroyed: true, HasDeathrattle: true } minion
 			    && minion.Power?.DeathrattleTask == SpecificTask.ImmortalPrelate
 			    && minion.AppliedEnchantments is { Count: > 0 } enchantments)
 			{

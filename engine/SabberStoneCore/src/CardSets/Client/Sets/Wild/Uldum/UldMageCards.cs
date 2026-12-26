@@ -33,7 +33,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
 
             Add(53442, "ULD_216", new Power { PowerTask = new CustomTask(PuzzleBox) });
             Add(53771, "ULD_236", new Power { PowerTask = new DecisionBattlecryTask("client/ULD_236/v1",
-                new DiscoverThenContinueTask(DiscoverEntitySource.DeckSpells, DiscoverEntityAction.CopyToCast),
+                new DiscoverThenContinueTask(DiscoverEntitySource.DeckSpells, DiscoverEntityAction.Select),
                 new CustomTask((g, c, s, t, stack) =>
                 {
                     var choice = stack.Playables?.FirstOrDefault();

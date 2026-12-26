@@ -90,10 +90,20 @@ public sealed class DriverOptions
 {
     public Func<EngineGame, int, int, DeckStyle, FairBotState> FairViewFactory;
     public Func<RewindView, bool> Rewind;
+    internal int LastEchoTurn = -1;
+    internal string LastEchoCardId;
+    internal (int OwnDeck, int OwnHand, int OwnBoard, int OppBoard, int OwnHp, int OwnArmor, int OppHp, int OppArmor, int Mana) LastEchoState;
+    internal HashSet<string> BlockedEchoCards;
 }
 
 public static class BotDriver
 {
+    private static (int, int, int, int, int, int, int, int, int) PublicEchoState(SabberStoneCore.Model.Entities.Controller bot)
+    {
+        var opp = bot.Opponent;
+        return (bot.DeckZone.Count, bot.HandZone.Count, bot.BoardZone.Count, opp.BoardZone.Count,
+            bot.Hero.Health, bot.Hero.Armor, opp.Hero.Health, opp.Hero.Armor, bot.RemainingMana);
+    }
     // A run boss has no NPC profile, so no golden pilot builds its view: it searches a view that removes the player's
     // Secrets (counted, as the ladder pilot's view does) and tracks its own deck, which keeps its own Secrets live. One
     // instance per match: the own-deck ledger grows with the game. Without it, any Secret made the view throw and the
@@ -196,6 +206,26 @@ public static class BotDriver
         }
         if (nativeActionEnabled != null) tasks = tasks.Where(nativeActionEnabled).ToList();
         tasks = LocalBot.FilterTargets(tasks);
+        if (options != null)
+        {
+            if (options.LastEchoTurn != game.Turn)
+            {
+                options.LastEchoTurn = game.Turn;
+                options.LastEchoCardId = null;
+                options.BlockedEchoCards?.Clear();
+            }
+            else if (options.LastEchoCardId != null && PublicEchoState(bot) == options.LastEchoState)
+            {
+                (options.BlockedEchoCards ?? (options.BlockedEchoCards = new HashSet<string>(StringComparer.Ordinal))).Add(options.LastEchoCardId);
+                options.LastEchoCardId = null;
+            }
+            if (options.BlockedEchoCards != null && options.BlockedEchoCards.Count > 0)
+            {
+                var filtered = tasks.Where(t => !(t.PlayerTaskType == PlayerTaskType.PLAY_CARD && t.Source != null
+                    && t.Source[GameTag.GHOSTLY] == 1 && options.BlockedEchoCards.Contains(t.Source.Card.Id))).ToList();
+                if (filtered.Count > 0) tasks = filtered;
+            }
+        }
         FairBotState state = null;
         try
         {
@@ -210,6 +240,16 @@ public static class BotDriver
             var decision = search(state);
             state.ReportAllDiscarded();
             var task = decision.Action.Resolve(tasks);
+            if (options != null)
+            {
+                if (task.PlayerTaskType == PlayerTaskType.PLAY_CARD && task.Source != null && task.Source[GameTag.GHOSTLY] == 1)
+                {
+                    options.LastEchoTurn = game.Turn;
+                    options.LastEchoCardId = task.Source.Card.Id;
+                    options.LastEchoState = PublicEchoState(bot);
+                }
+                else options.LastEchoCardId = null;
+            }
             return (ForGame(task), new DriverTrace("search", decision));
         }
         catch (Exception error)

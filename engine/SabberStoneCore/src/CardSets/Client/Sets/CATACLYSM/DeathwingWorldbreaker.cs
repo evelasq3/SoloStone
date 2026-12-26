@@ -51,7 +51,10 @@ namespace SabberStoneCore.CardSets.Client.Sets
                             {
                                 int max = enemies.Max(m => m.Health);
                                 var ties = enemies.Where(m => m.Health == max).ToArray();
-                                g.OnRandomHappened(true); ties[g.Random.Next(ties.Length)].Destroy();
+                                var victim = ties[g.Random.Next(ties.Length)];
+                                g.OnRandomHappened(true);
+                                using (g.History ? g.PowerHistory.SubSpell("CATAFX_Deathwing_Missile_Super:a455b3959775a364087c6229b8be6873", s.Id, victim.Id) : null)
+                                    victim.Destroy();
                             }
                             break;
                         case 2:
@@ -66,7 +69,7 @@ namespace SabberStoneCore.CardSets.Client.Sets
                                 var pick = ctx.PickRandomCard(Filter(),recipeDbfId:DbfId); if (pick == null) break;
                                 var dragon = Entity.FromCard(c,pick,new EntityData { [GameTag.DISPLAYED_CREATOR] = s.Id });
                                 CostRules.AddModifier((Playable)dragon,EffectOperator.SET,1);
-                                Generic.ShuffleIntoDeck(c,s,dragon);
+                                Generic.ShuffleIntoDeck(c,s,dragon,shufflePrefab:"CATAFX_Deathwing_Deck_FallingShuffle_Super:d5b3951eb0766694193801dd11722074",shuffleSourceId:s.Id);
                             }
                             break;
                     }

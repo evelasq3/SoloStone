@@ -529,6 +529,9 @@ site NativeShopTileArt.Step | Property | (unknown type) # AssetHandle.Asset by n
 # NativeShopTilePrices.PopupMethod
 site NativeShopTilePrices.PopupMethod | Enumerate | (unknown type) # IPopupRoot interface methods found by name on the section's runtime type (CleanupPopupRendering and its pair); shop recipe tile price copies, errors logged once
 
+# NativeShopViewport.ResolveEnablePopupMethod
+site NativeShopViewport.ResolveEnablePopupMethod | Enumerate | (unknown type) # IPopupRendering.EnablePopupRendering found by interface name on ShopSection (Hearthstone.UI.Core is outside references/game); re-applies popup rendering after lazy section load; Initialize fails closed to eager loading if missing
+
 # NativeSpellWatchdog+<>c.<UpdateGeneral>b__39_5
 site NativeSpellWatchdog+<>c.<UpdateGeneral>b__39_5 | Field | (unknown type) # stall watchdog, gameplay recovery: BlockingDiagnostics.Get reads on Spell, AttackSpellController, SpellController subclasses, PowerTaskList and ZoneChangeList (rows under NativeSpellWatchdog.Recover and .UpdateGeneral). A miss makes the watchdog observe-only or fail its recovery, never crash
 site NativeSpellWatchdog+<>c.<UpdateGeneral>b__39_5 | Property | (unknown type) # stall watchdog, gameplay recovery: BlockingDiagnostics.Get reads on Spell, AttackSpellController, SpellController subclasses, PowerTaskList and ZoneChangeList (rows under NativeSpellWatchdog.Recover and .UpdateGeneral). A miss makes the watchdog observe-only or fail its recovery, never crash
@@ -752,6 +755,7 @@ row F AdventureConfig m_SelectedMission ScenarioDbId # read and cleared on adven
 row M AdventureLocationSelectBook PlayButtonRelease System.Void(UIEvent) # book Play resolves the selected mission
 row M AdventureUtils IsAnomalyModeAvailable System.Boolean(AdventureDbId,AdventureModeDbId,WingDbId) # applies to authored fixed twists
 row M AdventureUtils DisplayFirstChapterFreePopup System.Void(ChapterPageData,AdventureUtils+FirstChapterFreePopupCompleteCallback) # complete the local chapter popup once
+row M PopupDisplayManager ShowAnyOutstandingPopups System.Void(System.Action) # complete offline adventure book completion popup wait
 row M EndGameScreen ShouldMakeUtilRequests System.Boolean() # the offline run end screen completes locally
 
 # Native starter page. If a lookup fails, keep the ordinary Play pages.

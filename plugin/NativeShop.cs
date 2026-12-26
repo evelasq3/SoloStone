@@ -507,15 +507,15 @@ internal static class NativeShopLayout
     }
 }
 
-// Four format-first main tabs: Standard (Packs + 5 playstyles), Wild (Packs + 5 playstyles), Classic (Packs + Classic Decks),
-// and Cosmetics (Hero Skins + Card Backs + Coins + Pets + Boards + Game Themes). Fits within the native five main-tab slots
-// and six sub-tab slots on ShopTabController.
+// Five format-first main tabs: Standard (Packs + 5 playstyles), Wild (Packs + 5 playstyles), Classic (Packs + Classic Decks),
+// Cosmetics (Card Backs + Coins + Pets + Boards + Game Themes), and Hero Skins (11 classes grouped into 6 class-pair sub-tabs).
+// Fits within the native five main-tab slots and six sub-tab slots on ShopTabController.
 // Ids are stable test-control names (shop.tab.<id>). Icons are keys of the pinned ShopMainTabs switcher
 // (FEATURED, HS, BG, OTHER, RS); NativeShopTabIcons may swap in a loaded sprite or texture over them.
 internal static class NativeShopTabs
 {
-    internal const string Standard = "standard", Wild = "wild", Classic = "classic", Cosmetics = "cosmetics";
-    internal static readonly string[] Ids = { Standard, Wild, Classic, Cosmetics };
+    internal const string Standard = "standard", Wild = "wild", Classic = "classic", Cosmetics = "cosmetics", HeroSkins = "hero_skins";
+    internal static readonly string[] Ids = { Standard, Wild, Classic, Cosmetics, HeroSkins };
     internal static readonly (string Style, string Label)[] DeckStyles = {
         ("aggro", "Aggro"), ("tempo", "Tempo"), ("midrange", "Midrange"), ("control", "Control"), ("combo", "Combo")
     };
@@ -524,22 +524,32 @@ internal static class NativeShopTabs
         ("HERO_08", "Mage"), ("HERO_04", "Paladin"), ("HERO_09", "Priest"), ("HERO_03", "Rogue"),
         ("HERO_02", "Shaman"), ("HERO_07", "Warlock"), ("HERO_01", "Warrior")
     };
+    internal static readonly (string Id, string Label, string[] Heroes)[] HeroSkinTabs = {
+        ("skins_mage_priest", "Mage & Priest", new[] { "HERO_08", "HERO_09" }),
+        ("skins_warlock_shaman", "Warlock & Shaman", new[] { "HERO_07", "HERO_02" }),
+        ("skins_druid_hunter", "Druid & Hunter", new[] { "HERO_06", "HERO_05" }),
+        ("skins_paladin_rogue", "Paladin & Rogue", new[] { "HERO_04", "HERO_03" }),
+        ("skins_warrior_dk", "Warrior & DK", new[] { "HERO_01", "HERO_11" }),
+        ("skins_demon_hunter", "Demon Hunter", new[] { "HERO_10" }),
+    };
     internal static readonly string[] SubTabs = new[] { "standard_packs" }
         .Concat(DeckStyles.Select(s => "standard_" + s.Style))
         .Concat(new[] { "wild_packs" })
         .Concat(DeckStyles.Select(s => "wild_" + s.Style))
-        .Concat(new[] { "classic_packs", "classic_decks", "hero_skins", "card_backs", "coin_list", "pet_list", "board_list", "theme_list" }).ToArray();
+        .Concat(new[] { "classic_packs", "classic_decks", "card_backs", "coin_list", "pet_list", "board_list", "theme_list" })
+        .Concat(HeroSkinTabs.Select(t => t.Id)).ToArray();
     internal static readonly HashSet<string> KitBadgeTabs = new HashSet<string> { Standard, Wild, Classic }; // #57: category badges only
     // Framed atlas glyphs (live 2026-10-29: loaded non-atlas icons lose the frame). Standard: Hearthstone swirl.
-    // Wild: Battlegrounds glyph. Classic: crossed weapons (Modes). Cosmetics: star (Featured).
-    internal static string Icon(string tab) => tab == Standard ? "hs" : tab == Wild ? "bg" : tab == Classic ? "other" : "featured";
+    // Wild: Battlegrounds glyph. Classic: crossed weapons (Modes, overridden by classic.png). Cosmetics: star (Featured).
+    // Hero Skins: crossed weapons (Modes, overridden by hero_skins.png).
+    internal static string Icon(string tab) => tab == Standard ? "hs" : tab == Wild ? "bg" : tab == Classic ? "other" : tab == HeroSkins ? "other" : "featured";
     // The category the shop opens on: the first one with products (BuildSections omits empty ones).
-    internal static string OpenTab(bool hasStandard, bool hasWild, bool hasClassic, bool hasCosmetics) =>
-        hasStandard ? Standard : hasWild ? Wild : hasClassic ? Classic : hasCosmetics ? Cosmetics : Standard;
+    internal static string OpenTab(bool hasStandard, bool hasWild, bool hasClassic, bool hasCosmetics, bool hasHeroSkins = false) =>
+        hasStandard ? Standard : hasWild ? Wild : hasClassic ? Classic : hasCosmetics ? Cosmetics : hasHeroSkins ? HeroSkins : Standard;
     internal static string OpenTab(IEnumerable<LocalShopProduct> offered)
     {
         if (offered == null) return Standard;
-        bool hasStandard = false, hasWild = false, hasClassic = false, hasCosmetics = false;
+        bool hasStandard = false, hasWild = false, hasClassic = false, hasCosmetics = false, hasHeroSkins = false;
         foreach (var p in offered)
         {
             if (p == null) continue;
@@ -549,10 +559,12 @@ internal static class NativeShopTabs
                 else if (p.IsWildOffer) hasWild = true;
                 else hasStandard = true;
             }
-            else if (p.Kind == "HeroSkin" || p.Kind == "CardBack" || p.Kind == "Coin" || p.Kind == "Pet" || p.Kind == "Board" || p.Kind == "HubTheme")
+            else if (p.Kind == "HeroSkin")
+                hasHeroSkins = true;
+            else if (p.Kind == "CardBack" || p.Kind == "Coin" || p.Kind == "Pet" || p.Kind == "Board" || p.Kind == "HubTheme")
                 hasCosmetics = true;
         }
-        return OpenTab(hasStandard, hasWild, hasClassic, hasCosmetics);
+        return OpenTab(hasStandard, hasWild, hasClassic, hasCosmetics, hasHeroSkins);
     }
 }
 
@@ -686,6 +698,7 @@ internal static class NativeShop
             deckRowStyle.SettingChanged += (_, __) => NativeShopLayout.ConfigureDeckRowStyle(deckRowStyle.Value, message => log?.LogInfo(message));
 #endif
             NativeShopPurchase.PersonalDeckBlockerSeam = _ => NativeUIProbe.PersonalDeckBlocker();
+            NativeShopViewport.Initialize(harmony, logger);
             UiRules.LocalShopControlAllowed = element => {
                 try { return AllowControl(element); }
                 catch (Exception error) { Refuse("control identity: " + (error.InnerException ?? error).Message); return false; }
@@ -1745,6 +1758,8 @@ internal static class NativeShop
         {
             try { ExpireTilePress(); }
             catch (Exception error) { pressClickable = null; Refuse("tile press expiry: " + error.Message); } // Fails closed: no click.
+            try { NativeShopViewport.Tick(Shop.Get()); }
+            catch (Exception error) { Refuse("viewport: " + error.Message); }
             try { if (Shop.Get() != null && Shop.Get().IsOpen()) { NativeShopTabIcons.Tick(Shop.Get()); NativeShopTileArt.Tick(Shop.Get()); } }
             catch (Exception error) { Refuse("tab icons: " + error.Message); }
             try { if (Shop.Get() != null && Shop.Get().IsOpen()) NativeShopTilePrices.Tick(Shop.Get()); }
@@ -1971,11 +1986,8 @@ internal static class NativeShop
                 RecipeLibrary.ShopOrder(shopRecipes.Where(r => r.IsClassic && r.Tag == group.Item1))
                     .SelectMany(r => offered.Where(p => p.RecipeId == r.Id && (p.Kind == "Deck" || p.Kind == "Recipe")
                         && !NativeShopDecks.PageVariant(p))));
-        // Cosmetics: hero skins, card backs, coins, pets, game boards, main-menu themes (exact 6 sub-tabs).
+        // Cosmetics: card backs, coins, pets, game boards, main-menu themes (5 sub-tabs).
         category(NativeShopTabs.Cosmetics, "Cosmetics", NativeShopTabs.Icon(NativeShopTabs.Cosmetics));
-        begin("hero_skins", "Hero Skins");
-        foreach (var hero in NativeShopTabs.DeckClasses)
-            section("local-skins-" + hero.Hero.ToLowerInvariant(), NativeStrings.ClassName(hero.Label), "standardsingle", offered.Where(p => p.Kind == "HeroSkin" && p.Class == hero.Hero));
         begin("card_backs", NativeStrings.Get("GLUE_COLLECTION_MANAGER_CARD_BACKS_TITLE", "Card Backs"));
         section("local-card-backs", NativeStrings.Get("GLUE_COLLECTION_MANAGER_CARD_BACKS_TITLE", "Card Backs"), "standardsingle", offered.Where(p => p.Kind == "CardBack"));
         begin("coin_list", NativeStrings.Get("GLUE_COLLECTION_MANAGER_COINS_TITLE", "Coins"));
@@ -1993,6 +2005,17 @@ internal static class NativeShop
         section("local-themes-owned", "Random and Classic", "standardsingle",
             themes.Where(p => p.Price == 0).OrderBy(p => p.HubTheme == LocalHubCosmetics.RandomTheme ? 0 : 1));
         section("local-themes-sale", "Themes", "standardsingle", themes.Where(p => p.Price != 0));
+        // Hero Skins: 11 classes grouped into 6 sub-tabs so each sub-tab holds only 1-2 class sections.
+        category(NativeShopTabs.HeroSkins, "Hero Skins", NativeShopTabs.Icon(NativeShopTabs.HeroSkins));
+        foreach (var skinTab in NativeShopTabs.HeroSkinTabs) {
+            begin(skinTab.Id, skinTab.Label);
+            foreach (var heroId in skinTab.Heroes) {
+                var hero = Array.Find(NativeShopTabs.DeckClasses, c => c.Hero == heroId);
+                if (hero.Hero == null) continue;
+                section("local-skins-" + hero.Hero.ToLowerInvariant(), NativeStrings.ClassName(hero.Label), "standardsingle",
+                    offered.Where(p => p.Kind == "HeroSkin" && p.Class == hero.Hero));
+            }
+        }
         return sections;
     }
     // END catalogue builders
@@ -2226,11 +2249,12 @@ internal static class NativeShop
     // When LoadSection re-activates a reused section to run LoadSlotsCoroutine, the previous tab's deck tiles and
     // transitional placeholder states flash on screen before TIER_POSITIONED plays. Stage every section off-screen and
     // pause its scrollable item until LoadSectionsCoroutine positions it (matching FetchDivider and newly created tiers).
-    private static void StageReusedSections(ShopBrowser __instance)
+    private static void StageReusedSections(ShopBrowser __instance, int __0)
     {
         if (!Isolated || !Enabled || __instance == null) return;
         try
         {
+            NativeShopViewport.OnBrowserSetup(__instance, __0);
             var instances = Read(__instance, "m_instances") as IList;
             if (instances != null)
                 for (int i = 0; i < instances.Count; i++)
@@ -3289,7 +3313,7 @@ internal static class NativeShop
 #endif
 #if !SOLOSTONE_RELEASE
     // Null when the browser is uncovered; otherwise what covers it.
-    private static string RevealOverlay(Shop shop)
+    internal static string RevealOverlay(Shop shop)
     {
         if (transaction != null || confirmation != null || localConfirmation != null || kitQuestion != null) return "purchase pending";
         var pages = shop.ProductPageController;
@@ -3300,6 +3324,10 @@ internal static class NativeShop
         if (dialogs != null && Read(dialogs, "m_currentDialog") != null) return "dialog shown";
         return null;
     }
+
+    internal static bool CenterBrowserObjectForTest(UIBScrollable scroller, GameObject target) =>
+        scroller != null && target != null
+        && (bool)Call(scroller, "CenterObjectInView", target, 0f, null, Read(scroller, "m_ScrollEaseType"), scroller.m_ScrollTweenTime, false);
 #endif
 #if !SOLOSTONE_RELEASE
     // Test-control press detail while a reveal waits: which input of the pinned readiness holds it (ShopBrowser.IsReady:

@@ -77,7 +77,7 @@ internal static class H
     public static bool InClass(Game game, Card card, CardClass cardClass)
     {
         var pool = MatchRandomPool.For(game, PoolDestination.Hand);
-        return pool.Legacy ? card.Class == cardClass : pool.InClass(card, cardClass);
+        return pool.InClass(card, cardClass);
     }
 
     /// <summary>Puts a new copy of the card into the player's hand.</summary>

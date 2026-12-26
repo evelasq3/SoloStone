@@ -113,7 +113,7 @@ public static class EarlyWildNaxxBrmLoeProof
         var pillager = Cards.FromId("LOE_012");
         Check(pillager.Cost == 4 && pillager.ATK == 6 && pillager.Health == 4, "LOE_012 stats 4m 6/4");
         var peddler = Cards.FromId("LOE_023");
-        Check(peddler.Cost == 2 && peddler.ATK == 2 && peddler.Health == 2, "LOE_023 stats 2m 2/2");
+        Check(peddler.Cost == 2 && peddler.ATK == 2 && peddler.Health == 3, "LOE_023 stats 2m 2/3");
         var blade = Cards.FromId("LOE_118");
         Check(blade.Cost == 1 && blade.ATK == 2 && blade[GameTag.DURABILITY] == 3, "LOE_118 stats 1m 2/3");
         var thaddius = Cards.FromId("FP1_014t");
@@ -428,8 +428,10 @@ public static class EarlyWildNaxxBrmLoeProof
             Check(card[GameTag.DEATHRATTLE] == 1 && card.Id != "LOE_006", $"LOE_006 choice {card.Id} has Deathrattle");
         }
         int chosen = p.Choice.Choices[0];
+        var expectedCost = Math.Max(0, g.IdEntityDic[chosen].Card.Cost - 1);
         CoreCostProof.Answer(g, chosen);
-        Check(p.HandZone.Count == 1 && p.HandZone[0].Id == chosen, "LOE_006 adds chosen card to hand");
+        Check(p.HandZone.Count == 1 && p.HandZone[0].Id == chosen && p.HandZone[0].Cost == expectedCost,
+            $"LOE_006 adds chosen card to hand costing (1) less (cost {p.HandZone[0].Cost})");
     }
 
     private static void ProveTombPillager()

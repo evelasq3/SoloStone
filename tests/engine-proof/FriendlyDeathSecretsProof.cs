@@ -177,8 +177,8 @@ internal static class FriendlyDeathSecretsProof
     {
         foreach (bool secretFirst in new[] { false, true })
         foreach (int hand in new[] { 8, 9, 10 })
-        foreach (var forms in new (string Original, string Next, int OriginalSize, int NextSize)[]
-                 { (SmallPyros, MediumPyros, 2, 6), (MediumPyros, LargePyros, 6, 10) })
+        foreach (var forms in new (string Original, string Next, int OriginalSize, int OriginalCost, int NextSize, int NextCost)[]
+                 { (SmallPyros, MediumPyros, 2, 2, 6, 4), (MediumPyros, LargePyros, 6, 4, 10, 8) })
         {
             var game = Darkness();
             var owner = game.Player1;
@@ -195,12 +195,12 @@ internal static class FriendlyDeathSecretsProof
                 message + ": each return occupies one available slot");
             var discounted = owner.HandZone.SingleOrDefault(card => card.Card.Id == forms.Original);
             Check((discounted != null) == originalReturns && (!originalReturns ||
-                discounted == baseForm && discounted.Cost == forms.OriginalSize - 2
+                discounted == baseForm && discounted.Cost == forms.OriginalCost - 2
                 && discounted[GameTag.ATK] == forms.OriginalSize && discounted[GameTag.HEALTH] == forms.OriginalSize),
                 message + ": Cheat Death returns the discounted original if a slot remains");
             var nextForm = owner.HandZone.SingleOrDefault(card => card.Card.Id == forms.Next);
             Check((nextForm != null) == nextFormReturns && (!nextFormReturns ||
-                nextForm.Id != baseForm.Id && nextForm.Cost == forms.NextSize && nextForm[GameTag.ATK] == forms.NextSize &&
+                nextForm.Id != baseForm.Id && nextForm.Cost == forms.NextCost && nextForm[GameTag.ATK] == forms.NextSize &&
                 nextForm[GameTag.HEALTH] == forms.NextSize), message + ": Deathrattle adds the next form at its printed cost if a slot remains");
             Check((secret.Zone == owner.SecretZone) == !originalReturns, message + ": Cheat Death stays with a full hand");
         }

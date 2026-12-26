@@ -38,22 +38,6 @@ namespace SabberStoneCore.CardSets.Client.Sets.Legacy
                 card.Implemented = true;
             });
 
-            // King of Beasts (Bristlesnarl's deck).
-            register(2014, "GVG_046", card => {
-                card.Power = new Power {
-                    InfoCardId = "GVG_046e",
-                    PowerTask = ComplexTask.Create(
-                        new IncludeTask(EntityType.MINIONS_NOSOURCE),
-                        new FilterStackTask(SelfCondition.IsRace(Race.BEAST)),
-                        new CountTask(EntityType.STACK),
-                        new AddEnchantmentTask("GVG_046e", EntityType.SOURCE, true))
-                };
-                card.Implemented = true;
-            });
-            register(2202, "GVG_046e", card => {
-                card.Power = new Power { Enchant = Enchants.Enchants.AddAttackScriptTag };
-                card.Implemented = true;
-            });
             // Animated Armor (Chronomancer Inara's deck): Your hero can only take 1 damage at a time.
             register(36111, "LOE_119", card => card.Implemented = true);
         }

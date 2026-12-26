@@ -363,7 +363,7 @@ internal static class DecisionSpellProof
         Check(g.Process(PlayCardTask.Any(p, source, acolyte)), "full-hand Rapid Fire accepted");
         Check(p.HandZone.Count(c => c.Card.Id == "DAL_373ts") == 1 && p.HandZone.Count == 10 && drawn.Zone == p.GraveyardZone,
             "Twinspell copy takes hand slot before Acolyte draw burns");
-        Check(acolyte.Damage == 1 && source.Zone == p.GraveyardZone && p.NumSpellsPlayedThisGame == 1,
+        Check(acolyte.Damage == 2 && source.Zone == p.GraveyardZone && p.NumSpellsPlayedThisGame == 1,
             "Rapid Fire resolves once");
         Balanced(g);
         Console.WriteLine("PASS full-hand Twinspell keeps copy and burns reactive draw");

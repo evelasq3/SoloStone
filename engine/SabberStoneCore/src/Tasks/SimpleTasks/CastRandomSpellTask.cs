@@ -38,12 +38,12 @@ namespace SabberStoneCore.Tasks.SimpleTasks
             if (target is BoardObject) return TaskState.STOP;
 			// Uncached: the old process cache ignored format, and a conditional cache hit fell through
 			// to the unconditional pool.
-			// The match's pool (legacy replays keep the frozen list).
+			// The match's pool.
 			var pool = Cards.RandomPool(game, PoolDestination.Other, source, controller);
 			Card[] cards = (Card[])pool.WithoutSource(pool.All
-				.Where(card => card.Type == CardType.SPELL && (_condition?.Invoke(card) ?? (!pool.Legacy || !card.IsQuest)))
+				.Where(card => card.Type == CardType.SPELL && (_condition?.Invoke(card) ?? true))
 				.ToArray(), source);
-			if (!pool.Legacy && cards.Length == 0) return TaskState.STOP;
+			if (cards.Length == 0) return TaskState.STOP;
 
 			Controller c = source.Controller;
 			Util.DeepCloneableRandom rnd = game.Random;

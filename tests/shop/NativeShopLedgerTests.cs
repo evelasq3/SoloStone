@@ -69,7 +69,7 @@ internal static class NativeShopLedgerTests
         var skins = NativeShopPurchase.Products.Where(p => p.Kind == "HeroSkin").ToArray();
         var classes = skins.Select(p => p.Class).ToArray();
         foreach (var skin in skins) skin.Class = "UNKNOWN";
-        check(!NativeBundleHarness.BuildSections().Any(s => s.InternalName == "hero_skins"), "subtab with all child classes empty omitted");
+        check(!NativeBundleHarness.BuildSections().Any(s => s.InternalName == "hero_skins" || s.InternalName.StartsWith("skins_", StringComparison.Ordinal)), "hero skins tab and subtabs omitted when all classes empty");
         for (int i = 0; i < skins.Length; i++) skins[i].Class = classes[i];
         NativeBundleHarness.RunRuntime(check, reject, fresh);
         NativeBundleHarness.RunDeckDetails(check, fresh);

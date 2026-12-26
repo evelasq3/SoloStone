@@ -22,7 +22,6 @@ internal static class RetailEngineStabilityProof
     {
         var game = new Game(new GameConfig { RandomSeed = 7, StartPlayer = 1, Shuffle = false,
             SkipMulligan = true, History = history, Logging = false, FormatType = FormatType.FT_WILD,
-            UnversionedRandomPoolReplay = true,
             Player1HeroClass = CardClass.MAGE, Player2HeroClass = CardClass.MAGE,
             Player1Deck = Enumerable.Repeat(Cards.FromId("CS2_182"), 30).ToList(),
             Player2Deck = Enumerable.Repeat(Cards.FromId("CS2_182"), 30).ToList() });

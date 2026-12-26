@@ -68,6 +68,14 @@ internal static class ArenaMatchChecks
         string path = Path.Combine(root, "arena-m-begin.xml");
         using var profile = new LocalProfile(path); Fund(profile);
         Check(ArenaRules.IsArena("Arena") && !ArenaRules.IsRanked("Arena") && !ArenaRules.IsRanked("Casual") && ArenaRules.IsRanked(null), "mode helpers");
+        Check(ArenaRules.IsMatchOwned(false, true, ArenaRules.Mode, true, false), "pending Arena owns match");
+        Check(!ArenaRules.IsMatchOwned(false, true, null, true, true), "pending Ranked does not yield to Arena");
+        Check(!ArenaRules.IsMatchOwned(false, true, CasualRules.Mode, true, true), "pending Casual does not yield to Arena");
+        Check(ArenaRules.IsMatchOwned(false, false, null, true, true), "just-settled current Arena owns match until leaving GAMEPLAY");
+        Check(!ArenaRules.IsMatchOwned(false, false, null, false, true), "settled Arena stops owning match outside GAMEPLAY");
+        Check(!ArenaRules.IsMatchOwned(false, false, null, true, false), "historical prior Arena match never claims an unrelated GAMEPLAY match");
+        Check(!ArenaRules.IsMatchOwned(true, false, null, true, true), "active run/co-op/hot-seat match excludes Arena ownership even if currentSessionArenaMatch is true");
+        Check(!ArenaRules.IsMatchOwned(true, true, ArenaRules.Mode, true, true), "active run/co-op/hot-seat match overrides pending Arena ownership");
         Check(!ArenaRules.CarriesNpcMemory(ArenaRules.Mode) && ArenaRules.CarriesNpcMemory(null) && ArenaRules.CarriesNpcMemory(CasualRules.Mode), "Arena opponents bring no rival memory");
         Reject(() => profile.Begin("arena:none", "npc-x", 1, Npc, NpcDeck, 1300, ArenaRules.Mode), "Arena begin without a run");
         var service = new ArenaService(profile, () => true); Ok(service.Begin("gate"));

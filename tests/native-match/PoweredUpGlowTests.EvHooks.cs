@@ -137,6 +137,8 @@ internal static partial class PoweredUpGlowTests
             var pools = policy.BuildManifest();
             Check(pools.Hash == poolHash, "native Choose One fixture pool identity");
             typeof(SabberStoneCore.Model.Game).GetProperty("OfflinePools").SetValue(g, pools);
+            // #481: seeded Black Empire picks (50/53 -> END_010) require conditional generation groups unlocked.
+            p.GenerationUnlocksOverride = GenerationBans.Groups.All;
             foreach (var held in p.HandZone.ToArray()) p.SetasideZone.Add(p.HandZone.Remove(held));
             p.BaseMana = 10; p.UsedMana = 0; g.SetRandomSeed(seed);
             f.Process(PlayCardTask.Any(p,Generic.DrawCard(p,Cards.FromId("JAIL_EVENT_100"))));

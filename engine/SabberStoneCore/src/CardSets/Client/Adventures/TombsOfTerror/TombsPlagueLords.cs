@@ -33,7 +33,7 @@ namespace SabberStoneCore.CardSets.Client.Adventures.TombsOfTerror
 			if (hero == null || amount <= 0 || hero.ToBeDestroyed) return;
 			hero.Damage += amount;
 			if (hero.Health <= 0) hero.ToBeDestroyed = true;
-			else TombsBossPhases.Advance(g);
+			else if (hero == g.Player2.Hero) TombsBossPhases.Advance(g);
 		}
 
 		/// <summary>The minions of both boards, lowest Health first among <paramref name="from"/>: one of the lowest at random.</summary>
@@ -56,7 +56,10 @@ namespace SabberStoneCore.CardSets.Client.Adventures.TombsOfTerror
 						Trigger = new Trigger(TriggerType.TAKE_DAMAGE)
 						{
 							TriggerSource = TriggerSource.HERO,
-							SingleTask = new CustomTask((g, c, s, t, stack) => TombsBossPhases.Advance(g))
+							SingleTask = new CustomTask((g, c, s, t, stack) =>
+							{
+								if (c == g.Player2 && c.Hero == s) TombsBossPhases.Advance(g);
+							})
 						}
 					}));
 
@@ -213,7 +216,8 @@ namespace SabberStoneCore.CardSets.Client.Adventures.TombsOfTerror
 					PowerTask = new CustomTask((g, c, s, t, stack) =>
 					{
 						var all = TombsAllMinions(c);
-						foreach (Minion m in all) Generic.DamageCharFunc((IPlayable)s, m, 1, false);
+						using (g.History ? g.PowerHistory.Visual(g, Presentation.VisualPhase.DamageGroup, (IPlayable)s) : null)
+							foreach (Minion m in all) Generic.DamageCharFunc((IPlayable)s, m, 1, false);
 						if (all.Any(m => m.IsDead || m.ToBeDestroyed || m.Health <= 0)) TombsAddToHand(c, Cards.FromId("ULDA_BOSS_37t"), s);
 					})
 				}));

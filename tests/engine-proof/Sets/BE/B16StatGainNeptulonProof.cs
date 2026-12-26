@@ -34,7 +34,7 @@ internal static class B16StatGainNeptulonProof
             Play(future,owner,"EX1_366"); // Sword of Justice adds a later summon buff.
             int before=owner.Opponent.Hero.Damage;
             PlayEntity(future,owner,held,owner.Opponent.Hero);
-            Core2026Proof.Check(held.AttackDamage == 7 && held.BaseHealth == 6 && owner.Opponent.Hero.Damage==before+3,
+            Core2026Proof.Check(held.AttackDamage == 7 && held.BaseHealth == 6 && owner.Opponent.Hero.Damage==before+4,
                 "entry replaces hand buffs, retains separate Raid Leader aura and later Sword +1/+1; Battlecry runs");
             new Enchant(Effects.AttackHealth_N(2)).ActivateTo(held); future.AuraUpdate();
             Core2026Proof.Check(held.AttackDamage==9 && held.BaseHealth==8,"later grants are never reset");

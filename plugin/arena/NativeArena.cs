@@ -222,6 +222,8 @@ internal static partial class NativeArena
 
     internal static void Update()
     {
+        if (SceneMgr.IsInitialized() && SceneMgr.Get().GetMode() != SceneMgr.Mode.GAMEPLAY)
+            LocalLadder.ClearSettledArenaMatch();
         if (!Live) return;
         try { UpdatePresentation(); }
         catch (Exception error) { Disable("presentation failed", error); return; }

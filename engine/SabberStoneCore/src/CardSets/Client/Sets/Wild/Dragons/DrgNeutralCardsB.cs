@@ -164,11 +164,8 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild.Dragons
                 card.Power = new Power { PowerTask = new CustomTask(SathrovarrBattlecry) };
             });
 
-            // Wild sets a fixed cost. Core's separate registration adds two.
-            Register(56226, "DRG_403", card => card.Power = new Power
-            {
-                PowerTask = new CustomTask((g, c, s, t, stack) => CostRules.AddNextHeroPowerRule(c.Opponent, setCost: 3))
-            });
+            // Wild and Core both use BlowtorchSaboteur.Configure (+2 more via DRG_403e).
+            Register(56226, "DRG_403", BlowtorchSaboteur.Configure);
         }
 
         private static void InvokeOnce(Game game, Controller c, IEntity source, IPlayable target, TaskStack stack) =>

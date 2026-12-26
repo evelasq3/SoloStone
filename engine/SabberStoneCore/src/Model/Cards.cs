@@ -160,10 +160,6 @@ namespace SabberStoneCore.Model
                     ? StandardSets.Contains(c.Set) : projectStandard.Contains(c.Id)).ToList().AsReadOnly();
             Wild[CardClass.DEATHKNIGHT] = deathKnightCards.ToList().AsReadOnly();
 
-			// Temporary fix for Lotus Assassin
-			Data.Cards["CFM_634"].Stealth = true;
-			Data.Cards["CFM_634"].Tags.Add(GameTag.STEALTH, 1);
-
 			// Basic Totems
             BasicTotems = LegacyGenerationV1.Get("BasicTotems");
 

@@ -47,13 +47,13 @@ internal static class UldWarlockProof
         PlayDiscoveredLackey(2, "DRG_052");
         UldumProof.Case("ULD_160", (g, p, id) =>
         {
-            Play(g, p, "ULD_309");
+            Play(g, p, "TLC_483");
             Play(g, p, id);
             Expect(p.Choice.Choices.Count == 3, "three options");
             CoreCostProof.Answer(g, p.Choice.Choices.First());
             Expect(p.HandZone.Single().Card[GameTag.MARK_OF_EVIL] == 1, "selected Lackey");
             Expect(g.HistoryFacts.Query.Discoveries().Count() == 1 && p.HandZone.Single().Cost == 0,
-                "Sinister Deal triggers Dwarven Archaeologist once");
+                "Sinister Deal triggers Vault Breaker once");
         });
         UldumProof.Case("ULD_161", (g, p, id) =>
         {

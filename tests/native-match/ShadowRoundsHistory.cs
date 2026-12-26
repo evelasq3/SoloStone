@@ -36,7 +36,7 @@ internal static partial class Program
                     expected = row.FullEntity.Entity;
                 }
                 if (!row.HasSubSpellStart || !row.SubSpellStart.SpellPrefabGuid.StartsWith(
-                    "ReuseFX_Shadow_Missile_Blast_Small_Super_Simultaneous:", StringComparison.Ordinal)) continue;
+                    "WWFX_RenoLoneRanger_Bullet_Shadow_Super:", StringComparison.Ordinal)) continue;
                 Check(shots++ == summons && row.SubSpellStart.TargetEntityIds.SequenceEqual(new[] { expected }),
                     $"Shadow Rounds missile {shots} must target current entity {expected}");
             }

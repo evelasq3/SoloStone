@@ -38,7 +38,9 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 		{
 			Controller c = OpFlag ? controller.Opponent : controller;
 
-			c[Tag] = Amount;
+			using (game.History && (Tag == Enums.GameTag.RESOURCES || Tag == Enums.GameTag.TEMP_RESOURCES || Tag == Enums.GameTag.RESOURCES_USED)
+				? game.PowerHistory.Visual(game, Presentation.VisualPhase.Mana, source as IPlayable, c) : null)
+				c[Tag] = Amount;
 
 			return TaskState.COMPLETE;
 		}

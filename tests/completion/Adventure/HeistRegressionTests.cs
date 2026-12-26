@@ -63,14 +63,30 @@ internal static class HeistRegressionTests
     {
         var game = H.NewGame(p1: CardClass.SHAMAN, poolFormat: GenerationFormat.Wild);
         var owner = game.Player1;
-        H.Play(game, "LOOT_504", H.Summon(owner, Wisp));
+        var spell = H.Give(owner, "LOOT_504");
+        H.Check(spell.IsEcho, "LOOT_504 is an Echo card");
+        H.Play(game, spell, H.Summon(owner, Wisp));
         var repeat = owner.HandZone.Single();
-        H.Eq("LOOT_504t", repeat.Card.Id, "the original creates one token");
+        H.Eq("LOOT_504", repeat.Card.Id, "native Echo creates a ghost copy of the spell itself");
+        H.Eq(1, repeat[GameTag.GHOSTLY], "one ghost");
         H.Play(game, repeat, owner.BoardZone.Single());
         var next = owner.HandZone.Single();
-        H.Check(next.Card.Id == "LOOT_504t" && next.Id != repeat.Id, "the token renews itself once");
+        H.Check(next.Card.Id == "LOOT_504" && next.Id != repeat.Id, "the second play creates another Echo ghost copy");
         H.EndTurn(game);
-        H.Eq(owner.SetasideZone, next.Zone, "the unused token expires at turn end");
+        H.Eq(owner.SetasideZone, next.Zone, "the unused ghost expires at turn end");
+
+        // With Khadgar's Scrying Orb, Echo floors both the original spell and its ghost copy at (1).
+        var game2 = H.NewGame(p1: CardClass.SHAMAN, poolFormat: GenerationFormat.Wild);
+        var owner2 = game2.Player1;
+        var orb = Entity.FromCard(owner2, H.Card("LOOTA_824"));
+        owner2.SetasideZone.Add(orb);
+        orb.Card.Power.Aura.Activate(orb);
+        game2.AuraUpdate();
+        var free = H.Give(owner2, "LOOT_504");
+        H.Eq(1, free.Cost, "Echo floors Unstable Evolution at (1) even with the Orb");
+        H.Play(game2, free, H.Summon(owner2, Wisp));
+        var ghost = owner2.HandZone.Single();
+        H.Eq(1, ghost.Cost, "the Echo ghost copy keeps its floor at (1)");
     }
 
     [CardTest("DAL_432")]

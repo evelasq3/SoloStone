@@ -259,7 +259,7 @@ namespace SabberStoneCore.Actions
                     candidates.Add((decoy.Card, 0, false, null));
                 if (candidates.Count < count)
                 {
-                    if (!fallback.HasValue || game.LegacyPoolReplay || !CardSets.Client.OfflinePoolDeclarations.Cards.Any(d =>
+                    if (!fallback.HasValue || !CardSets.Client.OfflinePoolDeclarations.Cards.Any(d =>
                         d.DbfId == (recipeDbfId ?? source.Card.AssetId) && d.Pools.Any(p => p.Filter == fallback.Value)))
                         throw new InvalidOperationException("Guess fallback requires a declared offline pool.");
                     var names = new HashSet<string>(candidates.Select(p => p.Card.Name).Concat(handNames), StringComparer.Ordinal);

@@ -19,6 +19,7 @@ using SabberStoneCore.Enchants;
 using SabberStoneCore.Conditions;
 using SabberStoneCore.Enums;
 using SabberStoneCore.Model;
+using SabberStoneCore.Model.Costs;
 using SabberStoneCore.Model.Entities;
 using SabberStoneCore.Tasks;
 using SabberStoneCore.Tasks.SimpleTasks;
@@ -140,7 +141,7 @@ namespace SabberStoneCore.CardSets
 			// --------------------------------------------------------
 			cards.Add("OG_293", new CardDef(new Power
 			{
-				PowerTask = new RitualTask(3)
+				PowerTask = new RitualTask(4)
 			}));
 
 			// ----------------------------------------- MINION - DRUID
@@ -557,7 +558,7 @@ namespace SabberStoneCore.CardSets
 			cards.Add("OG_087", new CardDef(new Power
 			{
 				// TODO Test: Servant of Yogg-Saron_OG_087
-				PowerTask = new CastRandomSpellTask(c => c.Cost < 6)
+				PowerTask = new CastRandomSpellTask(c => c.Cost >= 5)
 			}));
 
 			// ------------------------------------------ MINION - MAGE
@@ -1323,18 +1324,7 @@ namespace SabberStoneCore.CardSets
 			// GameTag:
 			// - ELITE = 1
 			// --------------------------------------------------------
-			cards.Add("OG_209", new CardDef(new Power
-			{
-				Trigger = new Trigger(TriggerType.DEAL_DAMAGE)
-				{
-					TriggerSource = TriggerSource.FRIENDLY,
-					Condition = SelfCondition.IsSpell,
-					FastExecution = true,
-					SingleTask = ComplexTask.Create(
-						new GetEventNumberTask(),
-						new HealNumberTask(EntityType.HERO))
-				}
-			}));
+			cards.Add("OG_209", new CardDef());
 
 			// ---------------------------------------- MINION - SHAMAN
 			// [OG_328] Master of Evolution - COST:4 [ATK:4/HP:5]
@@ -1497,8 +1487,21 @@ namespace SabberStoneCore.CardSets
 			// --------------------------------------------------------
 			cards.Add("OG_121", new CardDef(new Power
 			{
-				PowerTask = new AddEnchantmentTask("OG_121e", EntityType.CONTROLLER)
-			}));
+				PowerTask = new CustomTask((g, c, s, t, stack) =>
+				{
+					foreach (var fact in g.HistoryFacts.Query.Discards().Where(f => f.ControllerId == c.Id).ToArray())
+					{
+						if (c.HandZone.IsFull) break;
+						var generated = (Playable)Entity.FromCard(c, fact.Definition.Materialize(),
+							new EntityData { [GameTag.DISPLAYED_CREATOR] = s.Id }, zone: c.HandZone);
+						var actor = Enchantment.GetInstance(c, (IPlayable)s, generated, Cards.FromId("OG_121e"));
+						// Retail marks OG_121e TAG_ONE_TURN_EFFECT, but Cho'gall's returned cards stay Health-cost.
+						// Clear IsOneTurnActive too so Game.Clone() does not re-enqueue it for turn-end expiry.
+						actor.FreezeForPayload();
+						CostRules.AddPaymentOverride(generated, CostPaymentKind.Health, enchantmentId: actor.Id);
+					}
+				})
+			}) { Configure = card => card.ConsumesHistory = true });
 
 			// --------------------------------------- MINION - WARLOCK
 			// [OG_241] Possessed Villager - COST:1 [ATK:1/HP:1]
@@ -1528,7 +1531,7 @@ namespace SabberStoneCore.CardSets
 			{
 				Trigger = new Trigger(TriggerType.DEATH)
 				{
-					TriggerSource = TriggerSource.MINIONS,
+					TriggerSource = TriggerSource.ALL_MINIONS,
 					SingleTask = new RitualTask(1)
 				}
 			}));
@@ -2399,7 +2402,7 @@ namespace SabberStoneCore.CardSets
 			// --------------------------------------------------------
 			cards.Add("OG_283", new CardDef(new Power
 			{
-				PowerTask = new RitualTask(2)
+				PowerTask = new RitualTask(3)
 			}));
 
 			// --------------------------------------- MINION - NEUTRAL
@@ -2417,7 +2420,7 @@ namespace SabberStoneCore.CardSets
 			// --------------------------------------------------------
 			cards.Add("OG_284", new CardDef(new Power
 			{
-				PowerTask = new RitualTask(RitualType.Taunt)
+				PowerTask = new RitualTask(1, grantTaunt: true)
 			}));
 
 			// --------------------------------------- MINION - NEUTRAL
@@ -2795,17 +2798,7 @@ namespace SabberStoneCore.CardSets
 			// --------------------------------------------------------
 			// Text: Your next spell costs Health instead of Mana.
 			// --------------------------------------------------------
-			cards.Add("OG_121e", new CardDef(new Power
-			{
-				Aura = new Aura(AuraType.CONTROLLER, new Effect(GameTag.SPELLS_COST_HEALTH, EffectOperator.SET, 1))
-				{
-					RemoveTrigger = (TriggerType.CAST_SPELL, SelfCondition.IsCurrentPlayer)
-				},
-				Trigger = new Trigger(TriggerType.TURN_END)
-				{
-					SingleTask = RemoveEnchantmentTask.Task
-				}
-			}));
+			cards.Add("OG_121e", new CardDef(new Power()));
 
 			// ---------------------------------- ENCHANTMENT - NEUTRAL
 			// [OG_123e] Shifting (*) - COST:0

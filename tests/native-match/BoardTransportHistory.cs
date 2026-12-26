@@ -221,24 +221,24 @@ internal static partial class Program
                 var definitions = rows
                     .Select(row => row.FullEntity ?? row.ShowEntity ?? row.ChangeEntity)
                     .Where(entity => entity?.Entity == form.Id && entity.Name == "UNG_027t2").ToList();
-                Check(form.Cost == 6 && ReplayNativeEntityTags(rows, form.Id).GetValueOrDefault((int)GameTag.COST) == 6
+                Check(form.Cost == 4 && ReplayNativeEntityTags(rows, form.Id).GetValueOrDefault((int)GameTag.COST) == 4
                     && definitions.Count != 0 && definitions.All(entity => entity.DefTags.Any(tag =>
-                        tag.Name == (int)GameTag.COST && tag.Value == 6)),
-                    "plain and returned 6/6 both have printed and effective cost 6");
+                        tag.Name == (int)GameTag.COST && tag.Value == 4)),
+                    "plain and returned 6/6 both have printed and effective cost 4");
             }
             InvokeProcess(match, EndTurnTask.Any(owner.Opponent));
             owner.BaseMana = 10;
             FlushFieldHistory(match);
             int mana = owner.UsedMana;
             SendBoardTransportOption(match, capture, returned, 1);
-            Check(owner.UsedMana == mana + 6, "returned Pyros charges six mana");
+            Check(owner.UsedMana == mana + 4, "returned Pyros charges four mana");
 
             returned.ToBeDestroyed = true;
             match.Game.DeathProcessingAndAuraUpdate();
             var finalForm = (Playable)owner.HandZone.Single(card => card.Card.Id == "UNG_027t4");
-            Check(finalForm.Card.Cost == 10 && finalForm.Cost == 10, "Pyros Deathrattle returns the 10/10 at cost ten");
+            Check(finalForm.Card.Cost == 8 && finalForm.Cost == 8, "Pyros Deathrattle returns the 10/10 at cost eight");
             var operation = cheatDeath ? EffectOperator.ADD : EffectOperator.SUB;
-            int effective = cheatDeath ? 12 : 8;
+            int effective = cheatDeath ? 10 : 6;
             CostRules.AddModifier(finalForm, operation, 2);
             owner.UsedMana = 0;
             owner.TemporaryMana = cheatDeath ? 2 : 0;
@@ -247,17 +247,17 @@ internal static partial class Program
             var finalDefinitions = finalRows.Select(row => row.FullEntity ?? row.ShowEntity ?? row.ChangeEntity)
                 .Where(entity => entity?.Entity == finalForm.Id && entity.Name == "UNG_027t4").ToList();
             Check(finalDefinitions.Count != 0 && finalDefinitions.All(entity => entity.DefTags.Any(tag =>
-                    tag.Name == (int)GameTag.COST && tag.Value == 10))
+                    tag.Name == (int)GameTag.COST && tag.Value == 8))
                 && finalForm.Cost == effective
                 && ReplayNativeEntityTags(finalRows, finalForm.Id).GetValueOrDefault((int)GameTag.COST) == effective,
-                $"Pyros 10/10 retains printed cost 10 and shows effective cost {effective}");
+                $"Pyros 10/10 retains printed cost 8 and shows effective cost {effective}");
             int available = owner.RemainingMana;
             SendBoardTransportOption(match, capture, finalForm, 1);
             Check(finalForm.Zone == owner.BoardZone && available - owner.RemainingMana == effective,
                 $"Pyros 10/10 charges {effective} mana");
             CheckPlayAdmission(capture, "Pyros");
         }
-        Console.WriteLine("PASS Pyros: printed costs 6 and 10, discount and surcharge, exact payment, with/without Cheat Death");
+        Console.WriteLine("PASS Pyros: printed costs 4 and 8, discount and surcharge, exact payment, with/without Cheat Death");
     }
 
     private static void SendBoardTransportOption(NativeMatch match, Capture capture, IPlayable card, int slot)

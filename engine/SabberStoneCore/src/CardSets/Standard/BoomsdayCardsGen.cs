@@ -457,7 +457,7 @@ namespace SabberStoneCore.CardSets.Standard
 				},
 				Trigger = new Trigger(TriggerType.DEATH)
 				{
-					SingleTask = new TempManaTask(1)
+					SingleTask = new CustomTask((g, c, s, t, stack) => new SabberStoneCore.EffectSystem.EffectContext(g, c.Id, s.Id, stack: stack).RefreshMana(1))
 				}
 			}));
 
@@ -1345,7 +1345,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			cards.Add("BOT_566", new CardDef(new Power
 			{
-				Aura = new SummoningPortalAura(deathrattleOnly: true),
+				Aura = new Aura(AuraType.HAND, Effects.ReduceCost(3)) { Condition = SelfCondition.IsDeathrattleMinion },
 				Trigger = new Trigger(TriggerType.PLAY_MINION)
 				{
 					TriggerSource = TriggerSource.FRIENDLY,
@@ -1510,7 +1510,7 @@ namespace SabberStoneCore.CardSets.Standard
 				//	new AddStackTo(EntityType.HAND))
 				DeathrattleTask = ComplexTask.Create(
 					GetCapturedCardTask.Task,
-					new AddStackTo(EntityType.HAND))
+					new AddStackTo(EntityType.DECK))
 			}));
 
 			// ----------------------------------- ENCHANTMENT - PRIEST

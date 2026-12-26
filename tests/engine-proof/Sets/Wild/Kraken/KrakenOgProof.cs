@@ -180,8 +180,8 @@ internal static class KrakenOgProof
         Core2026Proof.Check(cast.DefinitionKnown && cast.CardType == CardType.SPELL,
             "Servant casts a named spell");
         var castDef = Cards.FromAssetId(cast.DbfId);
-        Core2026Proof.Check(castDef != null && castDef.Cost <= 5,
-            $"Servant spell must cost 5 or less (got {castDef?.Id} cost {castDef?.Cost})");
+        Core2026Proof.Check(castDef != null && castDef.Cost >= 5,
+            $"Servant spell must cost 5 or more (got {castDef?.Id} cost {castDef?.Cost})");
     }
 
     private static void CabalistsTome(Game g, Controller p, string id)
@@ -207,64 +207,58 @@ internal static class KrakenOgProof
     private static void Chogall(Game g, Controller p, string id)
     {
         var chogall = Add(p, id);
-        Core2026Proof.Check(chogall.Cost == 7 && chogall.Card.ATK == 7 && chogall.Card.Health == 7,
-            "Cho'gall is 7m 7/7");
-        PlayCard(g, p, chogall);
+        Core2026Proof.Check(chogall.Cost == 8 && chogall.Card.ATK == 8 && chogall.Card.Health == 8,
+            "Cho'gall is 8m 8/8");
 
-        // Next spell costs Health instead of Mana
-        var spell1 = Add(p, "CS2_029"); // Fireball (4m)
-        var spell2 = Add(p, "CS2_029"); // Second Fireball (4m)
-        var quote1 = CostRules.Quote(p, spell1);
-        Core2026Proof.Check(quote1.Kind == SabberStoneCore.Model.Costs.CostPaymentKind.Health && quote1.Amount == 4,
-            "Cho'gall makes next spell cost Health");
-        int manaBefore = p.RemainingMana;
-        int hpBefore = p.Hero.Health;
-        Core2026Proof.Check(g.Process(PlayCardTask.Any(p, spell1, p.Opponent.Hero)), "cast Fireball for Health");
-        Core2026Proof.Check(p.RemainingMana == manaBefore && p.Hero.Health == hpBefore - 4,
-            "first spell spent Health instead of Mana");
+        // Discard two cards first, deterministically.
+        var discardGame = CreateGame(1);
+        var dp = discardGame.Player1;
+        var fire1 = Add(dp, "CS2_029");
+        var fire2 = Add(dp, "CS2_029");
+        Generic.DiscardBlock(dp, fire1);
+        Generic.DiscardBlock(dp, fire2);
+        Core2026Proof.Check(discardGame.HistoryFacts.Query.Discards().Count(f => f.ControllerId == dp.Id) == 2,
+            "two cards were discarded before Cho'gall");
+        var chogall2 = Add(dp, id);
+        PlayCard(discardGame, dp, chogall2);
 
-        // Second spell same turn costs Mana again
-        var quote2 = CostRules.Quote(p, spell2);
-        Core2026Proof.Check(quote2.Kind == SabberStoneCore.Model.Costs.CostPaymentKind.Mana,
-            "second spell after Cho'gall costs Mana again");
+        // Every discarded card comes back to the hand costing Health.
+        var returned = dp.HandZone.Where(c => c.Card.Id == "CS2_029").ToArray();
+        Core2026Proof.Check(returned.Length == 2, "Cho'gall returns every discarded card to the hand");
+        foreach (var card in returned)
+        {
+            var quote = CostRules.Quote(dp, card);
+            Core2026Proof.Check(quote.Kind == SabberStoneCore.Model.Costs.CostPaymentKind.Health && quote.Amount == card.Card.Cost,
+                "returned cards cost Health instead of Mana");
+            Core2026Proof.Check(card.AppliedEnchantments?.Any(e => e.Card.Id == "OG_121e") == true,
+                "returned cards carry the OG_121e enchantment");
+        }
 
-        // Lethal guard: cannot play 4-cost spell with <= 4 Health
-        var lethalGame = CreateGame(1);
+        // Paying with Health actually happens, permanently (not only this turn).
+        var pay = returned[0];
+        int manaBefore = dp.RemainingMana;
+        int hpBefore = dp.Hero.Health;
+        Core2026Proof.Check(discardGame.Process(PlayCardTask.Any(dp, pay, dp.Opponent.Hero)), "cast a returned card");
+        Core2026Proof.Check(dp.RemainingMana == manaBefore &&
+            dp.Hero.Health == hpBefore - pay.Card.Cost,
+            "returned spell spent Health instead of Mana");
+        End(discardGame);
+        End(discardGame);
+        Core2026Proof.Check(returned[1].Zone == dp.HandZone &&
+            CostRules.Quote(dp, returned[1]).Kind == SabberStoneCore.Model.Costs.CostPaymentKind.Health,
+            "Health cost on returned cards persists after the turn ends");
+
+        // Lethal guard: a Health-cost card cannot be played at exactly remaining Health.
+        var lethalGame = CreateGame(2);
         var lp = lethalGame.Player1;
-        Play(lethalGame, lp, id);
-        lp.Hero.Damage = lp.Hero.BaseHealth - 4; // 4 Health remaining
         var fire = Add(lp, "CS2_029");
-        Core2026Proof.Check(!lp.Options().OfType<PlayCardTask>().Any(t => t.Source == fire),
-            "cannot pay Health cost equal to remaining Health");
-
-        // Expiry at end of turn if unused + opponent unaffected
-        var expireGame = CreateGame(2);
-        var ep = expireGame.Player1;
-        Play(expireGame, ep, id);
-        var holdSpell = Add(ep, "CS2_029");
-        End(expireGame); // Opponent's turn
-        var oppSpell = Add(ep.Opponent, "CS2_029");
-        Core2026Proof.Check(CostRules.Quote(ep.Opponent, oppSpell).Kind == SabberStoneCore.Model.Costs.CostPaymentKind.Mana,
-            "Cho'gall does not affect opponent spells");
-        End(expireGame); // Back to owner
-        Core2026Proof.Check(CostRules.Quote(ep, holdSpell).Kind == SabberStoneCore.Model.Costs.CostPaymentKind.Mana,
-            "Cho'gall buff expires at end of turn");
-
-        // Opponent spell cast during owner's turn must NOT consume Cho'gall's buff
-        var guardGame = CreateGame(3);
-        var gp = guardGame.Player1;
-        Play(guardGame, gp, id);
-        var gpSpell = Add(gp, "CS2_029");
-        var enemySpell = (Spell)Entity.FromCard(gp.Opponent, Cards.FromId("CS2_023"));
-        guardGame.TriggerManager.OnCastSpellTrigger(enemySpell);
-        Core2026Proof.Check(CostRules.Quote(gp, gpSpell).Kind == SabberStoneCore.Model.Costs.CostPaymentKind.Health,
-            "opposing cast spell during turn does not consume Cho'gall buff");
-
-        // Zero-cost spell (The Coin) also consumes Cho'gall's buff
-        var coin = Add(gp, "GAME_005");
-        PlayCard(guardGame, gp, coin);
-        Core2026Proof.Check(CostRules.Quote(gp, gpSpell).Kind == SabberStoneCore.Model.Costs.CostPaymentKind.Mana,
-            "casting The Coin consumes Cho'gall buff");
+        Generic.DiscardBlock(lp, fire);
+        var lethalChogall = Add(lp, id);
+        PlayCard(lethalGame, lp, lethalChogall);
+        lp.Hero.Damage = lp.Hero.BaseHealth - 4; // 4 Health remaining
+        var lethalReturned = lp.HandZone.Single(c => c.Card.Id == "CS2_029");
+        Core2026Proof.Check(!lp.Options().OfType<PlayCardTask>().Any(t => t.Source == lethalReturned),
+            "cannot pay a Health cost equal to remaining Health");
     }
 
     private static void CopiedZerus()
@@ -482,6 +476,7 @@ internal static class KrakenOgProof
         var baseWeaver = (Minion)Add(p, id);
         Core2026Proof.Check(baseWeaver.Cost == 4 && baseWeaver.Card.ATK == 4 && baseWeaver.Card.Health == 5,
             "Klaxxi Amber-Weaver is 4m 4/5");
+        Core2026Proof.Check(baseWeaver.HasTaunt, "Klaxxi Amber-Weaver has Taunt");
         Core2026Proof.Check(!PoweredUp.IsMet(baseWeaver), "Klaxxi not powered up at 6/6 C'Thun");
         PlayCard(g, p, baseWeaver);
         Core2026Proof.Check(baseWeaver.AttackDamage == 4 && baseWeaver.Health == 5,
@@ -503,11 +498,11 @@ internal static class KrakenOgProof
             "Hallazeal is 5m 4/6");
         p.Hero.Damage = 20;
 
-        // Single-target spell dealing 6 damage heals hero by 6
-        var target = Summon(p.Opponent, "CS2_200"); // 6/7
-        Play(g, p, "CS2_029", target); // Fireball (6 dmg)
-        Core2026Proof.Check(target.Damage == 6 && p.Hero.Damage == 14,
-            "Hallazeal heals hero for single-target spell damage");
+        // Fireball gets Spell Damage +1 (7 damage) and Lifesteal heals the hero by 7
+        var target = Summon(p.Opponent, "CS2_200"); // 6/7 dies to 7
+        Play(g, p, "CS2_029", target); // Fireball (6+1 dmg)
+        Core2026Proof.Check(target.Zone == p.Opponent.GraveyardZone && p.Hero.Damage == 13,
+            "Hallazeal gives his owner's spells Spell Damage +1 and Lifesteal");
 
         // AoE spell hitting 2 minions for 2 each heals hero by 4
         var m1 = Summon(p.Opponent, "CS2_182");
@@ -520,10 +515,10 @@ internal static class KrakenOgProof
         Core2026Proof.Check(m1.IsFrozen && m2.IsFrozen, "Frost Nova froze the enemy minions");
         int dmgBeforeAoe = p.Hero.Damage;
         int enemyCount = p.Opponent.BoardZone.Count;
-        Core2026Proof.Check(enemyCount == 3, "enemy board has three minions for the AoE");
-        Play(g, p, "CS2_025"); // Arcane Explosion: 1 dmg to 3 enemy minions => heals 3
-        Core2026Proof.Check(m1.Damage == 1 && m2.Damage == 1 && p.Hero.Damage == dmgBeforeAoe - 3,
-            $"Hallazeal heals hero for total AoE spell damage (expected {dmgBeforeAoe - 3}, got {p.Hero.Damage})");
+        Core2026Proof.Check(enemyCount == 2, "enemy board has two minions for the AoE");
+        Play(g, p, "CS2_025"); // Arcane Explosion: 1+1 dmg to 2 enemy minions => heals 4
+        Core2026Proof.Check(m1.Damage == 2 && m2.Damage == 2 && p.Hero.Damage == dmgBeforeAoe - 4,
+            $"Hallazeal heals hero for total AoE spell damage (expected {dmgBeforeAoe - 4}, got {p.Hero.Damage})");
 
         // Minion combat damage does NOT heal hero
         var friendly = Summon(p, "CS2_182"); // 4/5
@@ -531,6 +526,14 @@ internal static class KrakenOgProof
         int dmgBeforeAttack = p.Hero.Damage;
         Core2026Proof.Check(g.Process(MinionAttackTask.Any(p, friendly, p.Opponent.Hero)), "minion attacks");
         Core2026Proof.Check(p.Hero.Damage == dmgBeforeAttack, "Hallazeal ignores minion attack damage");
+
+        // Silence removes both Spell Damage and Lifesteal
+        hallazeal.Silence();
+        var afterSilence = p.Hero.Damage;
+        var silentTarget = Summon(p.Opponent, "CS2_182");
+        Play(g, p, "CS2_029", silentTarget); // Fireball: 6 dmg, no Lifesteal
+        Core2026Proof.Check(silentTarget.Damage == 6 && p.Hero.Damage == afterSilence,
+            "Silencing Hallazeal removes Spell Damage and Lifesteal");
 
         // Enemy spell does NOT heal player's hero
         End(g);
@@ -542,7 +545,7 @@ internal static class KrakenOgProof
     private static void StandAgainstDarkness(Game g, Controller p, string id)
     {
         var card = Add(p, id);
-        Core2026Proof.Check(card.Cost == 5, "Stand Against Darkness costs 5");
+        Core2026Proof.Check(card.Cost == 4, "Stand Against Darkness costs 4");
         PlayCard(g, p, card);
         Core2026Proof.Check(p.BoardZone.Count == 5 &&
             p.BoardZone.All(m => m.Card.Id == "CS2_101t" && m.AttackDamage == 1 && m.Health == 1),
@@ -566,8 +569,8 @@ internal static class KrakenOgProof
         Core2026Proof.Check(chosen.Card.Cost == 4 && chosen.AttackDamage == 4 && chosen.Health == 2 && chosen.HasDivineShield,
             "C'Thun's Chosen is 4m 4/2 Divine Shield");
         var stats = ProxyStats(g, p);
-        Core2026Proof.Check(stats.Atk == 8 && stats.Hp == 8, "proxy C'Thun buffed +2/+2");
-        Core2026Proof.Check(cthunHand.AttackDamage == 8 && cthunHand.Health == 8, "hand C'Thun buffed +2/+2");
+        Core2026Proof.Check(stats.Atk == 9 && stats.Hp == 9, "proxy C'Thun buffed +3/+3");
+        Core2026Proof.Check(cthunHand.AttackDamage == 9 && cthunHand.Health == 9, "hand C'Thun buffed +3/+3");
     }
 
     private static void TwilightGeomancer(Game g, Controller p, string id)
@@ -576,12 +579,16 @@ internal static class KrakenOgProof
         var geo1 = (Minion)Play(g, p, id);
         Core2026Proof.Check(geo1.Card.Cost == 2 && geo1.AttackDamage == 1 && geo1.Health == 4 && geo1.HasTaunt,
             "Twilight Geomancer is 2m 1/4 Taunt");
-        Core2026Proof.Check(ProxyStats(g, p).Taunt && cthunHand.HasTaunt,
-            "Twilight Geomancer gives C'Thun Taunt wherever it is");
+        var stats1 = ProxyStats(g, p);
+        Core2026Proof.Check(stats1.Taunt && stats1.Atk == 7 && stats1.Hp == 7 && cthunHand.HasTaunt &&
+            cthunHand.AttackDamage == 7 && cthunHand.Health == 7,
+            "Twilight Geomancer gives C'Thun +1/+1 and Taunt wherever it is");
 
         var geo2 = (Minion)Play(g, p, id);
-        Core2026Proof.Check(geo2.Zone == p.BoardZone && cthunHand.HasTaunt,
-            "second Twilight Geomancer resolves cleanly");
+        var stats2 = ProxyStats(g, p);
+        Core2026Proof.Check(geo2.Zone == p.BoardZone && stats2.Taunt && stats2.Atk == 8 && stats2.Hp == 8 &&
+            cthunHand.AttackDamage == 8 && cthunHand.Health == 8,
+            "second Twilight Geomancer resolves cleanly and buffs C'Thun again");
 
         // A Silenced board C'Thun loses Taunt, but the ritual proxy may still carry it: a later
         // Geomancer must re-grant Taunt to the on-board C'Thun.
@@ -589,7 +596,8 @@ internal static class KrakenOgProof
         var rp = reGrantGame.Player1;
         var cthunBoard = Summon(rp, "OG_280");
         Play(reGrantGame, rp, id);
-        Core2026Proof.Check(cthunBoard.HasTaunt, "first Geomancer grants the board C'Thun Taunt");
+        Core2026Proof.Check(cthunBoard.HasTaunt && cthunBoard.AttackDamage == 7 && cthunBoard.Health == 7,
+            "first Geomancer grants the board C'Thun Taunt and +1/+1");
         Play(reGrantGame, rp, "EX1_332", cthunBoard);
         Core2026Proof.Check(!cthunBoard.HasTaunt, "Silence removes Taunt from the board C'Thun");
         Play(reGrantGame, rp, id);
@@ -603,28 +611,29 @@ internal static class KrakenOgProof
         Core2026Proof.Check(arakkoa.Card.Cost == 6 && arakkoa.AttackDamage == 5 && arakkoa.Health == 7 && arakkoa.HasTaunt,
             "Dark Arakkoa is 6m 5/7 Taunt");
         var stats = ProxyStats(g, p);
-        Core2026Proof.Check(stats.Atk == 9 && stats.Hp == 9, "proxy C'Thun buffed +3/+3");
-        Core2026Proof.Check(cthunBoard.AttackDamage == 9 && cthunBoard.Health == 9, "board C'Thun buffed +3/+3");
+        Core2026Proof.Check(stats.Atk == 10 && stats.Hp == 10, "proxy C'Thun buffed +4/+4");
+        Core2026Proof.Check(cthunBoard.AttackDamage == 10 && cthunBoard.Health == 10, "board C'Thun buffed +4/+4");
     }
 
     private static void UsherOfSouls(Game g, Controller p, string id)
     {
         var usher = (Minion)Play(g, p, id);
-        Core2026Proof.Check(usher.Card.Cost == 5 && usher.AttackDamage == 5 && usher.Health == 6,
-            "Usher of Souls is 5m 5/6");
+        Core2026Proof.Check(usher.Card.Cost == 4 && usher.AttackDamage == 3 && usher.Health == 5,
+            "Usher of Souls is 4m 3/5");
 
         var enemy = Summon(p.Opponent, "CS2_231");
         Kill(g, enemy);
-        Core2026Proof.Check(ProxyStats(g, p).Atk == 6, "Usher ignores enemy minion deaths");
+        var stats = ProxyStats(g, p);
+        Core2026Proof.Check(stats.Atk == 7 && stats.Hp == 7, "Usher buffs C'Thun +1/+1 when an enemy minion dies");
 
         var friend = Summon(p, "CS2_231");
         Kill(g, friend);
-        var stats = ProxyStats(g, p);
-        Core2026Proof.Check(stats.Atk == 7 && stats.Hp == 7, "Usher buffs C'Thun +1/+1 when friendly minion dies");
+        stats = ProxyStats(g, p);
+        Core2026Proof.Check(stats.Atk == 8 && stats.Hp == 8, "Usher buffs C'Thun +1/+1 when a friendly minion dies");
 
         Kill(g, usher);
         stats = ProxyStats(g, p);
-        Core2026Proof.Check(stats.Atk == 7 && stats.Hp == 7, "Usher does not trigger on its own death");
+        Core2026Proof.Check(stats.Atk == 8 && stats.Hp == 8, "Usher does not trigger on its own death");
     }
 
     private static void ALightInTheDarkness(Game g, Controller p, string id)
@@ -695,8 +704,8 @@ internal static class KrakenOgProof
     private static void HoodedAcolyte(Game g, Controller p, string id)
     {
         var acolyte = (Minion)Play(g, p, id);
-        Core2026Proof.Check(acolyte.Card.Cost == 4 && acolyte.AttackDamage == 3 && acolyte.Health == 6,
-            "Hooded Acolyte is 4m 3/6");
+        Core2026Proof.Check(acolyte.Card.Cost == 4 && acolyte.AttackDamage == 3 && acolyte.Health == 6 &&
+            acolyte.HasTaunt, "Hooded Acolyte is 4m 3/6 Taunt");
 
         // Healing undamaged character does NOT trigger
         p.Hero.TakeHeal(p.Hero, 2);

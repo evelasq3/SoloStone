@@ -142,9 +142,9 @@ internal static class DrgHunterProof
             }
             VerifyCloneAndSnapshot(game, "Toxic Reinforcements in progress");
             UsePower(game, p);
-            var gnomes = p.BoardZone.Interactable.Where(m => m.Card.Id == "DRG_255t2").ToArray();
-            DragonsProof.Check(card.Zone == p.GraveyardZone && gnomes.Length == 3 && gnomes.All(m => m.AttackDamage == 1 && m.Health == 1),
-                "Toxic Reinforcements summons three 1/1 Leper Gnomes");
+            var gnomes = p.BoardZone.Interactable.Where(m => m.Card.Id == "EX1_029").ToArray();
+            DragonsProof.Check(card.Zone == p.GraveyardZone && gnomes.Length == 3 && gnomes.All(m => m.AttackDamage == 2 && m.Health == 1),
+                "Toxic Reinforcements summons three 2/1 Leper Gnomes");
             gnomes[0].ToBeDestroyed = true;
             game.DeathProcessingAndAuraUpdate();
             DragonsProof.Check(p.Opponent.Hero.Damage == 8, "Leper Gnome deals two damage to the enemy hero");

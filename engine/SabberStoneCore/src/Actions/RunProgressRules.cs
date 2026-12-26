@@ -23,11 +23,14 @@ namespace SabberStoneCore.Actions
         // Coffer's or Master Chest's treasure, a Magic Mirror copy) carries it as well.
         internal const GameTag Progress = (GameTag)34703;
 
+        public static int BossesDefeated(Controller owner) => owner?[Progress] ?? 0;
+
         internal static void Apply(Controller owner, int bossesDefeated)
         {
             if (bossesDefeated < 0 || bossesDefeated > 100) throw new ArgumentOutOfRangeException(nameof(bossesDefeated));
-            if (bossesDefeated == 0 || Scaled.Count == 0) return;
+            if (bossesDefeated == 0) return;
             owner[Progress] = bossesDefeated;
+            if (Scaled.Count == 0) return;
             foreach (var card in owner.HandZone.Concat(owner.DeckZone).Where(p => Scaled.ContainsKey(p.Card.AssetId)).ToList())
             {
                 card[GameTag.TAG_SCRIPT_DATA_NUM_1] = bossesDefeated;

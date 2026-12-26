@@ -47,7 +47,8 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 			foreach (IPlayable p in targets)
             {
                 Actions.DeathContextRules.RecordDestroy(p, source);
-                p.Destroy();
+                using (game.History ? game.PowerHistory.Visual(game, Presentation.VisualPhase.Destroy, source as IPlayable, p) : null)
+                    p.Destroy();
             }
 
 			if (_forcedDeathPhase) game.DeathProcessingAndAuraUpdate();

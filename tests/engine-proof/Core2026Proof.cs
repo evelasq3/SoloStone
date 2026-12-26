@@ -252,6 +252,7 @@ internal static class Core2026Proof
         SpikeridgedSteedProof.Run();
         TheBlackKnightProof.Run();
         BigGameHunterProof.Run();
+        Layer2LegacyParityProof.Run();
         Check(Failures.Count == 0, string.Join("\n", Failures));
         var deckCards = Simulation.DeckIds("core-2026").SelectMany(deck => Simulation.Deck(deck).Cards)
             .Where(card => card.StartsWith("CORE_", StringComparison.Ordinal)).ToHashSet(StringComparer.Ordinal);

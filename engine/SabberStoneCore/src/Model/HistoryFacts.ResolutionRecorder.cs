@@ -79,12 +79,11 @@ namespace SabberStoneCore.Model
             var scope=new AttackScope(this,_attack,source,target,_playerAttack?HistoryAttackOrigin.Player:HistoryAttackOrigin.Forced);
             _playerAttack=false;_attack=scope;return scope;
         }
-        internal void CombatTarget(ICharacter target)=>_attack?.BeginCombat(target);
+        internal void BeginCombat(ICharacter source,ICharacter target)=>_attack?.BeginCombat(source,target);
         internal sealed class AttackScope:IDisposable
         {
             private readonly HistoryRecorder _owner;
             private readonly AttackScope _previous;
-            private readonly ICharacter _source;
             private readonly HistoryAttackOrigin _origin;
             private readonly AttackStartedFact _start;
             private CombatStartedFact _combat;
@@ -96,19 +95,19 @@ namespace SabberStoneCore.Model
             { get { if(_combat!=null) return _start.AttackId;_owner.Store.InvalidateEvidence("Combat damage preceded combat start.");return 0; } }
             internal AttackScope(HistoryRecorder owner,AttackScope previous,ICharacter source,ICharacter target,HistoryAttackOrigin origin)
             {
-                _owner=owner;_previous=previous;_source=source;_target=target;_origin=origin;
+                _owner=owner;_previous=previous;_target=target;_origin=origin;
                 var board=source is Minion?owner.Store.Board(source.Id):null;
                 _start=new AttackStartedFact(owner.Seq,owner.Turn,source.Controller.Id,owner.Active,source.Id,source.Card.Type,target.Id,target.Controller.Id,target.Card.Type,origin,
                     source.AttackDamage,board?.Incarnation??0,owner.Store.Definition(source.Card),target.Health,(target as Hero)?.Armor??0,owner._game.Resolution.Current.SequenceId);
                 owner.Store.Append(_start);
             }
             internal void SetTarget(ICharacter target) { _target=target; }
-            internal void BeginCombat(ICharacter target)
+            internal void BeginCombat(ICharacter source,ICharacter target)
             {
                 if(_combat!=null) { _owner.Store.InvalidateEvidence("History combat begun twice.");return; }
-                _target=target;var board=_source is Minion?_owner.Store.Board(_source.Id):null;
-                _combat=new CombatStartedFact(_owner.Seq,_owner.Turn,_source.Controller.Id,_owner.Active,_start.AttackId,_source.Id,_source.Card.Type,target.Id,target.Controller.Id,target.Card.Type,
-                    _source.AttackDamage,board?.Incarnation??0,_owner.Store.Definition(_source.Card),target.Health,(target as Hero)?.Armor??0,_owner._game.Resolution.Current.SequenceId);
+                _target=target;var board=source is Minion?_owner.Store.Board(source.Id):null;
+                _combat=new CombatStartedFact(_owner.Seq,_owner.Turn,source.Controller.Id,_owner.Active,_start.AttackId,source.Id,source.Card.Type,target.Id,target.Controller.Id,target.Card.Type,
+                    source.AttackDamage,board?.Incarnation??0,_owner.Store.Definition(source.Card),target.Health,(target as Hero)?.Armor??0,_owner._game.Resolution.Current.SequenceId);
                 _owner.Store.Append(_combat);
             }
             internal void Finish(bool reached)

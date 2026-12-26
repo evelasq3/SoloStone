@@ -32,7 +32,6 @@ namespace SabberStoneCore.CardSets.Client.Sets
             card.Implemented = true;
             // Legacy metadata predates the pinned export's hidden costs and Elusive wording.
             if (card.Type == CardType.SPELL) card.Tags[GameTag.HIDE_COST] = 1;
-            if (card.Id == "UNG_999t5") card.Text = "<b>Elusive</b>";
             if (card.Id == "UNG_999t2t1") card.Text = string.Empty;
         }
         internal static void ConfigureBuff(Card card)

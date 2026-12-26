@@ -22,5 +22,15 @@ internal static class CuriousGrimlynxProof
         source.Card.Power.PowerTask.Process(g, p, source, null, new TaskStack()); beast = p.BoardZone.Single(m => m.Card.Id == "BE_850");
         Core2026Proof.Check(beast.AttackDamage == 5 && beast.Health == 2 && p.BoardZone.Select(m => m.Id).SequenceEqual(new[] { left.Id, right.Id, beast.Id }), "removed source appends exact 5/2 token");
         g.DeathProcessingAndAuraUpdate();
+
+        ClearBoard(g, p);
+        source = (Minion)Add(p, id);
+        source.AttackDamage = 0;
+        PlayEntity(g, p, source);
+        var death = g.HistoryFacts.Query.Deaths().Last();
+        beast = (Minion)g.IdEntityDic[death.EntityId];
+        Core2026Proof.Check(beast.Card.Id == "BE_850" && beast.Zone == p.GraveyardZone && beast.Health == 0 && beast.Damage == 0
+            && g.HistoryFacts.Query.Deaths().Count(d => d.EntityId == beast.Id) == 1,
+            "a 0-Attack Curious Grimlynx summons a Twisted Grimlynx that dies once at undamaged 0 Health");
     });
 }

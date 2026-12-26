@@ -39,7 +39,8 @@ internal static partial class Program
             var dragons = owner.DeckZone.Where(c => !before.Contains(c.Id)).ToArray();
             string label = "Deathwing Enthrall/bot=" + bot;
             Check(dragons.Length == 5 && dragons.All(d => d.Cost == 1 && d.Card.IsRace(Race.DRAGON)), label + " shuffles five 1-Cost Dragons");
-            AssertBatchedShuffle(entries, dragons, owner, source.Id, BlockType.POWER, label);
+            AssertBatchedShuffle(entries, dragons, owner, source.Id, BlockType.POWER, label,
+                expectedPrefab: "CATAFX_Deathwing_Deck_FallingShuffle_Super:d5b3951eb0766694193801dd11722074");
             AssertShufflePackets(capture, cursor, label);
             AssertGeneratedShuffleAdmission(capture);
             capture.SerializeAll();
@@ -123,7 +124,8 @@ internal static partial class Program
         DumpShuffleBatch("deathwing-tier1-" + picks[0] + "-bot=" + bot, entries);
         var dragons = owner.DeckZone.Where(c => !before.Contains(c.Id)).ToArray();
         Check(dragons.Length == 5, label + " shuffles five Dragons");
-        AssertBatchedShuffle(entries, dragons, owner, source.Id, BlockType.POWER, label);
+        AssertBatchedShuffle(entries, dragons, owner, source.Id, BlockType.POWER, label,
+            expectedPrefab: "CATAFX_Deathwing_Deck_FallingShuffle_Super:d5b3951eb0766694193801dd11722074");
         AssertShufflePackets(capture, cursor, label);
         AssertGeneratedShuffleAdmission(capture);
         capture.SerializeAll();
@@ -243,7 +245,7 @@ internal static partial class Program
     // One zero-target spawn scope from the destination hero, inside the causal block, holding every inserted card's
     // anonymous DECK FULL, HIDE and TARGET, and no nested block or foreign rows.
     private static void AssertBatchedShuffle(List<PowerHistoryData> entries, IPlayable[] cards, Controller destination,
-        int causal, BlockType causalType, string label, bool revealed = false)
+        int causal, BlockType causalType, string label, bool revealed = false, string expectedPrefab = GeneratedShufflePrefab)
     {
         var ids = cards.Select(c => c.Id).ToHashSet();
         bool shownToOwner = revealed && destination == destination.Game.Player1;
@@ -251,7 +253,7 @@ internal static partial class Program
         int start = full < 1 ? -1 : entries.FindLastIndex(full - 1, e => e.HasSubSpellStart || e.HasSubSpellEnd);
         Check(start >= 0 && entries[start].HasSubSpellStart, label + " first insertion opens a spawn scope");
         var scope = entries[start].SubSpellStart;
-        Check(scope.SpellPrefabGuid == GeneratedShufflePrefab && scope.SourceEntityId == destination.Hero.Id && scope.TargetEntityIds.Count == 0,
+        Check(scope.SpellPrefabGuid == expectedPrefab && scope.SourceEntityId == destination.Hero.Id && scope.TargetEntityIds.Count == 0,
             label + " zero-target generic spawn from the destination hero");
         int end = entries.FindIndex(start, e => e.HasSubSpellEnd);
         Check(end > start && !entries.Skip(start + 1).Take(end - start - 1).Any(e => e.HasSubSpellStart || e.HasPowerStart || e.HasPowerEnd),

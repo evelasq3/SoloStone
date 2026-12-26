@@ -323,7 +323,6 @@ namespace SabberStoneCore.Model.Entities
 		{
 
             using var historyActivation = Game.Facts.Activation(this,activation,source,out var historyCast);
-			if (activation == PowerActivation.POWER && Game.LegacyChoiceResolution && (source ?? this).Card.Id == "TRL_343") return;
 			if (ChooseOne)
 			{
 				if (Actions.Generic.UsesChooseBoth(this)

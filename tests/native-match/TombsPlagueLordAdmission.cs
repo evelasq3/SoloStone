@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using PegasusGame;
 using SabberStoneCore.Actions;
 using SabberStoneCore.CardSets.Client.Adventures.SharedAdventure;
 using SabberStoneCore.CardSets.Client.Adventures.TombsOfTerror;
@@ -8,9 +9,99 @@ using SabberStoneCore.Model;
 using SabberStoneCore.Model.Entities;
 using SabberStoneCore.Tasks.PlayerTasks;
 using EngineController = SabberStoneCore.Model.Entities.Controller;
+using EngineZone = SabberStoneCore.Enums.Zone;
 
 internal static partial class Program
 {
+    private static void PlagueLordTransitionWire(string lord, int seat)
+    {
+        var deck = Enumerable.Repeat("CS2_182", 20).ToArray();
+        bool tekahn = lord == TombsFinale.BossId;
+        var capture = new Capture();
+        var match = new NativeMatch(capture.Send, "mage", "mage", 8427)
+        {
+            Encounter = new EncounterSpec
+            {
+                NpcHero = lord, NpcHeroPower = TombsCampaign.PhasePower(lord, 0, false), NpcDeck = deck,
+                NpcStartingHealth = 300, NpcStartingWeapon = "CS2_106",
+                SkipMulligan = true, FirstPlayer = 1, ForceFirstPlayer = true, PreserveBossVoice = true,
+                PreOpeningSetup = game =>
+                {
+                    AdventureHeroPowers.Activate(game.Player2);
+                    TombsBossPhases.Install(game.Player2, new[] { 200, 100 }.Select((health, i) => new TombsBossPhase
+                    {
+                        HealthAtOrBelow = health, HeroCardId = TombsCampaign.PhaseHero(lord, i + 1),
+                        HeroPowerCardId = TombsCampaign.PhasePower(lord, i + 1, false), Deck = deck,
+                    }).ToArray());
+                },
+            },
+        };
+        match.Start();
+        var game = match.Game;
+        if (seat == 2) Check(game.Process(EndTurnTask.Any(game.Player1)), "start the boss's turn");
+        var boss = game.Player2;
+        var actor = game.CurrentPlayer;
+        actor.BaseMana = 10;
+        for (int phase = 1; phase <= 2; phase++)
+        {
+            var oldHero = boss.Hero;
+            var oldPower = oldHero.HeroPower;
+            int threshold = phase == 1 ? 200 : 100;
+            oldHero.Damage = oldHero.BaseHealth - threshold - 1;
+            bool madeOfMurlocs = phase == 1 && lord == "ULDA_BOSS_39h";
+            oldHero.Armor = madeOfMurlocs ? 7 : 0;
+            int weaponId = oldHero.Weapon.Id;
+            if (madeOfMurlocs) LeaveBoardSummon(match, boss, "CS2_168");
+            actor.UsedMana = 0;
+            bool frostbolt = phase == 1 && lord == "ULDA_BOSS_37h";
+            var spell = Generic.DrawCard(actor, Cards.FromId(frostbolt ? "CS2_024" : "CS2_062"));
+            FlushFieldHistory(match);
+            int cursor = capture.Packets.Count;
+            Check(game.Process(PlayCardTask.Any(actor, spell, frostbolt ? oldHero : null)), "the spell crosses a Plague Lord's threshold");
+            FlushFieldHistory(match);
+
+            var rows = History(capture, cursor);
+            var hero = boss.Hero;
+            string label = lord + " phase " + (phase + 1) + " seat " + seat;
+            int start = rows.FindIndex(row => row.HasPowerStart && row.PowerStart.Type == HistoryBlock.Type.TRIGGER
+                && row.PowerStart.Source == (madeOfMurlocs ? oldPower.Id : oldHero.Id));
+            int end = start < 0 ? -1 : rows.FindIndex(start + 1, row => row.HasPowerStart || row.HasPowerEnd);
+            int retiredPower = rows.FindIndex(row => IsZone(row, oldPower.Id, EngineZone.SETASIDE));
+            int newPower = rows.FindIndex(row => row.HasFullEntity && row.FullEntity.Entity == hero.HeroPower.Id);
+            Check(start >= 0 && start < newPower && newPower < end && start < retiredPower && retiredPower < end
+                && SnapshotTag(rows[newPower], GameTag.ZONE) == (int)EngineZone.PLAY,
+                label + " retires and creates primary power inside the phase trigger");
+            Check(hero.Card.Id == TombsCampaign.PhaseHero(lord, phase)
+                && hero.HeroPower.Card.Id == TombsCampaign.PhasePower(lord, phase, false), label + " phase definitions");
+            if (tekahn)
+            {
+                Check(hero == oldHero && !rows.Any(row => row.HasTagChange && row.TagChange.Tag == (int)GameTag.HERO_ENTITY),
+                    label + " keeps Tekahn's existing portrait");
+            }
+            else
+            {
+                CheckReplacementHeroFull(rows, hero.Id, oldHero.Id, boss.PlayerId, label);
+                int full = rows.FindIndex(row => row.HasFullEntity && row.FullEntity.Entity == hero.Id);
+                int link = rows.FindIndex(row => row.HasTagChange && row.TagChange.Entity == boss.Id
+                    && row.TagChange.Tag == (int)GameTag.HERO_ENTITY && row.TagChange.Value == hero.Id);
+                Check(start < retiredPower && retiredPower < full && full < link && link < newPower
+                    && rows[full].FullEntity.Name == hero.Card.Id,
+                    label + " creates the new portrait before linking the new hero and power");
+                Check(SnapshotTag(rows[full], GameTag.HEALTH) == threshold && SnapshotTag(rows[full], GameTag.DAMAGE) == 2
+                    && SnapshotTag(rows[full], GameTag.WEAPON) == weaponId && SnapshotTag(rows[full], GameTag.ARMOR) == (madeOfMurlocs ? 7 : 0),
+                    label + " creates the hero with maximum Health, damage, armor and the existing weapon");
+                Check(SnapshotTag(rows[full], (GameTag)3438) == 0
+                    && rows[full].FullEntity.Tags.All(tag => tag.Name != (int)GameTag.SUPPRESS_ALL_SUMMON_VO),
+                    label + " enables standard summon FX and voice");
+            }
+            if (frostbolt)
+                Check(hero.IsFrozen && TombsWireTag(rows, hero.Id, GameTag.FROZEN, 1)
+                    && !TombsWireTag(rows, oldHero.Id, GameTag.FROZEN, 1), label + " freezes the new portrait on the wire");
+            CheckReplacementBlocks(rows, label);
+        }
+        TombsAdmit("tombs-plague-lord-transition", lord, seat, capture.HistorySnapshots(), game);
+    }
+
     private static bool AdmitPlagueLordPhase(string id)
     {
         if (id is "ULD_172" or "ULD_715" or "ULD_715t" or "ULD_718" or "ULD_707")
@@ -155,9 +246,15 @@ internal static partial class Program
                 break;
             case "ULDA_BOSS_37p3": case "ULDA_BOSS_37px3":
                 Summon(enemy, wisp);
+                Summon(boss, yeti);
                 Use();
                 var demise = boss.HandZone.Single(c => c.Card.Id == "ULDA_BOSS_37t");
                 Check(!enemy.BoardZone.Any() && TombsWireTag(History(capture, cursor), demise.Id, GameTag.ZONE, (int)SabberStoneCore.Enums.Zone.HAND), "a lethal Death's Gaze adds Untimely Demise to hand");
+                var gaze = History(capture, cursor).Where(row => row.HasSubSpellStart &&
+                    row.SubSpellStart.SpellPrefabGuid.EndsWith(":1f77cfbb2d94e3f4982cf07e849fa699", StringComparison.Ordinal)).ToArray();
+                Check(gaze.Length == (power == "ULDA_BOSS_37px3" ? 1 : 0)
+                    && gaze.All(row => row.SubSpellStart.SourceEntityId == boss.Hero.HeroPower.Id),
+                    "Heroic Death's Gaze sends one native area effect for both boards");
                 break;
             case "ULDA_BOSS_40p1":
                 var saved = Summon(boss, yeti);

@@ -54,9 +54,12 @@ namespace SabberStoneCore.Tasks
 			// Card recipes are shared across games; execution status belongs in the return value.
 
 			for (int i = 0; i < _tasks.Length; ++i)
-				if (_tasks[i].Process(in game, in controller, in source, in target, in currentStack) !=
+			{
+				var currentTarget = Actions.HeroSwapRules.ResolvePhaseHero(target);
+				if (_tasks[i].Process(in game, in controller, in source, in currentTarget, in currentStack) !=
 				    TaskState.COMPLETE)
 					break;
+			}
 
 			//Game.TaskStack = temp;
 			return TaskState.COMPLETE;

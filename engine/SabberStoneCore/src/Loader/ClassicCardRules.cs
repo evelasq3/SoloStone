@@ -21,6 +21,35 @@ namespace SabberStoneCore.Loader
                 case "VAN_EX1_248":
                     card.Overload = 2;
                     break;
+                // The 2014 Classic printings keep their original numbers and targets.
+                case "VAN_CS1_112":
+                    card.Power = new Power { PowerTask = ComplexTask.Create(new DamageTask(2, EntityType.ENEMIES, true),
+                        new HealTask(2, EntityType.FRIENDS)) };
+                    break;
+                case "VAN_CS1_130":
+                    card.SetPlayRequirements(new Dictionary<PlayReq, int> { { PlayReq.REQ_TARGET_TO_PLAY, 0 } });
+                    card.Power = new Power { PowerTask = new DamageTask(2, EntityType.TARGET, true) };
+                    break;
+                case "VAN_CS2_009":
+                    var enchant = Cards.FromId("CS2_009e").Clone();
+                    enchant.Power = new Power { Enchant = new Enchant(Effects.Attack_N(2), Effects.Health_N(2),
+                        new Effect(GameTag.TAUNT, EffectOperator.SET, 1)) };
+                    card.Power = new Power { PowerTask = new CustomTask((g, c, s, t, stack) =>
+                        Actions.Generic.AddEnchantmentBlock(g, enchant, (IPlayable)s, t, 0, 0, 0)) };
+                    break;
+                case "VAN_CS2_042":
+                    card.Power = new Power { PowerTask = new DamageTask(3, EntityType.TARGET) };
+                    break;
+                case "VAN_EX1_134":
+                    card.Power = new Power { ComboTask = new DamageTask(2, EntityType.TARGET) };
+                    break;
+                case "VAN_EX1_250":
+                    card.Overload = 3;
+                    break;
+                case "VAN_EX1_259":
+                    card.Overload = 2;
+                    card.Power = new Power { PowerTask = new DamageTask(2, 1, EntityType.OP_MINIONS, true) };
+                    break;
                 case "VAN_EX1_560":
                     card.Power = new Power { Aura = new Aura(AuraType.CONTROLLERS,
                         new Effect(GameTag.TIMEOUT, EffectOperator.SET, -60)) };
@@ -85,7 +114,7 @@ namespace SabberStoneCore.Loader
                 case "VAN_EX1_084":
                     card.Power = new Power { Trigger = new Trigger(TriggerType.SUMMON) {
                         TriggerSource = TriggerSource.FRIENDLY, Condition = SelfCondition.IsTagValue(GameTag.ATK, 3, RelaSign.LEQ),
-                        SingleTask = ComplexTask.Charge(EntityType.EVENT_SOURCE) } };
+                        SingleTask = ComplexTask.Charge(EntityType.TARGET) } };
                     break;
                 case "VAN_EX1_103":
                     card.Power = new Power { PowerTask = ComplexTask.Create(new IncludeTask(EntityType.ALLMINIONS_NOSOURCE),
@@ -121,11 +150,6 @@ namespace SabberStoneCore.Loader
                     card.Power = new Power { Trigger = new Trigger(TriggerType.SECRET_REVEALED) {
                         SingleTask = new AddEnchantmentTask("EX1_536e", EntityType.WEAPON) } };
                     break;
-                case "VAN_EX1_549":
-                    var reqs = new Dictionary<PlayReq, int>(card.PlayRequirements);
-                    reqs.Remove(PlayReq.REQ_FRIENDLY_TARGET);
-                    card.SetPlayRequirements(reqs);
-                    break;
                 case "VAN_NEW1_008b":
                     card.Power = new Power { PowerTask = new HealTask(5, EntityType.TARGET) };
                     break;
@@ -150,6 +174,42 @@ namespace SabberStoneCore.Loader
                     break;
                 case "PRO_001b":
                     card.Power = new Power { PowerTask = ComplexTask.Create(new DamageTask(4, EntityType.TARGET), new DrawTask()) };
+                    break;
+                // The 2014 Classic prints keep their original numbers, targets and tiers.
+                case "VAN_CS2_089":
+                    card.SetPlayRequirements(new Dictionary<PlayReq, int> { { PlayReq.REQ_TARGET_TO_PLAY, 0 } });
+                    card.Power = new Power { PowerTask = new HealTask(6, EntityType.TARGET) };
+                    break;
+                case "VAN_CS2_097":
+                    card.Power = new Power { Trigger = new Trigger(TriggerType.ATTACK) {
+                        TriggerSource = TriggerSource.HERO, SingleTask = new HealTask(2, EntityType.HERO) } };
+                    break;
+                case "VAN_EX1_258":
+                    card.Power = new Power { Trigger = new Trigger(TriggerType.PLAY_CARD) {
+                        TriggerSource = TriggerSource.FRIENDLY, Condition = SelfCondition.IsOverloadCard,
+                        SingleTask = new AddEnchantmentTask("EX1_258e", EntityType.SOURCE) } };
+                    break;
+                case "VAN_EX1_365":
+                    card.SetPlayRequirements(new Dictionary<PlayReq, int> { { PlayReq.REQ_TARGET_TO_PLAY, 0 } });
+                    break;
+                case "VAN_EX1_572":
+                    card.Power = new Power { Trigger = new Trigger(TriggerType.TURN_END) {
+                        SingleTask = ComplexTask.Create(new RandomEntourageTask(), new AddStackTo(EntityType.HAND)) } };
+                    break;
+                case "VAN_EX1_625":
+                    card.Power = new Power { PowerTask = ComplexTask.Create(
+                        new ConditionTask(EntityType.SOURCE, LegacyPoweredUpRules.ShadowformTwo),
+                        ComplexTask.True(new ReplaceHeroPower(Cards.FromId("EX1_625t2"))),
+                        new FlagTask(false, new ConditionTask(EntityType.SOURCE, LegacyPoweredUpRules.ShadowformVoid)),
+                        ComplexTask.True(new ReplaceHeroPower(Cards.FromId("EX1_625t2"))),
+                        ComplexTask.False(new ReplaceHeroPower(Cards.FromId("EX1_625t")))) };
+                    card.PoweredUpWhen(LegacyPoweredUpRules.InShadowform);
+                    break;
+                case "VAN_EX1_549":
+                case "VAN_NEW1_003":
+                    var reqs = new Dictionary<PlayReq, int>(card.PlayRequirements);
+                    reqs.Remove(PlayReq.REQ_FRIENDLY_TARGET);
+                    card.SetPlayRequirements(reqs);
                     break;
                 default: return;
             }

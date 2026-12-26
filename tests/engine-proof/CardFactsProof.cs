@@ -162,7 +162,7 @@ internal static class CardFactsProof
         Check(root.GetProperty("meta").GetString() == CardFacts.Meta && root.GetProperty("exportSha256").GetString() == facts.Overlay.ExportSha256,
             "the drift file belongs to this card file");
         var ids = root.GetProperty("clientRows").EnumerateArray().Select(e => e.GetString()).ToList();
-        var overlayIds = new HashSet<string>(facts.Overlay.Cards.Select(d => d.CardId));
+        var overlayIds = new HashSet<string>(facts.Overlay.Cards.Where(d => !d.ScopedSnapshot).Select(d => d.CardId));
         foreach (string id in ids)
         {
             Check(!overlayIds.Contains(id), "a client row is a base row: " + id);
@@ -264,7 +264,7 @@ internal static class CardFactsProof
             Check(hash.GetString() == actual, "text hash: " + row.GetProperty("id").GetString());
             hashed++;
         }
-        Check(hashed == 6915 + 9126, "text hash count " + hashed);
+        Check(hashed == 6916 + 9126, "text hash count " + hashed);
     }
 
     // Guard against a comparison that cannot fail: each mutation must be seen.

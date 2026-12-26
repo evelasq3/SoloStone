@@ -206,7 +206,7 @@ internal static class ScholomanceHunterWarriorProof
             var g = Fixture(1, CardClass.HUNTER); var p = g.Player1;
             var slate = Summon(p, "SCH_539");
             var yeti = Summon(p.Opponent, "CS2_182");
-            Play(g, p, "CS1_130", yeti); // Holy Smite, 2 damage
+            Play(g, p, "CS1_130", yeti); // Holy Smite, 3 damage
             Ok(Dead(yeti), "the 1-damage spell is Poisonous and kills");
             // Damage spells to heroes are not Poisonous.
             int heroDamage = p.Opponent.Hero.Damage;
@@ -218,7 +218,7 @@ internal static class ScholomanceHunterWarriorProof
             var g = Fixture(2, CardClass.HUNTER); var p = g.Player1;
             var yeti = Summon(p.Opponent, "CS2_182");
             Play(g, p, "CS1_130", yeti);
-            Ok(!Dead(yeti) && yeti.Damage == 2, "without Professor Slate the 2-damage spell just damages");
+            Ok(!Dead(yeti) && yeti.Damage == 3, "without Professor Slate the 3-damage spell just damages");
         }
         // The opponent's Slate does not poison my spells; Silence turns my own off.
         {
@@ -226,7 +226,7 @@ internal static class ScholomanceHunterWarriorProof
             Summon(p.Opponent, "SCH_539");
             var yeti = Summon(p.Opponent, "CS2_182");
             Play(g, p, "CS1_130", yeti);
-            Ok(!Dead(yeti) && yeti.Damage == 2, "the opponent's Professor Slate does not poison my spells");
+            Ok(!Dead(yeti) && yeti.Damage == 3, "the opponent's Professor Slate does not poison my spells");
             var mine = Summon(p, "SCH_539");
             var second = Summon(p.Opponent, "CS2_182");
             Play(g, p, "CS1_130", second);
@@ -234,7 +234,7 @@ internal static class ScholomanceHunterWarriorProof
             mine.Silence();
             var third = Summon(p.Opponent, "CS2_182");
             Play(g, p, "CS1_130", third);
-            Ok(!Dead(third) && third.Damage == 2, "a silenced Professor Slate stops poisoning");
+            Ok(!Dead(third) && third.Damage == 3, "a silenced Professor Slate stops poisoning");
         }
     }
 

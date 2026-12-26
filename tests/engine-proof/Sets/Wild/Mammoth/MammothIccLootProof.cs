@@ -24,7 +24,7 @@ internal static class MammothIccLootProof
             int Tag(GameTag tag) => tags.GetValueOrDefault((int)tag);
             Core2026Proof.Check(card != null && card.Implemented && card.AssetId == row.GetProperty("dbf").GetInt32(), id + " implemented identity");
             Core2026Proof.Check(card.Name == row.GetProperty("name").GetString(), id + " pinned name");
-            if (id != "LOOT_392" && row.TryGetProperty("text", out var text))
+            if (row.TryGetProperty("text", out var text))
                 Core2026Proof.Check(card.Text == text.GetString() || card.Text == text.GetString() + " @spelldmg", id + " pinned text");
             Core2026Proof.Check(card.Cost == Tag(GameTag.COST) && card.ATK == Tag(GameTag.ATK) && card.Health == Tag(GameTag.HEALTH) &&
                 card[GameTag.DURABILITY] == Tag(GameTag.DURABILITY), id + " pinned cost and stats");
@@ -269,9 +269,12 @@ internal static class MammothIccLootProof
     {
         Play(g, p, id);
         Core2026Proof.Check(p.Opponent.Hero.Damage == 0, "Pillager has no damage without Combo");
+        var victim = Summon(p.Opponent, "CS2_182");
         Play(g, p, "CS2_171");
-        Play(g, p, id, p.Opponent.Hero);
-        Core2026Proof.Check(p.Opponent.Hero.Damage == 2, "Pillager counts only the other cards played this turn");
+        var second = Add(p, id);
+        Core2026Proof.Check(!OffersPlay(p, second, p.Opponent.Hero), "Pillager targets minions only, never the enemy hero");
+        PlayEntity(g, p, second, victim);
+        Core2026Proof.Check(victim.Damage == 4, "Pillager deals 2 damage per other card played this turn");
     }
 
     private static void DarkPact(Game g, Controller p, string id)
@@ -282,7 +285,7 @@ internal static class MammothIccLootProof
         var spell = Add(p, id);
         Core2026Proof.Check(!OffersPlay(p, spell, enemy), "Dark Pact cannot target an enemy minion");
         PlayEntity(g, p, spell, friendly);
-        Core2026Proof.Check(friendly.Zone == p.GraveyardZone && p.Hero.Damage == 6 && enemy.Health == 5, "Dark Pact destroys the target and heals for 4");
+        Core2026Proof.Check(friendly.Zone == p.GraveyardZone && p.Hero.Damage == 2 && enemy.Health == 5, "Dark Pact destroys the target and heals for 8");
     }
 
     private static void Hydra(Game g, Controller p, string id)
@@ -526,10 +529,11 @@ internal static class MammothIccLootProof
         var enemy = Summon(p.Opponent, "CS2_182");
         Summon(p.Opponent, "LOOT_526");
         var dormant = p.Opponent.BoardZone.Last();
-        var discarded = Add(p, "CS2_182");
+        var cards = new[] { Add(p, "CS2_182"), Add(p, "CS2_182"), Add(p, "CS2_182") };
         Play(g, p, id);
-        Core2026Proof.Check(p.HandZone.IsEmpty && discarded.Zone == p.GraveyardZone && p.DiscardedEntities.Contains(discarded.Id),
-            "Cataclysm discards the remaining hand");
+        Core2026Proof.Check(p.HandZone.Count == 1 && p.DiscardedEntities.Count == 2 &&
+            cards.Count(c => c.Zone == p.GraveyardZone && p.DiscardedEntities.Contains(c.Id)) == 2,
+            "Cataclysm discards exactly 2 random cards from hand");
         Core2026Proof.Check(friendly.Zone == p.GraveyardZone && enemy.Zone == p.Opponent.GraveyardZone &&
             p.Hero.Armor == 3 && p.Opponent.BoardZone.Single() == dormant, "Cataclysm destroys both boards' interactable minions");
     }
@@ -541,12 +545,15 @@ internal static class MammothIccLootProof
         var spell = Add(p, id);
         Core2026Proof.Check(!OffersPlay(p, spell, enemy), "Unstable Evolution cannot target enemy minions");
         PlayEntity(g, p, spell, body);
-        Core2026Proof.Check(p.BoardZone.Single().Card.Cost == 1 && p.HandZone.Single().Card.Id == "LOOT_504t", "Unstable Evolution transforms a 0-drop and adds the repeat spell");
-        PlayEntity(g, p, p.HandZone.Single(), p.BoardZone.Single());
+        var firstEcho = p.HandZone.Single();
+        Core2026Proof.Check(p.BoardZone.Single().Card.Cost == 1 && firstEcho.Card.Id == "LOOT_504" && firstEcho[GameTag.GHOSTLY] == 1,
+            "Unstable Evolution transforms a 0-drop and adds the Echo ghost copy");
+        PlayEntity(g, p, firstEcho, p.BoardZone.Single());
         var repeat = p.HandZone.Single();
-        Core2026Proof.Check(p.BoardZone.Single().Card.Cost == 2 && repeat.Card.Id == "LOOT_504t", "repeat spell evolves again and renews itself");
+        Core2026Proof.Check(p.BoardZone.Single().Card.Cost == 2 && repeat.Card.Id == "LOOT_504" && repeat[GameTag.GHOSTLY] == 1,
+            "Echo ghost evolves again and creates another Echo ghost copy");
         End(g);
-        Core2026Proof.Check(repeat.Zone == p.SetasideZone, "the unused repeat spell expires at turn end");
+        Core2026Proof.Check(repeat.Zone == p.SetasideZone, "the unused Echo ghost expires at turn end");
     }
 
     private static void Darkness(Game g, Controller p, string id)

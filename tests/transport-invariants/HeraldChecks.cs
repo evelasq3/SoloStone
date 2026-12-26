@@ -41,8 +41,9 @@ internal static class HeraldChecks
             Check(shown.CardId == "CATA_580t" && shown.Get(GameTag.ATK) == 2 * factor
                 && shown.Get(GameTag.HEALTH) == factor && shown.Get(GameTag.TAG_SCRIPT_DATA_NUM_1) == 2 * factor,
                 "Herald wire publishes class identity, actual doubling and effect magnitude");
-            Check(HeraldRules.Count(p) == count + 1 && session.Client.Entities.Values.All(e => e.Get((GameTag)4327) == 0),
-                "unqualified native amount tag 4327 stays blocked; engine progression still advances");
+            Check(HeraldRules.Count(p) == count + 1 && session.Client.Entities[p.Id].Get((GameTag)4327) == count + 1
+                && session.Client.Entities.Values.Where(e => e.Id != p.Id && e.Id != p.Opponent.Id).All(e => e.Get((GameTag)4327) == 0),
+                "#746: tag 4327 publishes the player entity's running Herald count; other entities stay at 0");
             // Lean (from the card text): 955 = count >= 4 ? 2 : count % 2, on every live Soldier.
             int variant = new[] { 1, 0, 1, 2, 2 }[count];
             foreach (var live in p.BoardZone.Where(e => e.Card.Id == "CATA_580t"))

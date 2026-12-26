@@ -53,7 +53,7 @@ internal static class B17TargetingConditionsProof
         var source = (Minion)Add(p, id);
         Check(source != null && source.ValidPlayTargets.Contains(low) && !source.ValidPlayTargets.Contains(high), "source Health bounds targets");
         new AddEnchantmentTask("CS2_009e", EntityType.TARGET).Process(g, p, p.Hero, source, new TaskStack());
-        Check(source.Health == 4 && source.ValidPlayTargets.Contains(high), "hand Health buff changes target threshold: " + source.Health);
+        Check(source.Health == 5 && source.ValidPlayTargets.Contains(high), "hand Health buff changes target threshold: " + source.Health);
         Check(p.Options().Any(t => t.Source?.Id == source.Id && t.Target?.Id == high.Id), "options use live source threshold");
         foreach (var next in Copies(g))
         {

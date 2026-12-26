@@ -12,6 +12,8 @@
   "credits.intro.title": "CREDITS",
   "credits.lorekeepers.body": "Retail rules checks and Wild animation logs.\n\nZephyrus00 - Retail rules across 16+ threads, 37.2 logs, 8 engine bug catches\nEvan - 874 scrubbed retail replays (5,578 cards) powering +56 retail animations\nZercrow - 6 build 37.2 Wild log drops, 7 rules verified, 26 card animations\nkrushkavodu - Build 37.2 Acolyte of Infinity logs and Azalina empty-deck proof",
   "credits.lorekeepers.title": "LOREKEEPERS",
+  "credits.modmancers.body": "Community mods, custom campaigns, and standalone experiences.\n\nLucho - ChronoClash: enhanced Dungeon Run roguelike with 11 classes, 250+ bosses,\nbranching map, 160+ custom relics, 4,600+ card smart draft, 33 Hero Powers, Ascension",
+  "credits.modmancers.title": "MODMANCERS",
   "credits.stonesmiths.body": "Code, modes, tools, and fixes.\n\nKeyStarr - Creator: offline engine, plugin, launcher, ladder, Wild, Arena, AI\nSlayer - Dungeon Run, Monster Hunt, Classic, co-op, LoE, macOS, Wild sets, CI\nbubbl3 - Deck Tracker and Stats, Linux/Wine, Options, languages, Demon Hunter\nblamefire - The Dalaran Heist, Tombs of Terror, chapter-based run framework\nAyLmao - Resizable Deck Tracker, Classic glows/UI, Feats icon, backup/Sylvanas\nCR.OVER.9.8 & Tom - Catrina Muerte, Floop, buff thumbnails, weapon/hand fixes\nMryicode - Turn-90 draw rule, retail mulligan order, hero-replacement triggers\nMolter - Arena NPC difficulty scaling, Classic/Underground Arena, 200-deck pool\nkaister1231 - Simplified Chinese save picker and Sandbox options\nyoulingse - Persistent free/anti-scam notice in launchers and in-game Help",
   "credits.stonesmiths.title": "STONESMITHS",
   "difficulty.name.easy": "Easy",

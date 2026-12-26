@@ -128,11 +128,11 @@ namespace SabberStoneCore.CardSets.Client.Adventures.TombsOfTerror
             c?.Opponent?.AppliedEnchantments?.Exists(e => e.Card.Id == "ULDA_102e") == true;
     }
 
-    /// <summary>A later phase of a Plague Lord: at or below <see cref="HealthAtOrBelow"/> its Hero Power becomes
-    /// <see cref="HeroPowerCardId"/>, its deck is replaced by <see cref="Deck"/> and it draws <see cref="ExtraCards"/>.</summary>
+    /// <summary>A later phase of a Plague Lord, with a threshold, optional hero and power, and a replacement deck.</summary>
     public sealed class TombsBossPhase
     {
         public int HealthAtOrBelow { get; set; }
+        public string HeroCardId { get; set; }
         public string HeroPowerCardId { get; set; }
         public string[] Deck { get; set; } = Array.Empty<string>();
         public string[] ExtraCards { get; set; } = Array.Empty<string>();
@@ -148,7 +148,7 @@ namespace SabberStoneCore.CardSets.Client.Adventures.TombsOfTerror
     public static class TombsBossPhases
     {
         // The later phases wait on the boss's side as payload entries: one header per phase (Value: the Health threshold,
-        // Link: the Hero Power, Generation: its order) and one entry per card of its deck (Value 1: an extra card drawn at once).
+        // Card: the new hero or a marker, Link: the Hero Power, Generation: its order) and one entry per card of its deck.
         private const int PhaseKey = 19021, PhaseCardKey = 19022;
 
         /// <summary>Installs the phases a fight starts with (empty for an ordinary boss). Call before <see cref="Game.StartGame"/>.</summary>
@@ -158,10 +158,12 @@ namespace SabberStoneCore.CardSets.Client.Adventures.TombsOfTerror
             for (int i = 0; i < phases.Count; i++)
             {
                 var phase = phases[i];
+                var hero = phase.HeroCardId == null ? null : Cards.FromId(phase.HeroCardId);
                 var power = phase.HeroPowerCardId == null ? null : Cards.FromId(phase.HeroPowerCardId);
-                if (phase.HealthAtOrBelow <= 0 || power != null && power.Type != CardType.HERO_POWER)
-                    throw new ArgumentException("A boss phase needs a positive Health threshold and a Hero Power card.");
-                var header = PayloadRules.StoreCard(boss, PhaseKey, Cards.FromId("GAME_005"), 0);
+                if (phase.HealthAtOrBelow <= 0 || hero != null && hero.Type != CardType.HERO
+                    || power != null && power.Type != CardType.HERO_POWER)
+                    throw new ArgumentException("A boss phase needs a positive Health threshold and valid hero and power definitions.");
+                var header = PayloadRules.StoreCard(boss, PhaseKey, hero ?? Cards.FromId("GAME_005"), 0);
                 header[PayloadRules.Value] = phase.HealthAtOrBelow;
                 header[PayloadRules.Link] = power?.AssetId ?? 0;
                 header[PayloadRules.Generation] = i + 1;
@@ -192,18 +194,20 @@ namespace SabberStoneCore.CardSets.Client.Adventures.TombsOfTerror
             int threshold = phase[PayloadRules.Value];
             foreach (var done in reached) done[PayloadRules.Value] = 0;
             var power = phase[PayloadRules.Link] > 0 ? Cards.FromAssetId(phase[PayloadRules.Link]) : null;
-            if (power != null)
+            if (phase.Card.Type == CardType.HERO && phase.Card.Id != hero.Card.Id)
+                hero = HeroSwapRules.ReplacePhaseHero(boss, phase.Card, power ?? hero.HeroPower.Card, threshold);
+            else
             {
-                SharedAdventure.AdventureHeroPowers.Replace(boss, hero, power);
-                TombsFinale.ApplyPhaseCost(game);
+                if (power != null) SharedAdventure.AdventureHeroPowers.Replace(boss, hero, power);
+                // Tekahn retains his hero entity, including the damage trigger used for the next threshold.
+                if (hero.BaseHealth > threshold)
+                {
+                    int health = hero.Health;
+                    hero.BaseHealth = threshold;
+                    hero.Damage = threshold - health;
+                }
             }
-            // The phase caps the boss's maximum Health (a Plague Lord's phases are 200 and 100) while its current Health stays.
-            if (threshold > 0 && hero.BaseHealth > threshold)
-            {
-                int health = hero.Health;
-                hero.BaseHealth = threshold;
-                hero.Damage = Math.Max(0, threshold - health);
-            }
+            if (power != null) TombsFinale.ApplyPhaseCost(game);
             // Vesh keeps his undrawn Surprises when his phase changes; every other card of the old deck leaves it.
             bool murlocLord = hero.Card.Id.StartsWith("ULDA_BOSS_39h", StringComparison.Ordinal);
             foreach (var old in boss.DeckZone.ToArray())

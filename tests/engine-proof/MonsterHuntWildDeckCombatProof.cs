@@ -142,8 +142,8 @@ internal static partial class MonsterHuntHeroesProof
         weapon.Destroy();
         game.DeathProcessingAndAuraUpdate();
         Check(player.Hero.Weapon == null && charger.AttackDamage == charger.Card.ATK + 2 && charger.Health == charger.Card.Health + 1 &&
-            HasAttachment(charger, "GIL_653e"), "the Axe's deathrattle gives its exact buff to the only eligible Rush minion");
-        Console.WriteLine("PASS M7 mechanic OG_045 OG_045a OG_267 OG_267e GIL_653 GIL_653e: friendly death, Beast generation, equipped weapon buff, and Rush-only weapon deathrattle");
+            HasAttachment(charger, "GIL_653e"), "the Axe's deathrattle gives its exact buff to the only eligible friendly minion");
+        Console.WriteLine("PASS M7 mechanic OG_045 OG_045a OG_267 OG_267e GIL_653 GIL_653e: friendly death, Beast generation, equipped weapon buff, and any-friendly-minion weapon deathrattle");
     }
 
     private static void CorneredSentry()

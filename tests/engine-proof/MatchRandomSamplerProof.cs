@@ -30,11 +30,11 @@ internal static class MatchRandomSamplerProof
     private static string ClassName(CardClass c) => (int)c == 14 ? "DEMONHUNTER" : c.ToString();
 
     private static Game NewGame(int seed, FormatType format, CardClass hero, CardClass opponent = CardClass.WARRIOR,
-        IEnumerable<Card> opponentDeck = null, IEnumerable<Card> deck = null, bool fill = false, bool unversioned = false)
+        IEnumerable<Card> opponentDeck = null, IEnumerable<Card> deck = null, bool fill = false)
     {
         var game = new Game(new GameConfig {
             RandomSeed = seed, StartPlayer = 1, Shuffle = false, SkipMulligan = true, Logging = false, History = true,
-            FormatType = format, PoolFormat = GenerationFormat.Standard, UnversionedRandomPoolReplay = unversioned, EnableCorpses = hero == CardClass.DEATHKNIGHT || opponent == CardClass.DEATHKNIGHT,
+            FormatType = format, PoolFormat = GenerationFormat.Standard, EnableCorpses = hero == CardClass.DEATHKNIGHT || opponent == CardClass.DEATHKNIGHT,
             Player1HeroClass = hero, Player2HeroClass = opponent, FillDecks = fill,
             Player1Deck = (deck ?? Enumerable.Repeat(Cards.FromId("CS2_179"), 30)).ToList(),
             Player2Deck = (opponentDeck ?? Enumerable.Repeat(Cards.FromId("CS2_179"), 30)).ToList() });
@@ -356,12 +356,11 @@ internal static class MatchRandomSamplerProof
     // Positive control first: with another source the same card does come up, so the absence below is not luck.
     private static void SourceExclusion(Dictionary<string, OfflinePoolPolicy.Member> members)
     {
-        foreach (var legacy in new[] { false, true })
         {
-            // Legacy lists hold the old printing of the Shredder; a record from before the policy replays those lists.
-            var shredder = Cards.FromId(legacy ? "GVG_114" : "CORE_GVG_114");
+            // Modern printing of the Shredder; the match pool holds the current card.
+            var shredder = Cards.FromId("CORE_GVG_114");
             int cost = shredder.Cost;
-            var g = NewGame(7, FormatType.FT_WILD, CardClass.MAGE, unversioned: legacy);
+            var g = NewGame(7, FormatType.FT_WILD, CardClass.MAGE);
             var c = g.Player1;
             var self = Entity.FromCard(c, shredder);
             var other = Entity.FromCard(c, Cards.FromId("CS2_231"));
@@ -383,16 +382,15 @@ internal static class MatchRandomSamplerProof
                     if (isSelf) selfRolls += hits; else controlRolls += hits;
                 }
             }
-            Check(controlRolls > 0, $"control: another source rolls the Shredder (legacy={legacy}); the bucket is not empty");
-            if (legacy) Check(selfRolls > 0, $"legacy replay keeps the old behaviour: the source can roll itself ({selfRolls})");
-            else Check(selfRolls == 0, $"the Shredder rolled itself {selfRolls} times of {3 * n} summon/transform picks");
+            Check(controlRolls > 0, $"control: another source rolls the Shredder; the bucket is not empty");
+            Check(selfRolls == 0, $"the Shredder rolled itself {selfRolls} times of {3 * n} summon/transform picks");
         }
         var generating = Entity.FromCard(NewGame(3, FormatType.FT_WILD, CardClass.MAGE).Player1, Cards.FromId("CORE_EX1_189"));
         var withSource = RandomCardTask.GetCardList(generating, CardType.MINION, rarity: Rarity.LEGENDARY);
         Check(!withSource.Any(x => x.Id == "CORE_EX1_189") && withSource.Count > 50, "a generated legendary never rolls its own source");
         var withOther = RandomCardTask.GetCardList(NewGame(3, FormatType.FT_WILD, CardClass.MAGE).Player1.Hero, CardType.MINION, rarity: Rarity.LEGENDARY);
         Check(withOther.Any(x => x.Id == "CORE_EX1_189"), "control: another source can roll it");
-        Console.WriteLine("PASS source exclusion: summon, transform and generate never roll their own source (positive control present; legacy replay keeps old rolls)");
+        Console.WriteLine("PASS source exclusion: summon, transform and generate never roll their own source (positive control present)");
     }
 
     // The cards the issue names, played for real.

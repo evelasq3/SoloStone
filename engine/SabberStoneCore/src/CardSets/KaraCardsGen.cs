@@ -17,6 +17,7 @@ using SabberStoneCore.CardSets.Client.Sets;
 using SabberStoneCore.Auras;
 using SabberStoneCore.Enchants;
 using SabberStoneCore.Conditions;
+using SabberStoneCore.EffectSystem;
 using SabberStoneCore.Enums;
 using SabberStoneCore.Model;
 using SabberStoneCore.Model.Entities;
@@ -353,9 +354,12 @@ namespace SabberStoneCore.CardSets
 			// --------------------------------------------------------
 			cards.Add("KAR_069", new CardDef(new Power
 			{
-				PowerTask = ComplexTask.Create(
-					new RandomCardTask(EntityType.OP_HERO),
-					new AddStackTo(EntityType.HAND))
+				PowerTask = EffectContext.Task(ctx =>
+				{
+					var chosen = ctx.PickRandomCard(Client.Sets.CoreCostPools.OtherClassCard(), recipeDbfId: Client.Core2026.Swashburglar.DbfId);
+					if (chosen != null) ctx.AddToHand(chosen.Id);
+					return TaskState.COMPLETE;
+				})
 			}));
 
 			// ----------------------------------------- MINION - ROGUE
@@ -692,7 +696,7 @@ namespace SabberStoneCore.CardSets
 			// --------------------------------------------------------
 			cards.Add("KAR_036", new CardDef(new Power
 			{
-				Trigger = new Trigger(TriggerType.CAST_SPELL)
+				Trigger = new Trigger(TriggerType.AFTER_CAST)
 				{
 					TriggerSource = TriggerSource.FRIENDLY,
 					SingleTask = new AddEnchantmentTask("KAR_036e", EntityType.SOURCE)

@@ -147,10 +147,13 @@ partial class NativeBundleHarness
         var tabs = sections.Where(s => s.Attributes.ContainsKey("tab_id")).ToArray();
         bool hasWild = offered.Any(p => p.IsWildOffer);
         bool hasClassic = offered.Any(p => p.IsClassicOffer);
+        bool hasCosmetics = offered.Any(p => p.Kind == "CardBack" || p.Kind == "Coin" || p.Kind == "Pet" || p.Kind == "Board" || p.Kind == "HubTheme");
+        bool hasHeroSkins = any("HeroSkin");
         var expectedList = new List<(string Id, string Label, string Icon)> { ("standard", "Standard", "hs") };
         if (hasWild) expectedList.Add(("wild", "Wild", "bg"));
         if (hasClassic) expectedList.Add(("classic", "Classic", "other"));
-        expectedList.Add(("cosmetics", "Cosmetics", "featured"));
+        if (hasCosmetics) expectedList.Add(("cosmetics", "Cosmetics", "featured"));
+        if (hasHeroSkins) expectedList.Add(("hero_skins", "Hero Skins", "other"));
         check(tabs.Length <= 5, "fits the native five main-tab slots");
         check(tabs.Select(s => s.InternalName).SequenceEqual(expectedList.Select(e => e.Id))
             && tabs.Select(s => s.Label).SequenceEqual(expectedList.Select(e => e.Label)),
@@ -163,14 +166,17 @@ partial class NativeBundleHarness
             ["wild"] = new[] { ("wild_packs", "Packs", "Pack", "wild", "") }
                 .Concat(NativeShopTabs.DeckStyles.Select(s => ("wild_" + s.Style, s.Label, "Deck", "wild", s.Style))).ToArray(),
             ["classic"] = new[] { ("classic_packs", "Packs", "Pack", "classic", ""), ("classic_decks", "Classic Decks", "Deck", "classic", "") },
-            ["cosmetics"] = new[] { ("hero_skins", "Hero Skins", "HeroSkin", "", ""), ("card_backs", "Card Backs", "CardBack", "", ""), ("coin_list", "Coins", "Coin", "", ""), ("pet_list", "Pets", "Pet", "", ""), ("board_list", "Boards", "Board", "", ""), ("theme_list", "Game Themes", "HubTheme", "", "") } };
+            ["cosmetics"] = new[] { ("card_backs", "Card Backs", "CardBack", "", ""), ("coin_list", "Coins", "Coin", "", ""), ("pet_list", "Pets", "Pet", "", ""), ("board_list", "Boards", "Board", "", ""), ("theme_list", "Game Themes", "HubTheme", "", "") },
+            ["hero_skins"] = NativeShopTabs.HeroSkinTabs.Select(t => (t.Id, t.Label, "HeroSkin", "", t.Id)).ToArray() };
         bool MatchFormat(DeckRecipe r, string fmt) => fmt == "classic" ? r.IsClassic : fmt == "wild" ? r.IsWild : !r.IsClassic && !r.IsWild;
         bool MatchPack(LocalShopProduct p, string fmt) => p.Kind == "Pack" && (fmt == "classic" ? p.IsClassicOffer : fmt == "wild" ? p.IsWildOffer : !p.IsClassicOffer && !p.IsWildOffer);
+        string[] SkinHeroes(string subTabId) => NativeShopTabs.HeroSkinTabs.Single(t => t.Id == subTabId).Heroes;
         foreach (var top in tabs) {
             int start = sections.IndexOf(top);
             var inTab = sections.Skip(start + 1).TakeWhile(s => !s.Attributes.ContainsKey("tab_id")).ToArray();
             var subs = inTab.Where(s => s.Attributes.ContainsKey("subtab_id")).ToArray();
             var want = layout[top.InternalName].Where(t => t.Kind == "Pack" ? offered.Any(p => MatchPack(p, t.Format))
+                : t.Kind == "HeroSkin" ? offered.Any(p => p.Kind == "HeroSkin" && SkinHeroes(t.Style).Contains(p.Class))
                 : t.Format == "" ? any(t.Kind)
                 : offered.Any(p => (p.Kind == "Deck" || p.Kind == "Recipe") && library.Any(r => r.Id == p.RecipeId && MatchFormat(r, t.Format) && (t.Style == "" || r.Style == t.Style)))).ToArray();
             check(subs.Select(s => s.InternalName).SequenceEqual(want.Select(t => t.Id)) && subs.Select(s => s.Label).SequenceEqual(want.Select(t => t.Label)),
@@ -184,6 +190,20 @@ partial class NativeBundleHarness
                 if (want[i].Kind == "Pack") {
                     check(rows.All(p => MatchPack(p, want[i].Format)) && rows.Length == offered.Count(p => MatchPack(p, want[i].Format)),
                         subs[i].InternalName + ": every pack of its format");
+                    continue;
+                }
+                if (want[i].Kind == "HeroSkin") {
+                    var heroes = SkinHeroes(want[i].Style);
+                    check(rows.All(p => p.Kind == "HeroSkin" && heroes.Contains(p.Class))
+                        && rows.Length == offered.Count(p => p.Kind == "HeroSkin" && heroes.Contains(p.Class)),
+                        subs[i].InternalName + ": every hero skin of its class group");
+                    var subHeadings = new List<string>();
+                    foreach (string label in parts.Select(s => s.Label))
+                        if (subHeadings.Count == 0 || subHeadings[^1] != label) subHeadings.Add(label);
+                    var expectedSubHeadings = heroes
+                        .Where(h => offered.Any(p => p.Kind == "HeroSkin" && p.Class == h))
+                        .Select(h => NativeShopTabs.DeckClasses.Single(c => c.Hero == h).Label);
+                    check(subHeadings.SequenceEqual(expectedSubHeadings), subs[i].InternalName + ": class heading order");
                     continue;
                 }
                 if (want[i].Format == "") {
@@ -240,12 +260,17 @@ partial class NativeBundleHarness
                 check(section.Attributes["style"] == (section.InternalName.StartsWith("local-decks-") ? deckStyle : "standardsingle"), "native section geometry");
         }
         if (any("HeroSkin")) {
+            var groupedHeroes = NativeShopTabs.HeroSkinTabs.SelectMany(t => t.Heroes).ToArray();
+            check(groupedHeroes.Length == NativeShopTabs.DeckClasses.Length
+                && groupedHeroes.Distinct().Count() == groupedHeroes.Length
+                && groupedHeroes.All(h => NativeShopTabs.DeckClasses.Any(c => c.Hero == h)),
+                "hero skin sub-tabs partition all 11 classes exactly once");
             // A class with more skins than one section holds continues in same-labelled chunks; the class
-            // headings themselves must stay consecutive and in DeckClasses order.
+            // headings themselves must stay consecutive and in HeroSkinTabs order.
             var classHeadings = new List<string>();
             foreach (string label in sections.Where(s => s.InternalName.StartsWith("local-skins-")).Select(s => s.Label))
                 if (classHeadings.Count == 0 || classHeadings[^1] != label) classHeadings.Add(label);
-            check(classHeadings.SequenceEqual(NativeShopTabs.DeckClasses.Select(c => c.Label)), "hero class order");
+            check(classHeadings.SequenceEqual(groupedHeroes.Select(h => NativeShopTabs.DeckClasses.Single(c => c.Hero == h).Label)), "hero class order across sub-tabs");
         }
         check(sections.Where(s => s.InternalName.StartsWith("local-card-backs")).SelectMany(s => s.ProductOrder).Select(p => p.Item1)
             .SequenceEqual(offered.Where(p => p.Kind == "CardBack").Select(NativeShopPurchase.PmtId)), "card back chunks preserve catalogue order");

@@ -270,13 +270,12 @@ internal static class ForestLordCenariusProof
     private static void Goldens()
     {
         using var data = System.Text.Json.JsonDocument.Parse(File.ReadAllText("tests/goldens/standard-spike1.json"));
-        Check(data.RootElement.GetProperty("schema").GetInt32() == 2, "legacy golden schema");
+        Check(data.RootElement.GetProperty("schema").GetInt32() == 3, "golden schema");
         int plays = 0, answers = 0;
         foreach (var row in data.RootElement.GetProperty("games").EnumerateArray())
         {
             var expected = System.Text.Json.JsonSerializer.Deserialize<GameRecord>(row.GetRawText(),
                 new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-            expected.ReplaySchema = 2;
             var game = Simulation.Run(expected, replay: true, processed: task => {
                 if (task.PlayerTaskType == PlayerTaskType.PLAY_CARD && task.Source?.Card.Id == "EDR_209") plays++;
                 if (task is ChooseTask choice && choice.Controller.Choice?.SourceId is int source &&

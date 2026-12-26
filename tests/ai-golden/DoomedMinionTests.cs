@@ -52,6 +52,9 @@ public static class DoomedMinionTests
         var g = Fixture(CardClass.WARRIOR, CardClass.MAGE);
         var minion = Board(g, true, "CS2_182");
         SabberStoneCore.Actions.Generic.AddEnchantmentBlock(g, enchantment, minion, minion);
+        g.DeathProcessingAndAuraUpdate();
+        // Immediate death on bare attach (e.g. a scripted SET-Health enchantment with unset 0 value) is not a delayed doom.
+        if (!g.Player1.BoardZone.Any(m => m.Id == minion.Id)) return false;
         for (int i = 0; i < 2 && g.State != SabberStoneCore.Enums.State.COMPLETE; i++) g.Process(EndTurnTask.Any(g.CurrentPlayer));
         return !g.Player1.BoardZone.Any(m => m.Id == minion.Id);
     }
@@ -68,10 +71,9 @@ public static class DoomedMinionTests
         Check(tried > 1000, "the sweep must reach most enchantments: " + tried + "/" + enchantments.Length);
         var detected = new HashSet<string>(enchantments.Where(c => DoomedMinions.EnchantmentDooms(c.Id)).Select(c => c.Id));
         // Not self-destroys: two control swaps that return the minion to its owner at end of turn (Shadow Madness and a
-        // sibling), two bare-attach artifacts whose scripted numbers are unset in this harness, and Curse of Flame
-        // (ULDA_BOSS_67p2e), which deals 5 damage to all characters on its creator's turn (killing the 5-health Yeti in this
-        // harness) rather than self-destroying its bearer.
-        var other = new HashSet<string> { "CFM_603e", "EX1_334e", "CFM_063e", "ICC_827e", "ULDA_BOSS_67p2e" };
+        // sibling), one bare-attach artifact (ICC_827e), and Curse of Flame (ULDA_BOSS_67p2e), which deals 5 damage to
+        // all characters on its creator's turn (killing the 5-health Yeti in this harness) rather than self-destroying.
+        var other = new HashSet<string> { "CFM_603e", "EX1_334e", "ICC_827e", "ULDA_BOSS_67p2e" };
         var missed = died.Except(detected).Except(other).ToArray();
         Check(missed.Length == 0, "an enchantment the engine destroys its minion with is not detected: " + string.Join(",", missed));
         var wrong = detected.Except(died).ToArray();

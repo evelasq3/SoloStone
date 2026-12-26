@@ -127,8 +127,8 @@ internal static class WildQuickWinsProof
 
         // Verify key Wild-vs-Core stats and tags against facts/violet-hold-2026-09.json.
         var halazzi = Cards.FromId("TRL_900");
-        Check(halazzi.Cost == 5 && halazzi.ATK == 3 && halazzi.Health == 2 && !halazzi.Rush && halazzi[GameTag.RUSH] == 0,
-            "TRL_900 is 5m 3/2 without Rush on itself");
+        Check(halazzi.Cost == 4 && halazzi.ATK == 4 && halazzi.Health == 2 && halazzi.Rush && halazzi[GameTag.RUSH] == 1,
+            "TRL_900 is 4m 4/2 with Rush (37.0 Core/Legacy parity)");
         var lynx = Cards.FromId("TRL_348t");
         Check(lynx.Cost == 1 && lynx.ATK == 1 && lynx.Health == 1 && lynx.Rush && lynx.IsRace(Race.BEAST),
             "TRL_348t Lynx is 1m 1/1 Beast with Rush");
@@ -290,22 +290,22 @@ internal static class WildQuickWinsProof
                 "KAR_061 draws a Beast, Dragon, and Murloc");
         }
 
-        // KAR_069 Swashburglar: adds a random card from opponent's class.
+        // KAR_069 Swashburglar: adds a random card from another class (37.0 Core/Legacy parity).
         {
             var g = NewGame(CardClass.ROGUE, CardClass.MAGE);
             Play(g, AddToHand(g.Player1, "KAR_069"));
-            Check(g.Player1.HandZone.Count == 1 && g.Player1.HandZone[0].Card.Class == CardClass.MAGE,
-                "KAR_069 adds a card from opponent's class");
+            Check(g.Player1.HandZone.Count == 1 && CardClassRules.IsFromAnotherClass(g.Player1.HandZone[0].Card, CardClass.ROGUE),
+                "KAR_069 adds a card from another class");
         }
 
-        // CFM_604 Greater Healing Potion: Wild restores 12 Health and does NOT draw a card.
+        // CFM_604 Greater Healing Potion: restores 12 Health and draws a card (37.0 Core/Legacy parity).
         {
             var g = NewGame(CardClass.PRIEST);
             g.Player1.Hero.TakeDamage(g.Player2.Hero, 15, combat: false);
             int beforeHealth = g.Player1.Hero.Health;
             Play(g, AddToHand(g.Player1, "CFM_604"), g.Player1.Hero);
             Check(g.Player1.Hero.Health == beforeHealth + 12, "CFM_604 restores 12 Health");
-            Check(g.Player1.HandZone.Count == 0, "CFM_604 Wild does NOT draw a card");
+            Check(g.Player1.HandZone.Count == 1, "CFM_604 draws a card");
         }
 
         // CFM_670 Mayor Noggenfogger: targets are chosen randomly across legal targets.
@@ -334,7 +334,7 @@ internal static class WildQuickWinsProof
                 "CFM_753 gives minions in hand +1/+1");
         }
 
-        // CFM_781 Shaku, the Collector: Stealth; whenever it attacks, add random card from opponent's class.
+        // CFM_781 Shaku, the Collector: Stealth; whenever it attacks, add random card from another class (37.0 Core/Legacy parity).
         {
             var g = NewGame(CardClass.ROGUE, CardClass.MAGE);
             var shaku = Summon(g.Player1, "CFM_781");
@@ -342,8 +342,8 @@ internal static class WildQuickWinsProof
             Check(shaku.HasStealth, "CFM_781 has Stealth");
             var atk = MinionAttackTask.Any(g.Player1, shaku, g.Player2.Hero);
             Check(atk != null && g.Process(atk), "CFM_781 attacks enemy hero");
-            Check(g.Player1.HandZone.Count == 1 && g.Player1.HandZone[0].Card.Class == CardClass.MAGE,
-                "CFM_781 adds a card from opponent's class when attacking");
+            Check(g.Player1.HandZone.Count == 1 && CardClassRules.IsFromAnotherClass(g.Player1.HandZone[0].Card, CardClass.ROGUE),
+                "CFM_781 adds a card from another class when attacking");
         }
 
         // CFM_790 Dirty Rat: Taunt; opponent summons a random minion from their hand (ignores spells).
@@ -357,11 +357,11 @@ internal static class WildQuickWinsProof
                 && g.Player2.HandZone.Contains(spell), "CFM_790 pulls a minion from opponent's hand and leaves spells");
         }
 
-        // UNG_084 Fire Plume Phoenix: Wild Battlecry deals 2 damage (NOT 3).
+        // UNG_084 Fire Plume Phoenix: Battlecry deals 3 damage (37.0 Core/Legacy parity).
         {
             var g = NewGame();
             Play(g, AddToHand(g.Player1, "UNG_084"), g.Player2.Hero);
-            Check(g.Player2.Hero.Health == 28, "UNG_084 Wild deals 2 damage, not 3");
+            Check(g.Player2.Hero.Health == 27, "UNG_084 deals 3 damage");
         }
 
         // UNG_848 Primordial Drake: Taunt; Battlecry deals 2 damage to all other minions.
@@ -383,13 +383,13 @@ internal static class WildQuickWinsProof
                 && g.Player1.HandZone[0].Card.IsRace(Race.BEAST), "UNG_912 adds a random Beast to hand");
         }
 
-        // ICC_055 Drain Soul: Lifesteal; Wild deals 2 damage to a minion (NOT 3).
+        // ICC_055 Drain Soul: Lifesteal; deals 3 damage to a minion (37.0 Core/Legacy parity).
         {
             var g = NewGame(CardClass.WARLOCK);
             g.Player1.Hero.TakeDamage(g.Player2.Hero, 10, combat: false);
             var yeti = Summon(g.Player2, "CS2_182");
             Play(g, AddToHand(g.Player1, "ICC_055"), yeti);
-            Check(yeti.Health == 3 && g.Player1.Hero.Health == 22, "ICC_055 Wild deals 2 damage (not 3) with Lifesteal");
+            Check(yeti.Health == 2 && g.Player1.Hero.Health == 23, "ICC_055 deals 3 damage with Lifesteal");
         }
 
         // ICC_210 Shadow Ascendant: end of turn gives another random friendly minion +1/+1.
@@ -398,7 +398,7 @@ internal static class WildQuickWinsProof
             var asc = Summon(g.Player1, "ICC_210");
             var ally = Summon(g.Player1, "CS2_182");
             EndTurn(g);
-            Check(asc.AttackDamage == 2 && asc.Health == 2 && ally.AttackDamage == 5 && ally.Health == 6,
+            Check(asc.AttackDamage == 2 && asc.Health == 3 && ally.AttackDamage == 5 && ally.Health == 6,
                 "ICC_210 buffs another friendly minion +1/+1 at end of turn");
         }
 
@@ -456,7 +456,7 @@ internal static class WildQuickWinsProof
                 "LOOT_368 Deathrattle summons three 1/3 Voidwalkers with Taunt");
         }
 
-        // GIL_836 Blazing Invocation: Wild Discovers a Battlecry minion with NO cost discount.
+        // GIL_836 Blazing Invocation: Discovers a Battlecry minion that costs (1) less (37.0 Core/Legacy parity).
         {
             var g = NewGame(CardClass.SHAMAN);
             Play(g, AddToHand(g.Player1, "GIL_836"));
@@ -465,7 +465,7 @@ internal static class WildQuickWinsProof
             Check(g.Player1.HandZone.Count == 1, "GIL_836 adds 1 minion to hand");
             var picked = g.Player1.HandZone[0];
             Check(picked.Card.Type == CardType.MINION && picked.Card[GameTag.BATTLECRY] != 0, "GIL_836 discovers a Battlecry minion");
-            Check(picked.Cost == picked.Card.Cost, "GIL_836 Wild applies NO cost discount");
+            Check(picked.Cost == Math.Max(0, picked.Card.Cost - 1), "GIL_836 discounts discovered minion by (1)");
         }
 
         // BOT_256 Astromancer: Battlecry summons a random minion with Cost equal to hand size.
@@ -511,15 +511,15 @@ internal static class WildQuickWinsProof
             Check(Canonical.State(g) == Canonical.State(restored), "TRL_345 survives snapshot/restore deterministically");
         }
 
-        // TRL_900 Halazzi, the Lynx: 5m 3/2 without Rush; fills hand with 1/1 Rush Lynxes.
+        // TRL_900 Halazzi, the Lynx: 4m 4/2 with Rush; fills hand with 1/1 Rush Lynxes (37.0 Core/Legacy parity).
         {
             var g = NewGame(CardClass.HUNTER);
             AddToHand(g.Player1, "CS2_182");
             AddToHand(g.Player1, "CS2_182");
             Play(g, AddToHand(g.Player1, "TRL_900")); // leaves 2 cards, fills 8 slots
             var halazzi = g.Player1.BoardZone.Single();
-            Check(halazzi.AttackDamage == 3 && halazzi.Health == 2 && halazzi[GameTag.RUSH] == 0,
-                "TRL_900 Wild enters as 3/2 without Rush");
+            Check(halazzi.AttackDamage == 4 && halazzi.Health == 2 && halazzi[GameTag.RUSH] == 1,
+                "TRL_900 enters as 4/2 with Rush");
             Check(g.Player1.HandZone.Count == 10
                 && g.Player1.HandZone.Count(c => c.Card.Id == "TRL_348t") == 8,
                 "TRL_900 fills hand to 10 with 1/1 Rush Lynxes");
@@ -535,8 +535,9 @@ internal static class WildQuickWinsProof
         var wisp = Summon(paladin, "CS2_231");
         Check(alternate.Card[(GameTag)3444] == 1, "alternate Recruit fixture has the Recruit tag");
         Play(paladinGame, AddToHand(paladin, "AT_075"));
-        Check(recruit.AttackDamage == 2 && alternate.AttackDamage == 2 && wisp.AttackDamage == 1,
-            "AT_075 gives both Recruit variants +1 Attack and leaves other minions alone");
+        Check(recruit.AttackDamage == 3 && recruit.HasTaunt && alternate.AttackDamage == 3 && alternate.HasTaunt
+            && wisp.AttackDamage == 1 && !wisp.HasTaunt,
+            "AT_075 gives both Recruit variants +2 Attack and Taunt and leaves other minions alone");
 
         var game = NewGame();
         var owner = game.Player1;
@@ -562,8 +563,8 @@ internal static class WildQuickWinsProof
         {
             ("FP1_008", 4, 6, false),
             ("OG_340", 5, 9, true),
-            ("UNG_019", 2, 1, false),
-            ("UNG_852", 12, 12, false),
+            ("UNG_019", 3, 1, false),
+            ("UNG_852", 14, 14, true),
             ("ICC_419", 4, 3, false),
         })
         {
@@ -579,19 +580,19 @@ internal static class WildQuickWinsProof
                 $"{id} not offered in legal PLAY_CARD options");
         }
 
-        // Spell Damage +1 minions: GVG_123 (3/3 Mech), CFM_039 (0/7 Demon)
-        foreach (var (id, atk, hp, race) in new[]
+        // Spell Damage minions: GVG_123 (3/4 Mech, +1 in 37.0), CFM_039 (0/7 Demon, +2 in 37.0)
+        foreach (var (id, atk, hp, race, spellDamage, expectedHealth) in new[]
         {
-            ("GVG_123", 3, 3, Race.MECHANICAL),
-            ("CFM_039", 0, 7, Race.DEMON),
+            ("GVG_123", 3, 4, Race.MECHANICAL, 1, 23),
+            ("CFM_039", 0, 7, Race.DEMON, 2, 22),
         })
         {
             var g = NewGame();
             var m = Summon(g.Player1, id);
-            Check(m.AttackDamage == atk && m.Health == hp && m.Card.IsRace(race) && m.SpellPower == 1,
-                $"{id} stats ({atk}/{hp}), race {race}, Spell Damage +1");
+            Check(m.AttackDamage == atk && m.Health == hp && m.Card.IsRace(race) && m.SpellPower == spellDamage,
+                $"{id} stats ({atk}/{hp}), race {race}, Spell Damage +{spellDamage}");
             Play(g, AddToHand(g.Player1, "CS2_029"), g.Player2.Hero);
-            Check(g.Player2.Hero.Health == 23, $"{id} boosts Fireball from 6 to 7");
+            Check(g.Player2.Hero.Health == expectedHealth, $"{id} boosts Fireball from 6 to {6 + spellDamage}");
         }
 
         // CFM_815 Wickerflame Burnbristle: 3/3 Divine Shield, Taunt, Lifesteal.

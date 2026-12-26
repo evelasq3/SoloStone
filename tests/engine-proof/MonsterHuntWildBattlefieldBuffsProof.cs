@@ -19,7 +19,7 @@ internal static partial class MonsterHuntHeroesProof
     {
         foreach (var (id, attachment, targetId, attack, health, taunt, anyMinion) in new[] {
             ("DS1_070", "DS1_070o", "CS2_120", 2, 2, true, false),
-            ("CFM_816", "CFM_816e", "CS2_120", 2, 2, false, false),
+            ("CFM_816", "CFM_816e", "CS2_120", 3, 3, false, false),
             ("UNG_073", "UNG_073e", "CS2_168", 1, 1, false, false),
             ("ICC_705", "ICC_705e", "CS2_182", 4, 4, true, true) })
         {

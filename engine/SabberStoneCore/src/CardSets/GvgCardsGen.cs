@@ -18,6 +18,7 @@ using SabberStoneCore.Auras;
 using SabberStoneCore.Enchants;
 using SabberStoneCore.Conditions;
 using SabberStoneCore.Enums;
+using SabberStoneCore.Identity;
 using SabberStoneCore.Model;
 using SabberStoneCore.Model.Entities;
 using SabberStoneCore.Tasks;
@@ -93,11 +94,6 @@ namespace SabberStoneCore.CardSets
 			cards.Add("GVG_035", new CardDef(new Power
 			{
 				DeathrattleTask = new CustomTask((g, c, s, t, stack) => {
-					if (g.HistoricalCardReplay)
-					{
-						new MoveToDeck(EntityType.SOURCE).Process(g, c, s, t, stack);
-						return;
-					}
 					if (c.BoardZone.IsFull) return;
 					var dormant = (Minion)Entity.FromCard(c, Cards.FromId("GVG_035"));
 					DormantRules.PrepareConditionalEntry(dormant);
@@ -306,21 +302,18 @@ namespace SabberStoneCore.CardSets
 		private static void Hunter(IDictionary<string, CardDef> cards)
 		{
 			// ---------------------------------------- MINION - HUNTER
-			// [GVG_046] King of Beasts - COST:5 [ATK:2/HP:6]
+			// [GVG_046] King of Beasts - COST:3 [ATK:1/HP:5]
 			// - Race: beast, Set: gvg, Rarity: rare
 			// --------------------------------------------------------
-			// Text: <b>Taunt</b>. <b>Battlecry:</b> Gain +1 Attack for each other Beast you have.
+			// Text: <b>Taunt</b>. Has +1 Attack for each other Beast you control.
 			// --------------------------------------------------------
 			// GameTag:
 			// - TAUNT = 1
-			// - BATTLECRY = 1
 			// --------------------------------------------------------
 			cards.Add("GVG_046", new CardDef(new Power
 			{
-				// TODO [GVG_046] King of Beasts && Test: King of Beasts_GVG_046
-				InfoCardId = "GVG_046e",
-				//PowerTask = null,
-				//Trigger = null,
+				Aura = new AdaptiveEffect(GameTag.ATK, EffectOperator.ADD, p =>
+					p.Controller.BoardZone.CountInteractable(m => m != p && m.Card.IsRace(Race.BEAST)))
 			}));
 
 			// ---------------------------------------- MINION - HUNTER
@@ -513,22 +506,32 @@ namespace SabberStoneCore.CardSets
 			{
 				PowerTask = ComplexTask.Create(
 					new ConditionTask(EntityType.SOURCE, SelfCondition.IsControllingRace(Race.MECHANICAL)),
-					new FlagTask(true, new EnqueueTask(4, ComplexTask.DamageRandomTargets(1, EntityType.ENEMIES, 1))))
+					new FlagTask(true, new EnqueueTask(6, ComplexTask.DamageRandomTargets(1, EntityType.ENEMIES, 1))))
 			}));
 
 			// ------------------------------------------ MINION - MAGE
 			// [GVG_007] Flame Leviathan - COST:7 [ATK:7/HP:7]
 			// - Race: mechanical, Set: gvg, Rarity: legendary
 			// --------------------------------------------------------
-			// Text: When you draw this, deal 2 damage to all characters.
+			// Text: <b>Rush</b>. When you draw this, deal 2 damage to all characters except Mechs.
 			// --------------------------------------------------------
 			// GameTag:
 			// - ELITE = 1
+			// - RUSH = 1
 			// - TOPDECK = 1
 			// --------------------------------------------------------
 			cards.Add("GVG_007", new CardDef(new Power
 			{
-				TopdeckTask = new DamageTask(2, EntityType.ALL)
+				TopdeckTask = new CustomTask((g, c, s, t, stack) =>
+				{
+					var source = (IPlayable)s;
+					c.Hero.TakeDamage(source, 2);
+					c.Opponent.Hero.TakeDamage(source, 2);
+					foreach (Controller ctrl in new[] { c, c.Opponent })
+						foreach (Minion m in ctrl.BoardZone.Interactable.ToArray())
+							if (!m.Card.IsRace(Race.MECHANICAL))
+								m.TakeDamage(source, 2);
+				})
 			}));
 
 			// ------------------------------------------ MINION - MAGE
@@ -546,15 +549,31 @@ namespace SabberStoneCore.CardSets
 			}));
 
 			// ------------------------------------------ MINION - MAGE
-			// [GVG_123] Soot Spewer - COST:3 [ATK:3/HP:3]
+			// [GVG_123] Soot Spewer - COST:3 [ATK:3/HP:4]
 			// - Race: mechanical, Set: gvg, Rarity: rare
 			// --------------------------------------------------------
-			// Text: <b>Spell Damage +1</b>
+			// Text: <b>Spell Damage +1</b>. <b>Battlecry:</b> If you control another Mech, get a random Fire spell.
 			// --------------------------------------------------------
 			// GameTag:
+			// - BATTLECRY = 1
 			// - SPELLPOWER = 1
 			// --------------------------------------------------------
-			cards.Add("GVG_123", new CardDef());
+			cards.Add("GVG_123", new CardDef(new Power
+			{
+				PowerTask = ComplexTask.Create(
+					new ConditionTask(EntityType.SOURCE, new SelfCondition(LegacyPoweredUpRules.AnotherMech)),
+					new FlagTask(true, new CustomTask((g, c, s, t, stack) =>
+					{
+						var fireSpells = Cards.RandomPool(g, PoolDestination.Hand, s, c).All
+							.Where(p => p.Type == CardType.SPELL && p[GameTag.SPELL_SCHOOL] == 2)
+							.Distinct(CardIdentity.Comparer)
+							.ToList();
+						if (fireSpells.Count == 0 || c.HandZone.IsFull) return;
+						var spell = Entity.FromCard(c, fireSpells.Choose(g.Random));
+						spell[GameTag.DISPLAYED_CREATOR] = s.Id;
+						SabberStoneCore.Actions.Generic.AddHandPhase.Invoke(c, spell);
+					})))
+			}));
 
 			// ------------------------------------------- SPELL - MAGE
 			// [GVG_001] Flamecannon - COST:2
@@ -1406,14 +1425,22 @@ namespace SabberStoneCore.CardSets
 			// [GVG_015] Darkbomb - COST:2
 			// - Set: gvg, Rarity: common
 			// --------------------------------------------------------
-			// Text: Deal $3 damage. @spelldmg
+			// Text: Deal $3 damage to a character. If it dies, draw a Shadow spell.
 			// --------------------------------------------------------
 			// PlayReq:
 			// - REQ_TARGET_TO_PLAY = 0
 			// --------------------------------------------------------
 			cards.Add("GVG_015", new CardDef(new Dictionary<PlayReq, int>() {{PlayReq.REQ_TARGET_TO_PLAY,0}}, new Power
 			{
-				PowerTask = new DamageTask(3, EntityType.TARGET, true)
+				PowerTask = ComplexTask.Create(new DamageTask(3, EntityType.TARGET, true),
+					new CustomTask((g, c, s, t, stack) =>
+					{
+						if (t is not Character character || !character.IsDead) return;
+						ComplexTask.DrawFromDeck(1,
+								SelfCondition.IsSpell,
+								new SelfCondition(me => me.Card[GameTag.SPELL_SCHOOL] == 6))
+							.Process(g, c, s, t, stack);
+					}))
 			}));
 
 			// ---------------------------------------- SPELL - WARLOCK
@@ -2536,7 +2563,7 @@ namespace SabberStoneCore.CardSets
 			// --------------------------------------------------------
 			cards.Add("GVG_011a", new CardDef(new Power
 			{
-				Enchant = new Enchant(ATK.Effect(EffectOperator.SUB, 2))
+				Enchant = new Enchant(ATK.Effect(EffectOperator.SUB, 3))
 				{
 					IsOneTurnEffect = true
 				}

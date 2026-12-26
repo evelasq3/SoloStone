@@ -269,6 +269,7 @@ namespace SabberStoneCore.Model.Events
                     frame.SourceId == game.Player1.Id ? game.Player1 : frame.SourceId == game.Player2.Id ? game.Player2 : game.IdEntityDic[frame.SourceId];
                 var target = frame.TargetId == 0 ? null : game.IdEntityDic[frame.TargetId];
                 target = Actions.GeneratedDefinitionRules.RecipeTarget(frame.RecipeKey, source, target);
+                target = Actions.HeroSwapRules.ResolvePhaseHero(target);
                 var task = steps[frame.NextStep++];
                 if (task is SuspendableTask nested)
                 {
