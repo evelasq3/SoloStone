@@ -31,6 +31,8 @@ namespace SabberStoneCore.CardSets.Client.Sets
         });
         internal static bool RequiresOpening(Game game)
         {
+            // A custom roster can introduce Fins through setup, generation or a scripted dependency.
+            if (game.HasCustomEraStage) return game.TryMatchCardById("TIME_706") != null;
             var initial = game.Player1.DeckCards.Concat(game.Player2.DeckCards);
             if (initial.Any(card => card.Id == "TIME_706")) return true;
             // Pinned/legacy replay pools cannot introduce an unadmitted identity.

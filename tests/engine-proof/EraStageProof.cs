@@ -7,6 +7,7 @@ using SabberStoneCore.Formats;
 using SabberStoneCore.Model;
 using SabberStoneCore.Model.Entities;
 using SabberStoneCore.Model.Decisions;
+using SabberStoneCore.Model.Effects;
 using SabberStoneCore.Enchants;
 using SabberStoneCore.EffectSystem;
 using SabberStoneCore.Tasks.SimpleTasks;
@@ -343,14 +344,18 @@ internal static class EraStageProof
         Console.WriteLine("PASS era stage matches: independent real decks and generation, exact costs, clone/snapshot identity, Rewind and provenance");
     }
 
+    private static readonly SummonTask[] AuthoredSummonSteps = {
+        new(SummonSide.LEFT, Cards.FromId(Token)), new(SummonSide.LEFT, Cards.FromId(Token))
+    };
+
     private static readonly Lazy<DecisionBattlecryTask[]> VersionedBattlecries = new(() => new[]
     {
-        VersionedBattlecry("era-proof/choice/v1", 2),
-        VersionedBattlecry("era-proof/choice/v2", 5)
+        VersionedBattlecry("era-proof/choice/v1", 2, AuthoredSummonSteps[0]),
+        VersionedBattlecry("era-proof/choice/v2", 5, AuthoredSummonSteps[1])
     });
 
-    private static DecisionBattlecryTask VersionedBattlecry(string key, int armor) =>
-        new(key, new DiscoverThenContinueTask(Body, Token),
+    private static DecisionBattlecryTask VersionedBattlecry(string key, int armor, SummonTask summon) =>
+        new(key, new DiscoverThenContinueTask(Body, Token), summon,
             new CustomTask((g, c, s, t, stack) => c.Hero.Armor += armor));
 
     [GroupProof("era-stage-effects")]
@@ -371,6 +376,13 @@ internal static class EraStageProof
         var first = Version(0);
         var second = Version(1);
         var resolvedAgain = Version(0);
+        var shared = new SummonTask(SummonSide.LEFT, Cards.FromId(Token));
+        var aliases = StateTaskList.Suspendable("era-proof/recipe-alias/v1", shared, shared);
+        var pinned = EffectFrameRecipes.ResolveDefinition(aliases.RecipeKey, first.EraStage);
+        var installed = EffectFrameRecipes.ResolveDefinition(aliases.RecipeKey, null);
+        Check(ReferenceEquals(pinned[0], pinned[1]) && !ReferenceEquals(pinned[0], shared) &&
+            ReferenceEquals(installed[0], shared), "stage registration pins shared steps and preserves legacy registration");
+
         Reject<NotSupportedException>(() => SuspendableTask.FromDefinitionKey("era-proof/absent", first.EraStage),
             "an unregistered recipe key");
         Reject<NotSupportedException>(() => SuspendableTask.FromDefinitionKey("generated/creation/v1/invalid", first.EraStage),
@@ -379,7 +391,7 @@ internal static class EraStageProof
             first.EraStage.GameplayFingerprint != second.EraStage.GameplayFingerprint &&
             first.EraStage.GameplayFingerprint != Version(1, "rules-1").EraStage.GameplayFingerprint,
             "a recipe can be reused when resolving the same stage version");
-        Reject<InvalidOperationException>(() => VersionedBattlecry("era-proof/choice/v1", 9),
+        Reject<InvalidOperationException>(() => VersionedBattlecry("era-proof/choice/v1", 9, AuthoredSummonSteps[0]),
             "a second registration of the same immutable recipe key");
 
         foreach (var (config, matching, mismatching, armor) in new[] { (first, resolvedAgain, second, 2), (second, second, first, 5) })
@@ -397,6 +409,7 @@ internal static class EraStageProof
                 "the stage keeps both the direct and generated definitions");
             Check(game.Process(PlayCardTask.Any(owner, actor)), "play the composed stage version");
             byte[] snapshot = game.SaveSnapshot();
+            AuthoredSummonSteps[armor == 2 ? 0 : 1].Side = SummonSide.DEFAULT;
             Reject<SerializationException>(() => Game.LoadSnapshot(snapshot, mismatching), "restore using another version's recipe");
             var restored = Game.LoadSnapshot(snapshot, matching);
             foreach (var branch in new[] { game, restored })
@@ -407,6 +420,9 @@ internal static class EraStageProof
                     var answer = new DecisionAnswer(decision.Id, decision.ControllerId, new[] { decision.Options[0].OptionId });
                     Check(branch.TryAnswer(answer, out var error) && branch.Player1.Hero.Armor == armor * activation,
                         "resume both activations of the selected recipe version: " + error);
+                    Check(branch.Player1.BoardZone[0].Card.Id == Token &&
+                        ((Minion)branch.IdEntityDic[actor.Id]).ZonePosition == activation,
+                        "source task mutations cannot move staged recipe summons in live or restored play");
                 }
             }
         }
@@ -530,6 +546,39 @@ internal static class EraStageProof
         fill.Player1Deck[0] = beatrix;
         Reject<InvalidOperationException>(() => Start(fill), "manual submission missing the required sideboard");
         Console.WriteLine("PASS era stage bindings: opening hands, effect dependencies, recipe and pool isolation, sideboard-safe fill");
+    }
+
+    [GroupProof("era-stage-fins-opening")]
+    internal static void FinsOpening()
+    {
+        const string fins = "TIME_706", escrow = "TIME_706e3";
+        var definitions = Definitions(1);
+        var withoutFins = Start(Config(EraStageResolver.Resolve(Spec(later: true), definitions)));
+        Check(TurnQueueRules.StartingHand(withoutFins.Player1).Length == 0, "a stage without Fins keeps the opening gate closed");
+        var fin = Cards.FromId(fins).Clone();
+        fin.SetPrintedCost(1);
+        foreach (var membership in new[] { EraCardPools.Dependency, EraCardPools.Past })
+        {
+            var stage = EraStageResolver.Resolve(Spec(later: true, overrides: Overrides().Concat(new[] {
+                new EraCardOverride(fins, membership), new EraCardOverride(escrow, EraCardPools.Dependency)
+            }).ToArray()), definitions.Append(fin).Append(Cards.FromId(escrow)));
+            var config = Config(stage);
+            config.Player1StartingHand = new[] { fins };
+            var game = Start(config);
+            foreach (var branch in new[] { game, Game.LoadSnapshot(game.SaveSnapshot(), config) })
+            {
+                var owner = branch.Player1;
+                var opening = TurnQueueRules.StartingHand(owner);
+                Check(!owner.DeckCards.Any(card => card.Id == fins) && opening.Any(card => card.Id == fins) &&
+                    opening.Any(card => card.Id == Body), "starting-hand-only Fins records the opening");
+                var actor = owner.HandZone.Single(card => card.Card.Id == fins);
+                owner.BaseMana = 10;
+                Check(branch.Process(PlayCardTask.Any(owner, actor)) &&
+                    owner.HandZone.Select(card => card.Card.Id).SequenceEqual(opening.Select(card => card.Id)),
+                    "starting-hand-only Fins restores the captured hand after play");
+            }
+        }
+        Console.WriteLine("PASS era stage Fins opening: dependency and Past setup paths, snapshot-safe opening definitions");
     }
 
     [GroupProof("era-stage-compatibility")]

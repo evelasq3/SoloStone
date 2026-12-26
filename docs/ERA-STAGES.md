@@ -15,7 +15,8 @@ generation policy.
   card source and registered effects for each version.
 - Register authored suspendable effects once under a module-qualified,
   versioned recipe key. Reuse the registered task when resolving the same
-  stage again. Give changed steps a new key and bump the stage's rule version.
+  stage again. Custom stages use the task graph captured at registration.
+  Give changed steps a new key and bump the stage's rule version.
   The gameplay fingerprint includes version labels and the recipe key of a
   card's direct suspendable power or battlecry. Keep version labels accurate
   when changing callbacks or nested effects, whose behavior is supplied by

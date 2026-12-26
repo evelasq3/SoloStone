@@ -540,6 +540,7 @@ dotnet run -c Release --project tests/engine-proof/EngineProof.csproj -- --era-s
 dotnet run -c Release --project tests/engine-proof/EngineProof.csproj -- --era-stage-matches-only
 dotnet run -c Release --project tests/engine-proof/EngineProof.csproj -- --era-stage-effects-only
 dotnet run -c Release --project tests/engine-proof/EngineProof.csproj -- --era-stage-bindings-only
+dotnet run -c Release --project tests/engine-proof/EngineProof.csproj -- --era-stage-fins-opening-only
 dotnet run -c Release --project tests/engine-proof/EngineProof.csproj -- --era-stage-compatibility-only
 python3 tests/run.py --suite classic-cards
 ```

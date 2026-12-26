@@ -28,10 +28,12 @@ namespace SabberStoneCore.Enchants
 {
 	public class Power
 	{
-        internal Power CloneForStage()
+        internal Power CloneForStage() => CopyStageRecipe(this);
+
+        internal static T CopyStageRecipe<T>(T root) where T : class
         {
             var copied = new Dictionary<object, object>(ReferenceEquality.Instance);
-            return (Power)Copy(this);
+            return (T)Copy(root);
 
             object Copy(object value)
             {
