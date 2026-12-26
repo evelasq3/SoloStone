@@ -1020,7 +1020,7 @@ public sealed class NativeMatch
         localSeat = 1;
         // Hot-seat: no cosmetic pets (each belongs to one seat, and the seat played changes every turn).
         if (hotSeat) { cosmeticPet = null; OpponentPetCard = null; petLikes = null; }
-        string npcDifficulty = cosmetics?.EffectiveNpcDifficulty;
+        string npcDifficulty = cosmetics?.NpcDifficulty;
         npcPilot = hotSeat ? null : CreateNpcPilot(npcDifficulty, out npcProfile);
 #if ENGINE_SOURCE
         if (!hotSeat && BossDeck && Encounter != null) PresentationSettings = new NpcPresentationSettings { Hover = true };

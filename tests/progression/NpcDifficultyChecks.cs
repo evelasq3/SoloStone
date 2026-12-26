@@ -92,6 +92,23 @@ internal static class NpcDifficultyChecks
                 && profile.History.Last().EffectiveNpcDifficulty == "extreme", "level and stamps reopen");
         }
 
+        string interrupted = Path.Combine(dir, "interrupted-extreme.xml");
+        File.Copy(chosen, interrupted);
+        using (var profile = new LocalProfile(interrupted))
+        {
+            profile.ArmNpcDifficulty("extreme");
+            profile.Begin("player-core-mage", "priest", 16, "npc.c", "npc-dragon-warrior", 1200);
+        }
+        using (var profile = new LocalProfile(interrupted))
+        {
+            Check(profile.NpcDifficulty == "extreme" && profile.Pending?.EffectiveNpcDifficulty == "extreme",
+                "the setting and interrupted match stamp survive reopening");
+            profile.RecoverInterrupted();
+            Check(profile.Pending == null && profile.History.Last().Result == "Abandoned"
+                && profile.History.Last().EffectiveNpcDifficulty == "extreme",
+                "recovery moves the interrupted match into history with the Extreme label");
+        }
+
         foreach (int oldVersion in new[] { 15, 16 })
         {
             string migrate = Path.Combine(dir, $"v{oldVersion}-easy.xml");

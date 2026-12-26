@@ -12,7 +12,7 @@ The safety fallback remains available for unsupported positions and failed or la
 
 ## Save compatibility
 
-Older builds open an Extreme save as Hard and can read its match history. The newer build keeps the Extreme selection and historical match labels in optional profile fields. If an older build rewrites the save, it can drop those fields, along with other newer Casual opponent metadata it does not know. Portable wizard options store Hard so the same save can be restored with the older launcher.
+An older build that supports the save's schema opens an Extreme save as Hard and can read its match history. Standalone Neural AI saves use schema V29 and can be opened by the upstream V29 reader. Saves from a build that also includes the Rewards Track use V30 and require a V30-capable reader. The Extreme selection and historical match labels are optional fields. An older reader can drop them and newer Casual opponent metadata when it rewrites the save. Portable wizard options store Hard.
 
 ## Model provenance
 
