@@ -125,7 +125,7 @@ namespace SabberStoneCore.Tasks.SimpleTasks
             else
                 result = _fixedOffers == null ? _discover.Process(game, controller, source, target, stack) :
                     Actions.Generic.CreateChoiceCards(controller, source, null, ChoiceType.GENERAL, ChoiceAction.STACK,
-                        _fixedOffers.Select(Cards.FromId).ToArray(), null) ? TaskState.COMPLETE : TaskState.STOP;
+                        _fixedOffers.Select(game.MatchCardById).ToArray(), null) ? TaskState.COMPLETE : TaskState.STOP;
             if (controller.Choice != null)
                 foreach (int id in controller.Choice.Choices)
                     game.IdEntityDic[id][Actions.Generic.PrivateDecisionOfferTag] = controller.PlayerId;

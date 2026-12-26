@@ -145,7 +145,7 @@ namespace SabberStoneCore.Model.Events
         {
             if (_effects != null && _effects.Count != 0)
                 throw new InvalidOperationException("An effect is already running or suspended; nest recipes as explicit steps.");
-            EffectFrameRecipes.Resolve(recipeKey);
+            EffectFrameRecipes.Resolve(recipeKey, game);
             if (game.Player1.Choice != null || game.Player2.Choice != null)
                 throw new InvalidOperationException("Cannot start a suspendable effect over an existing choice.");
             if (_effects == null) _effects = new List<EffectFrame>();
@@ -170,7 +170,7 @@ namespace SabberStoneCore.Model.Events
                 {
                     var frame = SuspendedEffect;
                     var choice = controller.Choice;
-                    bool ordered = EffectFrameRecipes.Resolve(frame.RecipeKey)[frame.NextStep - 1]
+                    bool ordered = EffectFrameRecipes.Resolve(frame.RecipeKey, game)[frame.NextStep - 1]
                         is SelectEntityThenContinueTask selector && selector.Spec != null;
                     ResumeEffect(game, ordered && controller[Actions.AutoPlayRules.Active] == 0
                         ? choice.Choices[0] : choice.Choices.Choose(game.Random));
@@ -195,7 +195,7 @@ namespace SabberStoneCore.Model.Events
             frame.DecisionId = 0;
             var choice = game.ControllerById(frame.ControllerId).Choice;
             DarkGifts.ApplyChosen(choice, game.IdEntityDic[selected]);
-            var step = EffectFrameRecipes.Resolve(frame.RecipeKey)[frame.NextStep - 1];
+            var step = EffectFrameRecipes.Resolve(frame.RecipeKey, game)[frame.NextStep - 1];
             // Capture rejected offers before the deck changes. Notify listeners with the delivered entity.
             bool boundDiscover = completedDiscover && step is DiscoverThenContinueTask { EntitySource: not null };
             if (boundDiscover) Actions.AutoPlayRules.CaptureDiscover(choice, selected);
@@ -246,7 +246,7 @@ namespace SabberStoneCore.Model.Events
             while (_effects.Count != 0)
             {
                 var frame = _effects[_effects.Count - 1];
-                var steps = EffectFrameRecipes.Resolve(frame.RecipeKey);
+                var steps = EffectFrameRecipes.Resolve(frame.RecipeKey, game);
                 var stack = frame.Restore(game);
                 if (frame.NextStep == steps.Length)
                 {
@@ -312,7 +312,7 @@ namespace SabberStoneCore.Model.Events
         internal bool ValidateSelection(Game game, int selected)
         {
             var frame = SuspendedEffect;
-            var task = EffectFrameRecipes.Resolve(frame.RecipeKey)[frame.NextStep - 1];
+            var task = EffectFrameRecipes.Resolve(frame.RecipeKey, game)[frame.NextStep - 1];
             var controller = game.ControllerById(frame.ControllerId);
             return task is SelectEntityThenContinueTask select ? select.IsEligible(game, controller, frame, selected) :
                 task is DiscoverThenContinueTask discover ? discover.Eligible(controller, selected) :
@@ -325,7 +325,7 @@ namespace SabberStoneCore.Model.Events
             if (!HasSuspendedEffect) throw new NotSupportedException("Effect recipe is executing, not suspended.");
             foreach (var frame in _effects)
             {
-                var steps = EffectFrameRecipes.Resolve(frame.RecipeKey);
+                var steps = EffectFrameRecipes.Resolve(frame.RecipeKey, game);
                 if (frame.NextStep < 1 || frame.NextStep > steps.Length ||
                     frame.ControllerId != game.Player1.Id && frame.ControllerId != game.Player2.Id)
                     throw new System.Runtime.Serialization.SerializationException("Invalid suspended effect cursor/owner.");

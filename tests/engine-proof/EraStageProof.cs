@@ -6,7 +6,11 @@ using SabberStoneCore.Enums;
 using SabberStoneCore.Formats;
 using SabberStoneCore.Model;
 using SabberStoneCore.Model.Entities;
+using SabberStoneCore.Model.Decisions;
+using SabberStoneCore.Enchants;
+using SabberStoneCore.Tasks.SimpleTasks;
 using SabberStoneCore.Tasks.PlayerTasks;
+using SabberStoneCore.Tasks;
 
 internal static class EraStageProof
 {
@@ -336,6 +340,69 @@ internal static class EraStageProof
         PlayAndRestore(firstGame, firstConfig, secondConfig, 1);
         PlayAndRestore(secondGame, secondConfig, firstConfig, 4);
         Console.WriteLine("PASS era stage matches: independent real decks and generation, exact costs, clone/snapshot identity, Rewind and provenance");
+    }
+
+    private static readonly Lazy<DecisionBattlecryTask[]> VersionedBattlecries = new(() => new[]
+    {
+        VersionedBattlecry("era-proof/choice/v1", 2),
+        VersionedBattlecry("era-proof/choice/v2", 5)
+    });
+
+    private static DecisionBattlecryTask VersionedBattlecry(string key, int armor) =>
+        new(key, new DiscoverThenContinueTask(Body, Token),
+            new CustomTask((g, c, s, t, stack) => c.Hero.Armor += armor));
+
+    [GroupProof("era-stage-effects")]
+    internal static void Effects()
+    {
+        GameConfig Version(int index, string rule = null)
+        {
+            const string template = "CATA_470t1";
+            var definitions = Definitions(1);
+            definitions.Single(card => card.Id == FarCard).Power = new Power { PowerTask = VersionedBattlecries.Value[index] };
+            var spec = Spec(later: true, rule: rule ?? "rules-" + (index + 1),
+                overrides: Overrides().Append(new EraCardOverride(template, EraCardPools.Dependency)).ToArray());
+            return Config(EraStageResolver.Resolve(spec, definitions.Append(Cards.FromId(template))));
+        }
+
+        var first = Version(0);
+        var second = Version(1);
+        var resolvedAgain = Version(0);
+        Reject<NotSupportedException>(() => SuspendableTask.FromDefinitionKey("era-proof/absent", first.EraStage),
+            "an unregistered recipe key");
+        Reject<NotSupportedException>(() => SuspendableTask.FromDefinitionKey("generated/creation/v1/invalid", first.EraStage),
+            "a malformed generated key");
+        Check(first.EraStage.GameplayFingerprint == resolvedAgain.EraStage.GameplayFingerprint &&
+            first.EraStage.GameplayFingerprint != second.EraStage.GameplayFingerprint &&
+            first.EraStage.GameplayFingerprint != Version(1, "rules-1").EraStage.GameplayFingerprint,
+            "a recipe can be reused when resolving the same stage version");
+        Reject<InvalidOperationException>(() => VersionedBattlecry("era-proof/choice/v1", 9),
+            "a second registration of the same immutable recipe key");
+
+        foreach (var (config, matching, mismatching, armor) in new[] { (first, resolvedAgain, second, 2), (second, second, first, 5) })
+        {
+            var game = Start(config);
+            var owner = game.Player1;
+            owner.BaseMana = 10;
+            var body = game.MatchCardById(Body);
+            var component = game.MatchCardById(FarCard);
+            var composed = GeneratedDefinitionRules.Creation(component, body);
+            var actor = Generic.DrawCard(owner, composed);
+            Check(ReferenceEquals(actor.Card, composed) && actor.Card[GameTag.MODULAR_ENTITY_PART_1] == component.AssetId,
+                "the staged template keeps both generated parts");
+            Check(game.Process(PlayCardTask.Any(owner, actor)), "play the composed stage version");
+            byte[] snapshot = game.SaveSnapshot();
+            Reject<SerializationException>(() => Game.LoadSnapshot(snapshot, mismatching), "restore using another version's recipe");
+            var restored = Game.LoadSnapshot(snapshot, matching);
+            foreach (var branch in new[] { game, restored })
+            {
+                var decision = branch.GetPendingDecisions().Single();
+                var answer = new DecisionAnswer(decision.Id, decision.ControllerId, new[] { decision.Options[0].OptionId });
+                Check(branch.TryAnswer(answer, out var error) && branch.Player1.Hero.Armor == armor,
+                    "resume the selected recipe version: " + error);
+            }
+        }
+        Console.WriteLine("PASS era stage effects: versioned recipes, staged generated components and suspended restore");
     }
 
     [GroupProof("era-stage-compatibility")]

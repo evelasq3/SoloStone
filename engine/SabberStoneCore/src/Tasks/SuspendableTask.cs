@@ -1,6 +1,7 @@
 using SabberStoneCore.Model.Effects;
 using SabberStoneCore.Model;
 using SabberStoneCore.Model.Entities;
+using SabberStoneCore.Formats;
 
 namespace SabberStoneCore.Tasks
 {
@@ -8,8 +9,12 @@ namespace SabberStoneCore.Tasks
     public sealed class SuspendableTask : SimpleTask
     {
         public string RecipeKey { get; }
-        private SuspendableTask(string key) { EffectFrameRecipes.Resolve(key); RecipeKey = key; }
-        internal static SuspendableTask FromDefinitionKey(string key) => new SuspendableTask(key);
+        private SuspendableTask(string key, ResolvedEraStage stage)
+        {
+            EffectFrameRecipes.ResolveDefinition(key, stage);
+            RecipeKey = key;
+        }
+        internal static SuspendableTask FromDefinitionKey(string key, ResolvedEraStage stage) => new SuspendableTask(key, stage);
         internal SuspendableTask(string key, ISimpleTask[] steps)
         {
             SimpleTasks.RandomTask.MarkHarmfulPicks(steps);

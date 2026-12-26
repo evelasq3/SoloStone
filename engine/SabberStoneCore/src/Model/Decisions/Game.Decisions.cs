@@ -51,7 +51,7 @@ namespace SabberStoneCore.Model
         public DecisionAnswer GetSelectorAnswer()
         {
             var frame = Resolution.SuspendedEffect;
-            if (frame == null || !(Effects.EffectFrameRecipes.Resolve(frame.RecipeKey)[frame.NextStep - 1]
+            if (frame == null || !(Effects.EffectFrameRecipes.Resolve(frame.RecipeKey, this)[frame.NextStep - 1]
                 is Tasks.SimpleTasks.SelectEntityThenContinueTask selector) || selector.Spec == null) return null;
             foreach (int id in frame.OfferEntityIds)
                 if (Resolution.ValidateSelection(this, id))

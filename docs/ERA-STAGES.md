@@ -13,6 +13,13 @@ generation policy.
   version. Supply definitions with their intended stats, tags and registered
   effects. Version labels identify those inputs, and the host supplies the
   card source and registered effects for each version.
+- Register authored suspendable effects once under a module-qualified,
+  versioned recipe key. Reuse the registered task when resolving the same
+  stage again. Give changed steps a new key and bump the stage's rule version.
+  The gameplay fingerprint includes version labels and the recipe key of a
+  card's direct suspendable power or battlecry. Keep version labels accurate
+  when changing callbacks or nested effects, whose behavior is supplied by
+  the registered implementation.
 - Use the numeric card-set IDs for the deck, ordinary generation and Past
   rosters. Ordinary generation and Past set lists are disjoint. A
   `NewestSet`, when provided, names a set in ordinary generation.

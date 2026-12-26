@@ -100,12 +100,12 @@ namespace SabberStoneCore.Model
             EffectFrame parent = null;
             foreach (var frame in Resolution.EffectFrames)
             {
-                if (parent != null && !Actions.CthunRules.IsAttackContinuation(parent, frame) && !Actions.AfterAttackRules.IsContinuation(parent, frame) && (!(EffectFrameRecipes.Resolve(parent.RecipeKey)[parent.NextStep - 1]
+                if (parent != null && !Actions.CthunRules.IsAttackContinuation(this, parent, frame) && !Actions.AfterAttackRules.IsContinuation(this, parent, frame) && (!(EffectFrameRecipes.Resolve(parent.RecipeKey, this)[parent.NextStep - 1]
                     is Tasks.SuspendableTask nested) || nested.RecipeKey != frame.RecipeKey ||
                     parent.ControllerId != frame.ControllerId || parent.SourceId != frame.SourceId || parent.TargetId != frame.TargetId))
                     throw new SerializationException("Selector nested recipe does not match parent cursor.");
                 parent = frame;
-                var steps = EffectFrameRecipes.Resolve(frame.RecipeKey);
+                var steps = EffectFrameRecipes.Resolve(frame.RecipeKey, this);
                 var selectors = steps.Take(frame.NextStep).OfType<SelectEntityThenContinueTask>().Where(s => s.Spec != null).ToArray();
                 foreach (var selector in selectors)
                     try { selector.Spec.Validate(); }

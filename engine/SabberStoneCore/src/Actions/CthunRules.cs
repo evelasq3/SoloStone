@@ -184,8 +184,8 @@ namespace SabberStoneCore.Actions
                 ability[GameTag.ZONE] = (int)Zone.REMOVEDFROMGAME;
         }
 
-        internal static bool IsAttackContinuation(EffectFrame parent, EffectFrame child) =>
+        internal static bool IsAttackContinuation(Game game, EffectFrame parent, EffectFrame child) =>
             child.RecipeKey == AttackRecipeKey && parent.ControllerId == child.ControllerId &&
-            EffectFrameRecipes.Resolve(parent.RecipeKey)[parent.NextStep - 1] is AttackTask;
+            EffectFrameRecipes.Resolve(parent.RecipeKey, game)[parent.NextStep - 1] is AttackTask;
     }
 }

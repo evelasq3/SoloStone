@@ -163,6 +163,13 @@ namespace SabberStoneCore.Model
                 Record(metadata, "text", card.Name ?? "", card.Text ?? "");
                 Record(metadata, "races", card.Races.Select(race => Number((int)race)).ToArray());
                 Record(metadata, "entourage", card.Entourage);
+                var effectKey = card.Power?.PowerTask switch
+                {
+                    Tasks.SimpleTasks.DecisionBattlecryTask battlecry => battlecry.Recipe.RecipeKey,
+                    Tasks.SuspendableTask recipe => recipe.RecipeKey,
+                    _ => null
+                };
+                if (effectKey != null) Record(metadata, "effect-recipe", effectKey);
                 foreach (var tag in card.Tags.OrderBy(row => row.Key))
                     Record(metadata, "tag", Number((int)tag.Key), Number(tag.Value));
                 foreach (var tag in card.RefTags.OrderBy(row => row.Key))

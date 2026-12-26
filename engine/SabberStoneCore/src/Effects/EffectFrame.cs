@@ -62,7 +62,7 @@ namespace SabberStoneCore.Model.Effects
 
         internal void Choose(Game game, int entityId)
         {
-            if (EffectFrameRecipes.Resolve(RecipeKey)[NextStep - 1] is Tasks.SimpleTasks.SelectEntityThenContinueTask selector)
+            if (EffectFrameRecipes.Resolve(RecipeKey, game)[NextStep - 1] is Tasks.SimpleTasks.SelectEntityThenContinueTask selector)
             {
                 LastSelectionEntityId = entityId;
                 if (selector.Spec != null)

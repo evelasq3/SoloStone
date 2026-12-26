@@ -4,6 +4,7 @@ using System.Linq;
 using SabberStoneCore.Auras;
 using SabberStoneCore.Enchants;
 using SabberStoneCore.Enums;
+using SabberStoneCore.Formats;
 using SabberStoneCore.Model;
 using SabberStoneCore.Model.Effects;
 using SabberStoneCore.Model.Entities;
@@ -14,7 +15,7 @@ using SabberStoneCore.Triggers;
 
 namespace SabberStoneCore.Actions
 {
-    /// <summary>Immutable compositions of installed recipes; no match state or generated-ID registry.</summary>
+    /// <summary>Immutable compositions of card recipes; no match state or generated-ID registry.</summary>
     public static class GeneratedDefinitionRules
     {
         public const GameTag TextBuilder = (GameTag)782;
@@ -33,7 +34,7 @@ namespace SabberStoneCore.Actions
 
         public static Card Creation(Card dragon, Card undead)
         {
-            var template = Cards.FromId("CATA_470t1");
+            var template = MinionTemplate("CATA_470t1", dragon, undead);
             var tags = new Dictionary<GameTag, int>(template.Tags);
             if (dragon?.IsRace(Race.ALL) == true || undead?.IsRace(Race.ALL) == true)
             {
@@ -45,7 +46,7 @@ namespace SabberStoneCore.Actions
 
         internal static Card Zombeast(Card first, Card second, bool eventReward)
         {
-            var template = Cards.FromId("ICC_828t");
+            var template = MinionTemplate("ICC_828t", first, second);
             var tags = new Dictionary<GameTag, int>(template.Tags) { [GameTag.OVERRIDECARDNAME] = template.AssetId };
             if (eventReward)
             {
@@ -68,6 +69,15 @@ namespace SabberStoneCore.Actions
 
         private static (int Cost, int Attack, int Health) CombinedStats(Card first, Card second) =>
             (checked(first.Cost + second.Cost), checked(first.ATK + second.ATK), checked(first.Health + second.Health));
+
+        private static Card MinionTemplate(string id, Card first, Card second)
+        {
+            var stage = first?.StageOwner ?? second?.StageOwner;
+            if (stage == null) return Cards.FromId(id);
+            if (!ReferenceEquals(first?.StageOwner, stage) || !ReferenceEquals(second?.StageOwner, stage))
+                throw new ArgumentException("Composition requires both components from the same stage.");
+            return stage.Definition(id) ?? throw new InvalidOperationException("Composition template is unavailable in this stage: " + id);
+        }
 
         private static Card ComposeMinion(Card template, Dictionary<GameTag, int> tags, Card first, Card second)
         {
@@ -96,7 +106,7 @@ namespace SabberStoneCore.Actions
             var auras = new[] { firstPower.Aura, secondPower.Aura }.Where(a => a != null).ToArray();
             result.Power = new Power {
                 PowerTask = firstPower.PowerTask == null && secondPower.PowerTask == null && !first.ChooseOne && !second.ChooseOne ? null :
-                    new DecisionBattlecryTask(SuspendableTask.FromDefinitionKey(RecipePrefix + first.Id + "/" + second.Id)),
+                    new DecisionBattlecryTask(SuspendableTask.FromDefinitionKey(RecipePrefix + first.Id + "/" + second.Id, template.StageOwner)),
                 DeathrattleTask = Chain(firstPower.DeathrattleTask, secondPower.DeathrattleTask),
                 ComboTask = Chain(firstPower.ComboTask, secondPower.ComboTask),
                 TopdeckTask = Chain(firstPower.TopdeckTask, secondPower.TopdeckTask),
@@ -110,7 +120,8 @@ namespace SabberStoneCore.Actions
         }
 
         internal static IEnumerable<Card> Parts(Card card) => new[] { GameTag.MODULAR_ENTITY_PART_1, GameTag.MODULAR_ENTITY_PART_2 }
-            .Where(t => card[t] != 0).Select(t => Cards.FromAssetId(card[t]));
+            .Where(t => card[t] != 0).Select(t => card.StageOwner == null ? Cards.FromAssetId(card[t]) :
+                card.StageOwner.Definition(card[t]) ?? throw new InvalidOperationException("Composition component is unavailable: " + card[t]));
         internal static bool TargetAvailable(Controller c, Card card) => Parts(card)
             .Any(part => part.TargetingType != TargetingType.None && (part.TargetingAvailabilityPredicate?.Invoke(c, part) ?? true));
         internal static bool PlayAvailable(Controller c, Card card) => Parts(card).All(part => part.IsPlayableByCardReq(c));
@@ -125,7 +136,7 @@ namespace SabberStoneCore.Actions
 
         internal static IPlayable RecipeTarget(string key, IEntity source, IPlayable target) =>
             key.StartsWith(ComponentPrefix, StringComparison.Ordinal)
-                ? ComponentTarget(Cards.FromId(key.Substring(ComponentPrefix.Length)), (IPlayable)source, target) : target;
+                ? ComponentTarget(source.Game.MatchCardById(key.Substring(ComponentPrefix.Length)), (IPlayable)source, target) : target;
 
         internal static void CaptureTags(IPlayable source, Dictionary<GameTag, int> tags)
         {
@@ -175,19 +186,22 @@ namespace SabberStoneCore.Actions
             return cost;
         }
 
-        // Rebuild from installed identities on a fresh process, including an open composed Battlecry.
-        internal static ISimpleTask[] ResolveRecipe(string key)
+        // Rebuild from the match catalogue, including an open composed Battlecry after restore.
+        internal static ISimpleTask[] ResolveRecipe(string key, ResolvedEraStage stage)
         {
+            Card Definition(string id) => stage == null ? Cards.FromId(id) : stage.Definition(id)
+                ?? throw new InvalidOperationException("Composition component is unavailable in this stage: " + id);
             if (key != null && key.StartsWith(ComponentPrefix, StringComparison.Ordinal))
             {
-                var task = Cards.FromId(key.Substring(ComponentPrefix.Length)).Power.PowerTask;
+                var task = Definition(key.Substring(ComponentPrefix.Length)).Power?.PowerTask
+                    ?? throw new NotSupportedException("Missing generated component power: " + key);
                 return new[] { task is DecisionBattlecryTask decision ? decision.Recipe : task };
             }
             if (key == null || !key.StartsWith(RecipePrefix, StringComparison.Ordinal)) return null;
             var ids = key.Substring(RecipePrefix.Length).Split('/');
             if (ids.Length != 2) throw new NotSupportedException("Invalid Creation recipe.");
             var steps = new List<ISimpleTask>();
-            foreach (var component in ids.Select(Cards.FromId))
+            foreach (var component in ids.Select(Definition))
             {
                 steps.Add(new CustomTask(ResetStack));
                 if (component.ChooseOne)
@@ -197,7 +211,7 @@ namespace SabberStoneCore.Actions
                     steps.Add(new CustomTask(RunChosen));
                 }
                 else if (component.Power?.PowerTask != null)
-                    steps.Add(SuspendableTask.FromDefinitionKey(ComponentPrefix + component.Id));
+                    steps.Add(SuspendableTask.FromDefinitionKey(ComponentPrefix + component.Id, stage));
             }
             return steps.ToArray();
         }
@@ -208,10 +222,10 @@ namespace SabberStoneCore.Actions
             stack.Flag = false; stack.Playables = new List<IPlayable>();
         }
         private static Card[] ChooseOneOffers(Game g, Controller c, IEntity s, TaskStack stack) =>
-            c[GameTag.CHOOSE_BOTH] != 0 ? Array.Empty<Card>() : ChooseOneOptions.Resolve(Cards.FromAssetId(stack.Number));
+            c[GameTag.CHOOSE_BOTH] != 0 ? Array.Empty<Card>() : ChooseOneOptions.Resolve(g.MatchCardByAssetId(stack.Number), g);
         private static void RunChosen(Game g, Controller c, IEntity s, IPlayable t, TaskStack stack)
         {
-            var options = c[GameTag.CHOOSE_BOTH] != 0 ? ChooseOneOptions.Resolve(Cards.FromAssetId(stack.Number))
+            var options = c[GameTag.CHOOSE_BOTH] != 0 ? ChooseOneOptions.Resolve(g.MatchCardByAssetId(stack.Number), g)
                 : stack.Playables.Select(p => p.Card).ToArray();
             foreach (var option in options)
                 option.Power?.PowerTask?.Process(g, c, s, ComponentTarget(option, (IPlayable)s, t), new TaskStack());
@@ -249,6 +263,7 @@ namespace SabberStoneCore.Actions
             }).ToArray();
             var result = new Card(template.Id, template.AssetId, raw, requirements,
                 template.Entourage.ToArray(), template.RefTags.Select(p => new Tag(p.Key, p.Value)).ToArray(), preserveText: true);
+            if (template.StageOwner != null) result.BindStageForm(template);
             result.Implemented = true; result.ExcludeFromLegacyRandomPools = true;
             return result;
         }

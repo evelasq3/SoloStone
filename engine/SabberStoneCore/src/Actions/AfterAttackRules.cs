@@ -44,8 +44,8 @@ namespace SabberStoneCore.Actions
         }
 
         internal static bool IsRecipe(string key) => Recipes.Values.Any(recipe => recipe.RecipeKey == key);
-        internal static bool IsContinuation(EffectFrame parent, EffectFrame child) =>
-            IsRecipe(child.RecipeKey) && EffectFrameRecipes.Resolve(parent.RecipeKey)[parent.NextStep - 1] is AttackTask;
+        internal static bool IsContinuation(Game game, EffectFrame parent, EffectFrame child) =>
+            IsRecipe(child.RecipeKey) && EffectFrameRecipes.Resolve(parent.RecipeKey, game)[parent.NextStep - 1] is AttackTask;
 
         internal static void Flush(Game game)
         {
