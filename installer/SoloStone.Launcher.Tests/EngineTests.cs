@@ -715,6 +715,69 @@ static partial class Program
             "a save changed during backup is rechecked before writing the swap journal or moving payload files");
     }
 
+    static void UpdateBackupSnapshotTests(string temp) {
+        string before=ProfileXml(30,extra:"<GoldBalance>100</GoldBalance>");
+        string played=ProfileXml(30,extra:"<GoldBalance>200</GoldBalance>");
+        var f=NewFixture(temp,profile:before,saveSchema:30);
+        string path=Path.Combine(f.Saves,"profile.xml"), code=f.Code;
+        var incoming=BuildRelease(f,"2.0.0",31);
+        var backups=new Backups(f.Root);
+        var engine=f.Engine(point=>{ if(point=="backup:done") f.Host.Busy="Game running"; });
+        engine.Stage(ZipOf(f,incoming.Version),incoming);
+        Check(engine.FinishSwap(incoming.Version).Outcome==UpdateOutcome.Refused,"late game start leaves a reusable backup");
+        string first=engine.Attempts().BackupId;
+        f.Host.Busy=null;
+
+        var changed=f.Engine(point=>{ if(point=="backup:done") File.WriteAllText(path,played); });
+        var refused=changed.FinishSwap(incoming.Version);
+        Check(refused.Outcome==UpdateOutcome.Refused && refused.Message.Contains("Try the update again")
+            && !changed.JournalActive && changed.Attempts().Failures==0 && f.Code==code
+            && File.ReadAllText(path)==played && Saves.Scan(f.Saves).MaxVersion==30,
+            "a same-size V30 save change after a reused backup refuses the update without counting a failed swap");
+        Check(changed.Attempts().BackupId==first && backups.List().Length==1,
+            "the unchanged retry reused precisely the first backup before play changed");
+
+        var damaged=f.Engine(point=>{
+            if(point=="backup:done") {
+                string config=Path.Combine(backups.PathOf(engine.Attempts().BackupId),"config","player.cfg");
+                File.WriteAllText(config,"damaged setting");
+            }
+        });
+        refused=damaged.FinishSwap(incoming.Version);
+        Check(refused.Outcome==UpdateOutcome.Refused && refused.Message.Contains("Try the update again")
+            && !damaged.JournalActive && damaged.Attempts().Failures==0 && f.Code==code,
+            "a backup damaged after creation refuses the swap even when the live saves still match");
+        string damagedId=damaged.Attempts().BackupId;
+        Check(damagedId!=first,"a retry backs up the played V30 save");
+
+        var retry=f.Engine();
+        Check(retry.FinishSwap(incoming.Version).Outcome==UpdateOutcome.Swapped,"retry replaces the damaged backup and installs");
+        File.WriteAllText(path,played.Replace("<Version>30</Version>","<Version>31</Version>"));
+        var rollback=retry.Rollback();
+        Check(rollback.Outcome==RollbackOutcome.SaveSchemaTooNew && rollback.OffersBackup && rollback.BackupId!=first
+            && rollback.BackupId!=damagedId && File.ReadAllText(Path.Combine(backups.PathOf(rollback.BackupId),"saves","profile.xml"))==played,
+            "rollback offers the verified backup of the last pre-update play");
+
+        var (coupled,release,source)=CoupledFixture(temp,profile:before,saveSchema:30,updateSchema:31);
+        string oldCode=coupled.Code, slot=Guid.NewGuid().ToString("N");
+        string existing=Path.GetFileName(Directory.GetDirectories(Path.Combine(coupled.Saves,"profiles")).Single());
+        var added=coupled.Engine(point=>{
+            if(point!="backup:done") return;
+            WriteRel(coupled.Saves,"profiles/"+slot+"/profile.xml",played);
+            WriteRel(coupled.Saves,"profiles/"+slot+"/profile-options.xml",OptionsXml());
+            WriteRel(coupled.Saves,"profiles.xml",CatalogXml("legacy",existing,slot));
+        });
+        refused=added.FinishSwap(release.Version,source);
+        Check(refused.Outcome==UpdateOutcome.Refused && refused.Message.Contains("Try the update again")
+            && !added.JournalActive && added.Attempts().Failures==0 && coupled.Code==oldCode
+            && Directory.Exists(added.StagedApp(release.Version)) && !Directory.Exists(coupled.Record.Stage),
+            "a new V30 save slot refuses a combined update and clears only its prepared client copy");
+        var coupledRetry=coupled.Engine();
+        Check(coupledRetry.FinishSwap(release.Version,source).Outcome==UpdateOutcome.Swapped
+            && new Backups(coupled.Root).ListVerified().First().Files.ContainsKey("saves/profiles/"+slot+"/profile.xml"),
+            "a combined retry backs up the new slot and installs both updates");
+    }
+
     static void RollbackTests(string temp) {
         // No previous release.
         var f=NewFixture(temp);
@@ -2135,8 +2198,8 @@ static partial class Program
         http.Add(RawBase+"signing-key.json",statement.File); http.Add(RawBase+"signing-key.json.minisig",statement.Signature);
         service.Check(none); Check(s.Current().Seq==10,"rotated signing key fetched and verified through the service");
     }
-    static (Fixture Fixture,LatestRelease Release,string Source) CoupledFixture(string temp) {
-        var f=NewFixture(temp);
+    static (Fixture Fixture,LatestRelease Release,string Source) CoupledFixture(string temp,string profile=null,int saveSchema=15,int updateSchema=15) {
+        var f=NewFixture(temp,profile:profile,saveSchema:saveSchema);
         string source=Path.Combine(f.Base,"retail update");
         FakeClient(source,"38.0.0");
         f.Host.FreeClientBytes=100*1024L*1024*1024;
@@ -2145,7 +2208,7 @@ static partial class Program
         f.Host.StagedSource=folder=>ClientVersion.Read(folder)=="38.0.0"
             ? new Verdict { KindName="Allow", FoundVersion="38.0.0", Message="Matches staged release" }
             : ClientPolicy.Blocked("This folder does not match the staged release.");
-        var release=BuildRelease(f,"2.0.0");
+        var release=BuildRelease(f,"2.0.0",updateSchema);
         f.Engine().Stage(ZipOf(f,"2.0.0"),release);
         return (f,release,source);
     }
@@ -2355,6 +2418,7 @@ static partial class Program
             Check(fixture.Host.HandOffs==0 && !engine.JournalActive,"late cancel wins before handing off the swap");
         }
         UpdateSaveSchemaTests(temp);
+        UpdateBackupSnapshotTests(temp);
         RollbackTests(temp);
         ServiceTests(temp);
     }

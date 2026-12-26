@@ -677,17 +677,27 @@ namespace SoloStone
         static string WaitWords(int failures) => failures>=SwapAttempts.FailuresBeforeWait?" This was its second failure in a row, so SoloStone waits a day before trying again.":"";
         // One backup per version and release while the saves stand still. Backups keep 3, so a retry on every start would push out the one a rollback needs.
         // Saves played since then need their own: a schema-bump rollback restores this backup, and must not lose that play.
-        void BackUpOnce(string version,InstallRecord record,string staged) {
+        string BackUpOnce(Backups backups,string version,InstallRecord record) {
             var had=Attempts();
-            var backups=new Backups(root);
-            if(had!=null && had.Version==version && had.From==record.ReleaseVersion && had.BackupId!=null) {
-                try { if(backups.SavesUnchanged(backups.Verified(had.BackupId),host.SaveRoot)) { Say("Your saves were already backed up for this update."); return; } }
-                catch(InvalidOperationException) { } // Gone or damaged: this try needs its own.
+            bool same=had!=null && had.Version==version && had.From==record.ReleaseVersion;
+            if(same && had.BackupId!=null && UpdateBackupProblem(backups,had.BackupId)==null) {
+                Say("Your saves were already backed up for this update.");
+                return had.BackupId;
             }
             Say("Backing up your saves…");
             string id=backups.Create(host.SaveRoot,ClientConfig(record),record.ReleaseVersion);
-            bool same=had!=null && had.Version==version && had.From==record.ReleaseVersion;
             Atomic.Save(AttemptsPath,new SwapAttempts { Version=version, From=record.ReleaseVersion, Failures=same?had.Failures:0, LastFailedUtc=same?had.LastFailedUtc:null, BackupId=id });
+            return id;
+        }
+        string UpdateBackupProblem(Backups backups,string id) {
+            const string damaged="SoloStone could not verify the update backup. Try the update again.";
+            try {
+                var verified=backups.Verified(id);
+                if(!HasExactManifestSaves(backups,verified)) return damaged;
+                return backups.SavesUnchanged(verified,host.SaveRoot)?null
+                    :"Your saves changed while SoloStone was preparing the update. Try the update again.";
+            }
+            catch(Exception e) when(e is IOException || e is UnauthorizedAccessException || e is InvalidOperationException) { return damaged; }
         }
         string RecordPath => Path.Combine(root,"install.json");
         string RestoreStage => host.SaveRoot+".solostone-restore";
@@ -897,9 +907,10 @@ namespace SoloStone
                     }
                 }
                 journal=Plan(record,new LatestRelease { Version=version, SaveSchema=info.SaveSchema },staged,client);
-                BackUpOnce(version,record,staged);
+                var backups=new Backups(root);
+                string backupId=BackUpOnce(backups,version,record);
                 Point("backup:done");
-                idle=IdleProblem(info.SaveSchema);
+                idle=IdleProblem(info.SaveSchema)??UpdateBackupProblem(backups,backupId);
                 if(idle!=null) {
                     if(client!=null) ClientUpgrade.DeleteOwnedCopy(record.Stage,record.InstallId);
                     return stop(UpdateOutcome.Refused,idle);
