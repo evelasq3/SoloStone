@@ -1635,7 +1635,7 @@ internal static partial class NativeUIProbe
             }
             log.LogInfo((rematch ? "NATIVE_PICKER_REMATCH " : "NATIVE_PICKER_START ") + selected + (casual ? " mode=Casual" : wildQueue ? " mode=Wild" : ""));
             LocalLadder.StartSelected(LocalDeckRecord.KeyFor(custom != null, native.ID, local.Id), local, custom != null,
-                nativeMatchmaking: true, rematch: rematch, casual: casual, wild: wildQueue, casualOpponent: opponent);
+                nativeMatchmaking: true, rematch: rematch, casual: casual, arena: false, wild: wildQueue, casualOpponent: opponent);
         }
         catch (Exception error) { Fail(error); }
     }

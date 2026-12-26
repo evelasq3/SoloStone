@@ -183,17 +183,32 @@ internal static class LocalLadder
 
     // casual: Standard Casual (#37): a Casual NPC queue and no ladder accounting (LocalMatchRecord.Mode).
     // rematch (#28) is Ranked-only: it replays a Ranked match against the ladder gate, so rematch with casual refuses the start.
+    // Retry failed Dungeon Run rollback before either start path. BeginLaunch refuses a marker the save still holds.
     // arena: an Arena (#6) match: the run's drafted deck (LocalDecks.ArenaDeck, key "arena:<run id>") against a drafted-deck NPC picked
     // by the run's record. No saved-deck ownership or copy rule applies, no rematch and no playtest knob.
     internal static void StartSelected(string selected, LocalDeck resolved, bool personal, bool nativeMatchmaking = false,
-        bool rematch = false, bool casual = false, bool arena = false, bool wild = false, CasualOpponentPreference casualOpponent = null)
+        bool rematch = false, bool casual = false, bool arena = false, bool wild = false)
     {
-        if (screen == "Starting" || screen == "Playing" || profile.Pending != null) return;
+        if (!CanStartSelected()) return;
+        NativeRunModes.FlushFailedStart();
+        StartSelectedCore(selected, resolved, personal, nativeMatchmaking, rematch, casual, arena, wild, null);
+    }
+
+    internal static void StartSelected(string selected, LocalDeck resolved, bool personal, bool nativeMatchmaking,
+        bool rematch, bool casual, bool arena, bool wild, CasualOpponentPreference casualOpponent)
+    {
+        if (!CanStartSelected()) return;
+        NativeRunModes.FlushFailedStart();
+        StartSelectedCore(selected, resolved, personal, nativeMatchmaking, rematch, casual, arena, wild, casualOpponent);
+    }
+
+    private static bool CanStartSelected() => screen != "Starting" && screen != "Playing" && profile.Pending == null;
+
+    private static void StartSelectedCore(string selected, LocalDeck resolved, bool personal, bool nativeMatchmaking,
+        bool rematch, bool casual, bool arena, bool wild, CasualOpponentPreference casualOpponent)
+    {
         try
         {
-            // A run fight marker the save refused to roll back would refuse this start ("A run fight is under way") until a
-            // relaunch: it is rolled back first, as soon as the save takes it.
-            NativeRunModes.FlushFailedStart();
             // Every check that can refuse runs first: Begin commits Pending only for a match that is ready to stage.
             string lastMode = rematch ? profile.History.LastOrDefault()?.Mode : null;
             bool classic = rematch ? lastMode == CasualRules.ClassicRanked
