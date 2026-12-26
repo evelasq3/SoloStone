@@ -116,7 +116,7 @@ internal static class NpcDifficultyChecks
             older.Version = oldVersion;
             older.NpcDifficulty = NpcDifficultyIds.Easy;
             older.ExtremeNpcDifficulty = false;
-            foreach (var match in older.Matches) match.ExtremeNpcDifficulty = false;
+            foreach (var record in older.Matches) record.ExtremeNpcDifficulty = false;
             Write(migrate, older);
             using var profile = new LocalProfile(migrate);
             Check(Read(migrate).Version == LocalProfile.SaveVersion && profile.NpcDifficulty == NpcDifficultyIds.Easy,
