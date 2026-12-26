@@ -1197,13 +1197,19 @@ public sealed partial class NativeMatch
         bool standard = Game.PoolFormat == GenerationFormat.Standard && Game.OfflinePools?.IsInstalled == true
             && NpcAi.Pool == StandardAiMatch.TrainedPool
             && OfflinePoolPolicy.Load().ActiveMetaId == StandardAiMatch.TrainedPool;
-        if (!classicNeural && !standard) return;
+        if (!classicNeural && !standard)
+        {
+            BotTrace?.Invoke("neural=off pool=" + NpcAi.Pool);
+            return;
+        }
 
         var tuning = NpcAiPolicy.Tune(NpcAi);
         neuralWeakening = tuning.WeakeningPercent;
         ClassicBrainSource source = classicNeural ? (ClassicBrainSource)ClassicAiMatch.Brain : StandardAiMatch.Brain;
         neuralPilot = new ClassicAiPilot(source, tuning.Lines, tuning.SoftMilliseconds);
         neuralEvidence = new NeuralMatchEvidence();
+        BotTrace?.Invoke("neural=on pool=" + NpcAi.Pool + " strength=" + NpcAi.Strength + " lines=" + tuning.Lines
+            + " softMs=" + (int)tuning.SoftMilliseconds + " weakening=" + neuralWeakening);
         if (Game.Player2.Choice?.ChoiceType == ChoiceType.MULLIGAN
             && !NpcAiPolicy.Weaken(StableSeed.Derive(seed, 0x4d554c4c), neuralWeakening))
             neuralOpening = new NeuralOpeningJob(NpcNeuralOpening(Game.Player2.Choice), Game.Player2.HeroClass, source);
