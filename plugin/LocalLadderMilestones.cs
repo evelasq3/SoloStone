@@ -79,6 +79,12 @@ internal sealed class MilestoneCatalog
     // Compiled mirror of data/ladder/milestones-v1.json; checked field-for-field by LadderTests.
     internal static readonly MilestoneCatalog V1 = CreateV1();
 
+    // New floor receipts contribute quest XP and retain ranked identity rewards. Prior receipts still grant their original items.
+    internal static readonly MilestoneCatalog Track = new MilestoneCatalog(2, V1.DeckKitGoldCap, V1.Milestones.Select(row =>
+        new MilestoneDefinition(row.Id, row.Kind, row.Threshold, row.IsLeague, row.Grants.Where(grant => grant.Kind != "Pack" && grant.Kind != "Token" && grant.Kind != "DeckKit"))));
+
+    internal static MilestoneCatalog For(int rewardVersion) => rewardVersion == LocalEconomy.TrackRewardVersion ? Track : V1;
+
     private static MilestoneCatalog CreateV1()
     {
         var catalog = new MilestoneCatalog(1, 3200, new[] {
@@ -270,7 +276,7 @@ internal static class LocalLadderMilestones
                 legendNumber = milestone.Threshold;
             }
             else throw new ArgumentException("Unknown milestone kind.", nameof(catalog));
-            if (milestone.Grants.Count == 0 || milestone.Grants.Any(g => !ValidGrant(g)))
+            if ((catalog.Version == 1 && milestone.Grants.Count == 0) || milestone.Grants.Any(g => !ValidGrant(g)))
                 throw new ArgumentException("Invalid milestone grant.", nameof(catalog));
         }
         if (star != 150) throw new ArgumentException("Missing star floor milestones.", nameof(catalog));

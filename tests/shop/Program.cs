@@ -239,7 +239,7 @@ try {
         // Win until Mage reaches the level that unlocks Blizzard (CORE_CS2_028), bought above as a locked Core card.
         int unlockedIn = 0;
         for (int win = 1; win <= 6 && unlockedIn == 0; win++) {
-            var match = p.Begin("mage", "priest", win);
+            var match = p.PaysGold(p.Begin("mage", "priest", win));
             var result = p.Settle(match.Id, "Won", 10, false); p.AcknowledgeRewardPresentation(match.Id);
             if (result.UnlockedCardIds.Contains("CORE_CS2_028")) unlockedIn = win;
             Check(p.Collection["CORE_CS2_028"] == 2, "a bought locked Core card keeps its two copies while levelling");
@@ -335,13 +335,13 @@ try {
     using (var p = new LocalProfile(incompletePath)) Check(p.CustomDeck.Cards.SequenceEqual(LocalDecks.Get("mage-frost").CardIds), "incomplete unchanged on reload");
     string rewardsPath = Fresh("rewards");
     using (var p = new LocalProfile(rewardsPath)) {
-        var match = p.Begin("mage", "priest", 2);
+        var match = p.PaysGold(p.Begin("mage", "priest", 2));
         var facts = new LocalRewardFacts { DistinctCardsPlayed = 6, EnemyMinionsDefeated = 5 };
         var result = p.Settle(match.Id, "Won", 10, false, facts);
         var rolled = LocalEconomy.RewardV6("Won", 10, false, LocalEconomy.RewardRollSeed(match.Id, 2));
         var tier = GrindTiers.Find(match.GrindTier);
         Check(result.Packs.Count == 0 && p.PackInventory.Count == 0
-            && result.RewardVersion == LocalEconomy.RollRewardVersion && result.DustReward == tier.Dust(rolled.Dust)
+            && result.RewardVersion == LocalEconomy.ParticipationRewardVersion && result.DustReward == tier.Dust(rolled.Dust)
             && p.DustBalance == tier.Dust(rolled.Dust), "typed V6 rewards and stamped-tier dust");
     }
     foreach (string type in FairPackRules.PackTypes) {

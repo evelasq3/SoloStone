@@ -368,13 +368,13 @@ internal static class RunProfileChecks
             using var upgraded = new LocalProfile(prior);
             var active = upgraded.RunOf(book, heroic);
             var saved = XDocument.Load(prior);
-            Check((int)saved.Root.Element("Version") == 29 && XNode.DeepEquals(xml.Root.Element("Runs"), saved.Root.Element("Runs"))
+            Check((int)saved.Root.Element("Version") == LocalProfile.SaveVersion && XNode.DeepEquals(xml.Root.Element("Runs"), saved.Root.Element("Runs"))
                 && active is { Status: RunStatus.Active, Difficulty: RunDifficulty.Heroic, NextDeckSlotId: > 1 }
                 && active.DeckSlots.Count > 0 && upgraded.ChapterCleared(book, "first")
                 && upgraded.RunCounter(book, heroic, "HERO_08", "damage") == 65
                 && upgraded.RunFightUnderway(book, heroic)
                 && File.ReadAllBytes(prior + ".v" + version + ".bak").SequenceEqual(original),
-                "V" + version + " typed XML upgrades to V29 with both run slots, the fight marker and the original backup");
+                "V" + version + " typed XML upgrades to the current schema with both run slots, the fight marker and the original backup");
             string fight = LocalProfile.ReadFile(prior).Runs.Single(slot => slot.Difficulty == heroic).FightId;
             upgraded.CancelRunFight(book, fight, heroic);
             Check(!upgraded.RunFightUnderway(book, heroic) && Describe(upgraded.RunOf(book, heroic)) == Describe(active)

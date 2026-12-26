@@ -6,6 +6,14 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../plugin/LocalProfileTrack.cs" Link="LocalProfileTrack.cs" />
+    <Compile Include="../../plugin/LocalProfileQuests.cs" Link="LocalProfileQuests.cs" />
+    <Compile Include="../../plugin/RewardTrackRules.cs" Link="RewardTrackRules.cs" />
+    <Compile Include="../../plugin/TrackQuestRules.cs" Link="TrackQuestRules.cs" />
+    <Compile Include="../../plugin/RewardTrackView.cs" Link="RewardTrackView.cs" />
+    <Compile Include="../../plugin/RewardTrackText.cs" Link="RewardTrackText.cs" />
+    <EmbeddedResource Include="../../data/progression/reward-track-v1.json" LogicalName="SoloStone.Progression.reward-track-v1.json" />
+    <EmbeddedResource Include="../../data/progression/quests-v1.json" LogicalName="SoloStone.Progression.quests-v1.json" />
     <Compile Include="../../plugin/LocalCardCatalog.cs" Link="LocalCardCatalog.cs" />
     <Compile Include="../../plugin/LocalEconomy.cs" Link="LocalEconomy.cs" />
     <Compile Include="../../plugin/StableSeed.cs" Link="StableSeed.cs" />

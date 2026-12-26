@@ -213,21 +213,28 @@ public sealed partial class LocalProfile
     }
 
     private static bool ApplyAchievementGrant(LocalProfileData next, string id, string provenance,
-        LocalMatchRecord match, LocalAchievementWitnessRecord witness)
+        LocalMatchRecord match, LocalAchievementWitnessRecord witness, bool payImmediately = false)
     {
         if (next.Achievements.Unlocks.Any(row => row.Id == id)) return false;
         var receipt = LocalAchievementGrantReceipt.FromCatalog(id);
-        next.GoldBalance = checked(next.GoldBalance + receipt.Gold);
-        next.DustBalance = checked(next.DustBalance + receipt.Dust);
-        if (receipt.StandardPacks > 0) AddPacks(next, FairPackRules.Standard, receipt.StandardPacks);
+        bool unpaid = !payImmediately && provenance != "Creation" && (match == null || match.RewardVersion == LocalEconomy.TrackRewardVersion)
+            && (receipt.Gold > 0 || receipt.Dust > 0 || receipt.StandardPacks > 0);
+        if (!unpaid) PayFeat(next, receipt);
         if (receipt.CardBackId > 0 && !next.OwnedCardBacks.Contains(receipt.CardBackId)) next.OwnedCardBacks.Add(receipt.CardBackId);
         if (receipt.HeroSkinId != null) GrantHeroSkin(next, receipt.HeroSkinId);
         next.Achievements.Unlocks.Add(new LocalAchievementUnlock { Id = id, CatalogVersion = LocalAchievementCatalog.Version,
             UnlockedUtc = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture), MatchId = match?.Id,
-            Provenance = provenance, Witness = witness, Unclaimed = provenance != "Creation" });
+            Provenance = provenance, Witness = witness, Unclaimed = provenance != "Creation", Unpaid = unpaid });
         next.Achievements.Grants.Add(Copy(receipt));
         if (match != null) match.AchievementGrants.Add(Copy(receipt));
         return true;
+    }
+
+    private static void PayFeat(LocalProfileData next, LocalAchievementGrantReceipt receipt)
+    {
+        next.GoldBalance = checked(next.GoldBalance + receipt.Gold);
+        next.DustBalance = checked(next.DustBalance + receipt.Dust);
+        if (receipt.StandardPacks > 0) AddPacks(next, FairPackRules.Standard, receipt.StandardPacks);
     }
 
     internal static void TrackCraftedAchievementCards(LocalProfileData next, IEnumerable<string> cardIds)
@@ -254,16 +261,11 @@ public sealed partial class LocalProfile
         // All cards, a satisfied collection achievement is granted silently at creation.
         if (options.AllCards || options.AllDecks)
         {
-            ReconcileCollectionAchievement(next);
-            if (next.PendingNonMatchAchievementNoticeId != null)
-            {
-                next.Achievements.Unlocks.Single(row => row.Id == next.PendingNonMatchAchievementNoticeId).Unclaimed = false;
-                next.PendingNonMatchAchievementNoticeId = null;
-            }
+            ReconcileCollectionAchievement(next, creation: true);
         }
     }
 
-    internal static void ReconcileCollectionAchievement(LocalProfileData next)
+    internal static void ReconcileCollectionAchievement(LocalProfileData next, bool creation = false, bool legacyPayment = false)
     {
         if (next.Achievements.Unlocks.Any(row => row.Id == "the-complete-works")) return;
         var owned = RealOwnedCollection(next);
@@ -274,8 +276,12 @@ public sealed partial class LocalProfile
             next.Achievements.Career.CompletedExpansion = roster.Key;
             next.Achievements.Career.CompletedExpansionCatalogVersion = AchievementCollectionRosterVersion;
             var witness = new LocalAchievementWitnessRecord { Kind = "Career", Value = AchievementCollectionRosterVersion, Identity = roster.Key };
-            if (ApplyAchievementGrant(next, "the-complete-works", "Collection", null, witness))
-                next.PendingNonMatchAchievementNoticeId = "the-complete-works";
+            if (ApplyAchievementGrant(next, "the-complete-works", "Collection", null, witness, creation || legacyPayment))
+            {
+                if (creation)
+                    next.Achievements.Unlocks.Single(row => row.Id == "the-complete-works").Unclaimed = false;
+                else next.PendingNonMatchAchievementNoticeId = "the-complete-works";
+            }
             return;
         }
     }
@@ -437,7 +443,7 @@ public sealed partial class LocalProfile
         + data.MonsterHuntFeatUnlocks.Count(row => row.Unclaimed && !RunFeatHidden(row.Id))
         + data.SoloBrawlFeatUnlocks.Count(row => row.Unclaimed && !RunFeatHidden(row.Id));
 
-    // Rewards belong to settlement. Only dismissing the reveal consumes the marker.
+    // Claiming pays an outstanding feat grant and consumes the marker in one commit.
     internal bool ClaimFeat(string id)
     {
         if (data.PackRevealPending || data.Pending != null || RunFeatHidden(id)) return false;
@@ -446,7 +452,12 @@ public sealed partial class LocalProfile
         var dungeon = next.DungeonRunFeatUnlocks.SingleOrDefault(row => row.Id == id);
         var hunt = next.MonsterHuntFeatUnlocks.SingleOrDefault(row => row.Id == id);
         var brawl = next.SoloBrawlFeatUnlocks.SingleOrDefault(row => row.Id == id);
-        if (regular?.Unclaimed == true) regular.Unclaimed = false;
+        if (regular?.Unclaimed == true)
+        {
+            if (regular.Unpaid) PayFeat(next, next.Achievements.Grants.Single(row => row.AchievementId == id));
+            regular.Unclaimed = false;
+            regular.Unpaid = false;
+        }
         else if (dungeon?.Unclaimed == true) dungeon.Unclaimed = false;
         else if (hunt?.Unclaimed == true) hunt.Unclaimed = false;
         else if (brawl?.Unclaimed == true) brawl.Unclaimed = false;
@@ -615,7 +626,8 @@ public sealed partial class LocalProfile
             || brawlFeats.Select(row => row.Id).Distinct(StringComparer.Ordinal).Count() != brawlFeats.Count)
             throw new InvalidOperationException("Invalid Solo Brawl feat ledger.");
         if (state.Unlocks.Any(row => row == null || !known.Contains(row.Id) || row.CatalogVersion != LocalAchievementCatalog.Version
-                || !ValidAchievementDate(row.UnlockedUtc) || !ValidAchievementWitness(row.Id, row.Witness))
+                || !ValidAchievementDate(row.UnlockedUtc) || !ValidAchievementWitness(row.Id, row.Witness)
+                || row.Unpaid && (!row.Unclaimed || row.Provenance == "Creation"))
             || state.Unlocks.Select(row => row.Id).Distinct(StringComparer.Ordinal).Count() != state.Unlocks.Count
             || state.Grants.Any(row => !ValidAchievementGrant(row))
             || state.Grants.Any(row => row.CardBackId > 0 && !AchievementExclusiveCosmetics.ContainsCardBack(row.CardBackId)
@@ -857,7 +869,7 @@ public sealed partial class LocalProfile
     };
     private static LocalAchievementUnlock Copy(LocalAchievementUnlock row) => row == null ? null : new LocalAchievementUnlock {
         Id = row.Id, CatalogVersion = row.CatalogVersion, UnlockedUtc = row.UnlockedUtc, MatchId = row.MatchId,
-        Provenance = row.Provenance, Witness = Copy(row.Witness), Unclaimed = row.Unclaimed, ToastShown = row.ToastShown
+        Provenance = row.Provenance, Witness = Copy(row.Witness), Unclaimed = row.Unclaimed, Unpaid = row.Unpaid, ToastShown = row.ToastShown
     };
     private static LocalAchievementGrantReceipt Copy(LocalAchievementGrantReceipt row) => row == null ? null : new LocalAchievementGrantReceipt {
         AchievementId = row.AchievementId, CatalogVersion = row.CatalogVersion, Gold = row.Gold, Dust = row.Dust,

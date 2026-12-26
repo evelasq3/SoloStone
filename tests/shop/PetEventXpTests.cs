@@ -32,7 +32,7 @@ internal static class PetEventXp
             {
                 p.Purchase("pet-PET_3_1", 1, 5000, "event-buy");
                 // Rule 2 math: 4 MEDIUM events = 40 XP, from the recorded counters, not a flat award.
-                var m = p.Begin("mage", "priest", 501);
+                var m = p.PaysGold(p.Begin("mage", "priest", 501));
                 var done = p.Settle(m.Id, "Won", 6, false, petXp: Counts(medium: 4));
                 check(done.PetXpBefore == 0 && done.PetXpAfter == 40 && done.PetRules == rule && done.PetSmall == 0 && done.PetMedium == 4 && done.PetLarge == 0,
                     "event settlement pays the recorded counters at 5/10/10 and records the counters and rules");
@@ -44,23 +44,23 @@ internal static class PetEventXp
                 // Ineligible games record the counters and pay nothing: concede, under the gate, abandoned.
                 foreach (var outcome in new[] { ("Lost", 6, true, "conceded"), ("Won", 3, false, "short"), ("Tied", 4, false, "tied pays"), ("Lost", 9, false, "lost pays") })
                 {
-                    var g = p.Begin("mage", "priest", 502);
+                    var g = p.PaysGold(p.Begin("mage", "priest", 502));
                     int before = p.PetXp("PET_3_1");
                     var r = p.Settle(g.Id, outcome.Item1, outcome.Item2, outcome.Item3, petXp: Counts(medium: 2));
                     int gain = outcome.Item4 == "conceded" || outcome.Item4 == "short" ? 0 : 20;
                     check(r.PetXpBefore == before && r.PetXpAfter == before + gain && r.PetMedium == 2, "eligibility under rule 2: " + outcome.Item4);
                     p.AcknowledgeRewardPresentation(g.Id);
                 }
-                p.Begin("mage", "priest", 503); p.RecoverInterrupted();
+                p.PaysGold(p.Begin("mage", "priest", 503)); p.RecoverInterrupted();
                 var abandoned = p.History.Last();
                 check(abandoned.Result == "Abandoned" && abandoned.PetXpAfter == abandoned.PetXpBefore && abandoned.PetSmall == 0 && abandoned.PetMedium == 0 && abandoned.PetLarge == 0,
                     "recovery records zero growth and zero counters");
                 // No events: nothing.
-                var quiet = p.Begin("mage", "priest", 504); int quietBefore = p.PetXp("PET_3_1");
+                var quiet = p.PaysGold(p.Begin("mage", "priest", 504)); int quietBefore = p.PetXp("PET_3_1");
                 check(p.Settle(quiet.Id, "Won", 9, false).PetXpAfter == quietBefore, "a match with no pet events pays nothing");
                 p.AcknowledgeRewardPresentation(quiet.Id);
                 // Inputs beyond what one game can produce are refused before anything is written.
-                var bad = p.Begin("mage", "priest", 505); byte[] pending = File.ReadAllBytes(path);
+                var bad = p.PaysGold(p.Begin("mage", "priest", 505)); byte[] pending = File.ReadAllBytes(path);
                 reject(() => p.Settle(bad.Id, "Won", 9, false, petXp: Counts(medium: 19)), "more ticks than the family can bank refused");
                 reject(() => p.Settle(bad.Id, "Won", 9, false, petXp: Counts(medium: -1)), "negative counters refused");
                 check(pending.SequenceEqual(File.ReadAllBytes(path)), "refused counters wrote nothing");
@@ -319,9 +319,9 @@ internal static class PetEventXp
             {
                 p.Purchase("pet-PET_3_1", 1, 5000, "v14-buy");
                 PetXpPolicy.Current = PetXpPolicy.PresetC;
-                var m = p.Begin("mage", "priest", 530); p.Settle(m.Id, "Won", 8, false); p.AcknowledgeRewardPresentation(m.Id);
+                var m = p.PaysGold(p.Begin("mage", "priest", 530)); p.Settle(m.Id, "Won", 8, false); p.AcknowledgeRewardPresentation(m.Id);
                 PetXpPolicy.Current = PetXpPolicy.PresetB;
-                p.Begin("mage", "priest", 531);
+                p.PaysGold(p.Begin("mage", "priest", 531));
             }
             var asV14 = Read(v14); asV14.Version = 14; Write(v14, asV14); byte[] v14Bytes = File.ReadAllBytes(v14);
             string v14settle = Path.Combine(root, "pet-v14-pending-settle.xml"); File.Copy(v14, v14settle);
@@ -346,7 +346,7 @@ internal static class PetEventXp
                 string poisoned = fresh("pet-v14-counters-" + Guid.NewGuid().ToString("N"), 100000);
                 using (var p = new LocalProfile(poisoned)) {
                     p.Purchase("pet-PET_3_1", 1, 5000, "p"); PetXpPolicy.Current = PetXpPolicy.PresetC;
-                    var m = p.Begin("mage", "priest", 540); p.Settle(m.Id, "Won", 8, false); PetXpPolicy.Current = PetXpPolicy.PresetB;
+                    var m = p.PaysGold(p.Begin("mage", "priest", 540)); p.Settle(m.Id, "Won", 8, false); PetXpPolicy.Current = PetXpPolicy.PresetB;
                 }
                 var data = Read(poisoned); data.Version = 14; invalid(data); Write(poisoned, data);
                 reject(() => { using var p = new LocalProfile(poisoned); }, "a V14 save cannot hold event counters");

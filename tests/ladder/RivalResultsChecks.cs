@@ -12,7 +12,7 @@ internal static class RivalResultsChecks
             using var p = new LocalProfile(path);
             LocalMatchRecord Play(string result, int seed)
             {
-                var m = p.Begin("mage", "npc-dragon-warrior", seed, "npc.n.rivalshow", "npc-dragon-warrior", 1500);
+                var m = p.PaysGold(p.Begin("mage", "npc-dragon-warrior", seed, "npc.n.rivalshow", "npc-dragon-warrior", 1500));
                 var settled = p.Settle(m.Id, result, 10, false);
                 p.AcknowledgeRewardPresentation(m.Id);
                 return settled;

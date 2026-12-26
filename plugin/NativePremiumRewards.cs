@@ -16,8 +16,12 @@ internal sealed class NativePremiumRewards : ILocalTierRewardStep
     private readonly ManualLogSource log;
     private Action done;
     private LocalResultsReceipt receipt;
-    private LocalCardCount[] items = Array.Empty<LocalCardCount>();
-    private LocalCardCount[][] pages = Array.Empty<LocalCardCount[]>();
+    private sealed class Page
+    {
+        internal string Title, Description;
+        internal Func<RewardListDataModel> Rewards;
+    }
+    private Page[] pages = Array.Empty<Page>();
     private readonly List<RewardItemDataModel> boundItems = new List<RewardItemDataModel>();
     private Widget widget;
     private RewardScroll scroll;
@@ -81,17 +85,17 @@ internal sealed class NativePremiumRewards : ILocalTierRewardStep
             || dialog != null && element.transform.IsChildOf(dialog.transform));
 #if !SOLOSTONE_RELEASE
     internal JsonList ItemState() => TestControlProtocol.List((scroll == null ? Enumerable.Empty<RewardItemDataModel>() : boundItems).Select(item => (object)new JsonNode {
-        { "type", item.ItemType.ToString() }, { "cardId", item.Card.CardId }, { "dbfId", item.ItemId },
-        { "premium", (int)item.Card.Premium }, { "quantity", item.Quantity }, { "page", page + 1 }, { "pages", pages.Length },
-        { "ledgerCount", NativeUIProbe.RewardProfile?.OwnedCount(item.Card.CardId, (int)item.Card.Premium) },
-        { "nativeCount", CollectionManager.Get()?.GetOwnedCount(item.Card.CardId, item.Card.Premium) }
+        { "type", item.ItemType.ToString() }, { "cardId", item.Card?.CardId }, { "dbfId", item.ItemId },
+        { "premium", (int)(item.Card?.Premium ?? 0) }, { "quantity", item.Quantity }, { "page", page + 1 }, { "pages", pages.Length },
+        { "ledgerCount", NativeUIProbe.RewardProfile?.OwnedCount(item.Card?.CardId, (int)(item.Card?.Premium ?? 0)) },
+        { "nativeCount", item.Card == null ? null : CollectionManager.Get()?.GetOwnedCount(item.Card.CardId, item.Card.Premium) }
     }));
 #endif
 
     public void Present(LocalResultsReceipt value, Action completed)
     {
         Retire();
-        pages = value.PremiumUnlockPages;
+        pages = PagesOf(value);
         if (pages.Length == 0) { completed(); return; }
         receipt = value; done = completed; began = Time.realtimeSinceStartup;
         // RewardPresenter.ShowNextReward does this; ShowFakeRewardWidget (welcome/HUB path) does not.
@@ -103,28 +107,47 @@ internal sealed class NativePremiumRewards : ILocalTierRewardStep
         }
         ShowPage();
     }
+    private static Page[] PagesOf(LocalResultsReceipt value)
+    {
+        var list = new List<Page>();
+        foreach (var paid in value.TrackPaid)
+            list.Add(new Page { Title = paid.Title, Description = RewardTrackText.Describe(paid.Reward), Rewards = () => NativeRewardTrack.RewardList(paid.Reward) });
+        var cards = value.PremiumUnlockPages;
+        for (int i = 0; i < cards.Length; i++)
+        {
+            var rows = cards[i];
+            list.Add(new Page { Title = "Premium cards unlocked", Description = "Earned through Card Mastery and class levels."
+                    + (cards.Length > 1 ? " (" + (i + 1) + "/" + cards.Length + ")" : ""),
+                Rewards = () => CardList(rows) });
+        }
+        return list.ToArray();
+    }
+    private static RewardListDataModel CardList(IEnumerable<LocalCardCount> rows)
+    {
+        var list = new DataModelList<RewardItemDataModel>();
+        foreach (var item in rows)
+        {
+            var model = new RewardItemDataModel { ItemType = RewardItemType.CARD,
+                ItemId = GameUtils.TranslateCardIdToDbId(item.Id), Quantity = item.Count };
+            if (model.ItemId <= 0 || !NativeClientApi.InitializeReward(model, TAG_RARITY.INVALID, (TAG_PREMIUM)item.Premium, out string reason))
+                throw new InvalidOperationException("Premium reward card unavailable: " + item.Id);
+            list.Add(model);
+        }
+        return new RewardListDataModel { Items = list };
+    }
     private void ShowPage()
     {
         readyAt = clickedAt = -1;
-        items = pages[page];
+        var shownPage = pages[page];
         boundItems.Clear();
         int token = ++generation;
         try
         {
-            var nativeItems = new DataModelList<RewardItemDataModel>();
-            foreach (var item in items)
-            {
-                var model = new RewardItemDataModel { ItemType = RewardItemType.CARD,
-                    ItemId = GameUtils.TranslateCardIdToDbId(item.Id), Quantity = item.Count };
-                if (model.ItemId <= 0 || !NativeClientApi.InitializeReward(model, TAG_RARITY.INVALID, (TAG_PREMIUM)item.Premium, out string reason))
-                    throw new InvalidOperationException("Premium reward card unavailable: " + item.Id);
-                nativeItems.Add(model);
-                boundItems.Add(model);
-            }
+            var rewards = shownPage.Rewards();
+            if (rewards.Items.Count == 0) throw new InvalidOperationException("Reward page has no items.");
+            boundItems.AddRange(rewards.Items);
             var modelList = new RewardScrollDataModel {
-                DisplayName = "Premium cards unlocked", Description = "Earned through Card Mastery and class levels."
-                    + (pages.Length > 1 ? " (" + (page + 1) + "/" + pages.Length + ")" : ""),
-                RewardList = new RewardListDataModel { Items = nativeItems },
+                DisplayName = shownPage.Title, Description = shownPage.Description, RewardList = rewards,
                 WillFavoriteItem = false, AllowQuickEquip = false, AllowGoToCollection = false
             };
             widget = RewardScroll.ShowFakeRewardWidget(modelList, () => {
@@ -139,7 +162,7 @@ internal sealed class NativePremiumRewards : ILocalTierRewardStep
                     return;
                 }
                 scroll = shown;
-                log?.LogInfo("NATIVE_PREMIUM_SHOWN match=" + receipt.MatchId + ";items=" + items.Length);
+                log?.LogInfo("NATIVE_PREMIUM_SHOWN match=" + receipt.MatchId + ";items=" + boundItems.Count);
             }) ?? throw new InvalidOperationException("Premium reward scroll missing.");
         }
         catch (Exception error) { Failed(error); }
@@ -211,10 +234,10 @@ internal sealed class NativePremiumRewards : ILocalTierRewardStep
         if (!fallback || popup || !(NativeUIProbe.RewardContextReady || NativeUIProbe.GameplayRewardContextReady)) return;
         int token = generation;
         popup = DialogManager.Get()?.ShowUniquePopup(new AlertPopup.PopupInfo {
-            m_id = "LOCAL_PREMIUM_REWARDS_" + receipt.MatchId, m_headerText = "PREMIUM CARDS UNLOCKED",
-            m_text = string.Join("\n", receipt.PremiumUnlocks.Select(item => LocalResultsReceipt.PremiumName(item.Premium) + " "
+            m_id = "LOCAL_PREMIUM_REWARDS_" + receipt.MatchId, m_headerText = pages[0].Title.ToUpperInvariant(),
+            m_text = string.Concat(receipt.TrackPaid.Select(paid => RewardTrackText.Describe(paid.Reward) + "\n")) + string.Join("\n", receipt.PremiumUnlocks.Select(item => LocalResultsReceipt.PremiumName(item.Premium) + " "
                 + (SabberStoneCore.Model.Cards.FromId(item.Id)?.Name ?? item.Id) + " x" + item.Count))
-                + "\n\nYour cards are already saved.",
+                + "\n\nYour rewards are already saved.",
             m_showAlertIcon = false, m_responseDisplay = AlertPopup.ResponseDisplay.CANCEL,
             m_cancelText = NativeStrings.Get("GLOBAL_CONTINUE", "CONTINUE").ToUpperInvariant(), m_keyboardEscIsCancel = false,
             m_responseCallback = (response, _) => {
@@ -243,7 +266,7 @@ internal sealed class NativePremiumRewards : ILocalTierRewardStep
         generation++; done = null;
         if (resultsHitbox != null) resultsHitbox.SetActive(resultsHitboxActive);
         resultsHitbox = null;
-        Cleanup(); receipt = null; items = Array.Empty<LocalCardCount>(); pages = Array.Empty<LocalCardCount[]>();
+        Cleanup(); receipt = null; pages = Array.Empty<Page>();
         boundItems.Clear();
         page = 0; fallback = popup = nextPage = false;
     }

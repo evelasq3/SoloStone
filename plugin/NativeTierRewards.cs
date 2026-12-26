@@ -29,7 +29,7 @@ internal static class NativeTierRewards
         step?.Update();
         catchUp.Update(NativeUIProbe.RewardProfile,
             NativeUIProbe.RewardContextReady && NativeResultsUI.CanStart && !NativeRewardUI.Active
-                && !NativeAchievementToast.Active && !NativeWelcomeUI.ScrollActive
+                && !NativeAchievementToast.Active && !NativeWelcomeUI.ScrollActive && !NativeQuestNotice.Active
                 && !NativeResultsUI.BlocksEscape && !ClientBridge.OwnsLocalPostMatch
                 && NativeUIProbe.RewardProfile?.Pending == null
                 && NativeUIProbe.RewardProfile?.PackRevealPending != true,

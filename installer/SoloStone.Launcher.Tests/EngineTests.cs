@@ -986,6 +986,23 @@ static partial class Program
         huntSkins.Engine().RestoreBackup(huntSkinsRollback.BackupId);
         Check(File.ReadAllText(huntSkinsPath)==ProfileXml(28) && huntSkins.Engine().Rollback().Outcome==RollbackOutcome.Done,
             "the original V28 backup allows rollback");
+        // V30 stores the rewards track; a V29 build would drop it and pay gold for its matches again.
+        var rewardTrack=NewFixture(temp,profile:ProfileXml(29),saveSchema:29);
+        Check(Update(rewardTrack,"2.0.0",30).Outcome==UpdateOutcome.Swapped,"swap from V29 to the rewards track V30");
+        string rewardTrackCode=rewardTrack.Code, rewardTrackPath=Path.Combine(rewardTrack.Saves,"profile.xml");
+        string rewardTrackSave=ProfileXml(30).Replace("</LocalProfileData>","<RewardTrack><Xp>130</Xp><Claimed><int>1</int></Claimed></RewardTrack></LocalProfileData>");
+        File.WriteAllText(rewardTrackPath,rewardTrackSave);
+        var rewardTrackTimeout=rewardTrack.Engine().ReportHealth(HealthOutcome.RetryLater,"First start timed out.");
+        Check(!rewardTrackTimeout.Restored && rewardTrack.Engine().JournalActive && rewardTrack.Code==rewardTrackCode
+            && File.ReadAllText(rewardTrackPath)==rewardTrackSave, "a V30 Rewards Track save blocks automatic rollback to V29");
+        var rewardTrackRollback=rewardTrack.Engine().Rollback();
+        Check(rewardTrackRollback.Outcome==RollbackOutcome.SaveSchemaTooNew && rewardTrackRollback.OffersBackup
+            && new Backups(rewardTrack.Root).Verified(rewardTrackRollback.BackupId).SaveSchema==29
+            && rewardTrack.Code==rewardTrackCode && File.ReadAllText(rewardTrackPath)==rewardTrackSave,
+            "manual rollback offers the V29 backup and leaves the V30 rewards track save intact");
+        rewardTrack.Engine().RestoreBackup(rewardTrackRollback.BackupId);
+        Check(File.ReadAllText(rewardTrackPath)==ProfileXml(29) && rewardTrack.Engine().Rollback().Outcome==RollbackOutcome.Done,
+            "the original V29 backup allows rollback");
         // The same number on both sides is what lets a rollback through: two releases sharing V21 roll back over each other's save.
         var sameNumber=NewFixture(temp,profile:ProfileXml(21),saveSchema:21);
         Check(Update(sameNumber,"2.0.0",21).Outcome==UpdateOutcome.Swapped,"swap between two V21 releases");

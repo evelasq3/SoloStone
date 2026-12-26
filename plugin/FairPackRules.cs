@@ -448,6 +448,9 @@ public static class FairPackRules
             Array.AsReadOnly(wildExpansionPackTypes.ToArray()), wildExpansionPools);
     }
 
+    internal static int Roll(ulong seed, long sequence, string salt, int bound) =>
+        new PackRandom(seed, sequence, salt).Below(bound);
+
     private struct PackRandom
     {
         private ulong state;

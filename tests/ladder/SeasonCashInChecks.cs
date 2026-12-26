@@ -21,13 +21,14 @@ internal static class SeasonCashInChecks
     // A win against a real LocalPlacementOpponent (as LocalLadder matches one): the hidden rating moves.
     static LocalMatchRecord PlayPlacementWin(LocalProfile p, int seed) =>
         Play(p, "Won", seed, null, new LocalPlacementOpponent { NpcId = "npc.g.0001", DeckId = "priest", Rating = 1450 });
-    static LocalMatchRecord Play(LocalProfile p, string result, int seed, string mode = null, LocalPlacementOpponent placementOpponent = null)
+    static LocalMatchRecord Play(LocalProfile p, string result, int seed, string mode = null, LocalPlacementOpponent placementOpponent = null, bool legacy = false)
     {
         var match = placementOpponent != null
             ? p.BeginLaunch("mage", "priest", seed, "npc.g.0001", "priest", 1450, null, mode, mark => p.MarkStarted(mark.Id), placementOpponent)
             : mode == null
             ? p.Begin("mage", "priest", seed, "npc.g.0001", "priest", 1450)
             : p.Begin("mage", "priest", seed, "npc.g.0001", "priest", 1450, mode);
+        if (legacy) p.PaysGold(match);
         var settled = p.Settle(match.Id, result, 10, false);
         p.AcknowledgeRewardPresentation(match.Id);
         return settled;
@@ -106,7 +107,8 @@ internal static class SeasonCashInChecks
             Check(p.CanCashInRank() && p.LadderStars() == LadderRules.LegendIndex && p.LadderRank() == "Legend",
                 "Legend climb can cash in");
 
-            var opening = p.BeginNativePack(FairPackRules.Standard);
+            Check(p.ClaimTrackLevel(1), "the climb reached the first level of the rewards track");
+            var opening = p.BeginNativePack(FairPackRules.NewestSet);
             byte[] duringReveal = File.ReadAllBytes(path);
             Check(p.PackRevealPending && !p.CanCashInRank()
                 && p.CashInBlockReason() == "Finish opening your packs first.", "pending native pack reveal blocks cash-in");
@@ -422,7 +424,7 @@ internal static class SeasonCashInChecks
         foreach (int previous in new[] { 22, 23, 24, 25 })
         {
             string legacyPath = Path.Combine(root, $"season-cash-in-v{previous}.xml");
-            using (var p = new LocalProfile(legacyPath)) PlayWin(p, 130);
+            using (var p = new LocalProfile(legacyPath)) Play(p, "Won", 130, legacy: true);
             var legacy = Read(legacyPath);
             Check(legacy.StandardSeason == 0 && legacy.SeasonCashIns.Count == 0,
                 "profiles without resets omit season data");
@@ -458,7 +460,7 @@ internal static class SeasonCashInChecks
         // Review regression: every malformed or tampered receipt fails closed on load.
         string tamperBase = Path.Combine(root, "season-cash-in-tamper.xml");
         LocalProfileData tamperedRoot;
-        using (var p = new LocalProfile(tamperBase)) { while (p.Ladder.StarIndex < 3) PlayWin(p, 150); p.CashInRank(); }
+        using (var p = new LocalProfile(tamperBase)) { while (p.Ladder.StarIndex < 3) Play(p, "Won", 150, legacy: true); p.CashInRank(); }
         tamperedRoot = Read(tamperBase);
         var tampers = new (string Name, Action<LocalProfileData> Tamper)[] {
             ("null receipt", d => d.SeasonCashIns.Add(null)),

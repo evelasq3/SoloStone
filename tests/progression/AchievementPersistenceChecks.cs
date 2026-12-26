@@ -52,16 +52,16 @@ internal static class AchievementPersistenceChecks
         string rewards = Path.Combine(root, "achievement-v4.xml");
         using (var profile = new LocalProfile(rewards))
         {
-            var pending = profile.Begin("mage", "priest", 77);
+            var pending = profile.PaysGold(profile.Begin("mage", "priest", 77));
             var expected = LocalEconomy.RewardV6("Won", 8, false, LocalEconomy.RewardRollSeed(pending.Id, pending.Seed));
             var settled = profile.Settle(pending.Id, "Won", 8, false,
                 new LocalRewardFacts { DistinctCardsPlayed = 99, EnemyMinionsDefeated = 99, MinimumHealth = 1 });
-            Check(settled.RewardVersion == LocalEconomy.RollRewardVersion && settled.Gold == profile.GrindTier.Gold(expected.Gold) && settled.DustReward == profile.GrindTier.Dust(expected.Dust)
+            Check(settled.RewardVersion == LocalEconomy.ParticipationRewardVersion && settled.Gold == profile.GrindTier.Gold(expected.Gold) && settled.DustReward == profile.GrindTier.Dust(expected.Dust)
                 && settled.BonusGold == 0 && !settled.PackReward && settled.AchievementContext == null
                 && settled.AchievementGrants.Count == 0 && profile.Achievements.Unlocks.Count == 0,
                 "ineligible V4 settlement stays ordinary");
             profile.AcknowledgeRewardPresentation(settled.Id);
-            var loss = profile.Begin("mage", "priest", 78);
+            var loss = profile.PaysGold(profile.Begin("mage", "priest", 78));
             var lossRoll = LocalEconomy.RewardV6("Lost", 8, false, LocalEconomy.RewardRollSeed(loss.Id, loss.Seed));
             var lost = profile.Settle(loss.Id, "Lost", 8, false, new LocalRewardFacts { ActiveTurns = 5, PlayMilliseconds = 540000 });
             Check(lost.Gold == profile.GrindTier.Gold(lossRoll.Gold) && lost.DustReward == profile.GrindTier.Dust(lossRoll.Dust), "full loss roll");
@@ -279,7 +279,7 @@ internal static class AchievementPersistenceChecks
             {
                 if (choice != null) profile.SetFavoriteHeroSkin(cosmetic.Class, choice);
                 bool Apply(LocalProfileData next) => (bool)grant.Invoke(null, new object[] {
-                    next, definition.Id, "Match", next.Matches.Single(), ValidWitness(definition.Id) })!;
+                    next, definition.Id, "Match", next.Matches.Single(), ValidWitness(definition.Id), false })!;
                 byte[] before = File.ReadAllBytes(path);
                 LocalProfile.CommitFaultHook = phase => { if (phase == "replace") throw new IOException("skin grant fault"); };
                 try { profile.CommitChange(Apply); throw new Exception("Expected skin grant failure"); }
@@ -308,28 +308,50 @@ internal static class AchievementPersistenceChecks
         var grant = typeof(LocalProfile).GetMethod("ApplyAchievementGrant",
             System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!;
         foreach (var id in ids)
-            Check((bool)grant.Invoke(null, new object[] { save, id, "Match", match, ValidWitness(id) })!, "Fixture grant");
+            Check((bool)grant.Invoke(null, new object[] { save, id, "Match", match, ValidWitness(id), false })!, "Fixture grant");
+        save.PendingAchievementToastMatchIdsSpecified = true;
         save.PendingAchievementToastMatchIds.Add(match.Id);
+        var rewards = ids.Select(LocalAchievementGrantReceipt.FromCatalog).ToList();
+        Check(rewards.Sum(row => row.Gold + row.Dust) > 0, "the fixture has currency rewards");
+        Check(save.Achievements.Unlocks.Count(row => row.Unpaid) > 0, "the V8 match leaves its currency rewards unpaid");
         var old = LocalProfile.Clone(save);
-        foreach (var row in old.Achievements.Unlocks) row.Unclaimed = false;
+        old.Version = 29;
+        old.RewardTrack = null;
+        old.Matches.Single().RewardVersion = LocalEconomy.ParticipationRewardVersion;
+        old.Matches.Single().Track = null;
+        foreach (var row in old.Achievements.Unlocks) row.Unpaid = false;
+        old.GoldBalance += rewards.Sum(row => row.Gold);
+        old.DustBalance += rewards.Sum(row => row.Dust);
         Write(path, old);
         using (var legacy = new LocalProfile(path))
-            Check(legacy.UnclaimedFeatCount == 0 && !legacy.ClaimFeat(ids[0]), "Old rewards must not become new again.");
+        {
+            Check(legacy.UnclaimedFeatCount == 2 && legacy.ClaimFeat(ids[0]) && legacy.ClaimFeat(ids[1])
+                && legacy.Gold == old.GoldBalance && legacy.DustBalance == old.DustBalance,
+                "legacy claims clear the Journal state without paying already-awarded feat rewards twice");
+        }
         Write(path, save);
         using (var profile = new LocalProfile(path))
-            Check(profile.NextAchievementToast(match.Id).AchievementId == ids[0]
+            Check(profile.NextAchievementToast(match.Id)?.AchievementId == ids[0]
                 && !profile.AcknowledgeAchievementToast(match.Id, ids[1])
                 && profile.AcknowledgeAchievementToast(match.Id, ids[0])
                 && !profile.AcknowledgeAchievementToast(match.Id, ids[0]), "Only the displayed feat advances its match queue.");
         using (var profile = new LocalProfile(path))
         {
-            Check(profile.NextAchievementToast(match.Id).AchievementId == ids[1]
+            Check(profile.NextAchievementToast(match.Id)?.AchievementId == ids[1]
                 && profile.AcknowledgeAchievementToast(match.Id, ids[1]) && profile.PendingAchievementToast == null
                 && profile.UnclaimedFeatCount == 2, "Interrupted batch resumes with the next name. Neither toast claims a feat.");
             long gold = profile.Gold, dust = profile.DustBalance, packs = profile.UnopenedPacks;
+            byte[] before = File.ReadAllBytes(path);
+            LocalProfile.CommitFaultHook = phase => { if (phase == "replace") throw new IOException("feat claim fault"); };
+            try { profile.ClaimFeat(ids[1]); throw new Exception("Expected feat claim failure"); }
+            catch (IOException) { }
+            finally { LocalProfile.CommitFaultHook = null; }
+            Check(before.SequenceEqual(File.ReadAllBytes(path)) && profile.UnclaimedFeatCount == 2
+                && profile.Gold == gold && profile.DustBalance == dust && profile.UnopenedPacks == packs,
+                "a failed feat claim leaves the reward pending");
             Check(profile.ClaimFeat(ids[1]) && profile.ClaimFeat(ids[0]) && !profile.ClaimFeat(ids[1])
-                && profile.UnclaimedFeatCount == 0 && profile.Gold == gold && profile.DustBalance == dust
-                && profile.UnopenedPacks == packs && profile.Achievements.Grants.Count == 2, "Reveals never grant rewards twice.");
+                && profile.UnclaimedFeatCount == 0 && profile.Gold == gold + rewards.Sum(row => row.Gold) && profile.DustBalance == dust + rewards.Sum(row => row.Dust)
+                && profile.UnopenedPacks == packs + rewards.Sum(row => row.StandardPacks) && profile.Achievements.Grants.Count == 2, "A claim pays a feat's gold, dust and packs once.");
         }
     }
 

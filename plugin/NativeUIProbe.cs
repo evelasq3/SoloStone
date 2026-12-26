@@ -129,7 +129,7 @@ internal static partial class NativeUIProbe
         if ((!RewardContextReady && !gameplay) || Profile == null || Profile.Pending != null || Profile.PackRevealPending
             || replayArmed || replayRunning || armedPack != null || revealDirector != null
             || NativeRewardUI.Active || NativeAchievements.Active || (!gameplay && ClientBridge.OwnsLocalPostMatch)
-            || NativeCrafting.PresentationBusy || NativeShop.PresentationBusy || NativeWelcomeUI.ScrollActive)
+            || NativeCrafting.PresentationBusy || NativeShop.PresentationBusy || NativeWelcomeUI.ScrollActive || NativeQuestNotice.Active)
             return false;
         var bar = BnetBar.Get();
         var box = Box.Get();
@@ -168,6 +168,10 @@ internal static partial class NativeUIProbe
         NativeDeckRecord.Initialize(logger);
         NativePackFlip.Initialize(logger);
         NativeAchievements.Initialize(harmony, logger);
+        NativeRewardTrack.Initialize(harmony, logger);
+        NativeQuestPage.Initialize(harmony, logger);
+        NativeQuestNotice.Initialize(logger);
+        NativeJournal.Initialize(logger);
         Hook(harmony, typeof(Options), "GetBoolImpl", nameof(OnboardingOption), new[] { typeof(Option), typeof(bool).MakeByRefType() });
         // #272: the client marks its own remove-card tip seen through SetBool; keep that flag in the save.
         Hook(harmony, typeof(Options), "SetBool", nameof(MarkRemoveCardTipSeen), new[] { typeof(Option), typeof(bool) });
@@ -431,6 +435,7 @@ internal static partial class NativeUIProbe
             NativeAchievements.Update();
             NativeTierRewards.Update();
             NativeWelcomeUI.Update(Profile, WelcomeContextReady, WelcomeScrollHubReady);
+            NativeQuestNotice.Update(Profile, WelcomeContextReady);
             NativeCollectionStatus.Update();
             NativeFormatLock.Update();
             if (ClientChecks.LoanerBindingsAvailable) NativeLoanerPicker.LeavePlayIfNeeded();
@@ -1274,7 +1279,7 @@ internal static partial class NativeUIProbe
         publisher.MakeGenericMethod(dto.GetType()).Invoke(NetCache.Get(), new[] { dto });
         log.LogInfo("NATIVE_CACHE " + dto.GetType().Name);
     }
-    private static void PublishBoosters()
+    internal static void PublishBoosters()
     {
         var stacks = NativeUIProjection.ProjectedPackStacks(
             Profile.PackInventory.Select(pack => (pack.PackType, pack.Count)).ToArray(),
@@ -1895,7 +1900,7 @@ internal static partial class NativeUIProbe
     }
     private static Dictionary<string, int> PackOwnership() => Profile.StoredOwnedCards.ToDictionary(
         card => LocalPackCard.ReceiptKey(card.Id, card.Premium), card => card.Count, StringComparer.Ordinal);
-    private static void AddNativeGrants(IReadOnlyDictionary<string, int> grants)
+    private static void AddNativeGrants(IReadOnlyDictionary<string, int> grants, bool packProof = true)
     {
         var manager = CollectionManager.Get() ?? throw new InvalidOperationException("Native collection unavailable during pack commit");
         var rewards = NativeUIProjection.PackGrantDeltas(Profile, grants,
@@ -1912,7 +1917,7 @@ internal static partial class NativeUIProbe
             verified.Add(pair.Key + ":+" + pair.Value + "=" + actual);
         }
         ReprojectCraftingDecks(grants.Keys.SelectMany(key => LocalDecks.VisibleCollectionPrintings(LocalPackCard.FromKey(key).Id)), true);
-        liveGrantProof = rewards.Count == 0 ? "newGrants=none;duplicatesOnly=true" : "newGrants=" + string.Join(",", verified);
+        if (packProof) liveGrantProof = rewards.Count == 0 ? "newGrants=none;duplicatesOnly=true" : "newGrants=" + string.Join(",", verified);
     }
     // Premium copies granted at settlement/reconcile; per version, add-only.
     private static object premiumDeckLedger;
@@ -1935,6 +1940,20 @@ internal static partial class NativeUIProbe
             premiumDeckLedger = Profile.LedgerIdentity;
         }
     }
+    private static void AcknowledgePackAndProjectTrackBonuses()
+    {
+        Profile.CompleteNativePackReveal(receiptSequence, receipt, out var paid);
+        doneAcknowledged = true;
+        if (paid == null) return;
+        if (paid.LevelGold > 0) NativeJournal.ShowBalances();
+        if (paid.LevelCards.Count == 0) return;
+        var owner = Profile;
+        var grants = paid.LevelCards.GroupBy(card => LocalPackCard.ReceiptKey(card.Id, card.Premium), StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.Sum(card => card.Count), StringComparer.Ordinal);
+        NativeUIProjection.ProjectDeferredPackCards(callbacks, () => ReferenceEquals(Profile, owner), () => AddNativeGrants(grants, packProof: false),
+            error => log?.LogWarning("REWARD_TRACK deferred pack projection: " + error.Message));
+    }
+
     private static bool BeforeDone(PackOpeningDirector __instance)
     {
         if (!active) return true;
@@ -1959,8 +1978,7 @@ internal static partial class NativeUIProbe
             }
             if (!__instance.IsDoneButtonShown) return false;
             ValidateRevealedActors(__instance, true);
-            Profile.CompleteNativePackReveal(receiptSequence, receipt);
-            doneAcknowledged = true;
+            AcknowledgePackAndProjectTrackBonuses();
             State("RevealAcknowledged:pending receipt cleared");
             return true;
         }
@@ -2068,8 +2086,7 @@ internal static partial class NativeUIProbe
             if (!NativeUIProjection.CanAcknowledgeMassReveal(active, replayRunning, __instance.IsMassPackOpening(), directorMatches,
                 receipt, receiptPacks, shown, packs, doneAcknowledged, massBoosterFed && massHighlightsFinished && massSummaryDismissed))
                 throw new InvalidOperationException("Native mass Done did not prove the completed batch summary");
-            Profile.CompleteNativePackReveal(receiptSequence, receipt);
-            doneAcknowledged = true;
+            AcknowledgePackAndProjectTrackBonuses();
             State("RevealAcknowledged:pending batch of " + packs + " cleared");
             return true;
         }

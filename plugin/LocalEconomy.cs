@@ -137,7 +137,9 @@ public static class LocalEconomy
     // Expected win, counting 1 dust as 1 gold: 0.5*60 + 0.25*60 + 0.25*(45+45) = 67.5, plus the bonus (typically 5-10)
     // ~ 72-78; V2 paid a typical win 50 + 10-20 = 60-70. A V3 loss pays 0 where V2 paid 25 + bonus.
     internal const int ParticipationRewardVersion = 7;
-    public const int RollRewardVersion = ParticipationRewardVersion;
+    internal const int TrackRewardVersion = 8;
+    public const int RollRewardVersion = TrackRewardVersion;
+    internal static bool RewardsParticipation(int version) => version == ParticipationRewardVersion || version == TrackRewardVersion;
     internal const int FullLossMilliseconds = 9 * 60 * 1000;
     internal const int FullLossActiveTurns = 5;
     public static bool IsRolled(int version) => version >= 4 && version <= RollRewardVersion;
@@ -221,6 +223,13 @@ public static class LocalEconomy
             Gold = (int)((long)tier.Gold(reward.Gold) * progress / FullLossMilliseconds),
             Dust = (int)((long)tier.Dust(reward.Dust) * progress / FullLossMilliseconds)
         };
+    }
+
+    // What a match earns of a full payout: all of it for a win or a tie of four turns or more, a loss its share of a full game.
+    internal static int ParticipationShare(int full, string result, int turns, bool conceded, LocalRewardFacts facts)
+    {
+        if (result == "Lost") return (int)((long)full * LossRewardProgress(facts) / FullLossMilliseconds);
+        return conceded || turns < 4 || (result != "Won" && result != "Tied") ? 0 : full;
     }
 
     private static int LossRewardProgress(LocalRewardFacts facts) =>
@@ -352,7 +361,7 @@ internal sealed class LocalResultPanel
         var panel = new LocalResultPanel {
             Total = !saved ? "Reward pending" : gold == 0 && dust == 0 ? "No gold or dust"
                 : Currency(gold, dust) + (bonus > 0 ? " · bonus +" + bonus + (gold > 0 ? " gold" : " dust") : ""),
-            Gate = rewardVersion == LocalEconomy.ParticipationRewardVersion && outcome == "Lost" ? LocalEconomy.LossRewardDetails(facts)
+            Gate = LocalEconomy.RewardsParticipation(rewardVersion) && outcome == "Lost" ? LocalEconomy.LossRewardDetails(facts)
                 : conceded ? "No rewards: conceded" : outcome == "Abandoned" ? "No rewards: interrupted"
                 : turns < 4 ? "No rewards: fewer than four engine turns"
                 : rewardVersion >= 5 && (outcome == "Lost" || outcome == "Tied")

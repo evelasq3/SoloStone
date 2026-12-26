@@ -76,7 +76,7 @@ internal static class NativeHomeUI
         }
     }
 
-    // Native Journal labels read "Journal"/"Quest Log"; the slot opens Feats, so it says so.
+    // Native Journal labels read "Journal"/"Quest Log"; the slot uses the local Journal label.
     private static void LabelFeats(Box box, Action<string> report)
     {
         ShowJournalWidget(box, report);
@@ -88,7 +88,7 @@ internal static class NativeHomeUI
                 if (type.Key.IsInstanceOfType(label) && type.Value != null && type.Value.CanWrite)
                 {
                     type.Value.SetValue(label, NativeAchievements.ButtonLabel, null);
-                    if (hiddenLabelPaths.Add(Path(label.transform))) report?.Invoke("NATIVE_MENU journal label -> Feats " + Path(label.transform));
+                    if (hiddenLabelPaths.Add(Path(label.transform))) report?.Invoke("NATIVE_MENU journal label updated " + Path(label.transform));
                 }
         }
     }
@@ -413,7 +413,7 @@ internal static class NativeHomeUI
         widget.Show();
         SyncJournalPosition(box);
         if (DrawerFeatsVisible(box)) widget.TriggerEvent("ENABLE_INTERACTION");
-        report?.Invoke("NATIVE_MENU journal widget shown as Feats");
+        report?.Invoke("NATIVE_MENU journal widget shown");
     }
 
     internal static void SyncJournalPosition(Box box)

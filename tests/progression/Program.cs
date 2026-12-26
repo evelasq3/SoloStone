@@ -2,6 +2,14 @@ using System.Reflection;
 using System.Xml.Serialization;
 using SabberStoneCore.Model;
 
+if (args.SequenceEqual(new[] { "--reward-track-only" }))
+{
+    var trackRoot = Path.Combine(Path.GetTempPath(), "hs-reward-track-" + Guid.NewGuid());
+    Directory.CreateDirectory(trackRoot);
+    try { RewardTrackChecks.Run(trackRoot); } finally { Directory.Delete(trackRoot, true); }
+    return;
+}
+
 if (args.SequenceEqual(new[] { "--wild-printings-only" }))
 {
     ReviewRegressions.WildPrintings();
@@ -101,7 +109,7 @@ if (args.Length == 0 || args.SequenceEqual(new[] { "--arena" }))
     // The gate runs only this no-argument path; keep the save-catalog/cheat checks in it.
     var gateCatalogRoot = Path.Combine(Path.GetTempPath(), "hs-profile-catalog-" + Guid.NewGuid());
     Directory.CreateDirectory(gateCatalogRoot);
-    try { RewardV5Checks.Run(gateCatalogRoot); MatchTimingChecks.Run(gateCatalogRoot); GrindTierChecks.Run(gateCatalogRoot); NpcDifficultyChecks.Run(gateCatalogRoot); ProfileCatalogChecks.Run(gateCatalogRoot); StartupSaveChecks.Run(gateCatalogRoot); SaveHoldChecks.Run(gateCatalogRoot); HiddenLoanerChecks.Run(gateCatalogRoot); TestLoanerGateChecks.Run(gateCatalogRoot); MassPackChecks.Run(gateCatalogRoot); DeathKnightTipChecks.Run(gateCatalogRoot); PremiumPackChecks.Run(gateCatalogRoot); DeckRecordChecks.Run(gateCatalogRoot); RunProfileChecks.Run(gateCatalogRoot); BonusRewardChecks.Run(gateCatalogRoot); }
+    try { RewardV5Checks.Run(gateCatalogRoot); MatchTimingChecks.Run(gateCatalogRoot); GrindTierChecks.Run(gateCatalogRoot); NpcDifficultyChecks.Run(gateCatalogRoot); ProfileCatalogChecks.Run(gateCatalogRoot); StartupSaveChecks.Run(gateCatalogRoot); SaveHoldChecks.Run(gateCatalogRoot); HiddenLoanerChecks.Run(gateCatalogRoot); TestLoanerGateChecks.Run(gateCatalogRoot); MassPackChecks.Run(gateCatalogRoot); DeathKnightTipChecks.Run(gateCatalogRoot); PremiumPackChecks.Run(gateCatalogRoot); DeckRecordChecks.Run(gateCatalogRoot); RunProfileChecks.Run(gateCatalogRoot); BonusRewardChecks.Run(gateCatalogRoot); RewardTrackChecks.Run(gateCatalogRoot); }
     finally { Directory.Delete(gateCatalogRoot, true); }
     return;
 }
@@ -224,7 +232,7 @@ if (args.SequenceEqual(new[] { "--extended" }))
         var rewardFacts = new LocalRewardFacts { DistinctCardsPlayed = 6, EnemyMinionsDefeated = 5, MinimumHealth = 5 };
         using (var profile = new LocalProfile(path))
         {
-            var pending = profile.Begin("mage", "priest", 1);
+            var pending = profile.PaysGold(profile.Begin("mage", "priest", 1));
             settledId = pending.Id;
             byte[] pendingBytes = File.ReadAllBytes(path);
             Directory.CreateDirectory(path + ".tmp");

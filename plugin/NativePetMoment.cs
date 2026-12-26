@@ -16,18 +16,23 @@ using UnityEngine;
 // The native managers are driven directly because our results flow replaces EndGameScreen.ContinueEvents.
 internal static class NativePetMoment
 {
-    private static LocalPetMomentStep step;
+    private static LocalPetMomentStep step, track;
+    private static LocalXpSteps both;
     private static ManualLogSource log;
 
-    internal static bool Skippable => step?.Skippable == true;
-    internal static bool BarStage => step?.BarStage == true;
-    internal static string Diagnostics => step?.Diagnostics ?? "idle";
+    internal static bool Skippable => step?.Skippable == true || track?.Skippable == true;
+    internal static bool BarStage => step?.BarStage == true || track?.BarStage == true;
+    internal static string Diagnostics => (step?.Diagnostics ?? "idle") + ";track=" + (track?.Diagnostics ?? "idle");
 
     internal static void Initialize(Harmony harmony, ManualLogSource logger)
     {
         log = logger;
-        NativeResultsUI.PetStep = step = new LocalPetMomentStep(new NativePetHost(), () => Time.realtimeSinceStartup,
+        step = new LocalPetMomentStep(new NativePetHost(), () => Time.realtimeSinceStartup,
             message => log?.LogInfo(message), message => log?.LogWarning(message));
+        track = new LocalPetMomentStep(new NativeTrackHost(), () => Time.realtimeSinceStartup,
+            message => log?.LogInfo("TRACK " + message), message => log?.LogWarning("TRACK " + message), LocalPetXpEvent.TryFromTrack,
+            receipt => receipt.TrackXpPresented = true);
+        NativeResultsUI.PetStep = both = new LocalXpSteps(track, step);
         // "Go to collection" would deep-link out of the finished GAMEPLAY scene while results are still presenting.
         // Patched on the scroll's data model factory: the 13-byte RewardScroll.IsGoToCollectionAllowed may be inlined.
         harmony.Patch(AccessTools.DeclaredMethod(typeof(PetUtility), "CreateRewardScrollForPetLevel"),
@@ -38,6 +43,8 @@ internal static class NativePetMoment
     {
         if (NativeRunModes.PetMomentActive) NativeRunModes.UpdatePetMoment();
         step?.Update();
+        track?.Update();
+        both?.Update();
     }
 
     internal static bool PresentRunFight(string fightId, RunFightXp xp, Action finished)
@@ -92,9 +99,62 @@ internal static class NativePetMoment
     }
 }
 
+// The reward track's bar in the same native widget, fed with the match's "game XP" and then each finished quest.
+internal sealed class NativeTrackHost : ILocalPetNative
+{
+    private static readonly Global.RewardTrackType[] Types = { Global.RewardTrackType.GLOBAL };
+    private static RewardXpNotificationManager Manager => RewardXpNotificationManager.Get();
+    private static IList Changes => (IList)NativePetHost.XpChanges.GetValue(Manager);
+
+    public void ClearQueues()
+    {
+        NativeQuestPage.ClearFinishedQuests();
+        if (Manager == null) return;
+        Manager.SetTrackTypeFilter(Types);
+        if (Manager.IsShowingXpGains) Manager.TerminateEarly();
+        for (int i = Changes.Count - 1; i >= 0; i--)
+            if (((RewardTrackXpChange)Changes[i]).RewardTrackType == (int)Global.RewardTrackType.GLOBAL) Changes.RemoveAt(i);
+    }
+
+    public void Notify(LocalPetXpEvent move)
+    {
+        if (!NativeRewardTrack.Refresh()) throw new InvalidOperationException("No reward track to show.");
+        if (move.NewXp != move.PreviousXp || move.NewLevel != move.PreviousLevel) Add(move, RewardSourceType.XP_PER_GAME, 0);
+        foreach (var quest in move.Quests) Add(quest, RewardSourceType.QUEST, NativeQuestPage.RegisterFinishedQuest(quest.Quest));
+    }
+
+    private static void Add(LocalPetXpEvent move, RewardSourceType source, int id) => Changes.Add(new RewardTrackXpChange {
+        PrevLevel = move.PreviousLevel, CurrLevel = move.NewLevel, PrevXp = move.PreviousXp, CurrXp = move.NewXp,
+        RewardSourceType = (int)source, RewardSourceId = id, RewardTrackType = (int)Global.RewardTrackType.GLOBAL
+    });
+
+    public bool BeginBar(Action finished)
+    {
+        Manager.SetTrackTypeFilter(Types);
+        if (!Manager.HasXpGainsToShow())
+        {
+            NativeQuestPage.ClearFinishedQuests();
+            return false;
+        }
+        Manager.InitEndOfGameFlow(null);
+        Manager.ShowRewardTrackXpGains(NativeQuestPage.OnFinishedQuests(finished));
+        return true;
+    }
+
+    public bool BarReady => Manager?.IsReady == true;
+    public void TerminateBar()
+    {
+        NativeQuestPage.TerminateFinishedQuests(() => {
+            if (Manager?.IsShowingXpGains == true) Manager.TerminateEarly();
+        });
+    }
+    public bool ShowNextScroll(Action hidden) => false;
+    public bool ScrollOnScreen => false;
+}
+
 internal sealed class NativePetHost : ILocalPetNative
 {
-    private static readonly FieldInfo XpChanges = AccessTools.Field(typeof(RewardXpNotificationManager), "m_xpChanges");
+    internal static readonly FieldInfo XpChanges = AccessTools.Field(typeof(RewardXpNotificationManager), "m_xpChanges");
     private float scrollCheckAt;
     private bool scrollVisible;
 

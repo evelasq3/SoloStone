@@ -86,7 +86,7 @@ internal static class LocalLadder
             terminalTurns = outcome.Turns;
             conceded = outcome.Conceded;
             var facts = match.RewardFacts;
-            if (active.RewardVersion != LocalEconomy.ParticipationRewardVersion)
+            if (!LocalEconomy.RewardsParticipation(active.RewardVersion))
             {
                 facts.ActiveTurns = 0;
                 facts.PlayMilliseconds = 0;

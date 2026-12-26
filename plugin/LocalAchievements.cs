@@ -302,6 +302,8 @@ public sealed class LocalAchievementUnlock
     // Absent on older saves. Only new unlocks need a reward reveal.
     public bool Unclaimed;
     public bool ShouldSerializeUnclaimed() => Unclaimed;
+    public bool Unpaid;
+    public bool ShouldSerializeUnpaid() => Unpaid;
     public string MatchId;
     public string Provenance;
     public bool ToastShown;

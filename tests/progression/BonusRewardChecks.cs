@@ -33,7 +33,7 @@ internal static class BonusRewardChecks
         {
             var pending = profile.BeginLaunch("mage", "priest", seed, _ => { });
             int rollSeed = LocalEconomy.RewardRollSeed(pending.Id, seed);
-            if (wanted == -1 ? !Drops(rollSeed) : Drops(rollSeed) && Category(rollSeed) == wanted) return pending;
+            if (wanted == -1 ? !Drops(rollSeed) : Drops(rollSeed) && Category(rollSeed) == wanted) return profile.PaysGold(pending);
             profile.CancelUnstarted(pending.Id);
         }
         throw new Exception("No bonus-drop seed found for category " + wanted);
@@ -44,7 +44,7 @@ internal static class BonusRewardChecks
         for (int seed = 0; seed < 30000; seed++)
         {
             var pending = profile.BeginLaunch("mage", "priest", seed, _ => { });
-            if (Drops(LocalEconomy.RewardRollSeed(pending.Id, seed))) return pending;
+            if (Drops(LocalEconomy.RewardRollSeed(pending.Id, seed))) return profile.PaysGold(pending);
             profile.CancelUnstarted(pending.Id);
         }
         throw new Exception("No bonus-drop seed found.");
@@ -175,15 +175,15 @@ internal static class BonusRewardChecks
             var nativeNormal = profile.Collection.ToDictionary(pair => pair.Key, pair => pair.Value);
             nativeNormal[expectedCard] = before;
             int refreshCalls = 0;
-            NativeRewardBoundary.Reveal(profile, cardReceipt, bonusCardId => {
+            NativeRewardBoundary.Reveal(profile, cardReceipt, cards => {
                 refreshCalls++;
-                Check(profile.PendingRewardPresentation == null && bonusCardId == expectedCard, "refresh receives the saved card after ack");
-                var grants = NativeUIProjection.MatchGrantCounts(profile.Collection, id => nativeNormal.GetValueOrDefault(id), bonusCardId);
+                Check(profile.PendingRewardPresentation == null && cards.SequenceEqual(new[] { expectedCard }), "refresh receives the saved card after ack");
+                var grants = NativeUIProjection.MatchGrantCounts(profile.Collection, id => nativeNormal.GetValueOrDefault(id), cards);
                 var deltas = NativeUIProjection.PackGrantDeltas(profile, grants, (id, premium) => nativeNormal.GetValueOrDefault(id));
                 Check(deltas.Length == 1 && deltas[0].Id == expectedCard && deltas[0].Premium == 0 && deltas[0].Count == 1,
                     "ack projects the missing normal bonus copy");
                 nativeNormal[expectedCard] += deltas[0].Count;
-                Check(NativeUIProjection.MatchGrantCounts(profile.Collection, id => nativeNormal.GetValueOrDefault(id), bonusCardId).Count == 0,
+                Check(NativeUIProjection.MatchGrantCounts(profile.Collection, id => nativeNormal.GetValueOrDefault(id), cards).Count == 0,
                     "a refresh after projection adds no duplicate copy");
             });
             Check(refreshCalls == 1 && nativeNormal[expectedCard] == profile.Collection[expectedCard],

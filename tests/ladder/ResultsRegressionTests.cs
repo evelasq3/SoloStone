@@ -45,6 +45,8 @@ internal static class ResultsRegressionTests
         PetMomentFailureAndStall();
         PetMomentEventMath();
         PetStepNaturalAndSkip();
+        TwoBarsOfOneManager();
+        TrackXpResultsFallback();
         PetStepTimeoutRetireAndFailure();
     }
 
@@ -195,6 +197,99 @@ internal static class ResultsRegressionTests
         }
         // Bar widget loaded and visible for long enough that a click may skip it.
         internal void ReadyBar() { Host.Ready = true; Step.Update(); Now += LocalPetMomentStep.SkipGrace + 0.1f; }
+    }
+
+    // The client's manager: ending a bar early runs its callback first and only then clears the bar that is showing.
+    private sealed class SharedBar { internal object Showing; internal Action Finished; }
+    private sealed class SharedHost : ILocalPetNative
+    {
+        private readonly SharedBar bar;
+        private bool queued;
+        internal int Begun;
+        internal SharedHost(SharedBar bar) { this.bar = bar; }
+        public void ClearQueues() { queued = false; if (bar.Showing != null) TerminateBar(); }
+        public void Notify(LocalPetXpEvent move) => queued = true;
+        public bool BeginBar(Action finished) { if (!queued) return false; Begun++; bar.Showing = this; bar.Finished = finished; return true; }
+        public bool BarReady => bar.Showing == this;
+        public void TerminateBar() { if (bar.Showing == null) return; bar.Finished(); bar.Showing = null; bar.Finished = null; }
+        public bool ShowNextScroll(Action hidden) => false;
+        public bool ScrollOnScreen => false;
+    }
+
+    private static void TwoBarsOfOneManager()
+    {
+        foreach (bool skip in new[] { true, false })
+        {
+            var bar = new SharedBar(); float now = 10; int done = 0; var warnings = new System.Collections.Generic.List<string>();
+            SharedHost first = new SharedHost(bar), second = new SharedHost(bar);
+            LocalPetMomentStep one = new LocalPetMomentStep(first, () => now, null, warnings.Add), two = new LocalPetMomentStep(second, () => now, null, warnings.Add);
+            var both = new LocalXpSteps(one, two);
+            void Frame() { now += LocalPetMomentStep.SkipGrace + .1f; one.Update(); two.Update(); both.Update(); }
+            both.Present(PetReceipt("two"), () => done++, () => done += 100);
+            Frame(); Frame();
+            if (skip) both.ContinueClicked();
+            else { var finished = bar.Finished; bar.Showing = null; bar.Finished = null; finished(); }
+            Frame(); Frame(); Frame();
+            Check(second.Begun == 1 && bar.Showing == second && two.Skippable && done == 0, "the second bar shows after the first, skipped or not");
+            both.ContinueClicked();
+            Check(done == 1 && warnings.Count == 0, "and ends the moment without a timeout");
+
+            both.Present(PetReceipt("left"), () => done++, () => done += 100);
+            Frame(); Frame(); both.ContinueClicked(); both.Retire(); Frame();
+            Check(second.Begun == 1 && done == 1, "a retired moment starts no second bar");
+        }
+    }
+
+    private static void TrackXpResultsFallback()
+    {
+        const int version = LocalEconomy.TrackRewardVersion;
+        float now = 10;
+        var host = new FakePetHost();
+        var step = new LocalPetMomentStep(host, () => now, read: LocalPetXpEvent.TryFromTrack,
+            barPresented: receipt => receipt.TrackXpPresented = true);
+        var flow = new LocalResultsFlow(clock: () => now, pet: step);
+
+        LocalResultsReceipt Begin(string id, bool hub = false)
+        {
+            var receipt = new LocalResultsReceipt { MatchId = id, TrackXpGained = 50 };
+            int generation = flow.Begin(receipt, hub);
+            if (!hub) ToPostRank(flow, receipt, generation);
+            return receipt;
+        }
+
+        var resumed = Begin("hub-resume", hub: true);
+        Check(flow.Phase == LocalResultsPhase.Boxes && host.Notified.Count == 0 &&
+            !resumed.CanSkipEmptyRewards(false, version), "resumed XP-only receipt keeps the compact results card");
+
+        host.HasBar = false;
+        var missing = Begin("no-bar");
+        Check(flow.Phase == LocalResultsPhase.RouteHome && !missing.CanSkipEmptyRewards(false, version),
+            "XP enqueue without a native bar keeps the compact results card");
+
+        host.HasBar = true;
+        var timedOut = Begin("timed-out");
+        Action timeoutCallback = host.BarFinished;
+        now += LocalPetMomentStep.BarReadyTimeout + 1;
+        step.Update();
+        timeoutCallback();
+        Check(!timedOut.CanSkipEmptyRewards(false, version), "timeout and its callback are not a presentation");
+
+        var replaced = Begin("replaced");
+        var stale = host.BarFinished;
+        var displayed = Begin("displayed");
+        stale();
+        Check(!replaced.TrackXpPresented && !displayed.TrackXpPresented && flow.Phase == LocalResultsPhase.PetMoment,
+            "old callbacks do not mark either receipt or advance the new bar");
+        host.BarFinished();
+        Check(displayed.CanSkipEmptyRewards(false, version) && flow.Phase == LocalResultsPhase.RouteHome,
+            "owned natural XP completion skips the duplicate compact card");
+
+        var skipped = Begin("skipped");
+        host.Ready = true;
+        step.Update();
+        now += LocalPetMomentStep.SkipGrace + 1;
+        flow.PetContinueClicked();
+        Check(skipped.CanSkipEmptyRewards(false, version), "a player can skip the ready XP bar without a duplicate card");
     }
 
     private static void PetStepNaturalAndSkip()

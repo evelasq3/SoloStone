@@ -219,3 +219,5 @@ internal static class NpcWorldRuntime { internal static NpcWorldDouble World => 
 internal sealed class NpcWorldDouble { internal NpcDouble Find(string id) => null; }
 internal sealed class NpcDouble { internal string DisplayName = null; }
 internal static class NativeWelcomeUI { internal static bool ScrollActive => false; }
+
+internal static class NativeQuestNotice { internal static bool Active => false; }

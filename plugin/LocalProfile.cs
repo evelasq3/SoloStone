@@ -105,6 +105,8 @@ public sealed class LocalMatchRecord
     // XmlSerializer writes xsi:nil for a null Nullable<T>; *Specified omits the element so older saves stay byte-identical.
     [XmlIgnore] public bool NpcRatingSpecified { get => NpcRating.HasValue; set { } }
     [XmlIgnore] public bool NpcConcededSpecified { get => NpcConceded.HasValue; set { } }
+    public LocalTrackReceipt Track;
+    public bool ShouldSerializeTrack() => Track != null;
     // Rivals-lite: the one-time gold paid by this win for settling a rivalry with NpcId (LocalNpcRecord.RivalSettleGold),
     // else 0. Additive optional element, written only when nonzero: older saves stay byte-identical (no version bump).
     // Accepted: a downgrade to a build without this field drops the element, so a later upgrade can pay a rivalry twice.
@@ -188,6 +190,70 @@ public sealed class LocalNpcRecord
         }
         return new LocalNpcRecord(wins, losses, ties, last);
     }
+}
+
+public sealed class LocalRewardTrack
+{
+    public int Xp;
+    public List<int> Claimed = new List<int>();
+    public List<LocalTrackQuest> Daily = new List<LocalTrackQuest>();
+    public List<LocalTrackQuest> Weekly = new List<LocalTrackQuest>();
+    public bool DailySwapped, WeeklySwapped;
+    public int Rolls;
+    // The claimed levels of the cosmetics row, with what each gave.
+    public List<LocalTrackCosmetic> Cosmetics = new List<LocalTrackCosmetic>();
+    public bool ShouldSerializeCosmetics() => Cosmetics.Count != 0;
+    public List<LocalDeferredTrackBonus> DeferredBonuses = new List<LocalDeferredTrackBonus>();
+    public bool ShouldSerializeDeferredBonuses() => DeferredBonuses.Count != 0;
+}
+
+public sealed class LocalDeferredTrackBonus
+{
+    public int Level, Gold;
+    public string Set;
+    // The earned bonus range and this level's XP threshold when first queued.
+    public int FirstBonusLevel, ReachedLevel, RequiredXp;
+}
+
+// What a level of the second row paid.
+public sealed class LocalTrackCosmetic
+{
+    public int Level;
+    public string HeroSkin;
+    public bool ShouldSerializeHeroSkin() => HeroSkin != null;
+    public int CardBack;
+    public bool ShouldSerializeCardBack() => CardBack != 0;
+    public int Coin;
+    public bool ShouldSerializeCoin() => Coin != 0;
+    public int Dust;
+    public bool ShouldSerializeDust() => Dust != 0;
+    public List<LocalCardCount> Cards = new List<LocalCardCount>();
+    public bool ShouldSerializeCards() => Cards.Count != 0;
+}
+
+public sealed class LocalTrackQuest
+{
+    public string Id;
+    public int Progress;
+    public List<string> Classes = new List<string>();
+    public bool ShouldSerializeClasses() => Classes.Count != 0;
+}
+
+public sealed class LocalTrackReceipt
+{
+    public int XpBefore;
+    public int XpGained;
+    public int QuestXp;
+    public bool ShouldSerializeQuestXp() => QuestXp != 0;
+    public List<string> Quests = new List<string>();
+    public bool ShouldSerializeQuests() => Quests.Count != 0;
+    // The XP credited to each quest, in receipt order.
+    public List<int> QuestXpAmounts = new List<int>();
+    public bool ShouldSerializeQuestXpAmounts() => QuestXpAmounts?.Count > 0;
+    public int LevelGold;
+    public bool ShouldSerializeLevelGold() => LevelGold != 0;
+    public List<LocalCardCount> LevelCards = new List<LocalCardCount>();
+    public bool ShouldSerializeLevelCards() => LevelCards.Count != 0;
 }
 
 public sealed class LocalCardCount
@@ -316,6 +382,8 @@ public sealed class LocalProfileData
     // keeps today's NPCs. Optional element, written only once set (no version bump). Applies from the next match.
     public string NpcDifficulty;
     public bool ShouldSerializeNpcDifficulty() => NpcDifficulty != null;
+    public LocalRewardTrack RewardTrack;
+    public bool ShouldSerializeRewardTrack() => RewardTrack != null;
     public int Version;
     public List<LocalMasteryGrant> MasteryGrants = new List<LocalMasteryGrant>();
     public bool ShouldSerializeMasteryGrants() => MasteryGrants.Count > 0;
@@ -729,7 +797,9 @@ public sealed partial class LocalProfile : IDisposable
     // every V27 save upgrades with a .v27.bak backup.
     // V29: Monster Hunt clear/Final Challenge feats persist hunter/Hagatha hero skin ownership and favourites, which
     // a V28 build rejects during purchase/favourite validation; every V28 save upgrades with a .v28.bak backup.
-    private const int CurrentVersion = 29;
+    // V30: rewards track, version 8 match receipts and deferred feat grants.
+    private const int CurrentVersion = 30;
+    private const int TrackProfileVersion = 30;
     internal const int SaveVersion = CurrentVersion;
     internal const string ClassicFormat = "Classic";
     internal const string StandardFormat = "Standard";
@@ -943,7 +1013,7 @@ public sealed partial class LocalProfile : IDisposable
 
     // Versions the constructor loads (older ones are upgraded in place). The startup preflight shares this so the two cannot drift.
     internal static bool IsSupportedVersion(int version) =>
-        version == 13 || version == 14 || version == 15 || version == ClassicMigrationVersion || version == 17 || version == 18 || version == 19 || version == 20 || version == 21 || version == 22 || version == 23 || version == 24 || version == 25 || version == 26 || version == 27 || version == 28 || version == CurrentVersion;
+        version == 13 || version == 14 || version == 15 || version == ClassicMigrationVersion || version == 17 || version == 18 || version == 19 || version == 20 || version == 21 || version == 22 || version == 23 || version == 24 || version == 25 || version == 26 || version == 27 || version == 28 || version == 29 || version == CurrentVersion;
 
     public LocalProfile(string path) : this(path, false) { }
 
@@ -999,6 +1069,17 @@ public sealed partial class LocalProfile : IDisposable
                             .Any(match => match.Pet != null || match.PetXpBefore.HasValue || match.PetXpAfter.HasValue))
                         throw new InvalidOperationException("V13 cannot contain pet state.");
                 }
+                if (fromVersion < TrackProfileVersion)
+                {
+                    bool IsTrackMatch(LocalMatchRecord match) => match != null
+                        && (match.RewardVersion == LocalEconomy.TrackRewardVersion || match.Track != null);
+                    if (loaded.Matches.Any(IsTrackMatch) || IsTrackMatch(loaded.Pending))
+                        throw new InvalidOperationException("A rewards track match requires a V30 profile.");
+                    // Feats on this lineage were paid when unlocked, including pending presentations.
+                    foreach (var unlock in loaded.Achievements?.Unlocks ?? Enumerable.Empty<LocalAchievementUnlock>())
+                        if (unlock != null) unlock.Unpaid = false;
+                    loaded.RewardTrack = null;
+                }
                 if (upgrade) loaded.Version = CurrentVersion;
                 var classicMigration = fromVersion < ClassicMigrationVersion ? MigrateClassicToV16(loaded) : Array.Empty<string>();
                 bool huntSkinsBackfilled = BackfillMonsterHuntHeroSkins(loaded);
@@ -1006,6 +1087,9 @@ public sealed partial class LocalProfile : IDisposable
                 bool classicLegendBackRestored = RestoreClassicLegendCardBack(loaded);
                 if (fromVersion < RunLayoutVersion) MigrateRunLayout(loaded);
                 ValidateV14(loaded, profileOptions.AllCosmetics, profileOptions.LegendRating, profileOptions.AllDecks);
+                bool paidDeferredBonuses = false;
+                if (!snapshot && !loaded.PackRevealPending)
+                    PayDeferredTrackBonuses(loaded, out paidDeferredBonuses);
                 if (upgrade && !snapshot) {
                     EnsureBackup(File.ReadAllBytes(this.path), fromVersion);
                     Commit(loaded);
@@ -1018,7 +1102,7 @@ public sealed partial class LocalProfile : IDisposable
                 var repaired = RepairDeckPremiums(loaded, profileOptions.AllCosmetics);
                 var reprintGrants = GrantClassicReprints(loaded);
                 bool granted = huntSkinsBackfilled | brawlSkinsBackfilled | AdoptAchievementHeroSkins(loaded) | GrantCoreUnlocks(loaded) | reprintGrants.Count > 0 | GrantClassRewards(loaded, null) | LocalCardMastery.Grant(loaded, null);
-                if ((granted || classicLegendBackRestored || paceChanged || repaired.Count > 0) && !snapshot) { Commit(loaded); LogDeckRepairs(repaired); LogDeckRepairs(reprintGrants); }
+                if ((granted || classicLegendBackRestored || paceChanged || repaired.Count > 0 || paidDeferredBonuses) && !snapshot) { Commit(loaded); LogDeckRepairs(repaired); LogDeckRepairs(reprintGrants); }
                 else data = loaded;
             }
             if (!snapshot) {
@@ -1276,7 +1360,8 @@ public sealed partial class LocalProfile : IDisposable
         SettleAchievements(next, match, achievementEvidence);
         // #602: the bonus drop reads every earlier grant in this commit (class rewards, achievements) as owned.
         GrantBonusDrop(next, match);
-        match.RivalGold = ArenaRules.IsArena(match.Mode) ? 0 : RivalGoldFor(next.Matches, match);
+        match.RivalGold = ArenaRules.IsArena(match.Mode) || match.RewardVersion == LocalEconomy.TrackRewardVersion ? 0 : RivalGoldFor(next.Matches, match);
+        SettleTrack(next, match, achievementEvidence);
         next.GoldBalance = checked(next.GoldBalance + match.Gold + match.RivalGold);
         if (match.PackReward) {
             // V1/V2 keep the newest set; V3 weights the Standard sets by missing copies (LocalEconomy.RewardPackSet).
@@ -1349,7 +1434,7 @@ public sealed partial class LocalProfile : IDisposable
                 var entry = GetCollectionCard(next, match.BonusCardId);
                 entry.Count = checked(entry.Count + 1);
                 entry.Acquired = Math.Max(entry.Acquired, Math.Min(Playset(entry.Id), checked(entry.Acquired + 1)));
-                ReconcileCollectionAchievement(next);
+                ReconcileCollectionAchievement(next, legacyPayment: true);
                 return;
             }
             if (choice == 1 && backs.Length > 0)
@@ -1518,8 +1603,12 @@ public sealed partial class LocalProfile : IDisposable
     // Retail picks packs up in chunks of 5, up to 40 per opening (NativeUIProbe publishes the same values to the client).
     public const int MassPackLimit = 40, MassPackChunk = 5;
 
-    public bool CompleteNativePackReveal(int expectedSequence, IEnumerable<string> expectedIds)
+    public bool CompleteNativePackReveal(int expectedSequence, IEnumerable<string> expectedIds) =>
+        CompleteNativePackReveal(expectedSequence, expectedIds, out _);
+
+    internal bool CompleteNativePackReveal(int expectedSequence, IEnumerable<string> expectedIds, out LocalTrackReceipt bonus)
     {
+        bonus = null;
         string[] ids = expectedIds?.ToArray() ?? throw new ArgumentException("Expected native receipt is required.");
         var packs = data.PackBatch.Count != 0 ? data.PackBatch : new List<LocalPackResult> { data.LastPack };
         string[] saved = packs.Any(pack => pack?.Cards == null) ? null : packs.SelectMany(pack => pack.Cards.Select(card => card.Key)).ToArray();
@@ -1529,6 +1618,7 @@ public sealed partial class LocalProfile : IDisposable
         var next = Snapshot();
         next.PackRevealPending = false;
         next.PackBatch.Clear();
+        bonus = PayDeferredTrackBonuses(next, out _);
         Commit(next);
         return true;
     }
@@ -2426,6 +2516,7 @@ public sealed partial class LocalProfile : IDisposable
         } };
 
     private LocalProfileData Snapshot() => new LocalProfileData {
+        RewardTrack = Copy(data.RewardTrack),
         Version = CurrentVersion, GrindTier = data.GrindTier, NpcDifficulty = data.NpcDifficulty,
         ArenaRun = data.ArenaRun?.Copy(),
         ClassicArenaRun = data.ClassicArenaRun?.Copy(),
@@ -2650,6 +2741,7 @@ public sealed partial class LocalProfile : IDisposable
         GrindTiers.Find(profile?.GrindTier);
         if (profile?.NpcDifficulty != null && !NpcDifficultyIds.IsSelectable(profile.NpcDifficulty))
             throw new InvalidOperationException("Invalid NPC difficulty.");
+        ValidateRewardTrack(profile.RewardTrack);
         ValidateV8(profile, allCosmetics, legendRating, allDecks);
         ValidateArena(profile);
         ValidateAchievements(profile);
@@ -3083,6 +3175,10 @@ public sealed partial class LocalProfile : IDisposable
             return;
         }
         // Rolled rewards exist only in profiles supporting them; V1/V2 keep their exact historical checks.
+        bool track = match.RewardVersion == LocalEconomy.TrackRewardVersion;
+        if ((track && profileVersion < TrackProfileVersion) || (match.Track != null) != (track && !pending && match.Result != "Abandoned"))
+            throw new InvalidOperationException("Invalid reward track version or receipt.");
+        ValidateTrackReceipt(match.Track, pending);
         bool rolled = LocalEconomy.IsRolled(match.RewardVersion) && profileVersion >= RollRewardProfileVersion;
         if (profileVersion == CurrentVersion && !rolled)
             throw new InvalidOperationException("Current profiles require a rolled match reward.");
@@ -3137,6 +3233,7 @@ public sealed partial class LocalProfile : IDisposable
     // Rolled rewards recompute their versioned base roll from persisted Id and Seed; achievement payouts have separate receipts.
     private static LocalReward MatchReward(LocalMatchRecord match, string result, int turns, bool conceded, LocalRewardFacts facts)
     {
+        if (match.RewardVersion == LocalEconomy.TrackRewardVersion) return new LocalReward();
         if (!LocalEconomy.IsRolled(match.RewardVersion)) return LocalEconomy.Reward(result, turns, conceded, facts);
         int rollSeed = LocalEconomy.RewardRollSeed(match.Id, match.Seed);
         var tier = GrindTiers.Find(match.GrindTier);
@@ -3408,7 +3505,7 @@ public sealed partial class LocalProfile : IDisposable
     private static LocalMatchRecord Copy(LocalMatchRecord match) => match == null ? null : new LocalMatchRecord {
         Id = match.Id, Deck = match.Deck, DeckHero = match.DeckHero, Opponent = match.Opponent, Seed = match.Seed, FirstPlayer = match.FirstPlayer, StartedUtc = match.StartedUtc, SettledUtc = match.SettledUtc,
         Result = match.Result, Turns = match.Turns, Conceded = match.Conceded, Gold = match.Gold,
-        RewardVersion = match.RewardVersion, GrindTier = match.GrindTier, BonusGold = match.BonusGold, PackReward = match.PackReward,
+        Track = Copy(match.Track), RewardVersion = match.RewardVersion, GrindTier = match.GrindTier, BonusGold = match.BonusGold, PackReward = match.PackReward,
         DustReward = match.DustReward, Ladder = Copy(match.Ladder), ClassXpBefore = match.ClassXpBefore, ClassXpAfter = match.ClassXpAfter,
         UnlockedCardIds = match.UnlockedCardIds?.ToList(), ProgressionRuleVersion = match.ProgressionRuleVersion,
         MasteryGrants = match.MasteryGrants?.Select(LocalCardMastery.Clone).ToList(),

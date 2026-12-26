@@ -1278,7 +1278,7 @@ toastLifetime.ObserveNormalHide(invisibleToastGeneration, true);
 Check(!toastLifetime.Destroyed(invisibleToastGeneration, true, false),
     "normal hide cannot acknowledge a toast without a confirmed active-caption hold");
 var achievementRewardSummary = LocalRewardPresentation.Summary(new LocalMatchRecord {
-    Id = "achievement-reward", Result = "Won", Turns = 4, RewardVersion = LocalEconomy.RollRewardVersion,
+    Id = "achievement-reward", Result = "Won", Turns = 4, RewardVersion = LocalEconomy.ParticipationRewardVersion,
     Gold = 50, DustReward = 10, PackReward = true,
     Packs = new List<LocalPackCount> { new LocalPackCount { PackType = "CORE", Count = 1 } },
     RewardFacts = new LocalRewardFacts(), AchievementGrants = new List<LocalAchievementGrantReceipt> {
@@ -1296,7 +1296,7 @@ Check(achievementRewardSummary.Items.Count == 4
         && item.PackType == FairPackRules.Standard && item.Amount == 3) == 1,
     "base and saved achievement rewards aggregate by currency and exact pack type");
 var sharedStandardPack = LocalRewardPresentation.Summary(new LocalMatchRecord {
-    Id = "shared-standard-pack", Result = "Won", Turns = 4, RewardVersion = LocalEconomy.RollRewardVersion,
+    Id = "shared-standard-pack", Result = "Won", Turns = 4, RewardVersion = LocalEconomy.ParticipationRewardVersion,
     PackReward = true, Packs = new List<LocalPackCount> { new LocalPackCount { PackType = FairPackRules.Standard, Count = 1 } },
     RewardFacts = new LocalRewardFacts(),
     AchievementGrants = new List<LocalAchievementGrantReceipt> { LocalAchievementGrantReceipt.FromCatalog("aggressively-average") }
@@ -1304,7 +1304,7 @@ var sharedStandardPack = LocalRewardPresentation.Summary(new LocalMatchRecord {
 Check(sharedStandardPack.Items.Count(item => item.Kind == LocalRewardKind.Pack) == 1
     && sharedStandardPack.Items.Single(item => item.Kind == LocalRewardKind.Pack).Amount == 4,
     "base and achievement Standard packs collapse into one native stack");
-Check(LocalRewardSafety.BoosterId(LocalEconomy.RollRewardVersion, FairPackRules.Standard,
+Check(LocalRewardSafety.BoosterId(LocalEconomy.ParticipationRewardVersion, FairPackRules.Standard,
         FairPackRules.NativeBoosterId, id => id == FairPackRules.NativeBoosterId(FairPackRules.Standard))
         == FairPackRules.NativeBoosterId(FairPackRules.Standard)
     && LocalRewardSafety.SameBooster(713, 3, 713, 3)
@@ -1321,7 +1321,7 @@ Check(achievementRewardSummary.Body.Contains("Achievements:")
 var manyAchievementGrants = LocalAchievementCatalog.All.Take(5)
     .Select(row => LocalAchievementGrantReceipt.FromCatalog(row.Id)).ToList();
 var manyAchievementSummary = LocalRewardPresentation.Summary(new LocalMatchRecord {
-    Id = "many-achievements", Result = "Won", Turns = 8, RewardVersion = LocalEconomy.RollRewardVersion,
+    Id = "many-achievements", Result = "Won", Turns = 8, RewardVersion = LocalEconomy.ParticipationRewardVersion,
     RewardFacts = new LocalRewardFacts(), AchievementGrants = manyAchievementGrants
 });
 Check(manyAchievementSummary.Body.Contains("5 achievement rewards saved.", StringComparison.Ordinal)
@@ -1368,7 +1368,7 @@ Check(emptyConcede.Items.Count == 0
     && LocalRewardPresentation.NoItemsText(emptyConcede) == "Make a move on at least two turns to earn a loss reward.",
     "V7 no-reward concede explains the participation requirement on the compact card");
 var cosmeticAchievementLoss = LocalRewardPresentation.Summary(new LocalMatchRecord {
-    Id = "cosmetic-achievement-loss", Result = "Lost", Conceded = true, Turns = 8, RewardVersion = LocalEconomy.RollRewardVersion,
+    Id = "cosmetic-achievement-loss", Result = "Lost", Conceded = true, Turns = 8, RewardVersion = LocalEconomy.ParticipationRewardVersion,
     RewardFacts = new LocalRewardFacts(), AchievementGrants = new List<LocalAchievementGrantReceipt> {
         LocalAchievementGrantReceipt.FromCatalog("the-board-is-a-workplace-hazard")
     }

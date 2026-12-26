@@ -946,21 +946,21 @@ internal static class NpcPresentationTests
                 int xp = local.ClassXp[record.DeckHero]; int stars = local.Stars;
                 var facts = match.RewardFacts;
                 var tier = GrindTiers.Find(record.GrindTier);
-                var normalWin = LocalEconomy.RewardV7("Won", outcome.Turns, false, facts,
-                    LocalEconomy.RewardRollSeed(record.Id, record.Seed), tier);
+                int normalWinXp = RewardTrackRules.Current.MatchXp("Won", outcome.Turns, false, facts, record.GrindTier);
                 var result = local.Settle(record.Id, outcome.Result, outcome.Turns, outcome.Conceded, facts,
                     npcConceded: match.OpponentConceded);
                 Check(result.Result == "Won" && !result.Conceded && result.NpcConceded == true
-                    && result.Gold + result.DustReward > 0 && result.Gold == normalWin.Gold && result.DustReward == normalWin.Dust
-                    && local.Gold == gold + result.Gold && local.DustBalance == dust + result.DustReward, "normal win rewards missing");
+                    && result.Track.XpGained - result.Track.QuestXp == normalWinXp && normalWinXp > 0
+                    && result.Gold == 0 && result.DustReward == 0 && local.Gold == gold && local.DustBalance == dust,
+                    "an opponent concession earns the same track XP as an ordinary win");
                 Check(local.ClassXp[record.DeckHero] == xp + tier.ClassXp(LocalCoreProgression.Xp("Won", false))
                     && local.ClassXp[record.DeckHero] > xp && result.Ladder?.Outcome == LadderOutcome.Win.ToString()
                     && local.Stars == result.Ladder.StarsAfter && local.Stars > stars, "normal win XP or rank progress missing");
                 byte[] bytes = File.ReadAllBytes(path);
                 local.Settle(record.Id, outcome.Result, outcome.Turns, outcome.Conceded, facts,
                     npcConceded: match.OpponentConceded);
-                Check(bytes.SequenceEqual(File.ReadAllBytes(path)) && local.Gold == gold + result.Gold && local.DustBalance == dust + result.DustReward
-                    && local.History.Count == 1, "reward paid twice");
+                Check(bytes.SequenceEqual(File.ReadAllBytes(path)) && local.Gold == gold && local.DustBalance == dust
+                    && local.History.Count == 1, "settlement replay leaves the XP receipt and balances intact");
             }
         }
         finally { Directory.Delete(directory, true); }

@@ -163,6 +163,7 @@ try
         CheckCollection(store, 0, 0, "collection escaped by reference");
         var pending = store.Begin("mage", "priest", 123);
         Check(pending.RewardVersion == LocalEconomy.RollRewardVersion && File.ReadAllText(freshPath).Contains("<Version>" + LocalProfile.SaveVersion + "</Version>"), "new profile is not the current version with rolled rewards");
+        store.PaysGold(pending);
         Reject(() => store.Begin("mage", "warrior", 124), "second pending match");
         var result = store.Settle(pending.Id, "Won", 12, false);
         var rolled = Rolled(pending, "Won"); freshGold = rolled.Gold;
@@ -179,7 +180,7 @@ try
     using (var store = new LocalProfile(freshPath))
     {
         Check(store.Gold == freshGold && store.Stars == LadderRules.Fresh().Multiplier && store.History.Count == 1, "restart persistence");
-        var pending = store.Begin("warrior", "mage", 124);
+        var pending = store.PaysGold(store.Begin("warrior", "mage", 124));
         var loss = store.Settle(pending.Id, "Lost", 10, false, new LocalRewardFacts { ActiveTurns = 5, PlayMilliseconds = 540000 });
         var lossReward = Rolled(loss, "Lost", 10);
         Check(loss.Gold == lossReward.Gold && loss.DustReward == lossReward.Dust && loss.Gold > 0 && !loss.PackReward
@@ -281,7 +282,7 @@ try
     string pendingRewardRestartPath = Path.Combine(root, "pending-reward-restart.xml");
     using (var store = new LocalProfile(pendingRewardRestartPath))
     {
-        var pending = store.Begin("mage", "priest", 813);
+        var pending = store.PaysGold(store.Begin("mage", "priest", 813));
         rewardReceiptGold = store.Settle(pending.Id, "Lost", 4, false,
             new LocalRewardFacts { DistinctCardsPlayed = 6, ActiveTurns = 4, PlayMilliseconds = 360000 }).Gold;
         rewardReceiptId = pending.Id;
@@ -335,7 +336,7 @@ try
     string rewardsPath = Path.Combine(root, "rewards.xml");
     using (var store = new LocalProfile(rewardsPath))
     {
-        var match = store.Begin("mage", "priest", 1);
+        var match = store.PaysGold(store.Begin("mage", "priest", 1));
         var facts = new LocalRewardFacts { DistinctCardsPlayed = 6, EnemyMinionsDefeated = 4, ActiveTurns = 4, PlayMilliseconds = 360000 };
         Reject(() => store.Settle(match.Id, "Lost", int.MaxValue, false, facts), "unbounded turn count");
         var reward = store.Settle(match.Id, "Lost", 4, false, facts);
@@ -351,7 +352,7 @@ try
         store.AcknowledgeRewardPresentation(match.Id);
 
         // Rolled wins ignore the legacy reward facts: neither the enemy-minion nor the great-win facts add bonus gold or a pack.
-        match = store.Begin("mage", "priest", 2);
+        match = store.PaysGold(store.Begin("mage", "priest", 2));
         var minionFacts = new LocalRewardFacts { DistinctCardsPlayed = 0, EnemyMinionsDefeated = 5, MinimumHealth = 30 };
         reward = store.Settle(match.Id, "Won", 4, false, minionFacts);
         var expected = Rolled(match, "Won", 4);
@@ -359,7 +360,7 @@ try
             "enemy-minion facts do not change a rolled reward");
         store.AcknowledgeRewardPresentation(match.Id);
 
-        match = store.Begin("mage", "priest", 3);
+        match = store.PaysGold(store.Begin("mage", "priest", 3));
         var greatFacts = new LocalRewardFacts { DistinctCardsPlayed = 6, EnemyMinionsDefeated = 5, MinimumHealth = 5 };
         reward = store.Settle(match.Id, "Won", 4, false, greatFacts);
         expected = Rolled(match, "Won", 4);
@@ -367,7 +368,7 @@ try
             && store.UnopenedPacks == 0, "great-win facts do not add a pack to a rolled reward");
         store.AcknowledgeRewardPresentation(match.Id);
 
-        match = store.Begin("mage", "priest", 4);
+        match = store.PaysGold(store.Begin("mage", "priest", 4));
         reward = store.Settle(match.Id, "Won", 3, false,
             new LocalRewardFacts { DistinctCardsPlayed = 99, EnemyMinionsDefeated = 99, MinimumHealth = 1 });
         Check(reward.Gold == 0 && reward.DustReward == 0 && reward.BonusGold == 0 && !reward.PackReward, "short match reward gating");

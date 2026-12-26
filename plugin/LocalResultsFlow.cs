@@ -43,10 +43,21 @@ internal sealed class LocalResultsReceipt
     public IReadOnlyList<LocalAchievementGrantReceipt> AchievementGrants = Array.Empty<LocalAchievementGrantReceipt>();
     public bool HasAchievements => AchievementGrants.Count > 0;
     public bool HasItems => Gold > 0 || PackReward || Dust > 0
-        || AchievementGrants.Any(row => row.Gold > 0 || row.Dust > 0 || row.StandardPacks > 0);
+        || !FeatsPaidOnClaim && AchievementGrants.Any(row => row.Gold > 0 || row.Dust > 0 || row.StandardPacks > 0);
     public bool HasRank => Ladder != null;
     // A zero-gain pet (cap, concede, short match) has nothing to present.
     public bool HasPetXp => Pet != null && PetXpBefore.HasValue && PetXpAfter.HasValue && PetXpAfter.Value > PetXpBefore.Value;
+    public int TrackXpBefore, TrackXpGained, TrackQuestXp;
+    internal RewardTrackRules TrackRules => RewardTrackRules.Current;
+    public IReadOnlyList<string> TrackQuests = Array.Empty<string>();
+    public IReadOnlyList<int> TrackQuestXpAmounts = Array.Empty<int>();
+    // What the track paid with this match.
+    public IReadOnlyList<TrackPage> TrackPaid = Array.Empty<TrackPage>();
+    public bool FeatsPaidOnClaim;
+    internal bool TrackXpPresented { get; set; }
+    internal bool CanSkipEmptyRewards(bool arena, int rewardVersion) =>
+        rewardVersion == LocalEconomy.TrackRewardVersion ? !HasTrackXp || TrackXpPresented : arena;
+    public bool HasTrackXp => TrackXpGained > 0 && TrackXpBefore < TrackRules.TotalXpAt(TrackRules.LastLevel);
     public bool HasXpBar => LocalCoreProgression.Heroes.Contains(HeroClass) && ClassXpBefore.HasValue && ClassXpAfter.HasValue && ClassXpAfter > ClassXpBefore;
     public bool Classic, Wild;
     // Direction of the last star move before this match; picks the native 0/3-vs-3/3 form (LadderRules.Medal).
@@ -164,6 +175,8 @@ internal sealed class LocalResultsReceipt
             SeasonGamesBefore = ranked.Count, SeasonGamesAfter = ranked.Count + (casual || arena ? 0 : 1), ArrivedByWinBefore = arrivedByWin,
             LifetimeGamesBefore = allRanked.Count, LifetimeGamesAfter = allRanked.Count + (casual || arena ? 0 : 1),
             SeasonWinsBefore = wins, SeasonWinsAfter = wins + (!casual && !arena && match.Result == "Won" ? 1 : 0),
+            TrackXpBefore = match.Track?.XpBefore ?? 0, TrackXpGained = match.Track?.XpGained ?? 0, TrackQuests = match.Track?.Quests?.ToArray() ?? Array.Empty<string>(), TrackQuestXp = match.Track?.QuestXp ?? 0,
+            TrackQuestXpAmounts = match.Track?.QuestXpAmounts?.ToArray() ?? Array.Empty<int>(), TrackPaid = LocalProfile.PaidPages(match.Track), FeatsPaidOnClaim = match.RewardVersion == LocalEconomy.TrackRewardVersion,
             HeroClass = match.DeckHero, ClassXpBefore = match.ClassXpBefore, ClassXpAfter = match.ClassXpAfter,
             Pet = match.Pet, PetXpBefore = match.PetXpBefore, PetXpAfter = match.PetXpAfter,
             UnlockedCardIds = match.UnlockedCardIds?.ToArray() ?? Array.Empty<string>(),
@@ -177,7 +190,7 @@ internal sealed class LocalResultsReceipt
                 StandardPacks = row.StandardPacks, CardBackId = row.CardBackId, HeroSkinId = row.HeroSkinId,
                 LinkedMilestoneId = row.LinkedMilestoneId
             }).ToArray() ?? Array.Empty<LocalAchievementGrantReceipt>(),
-            TierRewards = match.TierRewards?.Select(LocalProfile.Clone).ToArray() ?? Array.Empty<LocalTierReward>() };
+            TierRewards = match.TierRewards?.Where(tier => tier.Grants.Count > 0).Select(LocalProfile.Clone).ToArray() ?? Array.Empty<LocalTierReward>() };
     }
 }
 
@@ -204,6 +217,9 @@ internal sealed class LocalResultsXp
 internal struct LocalPetXpEvent
 {
     public int PetId, PreviousLevel, NewLevel, PreviousXp, NewXp;
+    // The track's bar only: the finished quest behind a step, and the steps after the match's own XP.
+    public QuestView Quest;
+    public LocalPetXpEvent[] Quests;
     internal static bool TryFrom(LocalResultsReceipt receipt, out LocalPetXpEvent result)
     {
         result = default(LocalPetXpEvent);
@@ -214,6 +230,27 @@ internal struct LocalPetXpEvent
         result = new LocalPetXpEvent { PetId = LocalShop.Default.PetNativeId(family),
             PreviousLevel = LocalShop.Default.PetLevel(family, before), NewLevel = LocalShop.Default.PetLevel(family, after),
             PreviousXp = LocalShop.Default.PetLevelXp(family, before), NewXp = LocalShop.Default.PetLevelXp(family, after) };
+        return true;
+    }
+
+    // The same bar shows the rewards track after a match; it has no pet.
+    internal static bool TryFromTrack(LocalResultsReceipt receipt, out LocalPetXpEvent result)
+    {
+        result = default(LocalPetXpEvent);
+        if (receipt == null || !receipt.HasTrackXp) return false;
+        var rules = receipt.TrackRules;
+        int at = receipt.TrackXpBefore;
+        LocalPetXpEvent Move(int xp, QuestView quest)
+        {
+            int from = at;
+            at += xp;
+            return new LocalPetXpEvent { PreviousLevel = rules.LevelAt(from), NewLevel = rules.LevelAt(at), PreviousXp = rules.XpInLevel(from), NewXp = rules.XpInLevel(at), Quest = quest };
+        }
+        bool named = receipt.TrackQuestXp >= 0 && receipt.TrackQuestXp <= receipt.TrackXpGained
+            && LocalProfile.CanDescribeQuestXp(receipt.TrackQuestXp, receipt.TrackQuests, receipt.TrackQuestXpAmounts);
+        result = Move(receipt.TrackXpGained - (named ? receipt.TrackQuestXp : 0), null);
+        result.Quests = named ? receipt.TrackQuests.Zip(receipt.TrackQuestXpAmounts, (id, xp) => (Id: id, Xp: xp))
+            .Where(quest => quest.Xp > 0).Select(quest => Move(quest.Xp, LocalProfile.FinishedQuest(quest.Id, quest.Xp))).ToArray() : Array.Empty<LocalPetXpEvent>();
         return true;
     }
 }
@@ -249,6 +286,48 @@ internal interface ILocalPetStep
     void Retire();
     void ContinueClicked();
     bool AwaitingPlayer { get; }
+}
+// Two XP moments in a row: the rewards track, then the pet. A failed first one never costs the second.
+internal sealed class LocalXpSteps : ILocalPetStep
+{
+    private readonly ILocalPetStep first, second;
+    private ILocalPetStep current;
+    private Action startSecond;
+    private int generation;
+
+    internal LocalXpSteps(ILocalPetStep first, ILocalPetStep second) { this.first = first; this.second = second; }
+    public bool AwaitingPlayer => current?.AwaitingPlayer == true;
+    public void ContinueClicked() => current?.ContinueClicked();
+
+    public void Present(LocalResultsReceipt receipt, Action done, Action failed)
+    {
+        int owner = ++generation;
+        startSecond = null;
+        current = first;
+        Action next = () => {
+            if (owner != generation || current != first) return;
+            current = second;
+            startSecond = () => second.Present(receipt, done, failed);
+        };
+        first.Present(receipt, next, next);
+    }
+
+    // The client drops a bar that starts inside the end of the one before it, so the second waits for the next frame.
+    internal void Update()
+    {
+        var start = startSecond;
+        startSecond = null;
+        start?.Invoke();
+    }
+
+    public void Retire()
+    {
+        generation++;
+        current = null;
+        startSecond = null;
+        first.Retire();
+        second.Retire();
+    }
 }
 internal sealed class LocalPetStepStub : ILocalPetStep
 {
@@ -525,7 +604,7 @@ internal sealed class LocalResultsFlow
     // The moment belongs to the finished GAMEPLAY scene: never in HUB resumes and never after a failed native screen.
     private void AfterRank(string match, int generation, bool allowPet = true)
     {
-        if (allowPet && !resumeInHub && Receipt.HasPetXp && petPresented.Add(match)) { StartPet(match, generation); return; }
+        if (allowPet && !resumeInHub && (Receipt.HasTrackXp || Receipt.HasPetXp) && petPresented.Add(match)) { StartPet(match, generation); return; }
         AfterPet(match, generation);
     }
     private void StartPet(string match, int generation)
@@ -567,7 +646,7 @@ internal sealed class LocalResultsFlow
     {
         Phase = LocalResultsPhase.PremiumReward;
         Action next = () => Complete(match, generation, LocalResultsPhase.PremiumReward);
-        if (Receipt.PremiumUnlocks.Length == 0) { next(); return; }
+        if (Receipt.PremiumUnlocks.Length == 0 && Receipt.TrackPaid.Count == 0) { next(); return; }
         tierAttempt.Start(PremiumStep, Receipt, next, next);
     }
     internal bool Fail(string match, int generation, LocalResultsPhase phase)

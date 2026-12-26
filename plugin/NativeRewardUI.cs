@@ -58,7 +58,7 @@ internal static class NativeRewardUI
     // A visible toast and its one-frame stable-HUB continuation own input just like reward boxes/popups; so does the #57
     // welcome reward scroll (from the popup's OK until the scroll is gone).
     internal static bool BlocksHome => NativeAchievementToast.Active || NativeResultsUI.BlocksEscape
-        || display != null || OwnPopupUp() || NativeWelcomeUI.ScrollActive;
+        || display != null || OwnPopupUp() || NativeWelcomeUI.ScrollActive || NativeQuestNotice.Active;
 
     // While a reward presentation is up only its own controls take input: the boxes, Done, DETAILED RESULTS and the
     // presentation's dialogs. The HUB Box buttons are gated (NativeUIProbe) and the ui tree reports them covered.
@@ -67,7 +67,7 @@ internal static class NativeRewardUI
         if (element == null) return false;
         if (ReferenceEquals(element, detailedButton) || ReferenceEquals(element, rematchButton)
             || ReferenceEquals(element, revealButton)) return true;
-        if (NativeWelcomeUI.OwnsInput(element)) return true;
+        if (NativeWelcomeUI.OwnsInput(element) || NativeQuestNotice.OwnsInput(element)) return true;
         if (display != null && element.transform.IsChildOf(display.transform)) return true;
         return element.GetComponentInParent<DialogBase>() != null;
     }
@@ -180,6 +180,7 @@ internal static class NativeRewardUI
         // #57 Escape over the welcome reward scroll dismisses it (its own Hide); while it loads Escape does nothing.
         if (NativeWelcomeUI.DismissOnEscape()) { __result = true; return false; }
         // Escape over Feats closes Feats (like a click outside) instead of opening the Game Menu over the Journal.
+        if (NativeQuestNotice.CloseOnEscape()) { __result = true; return false; }
         if (NativeAchievements.CloseOnEscape()) { __result = true; return false; }
         bool exactOwner = display != null && ReferenceEquals(RewardBoxesDisplay.Get(), display);
         LocalRewardEscapeAction action = LocalRewardPresentation.PostMatchEscape(LocalRewardPresentation.RewardEscape(
@@ -203,10 +204,9 @@ internal static class NativeRewardUI
         rewards = RewardItems(summary, match.RewardVersion);
         if (rewards.Count == 0)
         {
-            // Arena (#293): a run pays at its end. Only a separate feat award can add items here. Skip the compact
-            // "No Rewards" card and finish the receipt at once: the post-match route lands back on the draft screen (or
-            // its run-end reward chest). Non-Arena zero-item summaries (a conceded or too-short loss) still show the card.
-            if (ArenaRules.IsArena(match.Mode))
+            // Legacy Arena receipts route straight back to the run. When a new receipt earned track XP,
+            // keep the compact results card available if the XP bar could not present it.
+            if (NativeResultsUI.Receipt.CanSkipEmptyRewards(ArenaRules.IsArena(match.Mode), match.RewardVersion))
             {
                 NativeResultsUI.BoxesCompleted();
                 AcknowledgeAndRoute(matchId);
@@ -1291,8 +1291,11 @@ internal static class NativeRewardUI
 
         void Acknowledge()
         {
-            bool acknowledged = NativeUIProjection.AcknowledgeAndRefreshRewards(NativeUIProbe.RewardProfile,
-                expectedMatchId, NativeUIProbe.RefreshCoreProgression, out Exception refreshError);
+            var owner = NativeUIProbe.RewardProfile;
+            bool refreshTrackBalances = owner?.PendingRewardPresentation?.RewardVersion == LocalEconomy.TrackRewardVersion;
+            bool acknowledged = NativeUIProjection.AcknowledgeAndRefreshRewards(owner,
+                expectedMatchId, NativeUIProbe.RefreshCoreProgressionWithCards, out Exception refreshError);
+            if (acknowledged && refreshTrackBalances) NativeJournal.ShowBalances();
             ackState = acknowledged ? "committed" : "already-committed";
             if (refreshError != null)
             {

@@ -3,8 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 
 // Grind tiers (owner 2026-10-31, docs/design/2026-10-31-grind-tiers.md): one per-save progression pace, chosen when the save
-// is created and changeable later. A tier scales per-match income (gold/dust, class XP), mastery points and the ladder pace; one-time
-// grants (welcome gift, achievements, ladder milestones, rival gold, class rewards) and prices stay the same for every tier.
+// is created and changeable later. A tier scales class XP, mastery points, Arena and adventure rewards and the ladder pace, and the
+// rewards track's data file scales the XP of matches and quests by tier. What the track pays, one-time grants (welcome gift,
+// achievements, class rewards) and prices stay the same for every tier.
 // Every settled match records the tier it was played under (LocalMatchRecord.GrindTier), so a change applies from the next
 // match and never rewrites earned progress. Rows are append-only once a save can hold them: retune by adding a new id.
 // Display hours are tools/grind_pace.py medians at MinutesPerGame; ladder figures stay in the design doc.
@@ -13,7 +14,7 @@ public sealed class GrindTier
     public string Id { get; }
     public string Name { get; }
     public string Summary { get; }
-    public double RewardScale { get; }   // gold and dust of a match roll
+    public double RewardScale { get; }   // gold and dust of an Arena or adventure run, and of match receipts before reward version 8
     public double ClassXpScale { get; }  // class XP per match
     public int MasteryPointsPerWin { get; }
     public LadderPace Ladder { get; }
@@ -41,22 +42,22 @@ public static class GrindTiers
     public const int MinutesPerGame = 10;
 
     public static readonly GrindTier Relaxed = new GrindTier(RelaxedId, "Dad-gamer",
-        "Faster ladder and 1.5x match rewards and class XP.", 1.5, 1.5, new LadderPace(1.5, 2, 1.5), 10.4, 110, 6);
+        "Faster ladder and 1.5x class XP, Arena and adventure rewards.", 1.5, 1.5, new LadderPace(1.5, 2, 1.5), 10.4, 110, 6);
     public static readonly GrindTier Standard = new GrindTier(StandardId, "Normie",
-        "Retail-shaped ladder, 1x match rewards and class XP.", 1, 1, LadderPace.Standard, 15.7, 167, 4);
+        "Retail-shaped ladder, 1x class XP, Arena and adventure rewards.", 1, 1, LadderPace.Standard, 15.7, 167, 4);
     public static readonly GrindTier Relaxed2x = new GrindTier(Relaxed2xId, "Dad-gamer",
-        "Faster ladder and 3x match rewards and class XP.", 3, 3, Relaxed.Ladder, 5.2, 55, 6);
+        "Faster ladder and 3x class XP, Arena and adventure rewards.", 3, 3, Relaxed.Ladder, 5.2, 55, 6);
     public static readonly GrindTier Standard2x = new GrindTier(Standard2xId, "Normie",
-        "Retail-shaped ladder, 2x match rewards and class XP.", 2, 2, Standard.Ladder, 7.8, 87, 4);
+        "Retail-shaped ladder, 2x class XP, Arena and adventure rewards.", 2, 2, Standard.Ladder, 7.8, 87, 4);
     public static readonly GrindTier Grinder = new GrindTier(GrinderId, "Grinder",
-        "A long road: no bonus stars, 0.75x match rewards and class XP.", 0.75, 0.75, new LadderPace(0, 1, 0.75), 20.5, 230, 3);
+        "A long road: no bonus stars, 0.75x class XP, Arena and adventure rewards.", 0.75, 0.75, new LadderPace(0, 1, 0.75), 20.5, 230, 3);
 
     public static readonly GrindTier Retail = new GrindTier(RetailId, "Retail",
-        "0.4x match rewards and class XP: close to the live game's free-to-play income at about 2 h of play a day.",
+        "Retail-shaped ladder, 0.4x class XP, Arena and adventure rewards.",
         0.4, 0.4, LadderPace.Standard, 38.7, 441, 2);
 
     public static readonly GrindTier Relaxed6x = new GrindTier(Relaxed6xId, "Dad-gamer",
-        "Faster ladder, 6x match rewards and 3x class XP.", 6, 3, Relaxed.Ladder, 2.6, 31, 6);
+        "Faster ladder, 6x Arena and adventure rewards and 3x class XP.", 6, 3, Relaxed.Ladder, 2.6, 31, 6);
 
     public static readonly IReadOnlyList<GrindTier> All = Array.AsReadOnly(new[] { Relaxed, Standard, Relaxed2x, Standard2x, Grinder, Retail, Relaxed6x });
     public static readonly IReadOnlyList<GrindTier> Selectable = Array.AsReadOnly(new[] { Relaxed6x, Standard2x, Grinder, Retail });

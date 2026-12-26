@@ -112,11 +112,11 @@ internal static class NativeUIProjection
             && AdmittedGrantOnly(cardId) && profile != null && profile.TotalOwnedCount(cardId) > 0
             ? (int?)GrantPresentationSet(nativeSet) : null;
     internal static IReadOnlyDictionary<string, int> MatchGrantCounts(IReadOnlyDictionary<string, int> owned,
-        Func<string, int> nativeNormal, string bonusCardId = null)
+        Func<string, int> nativeNormal, IEnumerable<string> rewardCardIds = null)
     {
         var grants = new Dictionary<string, int>(StringComparer.Ordinal);
-        string counterpart = LocalDecks.ClassicCounterpart(bonusCardId);
-        foreach (var card in owned.Where(pair => pair.Key == bonusCardId || pair.Key == counterpart || LocalCoreProgression.ById.ContainsKey(pair.Key)))
+        var rewards = (rewardCardIds ?? Enumerable.Empty<string>()).SelectMany(id => new[] { id, LocalDecks.ClassicCounterpart(id) }).ToHashSet();
+        foreach (var card in owned.Where(pair => rewards.Contains(pair.Key) || LocalCoreProgression.ById.ContainsKey(pair.Key)))
         {
             int count = nativeNormal(card.Key);
             if (count < 0 || count > card.Value) throw new InvalidOperationException("Native reward ownership exceeds profile.");
@@ -226,12 +226,12 @@ internal static class NativeUIProjection
             ? LocalCoreProgression.ById[cardId] : null;
     }
 
-    internal static bool AcknowledgeAndRefreshRewards(LocalProfile profile, string matchId, Action<string> refresh, out Exception refreshError)
+    internal static bool AcknowledgeAndRefreshRewards(LocalProfile profile, string matchId, Action<IReadOnlyList<string>> refresh, out Exception refreshError)
     {
         refreshError = null;
         var receipt = profile.PendingRewardPresentation;
         bool acknowledged = profile.AcknowledgeRewardPresentation(matchId);
-        try { refresh(receipt?.BonusCardId); }
+        try { refresh(LocalProfile.RewardCardIds(receipt)); }
         catch (Exception error) { refreshError = error; }
         return acknowledged;
     }
@@ -1099,6 +1099,23 @@ internal static class NativeUIProjection
                 Count = Math.Max(0, Math.Max(profile.StoredOwnedCount(card.Id, card.Premium), profile.OwnedCount(card.Id, card.Premium))
                     - nativeCount(card.Id, card.Premium)) })
             .Where(card => card.Count > 0).ToArray();
+    // Every attempt recomputes the delta from current native ownership, including after a partial delivery.
+    internal static void ProjectDeferredPackCards(Queue<Action> frameQueue, Func<bool> isCurrent, Action project, Action<Exception> failed)
+    {
+        const int attempts = 3;
+        void TryProject(int remaining)
+        {
+            if (!isCurrent()) return;
+            try { project(); }
+            catch (Exception error)
+            {
+                if (remaining > 1) frameQueue.Enqueue(() => TryProject(remaining - 1));
+                else failed(error);
+            }
+        }
+        TryProject(attempts);
+    }
+
     // A dequeued native page must belong to the batch, including exact version quantities.
     internal static bool ReceiptContainsPage(string[] savedIds, string[] actorIds) =>
         savedIds != null && savedIds.Length >= 5 && savedIds.Length <= 5 * LocalProfile.MassPackLimit

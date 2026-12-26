@@ -28,7 +28,7 @@ internal static class RewardV7Checks
         long dust;
         using (var profile = new LocalProfile(path))
         {
-            var pending = profile.Begin("mage", "priest", 82);
+            var pending = profile.PaysGold(profile.Begin("mage", "priest", 82));
             Check(pending.RewardVersion == 7 && pending.GrindTier == tier.Id, "V7 and pace stamped at launch");
             gold = profile.Gold;
             dust = profile.DustBalance;

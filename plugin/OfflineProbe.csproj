@@ -128,6 +128,8 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="../data/progression/card-mastery.json" LogicalName="SoloStone.Progression.card-mastery.json" />
+    <EmbeddedResource Include="../data/progression/reward-track-v1.json" LogicalName="SoloStone.Progression.reward-track-v1.json" />
+    <EmbeddedResource Include="../data/progression/quests-v1.json" LogicalName="SoloStone.Progression.quests-v1.json" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="../data/arena/arena-rules-v1.json" LogicalName="SoloStone.Arena.arena-rules-v1.json" />

@@ -1614,6 +1614,12 @@ public sealed partial class LocalProfile
         foreach (var receipt in p.SeasonCashIns)
             if (receipt?.CardBackId > 0 && (!LocalShop.HistoricalBonusBacks.Contains(receipt.CardBackId) || !backs.Add(receipt.CardBackId)))
                 throw new InvalidOperationException("Invalid season card back provenance.");
+        foreach (var grant in p.RewardTrack?.Cosmetics ?? Enumerable.Empty<LocalTrackCosmetic>())
+        {
+            if (grant.HeroSkin != null) skins.Add(grant.HeroSkin);
+            if (grant.CardBack > 0) backs.Add(grant.CardBack);
+            if (grant.Coin > 0) coins.Add(grant.Coin);
+        }
         if (!recipes.SetEquals(p.OwnedRecipes) || !backs.SetEquals(p.OwnedCardBacks) || !coins.SetEquals(p.OwnedCoins) || !skins.SetEquals(p.OwnedHeroSkins)
             || !themes.SetEquals(p.OwnedHubThemes) || !boards.SetEquals(p.OwnedBoards) || !pets.SetEquals(p.OwnedPets))
             throw new InvalidOperationException("Ownership differs from purchase receipts.");

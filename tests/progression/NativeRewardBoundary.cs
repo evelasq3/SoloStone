@@ -4,7 +4,7 @@ using System.Reflection;
 // for the client. The profile, receipt summary, saved acknowledgement and collection-delta logic are real.
 internal static partial class NativeRewardBoundary
 {
-    internal static void Reveal(LocalProfile profile, LocalMatchRecord match, Action<string> refresh = null)
+    internal static void Reveal(LocalProfile profile, LocalMatchRecord match, Action<IReadOnlyList<string>> refresh = null)
     {
         Start(profile, match, refresh);
         if (match.BonusCardBackId != 0)
@@ -67,7 +67,7 @@ internal static partial class NativeRewardBoundary
         Check(profile.PendingRewardPresentation == null && routes == 1, "original fallback callback still acknowledges and routes");
     }
 
-    private static void Start(LocalProfile profile, LocalMatchRecord match, Action<string> refresh)
+    private static void Start(LocalProfile profile, LocalMatchRecord match, Action<IReadOnlyList<string>> refresh)
     {
         NativeUIProbe.RewardProfile = profile;
         refreshOwnership = refresh ?? (_ => { });
@@ -97,7 +97,7 @@ internal static partial class NativeRewardBoundary
     private static Camera placedCamera;
     private static readonly Log log = new();
     private static readonly object rematchButton = null;
-    private static Action<string> refreshOwnership;
+    private static Action<IReadOnlyList<string>> refreshOwnership;
 
     private static void RetireRevealButton() { }
     private static void RetireDetailedButton() { }
@@ -165,8 +165,9 @@ internal static partial class NativeRewardBoundary
     private static class NativeUIProbe
     {
         internal static LocalProfile RewardProfile;
-        internal static void RefreshCoreProgression(string bonusCardId) => refreshOwnership(bonusCardId);
+        internal static void RefreshCoreProgressionWithCards(IReadOnlyList<string> cards) => refreshOwnership(cards);
     }
+    private static class NativeJournal { internal static void ShowBalances() { } }
     private static class NativeResultsUI
     {
         internal static bool Complete;

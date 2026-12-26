@@ -31,17 +31,24 @@ internal sealed class LocalPetMomentStep : ILocalPetStep
     private readonly ILocalPetNative host;
     private readonly Func<float> clock;
     private readonly Action<string> info, warn;
+    internal delegate bool Reader(LocalResultsReceipt receipt, out LocalPetXpEvent move);
+    private readonly Reader read;
+    private readonly Action<LocalResultsReceipt> barPresented;
+    private LocalResultsReceipt receipt;
     private Action completed, failed;
     private Stage stage;
     private int token, scrollsShown;
     private float began, readyAt;
-    private bool scrollShown, fired;
+    private bool scrollShown, fired, terminatingBar;
     private string detail = "idle";
 
-    internal LocalPetMomentStep(ILocalPetNative host, Func<float> clock, Action<string> info = null, Action<string> warn = null)
+    internal LocalPetMomentStep(ILocalPetNative host, Func<float> clock, Action<string> info = null, Action<string> warn = null, Reader read = null,
+        Action<LocalResultsReceipt> barPresented = null)
     {
         this.host = host ?? throw new ArgumentNullException(nameof(host));
         this.clock = clock ?? throw new ArgumentNullException(nameof(clock));
+        this.read = read ?? LocalPetXpEvent.TryFrom;
+        this.barPresented = barPresented;
         this.info = info ?? (_ => { }); this.warn = warn ?? (_ => { });
     }
 
@@ -57,18 +64,27 @@ internal sealed class LocalPetMomentStep : ILocalPetStep
         if (done == null || failure == null) throw new ArgumentNullException(done == null ? nameof(done) : nameof(failure));
         Abort();
         int mine = ++token;
+        this.receipt = receipt;
         completed = done; failed = failure; began = clock(); readyAt = 0; scrollShown = fired = false; scrollsShown = 0;
         try
         {
-            if (!LocalPetXpEvent.TryFrom(receipt, out LocalPetXpEvent move)) { Finish(mine); return; }
+            if (!read(receipt, out LocalPetXpEvent move)) { Finish(mine); return; }
             // Nothing queued earlier may mix into this match's moment.
             host.ClearQueues();
             host.Notify(move);
             fired = true;
             detail = "pet=" + move.PetId + ";level=" + move.PreviousLevel + ">" + move.NewLevel + ";xp=" + move.PreviousXp + ">" + move.NewXp;
             info("NATIVE_PET_MOMENT_START match=" + receipt.MatchId + ";" + detail);
-            if (!host.BeginBar(() => Guard(mine, () => { if (stage == Stage.Bar) EnterScrolls(mine); }))) { EnterScrolls(mine); return; }
+            bool starting = true, finishedWhileStarting = false;
+            bool started = host.BeginBar(() => Guard(mine, () => {
+                if (starting) finishedWhileStarting = true;
+                else CompleteBar(mine);
+            }));
+            starting = false;
+            if (mine != token) return;
+            if (!started) { EnterScrolls(mine); return; }
             stage = Stage.Bar;
+            if (finishedWhileStarting) CompleteBar(mine);
         }
         catch (Exception error) { Fail(mine, error); }
     }
@@ -84,7 +100,7 @@ internal sealed class LocalPetMomentStep : ILocalPetStep
             if (!loadTimeout && !stalled) return;
             // The XP is durable and the scrolls are the part that matters: end the bar and still show them.
             warn((stalled ? "NATIVE_PET_MOMENT_BAR_STALL " : "NATIVE_PET_MOMENT_BAR_TIMEOUT ") + detail);
-            host.TerminateBar();
+            TerminateBar();
             EnterScrolls(mine);
         });
     }
@@ -96,9 +112,23 @@ internal sealed class LocalPetMomentStep : ILocalPetStep
         int mine = token;
         Guard(mine, () => {
             info("NATIVE_PET_MOMENT_SKIP");
-            host.TerminateBar();   // may already have run the bar callback and entered the scrolls
-            EnterScrolls(mine);
+            TerminateBar();
+            if (mine == token) CompleteBar(mine);
         });
+    }
+
+    private void TerminateBar()
+    {
+        terminatingBar = true;
+        try { host.TerminateBar(); }
+        finally { terminatingBar = false; }
+    }
+
+    private void CompleteBar(int mine)
+    {
+        if (mine != token || stage != Stage.Bar || terminatingBar) return;
+        barPresented?.Invoke(receipt);
+        EnterScrolls(mine);
     }
 
     public void Retire() => Abort();
@@ -171,7 +201,7 @@ internal sealed class LocalPetMomentStep : ILocalPetStep
 
     private void Reset()
     {
-        token++; completed = failed = null; stage = Stage.Idle; readyAt = 0; scrollShown = false;
+        token++; receipt = null; completed = failed = null; stage = Stage.Idle; readyAt = 0; scrollShown = false;
     }
 
     private bool SafeBarReady() { try { return host.BarReady; } catch { return false; } }

@@ -7,6 +7,14 @@ New to the tests? Start with the short [testing guide](TESTING-GUIDE.md): why th
 This page says which tests are in this repository, how to run them, and which ones are not here yet. Run every command
 from the repository root.
 
+## Testing the Rewards Track
+
+Edit `data/progression/reward-track-v1.json` for match XP, pace multipliers, level costs and rewards. Edit `data/progression/quests-v1.json` for quest goals, XP and ladder milestones. The plugin and client-free profile programs embed both files at build time. The rules readers check the schema and values, and the quest rules filter card-dependent offers against the active card pool. Rebuild after changing either file.
+
+Open **Journal** from Home. **Feats** is its first tab. New matches earn track XP in place of direct gold, dust and bonus drops. Completing ladder quests earns XP, while rank card backs and the season chest use their own rewards. Claim listed levels in the Journal. After level 100, each reached level pays gold automatically and grants missing copies from the newest expansion, moving from Normal cards to Golden cards. An open pack reveal defers those bonus grants until acknowledgement, which saves the reveal and the grants together. V29 saves keep their balances and claims, and a pending legacy match settles under its stored reward version. The upgrade keeps a byte-for-byte `.v29.bak` of the input save.
+
+Run `python3 tests/run.py --suite progression` for the client-free checks, or `dotnet run -c Release --project tests/progression/ProgressionTests.csproj -- --reward-track-only` for the focused fixtures. Use `ladder`, `projection`, and `tier-presentation` after changing result displays or ladder quest handoffs. Run `launcher`, `launcher-macos`, and `installer-python` after changing the save schema. Build the plugin and run `native-bindings` with the supported client before checking Journal tabs, quest rerolls and completion, consecutive XP bars, and reward reveals in the game.
+
 ## Testing Classic card rules and replaying a Classic match
 
 With the client references in place, run these PowerShell commands from the worktree.
@@ -190,7 +198,7 @@ compiled hooks against your client. That needs `references/bepinex/BepInEx.dll` 
 | `ladder` | The ranked ladder profile code: results and rewards, milestones, ledger, placement and casual mode |
 | `ladder-extended` | The older ladder-program checks, in the same program under `--extended`: the economy, pack and deck-library checks. The ledger, milestone-ledger and rating-placement checks run in `ladder`. Fixtures for saves no build wrote (rule-0 or rule-1 ranked history) are deleted |
 | `recipe-picker` | The recipe picker and recipe guide of the native shop |
-| `progression` | Profile, rewards, quests, achievements, ranks and settings logic behind the native screens; Arena drafts, runs, rewards and NPC drafting (the program's no-argument run) |
+| `progression` | Profile, Rewards Track, quests, achievements, ranks and settings behind the native screens. Includes the V29 migration, legacy match receipts, claim and pack reveal retries, and Arena drafts and runs |
 | `progression-extended` | The older progression fixtures, in the same program under `--extended`: full premium fixtures and class rewards, the Core schedule reconciliation, Death Knight rules, hero drafts, test loaners and NPC records. Each check runs in this suite or in `progression`, never both |
 | `progression-standard-batches` | The Standard test loaners and batch manifests against the client's card export (about 14,000 checks). `client` tier: it needs `data/carddb/<build>/cards.json.gz` and `set-overrides.json`, built from your client and never committed, and is skipped without them. It needs no client library |
 | `shop` | The native shop: catalogue, purchases, deck tiles and art maths |

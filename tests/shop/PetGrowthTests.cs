@@ -257,8 +257,8 @@ internal static class PetGrowthTests
             });
             check(p.Achievements.Unlocks.Count > 0, "migration fixture contains an earned achievement");
             p.Purchase("pack-standard", 1, 100, "old-purchase");
-            var finished = p.Begin("mage", "priest", 201); p.Settle(finished.Id, "Lost", 4, false); p.AcknowledgeRewardPresentation(finished.Id);
-            p.Begin("mage", "priest", 202);
+            var finished = p.PaysGold(p.Begin("mage", "priest", 201)); p.Settle(finished.Id, "Lost", 4, false); p.AcknowledgeRewardPresentation(finished.Id);
+            p.PaysGold(p.Begin("mage", "priest", 202));
         }
         var populatedV13 = Read(populated); populatedV13.Version = 13; Write(populated, populatedV13);
         byte[] populatedOriginal = File.ReadAllBytes(populated);

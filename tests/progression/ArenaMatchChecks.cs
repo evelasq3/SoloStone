@@ -59,7 +59,7 @@ internal static class ArenaMatchChecks
 
     internal static void Run(string root)
     {
-        Begin(root); Settle(root); Ends(root); CosmeticOnlyFeat(root); Recovery(root); Pays(root); Unchanged(root); Tamper(root); Hook(root); NoRewardsCard(); Decks();
+        Begin(root); Settle(root); TrackXp(root); Ends(root); CosmeticOnlyFeat(root); Recovery(root); Pays(root); Unchanged(root); Tamper(root); Hook(root); NoRewardsCard(); Decks();
         Console.WriteLine("PASS ArenaMatch: Begin gates, settle into the run, Regular and Legacy terminal matches pay once, restart recovery, no per-match payouts, no No-Rewards card, XP/mastery/pets, Ranked unchanged, NPC decks deterministic");
     }
 
@@ -88,6 +88,23 @@ internal static class ArenaMatchChecks
             && started.Deck == key && profile.Pending.ArenaRunId == started.ArenaRunId, "pending Arena record names run, deck and class");
         Reject(() => Start(profile), "second pending match");
         Check(service.Retire().Error != null, "no retire with a pending match");
+    }
+
+    private static void TrackXp(string root)
+    {
+        using var profile = new LocalProfile(Path.Combine(root, "arena-m-track.xml"));
+        Fund(profile);
+        Ready(profile, "track");
+        profile.CommitChange(next => {
+            next.RewardTrack = new LocalRewardTrack { Daily = { new LocalTrackQuest { Id = "games-3" } } };
+            return true;
+        });
+        var done = profile.Settle(Start(profile).Id, "Won", 9, false, RewardTrackChecks.FullGame, 1300);
+        int paid = RewardTrackRules.Current.AtPace(75, done.GrindTier);
+        Check(done.Track.XpGained - done.Track.QuestXp == paid, "Arena pays track XP for the match");
+        Check(profile.Quests().Any(quest => quest.Text == "Play 3 games." && quest.Progress == 1), "Arena advances eligible quests");
+        Check(done.Gold == 0 && LocalRewardPresentation.Summary(done, profile).Body.StartsWith(
+            $"Match reward: {paid} XP\nArena rewards are paid when the run ends."), "the results explain both Arena payouts");
     }
 
     private static void Settle(string root)
@@ -174,7 +191,7 @@ internal static class ArenaMatchChecks
                     var awards = profile.History.Single(m => m.Id == pending.Id).AchievementGrants;
                     Check(sweep ? awards.Count == 2 && awards.Any(a => a.HeroSkinId == "HERO_05k")
                         && awards.Any(a => a.Gold == 150) : awards.Count == 0, "Regular sweep feats only on a win");
-                    Check(profile.Gold == goldBefore + run.Reward.Gold + (sweep ? 150 : 0) && profile.DustBalance == dustBefore + run.Reward.Dust
+                    Check(profile.Gold == goldBefore + run.Reward.Gold && profile.DustBalance == dustBefore + run.Reward.Dust
                         && Packs(profile) == packsBefore + run.Reward.PackTypes.Count && profile.FeatsSnapshot().ArenaReceipts.Count(r => r.RunId == runId) == 1,
                         row.Item3 + " pays the run reward exactly once, in the settle commit");
                     gold = profile.Gold; dust = profile.DustBalance; packs = Packs(profile);
@@ -193,8 +210,8 @@ internal static class ArenaMatchChecks
                         && reopened.DustBalance == dust && Packs(reopened) == packs, row.Item3 + " restart shows the unclaimed reward with the same balances");
                     if (mode == ArenaMode.Regular && row.Item3 == "Won")
                         Check(reopened.OwnedHeroSkins.Contains("HERO_05k") && reopened.PendingAchievementToastMatchId == reopened.PendingRewardPresentation.Id
-                            && LocalRewardPresentation.Summary(reopened.PendingRewardPresentation).Items.Single().Kind == LocalRewardKind.Gold,
-                            "HUB resumes the feats, skin and gold before the run chest");
+                            && LocalRewardPresentation.Summary(reopened.PendingRewardPresentation).Items.Count == 0,
+                            "HUB resumes the feats and skin before the run chest");
                     if (row.Item3 != "Abandoned") AcknowledgeFromHub(reopened, path, arena: true);
                     Ok(service.AcknowledgeReward(runId));
                     Check(service.View().Phase == ArenaPhase.None && reopened.Gold == gold, row.Item3 + " claim pays nothing twice");
@@ -433,7 +450,7 @@ internal static class ArenaMatchChecks
             "Arena does not reset the Ranked placement rating");
         var summary = LocalRewardPresentation.Summary(lost);
         Check(lost.Gold == 0 && lost.DustReward == 0 && summary.Items.Count == 0
-            && summary.Body == "Arena rewards are paid when the run ends.", "Arena losses use the run reward");
+            && summary.Body.StartsWith($"Match reward: {RewardTrackRules.Current.MatchXp(lost.Result, lost.Turns, lost.Conceded, lost.RewardFacts, lost.GrindTier)} XP\nArena rewards are paid when the run ends."), "Arena losses earn XP and use the run reward");
         Check(profile.RankedHistory.Count == 1 && profile.CasualHistory.Count == 1 && profile.History.Count == 3, "ledgers stay separate");
         Check(LocalDeckRecord.Of(profile.History, ArenaRules.DeckKey(profile.ArenaRun.RunId)).Games == 0, "Arena decks have no deck record");
         Reload(path);
@@ -488,7 +505,7 @@ internal static class ArenaMatchChecks
     {
         foreach (var row in new[] { ("Won", false), ("Lost", false), ("Lost", true), ("Tied", false) }) {
             var match = new LocalMatchRecord { Id = "arena-card-" + row.Item1 + row.Item2, Mode = ArenaRules.Mode, Result = row.Item1,
-                Conceded = row.Item2, Turns = 9, RewardVersion = LocalEconomy.RollRewardVersion, RewardFacts = new LocalRewardFacts() };
+                Conceded = row.Item2, Turns = 9, RewardVersion = LocalEconomy.ParticipationRewardVersion, RewardFacts = new LocalRewardFacts() };
             var summary = LocalRewardPresentation.Summary(match);
             Check(summary.Items.Count == 0 && summary.Body == "Arena rewards are paid when the run ends.",
                 "Arena " + row.Item1 + (row.Item2 ? " conceded" : "") + " is a zero-item summary (the run-end chest pays)");
