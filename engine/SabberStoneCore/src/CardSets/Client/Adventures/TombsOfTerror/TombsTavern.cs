@@ -79,7 +79,10 @@ namespace SabberStoneCore.CardSets.Client.Adventures.TombsOfTerror
 					Controller player = c.Opponent;
 					bool vip = TombsRules.TavernUpgraded(g);
 					RefreshTavern(g, player, host);
+					int oldMaximum = player.BaseMana;
 					player.BaseMana = vip ? 6 + g.Random.Next(2) : TombsRules.BossesDefeated(g) >= 5 ? 3 : 2;
+					if (player.BaseMana > oldMaximum)
+						Actions.RankedSpellRules.OnMaxManaChanged(player);
 					player.UsedMana = 0;
 					TombsTavernDealHand(g, player, host, vip ? 9 : 5, vip);
 					g[GameTag.MISSION_EVENT] = 101;

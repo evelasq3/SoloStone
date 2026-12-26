@@ -170,14 +170,14 @@ internal sealed class NativeOpponentFilterUI : ButtonListMenu
                 {
                     string refusal = NativeCasualOpponentUI.UseSelectedDeck();
                     if (refusal == null) Main();
-                    else Page(refusal, () => Row("back", Word("back", "Back"), Main));
+                    else Page(refusal, () => Row("back", BackLabel(), Main));
                 });
             if (NativeCasualOpponentUI.HasDeck)
                 Row("clear-deck", LocalUiText.Format("picker.opponent-clear-deck", "Clear deck · {0}", NativeCasualOpponentUI.ChosenName), () =>
                 {
                     NativeCasualOpponentUI.ClearDeck(); Main();
                 });
-            Row("close", Word("close", "Close"), Close);
+            Row("close", NativeStrings.Get("GLOBAL_BUTTON_CLOSE", "Close"), Close);
         });
     }
 
@@ -197,7 +197,7 @@ internal sealed class NativeOpponentFilterUI : ButtonListMenu
             if (suggested >= 0)
                 Row("suggested-strength", LocalUiText.Format("picker.opponent-use-suggestion", "Use suggested strength · {0}", suggested), () =>
                 { profile.SetCasualAi(NpcAiPolicy.Neural, suggested); Strength(); });
-            Row("back", Word("back", "Back"), Main);
+            Row("back", BackLabel(), Main);
         });
     }
 
@@ -212,7 +212,7 @@ internal sealed class NativeOpponentFilterUI : ButtonListMenu
             Row("class", LocalUiText.Format("picker.opponent-class", "Class · {0}", ClassName(Current.HeroClass)), () => Classes(0));
             Row("archetype", LocalUiText.Format("picker.opponent-archetype", "Archetype · {0}", ArchetypeName(Current.Archetype)), Archetypes);
             Row("reset-filter", Word("clear-filter", "Clear filter"), () => { Current = new OpponentDeckFilter(); Criteria(); }, Current.Active);
-            Row("back", Word("back", "Back"), Main);
+            Row("back", BackLabel(), Main);
         });
     }
 
@@ -226,7 +226,7 @@ internal sealed class NativeOpponentFilterUI : ButtonListMenu
         }
         Row("class-page", start == 0 ? Word("more-classes", "More classes") : Word("previous-classes", "Previous classes"),
             () => Classes(start == 0 ? 6 : 0));
-        Row("back", Word("back", "Back"), Criteria);
+        Row("back", BackLabel(), Criteria);
     });
 
     private void Archetypes() => Page(Word("filter-archetype", "Opponent Archetype"), () =>
@@ -234,7 +234,7 @@ internal sealed class NativeOpponentFilterUI : ButtonListMenu
         Row("archetype-any", Word("any", "Any"), () => { Current = new OpponentDeckFilter(Current.HeroClass); Criteria(); });
         foreach (DeckArchetype value in Enum.GetValues(typeof(DeckArchetype)))
             Row("archetype-" + value, ArchetypeName(value), () => { Current = new OpponentDeckFilter(Current.HeroClass, value); Criteria(); });
-        Row("back", Word("back", "Back"), Criteria);
+        Row("back", BackLabel(), Criteria);
     });
 
     private static string ClassName(string code)
@@ -248,6 +248,8 @@ internal sealed class NativeOpponentFilterUI : ButtonListMenu
     private static string ArchetypeName(DeckArchetype? archetype) => archetype.HasValue
         ? Word("archetype-" + archetype.Value.ToString().ToLowerInvariant(), archetype.Value.ToString())
         : Word("any", "Any");
+
+    private static string BackLabel() => NativeStrings.Get("GLOBAL_BACK", "Back");
 
     private static string Word(string id, string display) => LocalUiText.Get("picker.opponent-" + id, display);
 

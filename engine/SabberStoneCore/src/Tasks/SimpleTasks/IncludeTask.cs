@@ -451,6 +451,13 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 			in IPlayable target,
 			in TaskStack stack = null)
 		{
+			// A taught spell can be cast with no legal target, so nothing is adjacent.
+			if (_type == EntityType.TARGET && target == null)
+			{
+				stack.Playables = new Minion[0];
+				return TaskState.COMPLETE;
+			}
+
 			Minion left = null, right = null, centre;
 			Minion[] minions;
 

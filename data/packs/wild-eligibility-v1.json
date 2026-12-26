@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "currentPoolVersion": 10,
+  "currentPoolVersion": 11,
   "boosterId": 714,
   "expansions": [
     {
@@ -2465,6 +2465,28 @@
         "UNG_954",
         "UNG_957",
         "UNG_960"
+      ]
+    },
+    {
+      "poolVersion": 11,
+      "label": "wave-11-path-of-arthas-and-scholomance",
+      "cards": [
+        "RLK_056", "RLK_062", "RLK_063", "RLK_066", "RLK_083", "RLK_086", "RLK_087", "RLK_110",
+        "RLK_118", "RLK_505", "RLK_512", "RLK_712", "RLK_713", "RLK_731", "RLK_740", "RLK_745",
+        "SCH_120", "SCH_126", "SCH_133", "SCH_135", "SCH_136", "SCH_137", "SCH_138", "SCH_139", "SCH_140", "SCH_141",
+        "SCH_142", "SCH_143", "SCH_145", "SCH_146", "SCH_147", "SCH_149", "SCH_157", "SCH_158", "SCH_159", "SCH_160",
+        "SCH_162", "SCH_181", "SCH_182", "SCH_199", "SCH_224", "SCH_230", "SCH_231", "SCH_232", "SCH_233", "SCH_234",
+        "SCH_235", "SCH_236", "SCH_237", "SCH_238", "SCH_239", "SCH_241", "SCH_242", "SCH_243", "SCH_244", "SCH_245",
+        "SCH_247", "SCH_248", "SCH_250", "SCH_252", "SCH_253", "SCH_259", "SCH_270", "SCH_271", "SCH_273", "SCH_276",
+        "SCH_279", "SCH_283", "SCH_300", "SCH_301", "SCH_302", "SCH_305", "SCH_307", "SCH_310", "SCH_311", "SCH_312",
+        "SCH_313", "SCH_317", "SCH_333", "SCH_337", "SCH_340", "SCH_343", "SCH_348", "SCH_350", "SCH_351", "SCH_352",
+        "SCH_353", "SCH_354", "SCH_355", "SCH_356", "SCH_400", "SCH_422", "SCH_425", "SCH_426", "SCH_427", "SCH_428",
+        "SCH_507", "SCH_509", "SCH_512", "SCH_513", "SCH_517", "SCH_519", "SCH_521", "SCH_522", "SCH_523", "SCH_524",
+        "SCH_525", "SCH_526", "SCH_530", "SCH_532", "SCH_533", "SCH_535", "SCH_537", "SCH_538", "SCH_539", "SCH_603",
+        "SCH_604", "SCH_605", "SCH_606", "SCH_607", "SCH_610", "SCH_612", "SCH_613", "SCH_614", "SCH_615", "SCH_616",
+        "SCH_617", "SCH_618", "SCH_621", "SCH_622", "SCH_623", "SCH_700", "SCH_701", "SCH_702", "SCH_703", "SCH_704",
+        "SCH_705", "SCH_706", "SCH_707", "SCH_708", "SCH_709", "SCH_710", "SCH_711", "SCH_712", "SCH_713", "SCH_714",
+        "SCH_717"
       ]
     }
   ]

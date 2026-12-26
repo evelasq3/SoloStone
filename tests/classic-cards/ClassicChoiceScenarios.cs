@@ -27,12 +27,22 @@ internal static partial class ClassicScenarios
                             Check(m.Damage==(choice==1?2:0) && second.HasDivineShield==(choice==1),"damage or silence");
                             break;
                         default:
-                            Play(p,id,choice==2?m:null,choice);
-                            Check(m.Damage==(choice==2?5:2) && second.HasDivineShield==(choice==2) && ally.Damage==0 && other.Hero.Damage==0,"single target or enemy board");
+                            Play(p,id,choice==1?m:null,choice);
+                            Check(m.Damage==(choice==1?5:2) && second.HasDivineShield==(choice==1) && ally.Damage==0 && other.Hero.Damage==0,"single target or enemy board");
                             break;
                     }
                 }
             });
+        // Left to right as the card text reads, which is also the order of Starfall's and Power of the Wild's native effects.
+        foreach(var (id, order) in new[]{("NEW1_007","ba"),("EX1_160","ba"),("EX1_178","ba"),("EX1_573","ab"),("NEW1_008","ab")})
+            Case("VAN_"+id+"-option-order", () => Check(Generic.DrawCard(Match().Player1,Cards.FromId("VAN_"+id)).ChooseOnePlayables
+                .Select(o => o.Card.Id).SequenceEqual(order.Select(o => "VAN_"+id+o)),"options follow the card text"));
+        Case("VAN_EX1_178-both-choices", () => {
+            foreach(int choice in new[]{1,2}) {
+                var war=(Minion)Play(Match().Player1,"EX1_178",choice:choice);
+                Check(war.AttackDamage==(choice==1?10:5) && war.Health==(choice==1?5:10) && war.HasTaunt==(choice==2),"attack left, health and Taunt right");
+            }
+        });
         foreach(string id in new[]{"EX1_134","NEW1_005"})
             Case("VAN_"+id+"-combo", () => {
                 foreach(bool combo in new[]{true,false}) {

@@ -209,6 +209,9 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 					summonPosition = number - 1;
 					break;
 				case SummonSide.ALTERNATE:
+					// A spell has no place on the board to summon around.
+					if (!(source is Minion))
+						return -1;
 					if (alternateCount % 2 == 0)
 						summonPosition = ((Minion) source).ZonePosition - alternateCount / 2;
 					else

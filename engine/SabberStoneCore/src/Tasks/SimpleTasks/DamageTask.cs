@@ -49,7 +49,8 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 			in IPlayable target,
 			in TaskStack stack = null)
 		{
-			if (Amount < 1 && RandAmount < 1)
+			if (Amount < 1 && RandAmount < 1
+				&& !(Amount == 0 && SpellDmg && source is Spell && SpellDamageRules.Amount((IPlayable)source, 0) > 0))
 				return TaskState.STOP;
 
 			IList<IPlayable> entities = IncludeTask.GetEntities(Type, in controller, source, target, stack?.Playables);

@@ -92,7 +92,7 @@ internal static class CastTwiceProof
     private static readonly CustomTask Mode = new CustomTask((g,c,s,t,k) => { new ArmorTask(1).Process(g,c,s,t,k); Summon(c,"OG_044"); });
     private static void Modes()
     {
-        var options=new[]{Cards.FromId("EX1_160a"),Cards.FromId("EX1_160b")}; var old=options.Select(c=>c.Power).ToArray();
+        var options=new[]{Cards.FromId("EX1_160b"),Cards.FromId("EX1_160a")}; var old=options.Select(c=>c.Power).ToArray();
         try
         {
             options[0].Power=new Power { PowerTask=Mode };

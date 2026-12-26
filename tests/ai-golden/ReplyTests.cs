@@ -56,10 +56,10 @@ public static class ReplyTests
             var plays = reply.Actions.Where(a => a.Type == PlayerTaskType.PLAY_CARD).ToArray();
             Check(reply.CanExpand && plays.Select(a => a.ChooseOne).Distinct().OrderBy(x => x).SequenceEqual(new[] { 1, 2 }),
                 "sampled Choose One card has both playable branches");
-            var summon = reply.Apply(plays.Single(a => a.ChooseOne == 1));
+            var summon = reply.Apply(plays.Single(a => a.ChooseOne == 2));
             Check(summon.Facts.Own.Board.Count == 1 && summon.Facts.Own.Board[0].Attack == 3,
                 "sampled Power of the Wild summons its Panther");
-            Check(reply.Apply(plays.Single(a => a.ChooseOne == 2)).Facts.Own.Hand.Count == 0,
+            Check(reply.Apply(plays.Single(a => a.ChooseOne == 1)).Facts.Own.Hand.Count == 0,
                 "sampled buff branch resolves too");
             Check(g.Player2.HandZone.Count == 0 && g.Player2.BoardZone.Count == 0, "reply changed authoritative game");
         }

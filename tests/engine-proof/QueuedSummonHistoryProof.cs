@@ -24,7 +24,7 @@ internal static class QueuedSummonHistoryProof
         var failures = new List<string>();
         foreach (var (name, run) in new (string, Action)[] {
             ("EX1_538", Hounds), ("CORE_GVG_061", Muster), ("FP1_002", Creeper),
-            ("EX1_248", FeralSpirit), ("EX1_573", Cenarius), ("ICC_832", Malfurion), ("EX1_116", Leeroy),
+            ("EX1_248", FeralSpirit), ("EX1_573", Cenarius), ("EX1_573b", TreantOptionAlone), ("ICC_832", Malfurion), ("EX1_116", Leeroy),
             ("UNG_076", Eggnapper), ("FP1_019", PoisonSeeds), ("LOOT_080", EmeraldSpellstone), ("LOOT_064t1", SapphireSpellstone),
             ("FP1_002x2", TwoCreepers), ("FP1_031", Rivendare), ("FP1_002+EX1_096", CreeperAndHoarder),
             ("chained-continuations", ChainedContinuations), ("ICC_054", SpreadingPlague), ("ICC_041", Defile),
@@ -218,9 +218,22 @@ internal static class QueuedSummonHistoryProof
         int cursor = g.PowerHistory.Full.Count;
         var cenarius = PlayChoice(g, p, "EX1_573", 2);
         Core2026Proof.Check(p.BoardZone.Count(m => m.Card.Id == "EX1_573t") == 2, "two Treants summoned");
+        Core2026Proof.Check(p.BoardZone.Count == 3 && p.BoardZone[1] == cenarius, "one Treant on each side of Cenarius");
         var shape = Shape(g, cursor);
         Together(shape, "EX1_573t", 2, 1);
         PredictedPlayClean(shape, cenarius.Id);
+    }
+
+    // Played as its own card, the option has no minion to summon around.
+    private static void TreantOptionAlone()
+    {
+        var g = NewGame(); var p = g.Player1;
+        var friend = Summon(p, "CS2_182");
+        int cursor = g.PowerHistory.Full.Count;
+        var spell = Play(g, p, "EX1_573b");
+        Core2026Proof.Check(p.BoardZone.Count == 3 && p.BoardZone[0] == friend && p.BoardZone.Skip(1).All(m => m.Card.Id == "EX1_573t"),
+            "two Treants at the end of the board");
+        OneBlock(Shape(g, cursor), spell.Id, BlockType.POWER, "EX1_573t", 2);
     }
 
     private static void Malfurion()

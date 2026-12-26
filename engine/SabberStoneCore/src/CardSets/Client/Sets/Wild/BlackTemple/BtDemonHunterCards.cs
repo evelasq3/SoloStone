@@ -38,6 +38,59 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild.BlackTemple
             // Flamereaper — also damages the minions next to whomever your hero attacks.
             Register(56905, "BT_271", card => card.Tags[CombatRules.Cleave] = 1);
 
+            // ---- Demon Hunter Basic (Legacy, Set 1635) ----
+
+            // Chaos Strike — give your hero +2 Attack this turn. Draw a card. BT_035e lives in CoreChaosStrike.
+            Register(56791, "BT_035", CoreChaosStrike.Configure);
+
+            // Coordinated Strike — summon three 1/1 Illidari with Rush. BT_036t lives in WildDemonHunterCards.
+            Register(56792, "BT_036", card => card.Power = new Power { PowerTask = new SummonTask("BT_036t", 3) });
+
+            // Shadowhoof Slayer — Battlecry: give your hero +1 Attack this turn.
+            Register(56806, "BT_142", card => card.Power = new Power { PowerTask = new AddEnchantmentTask("BT_142e", EntityType.HERO) });
+            Register(56839, "BT_142e", card => BlackTempleCards.ConfigureEnchant(card, Effects.Attack_N(1), oneTurn: true));
+
+            // Chaos Nova — deal $4 damage to all minions.
+            Register(57847, "BT_235", card => card.Power = new Power { PowerTask = new DamageTask(4, EntityType.ALLMINIONS, spellDmg: true) });
+
+            // Sightless Watcher — Battlecry: look at 3 cards in your deck. Choose one to put on top.
+            Register(56973, "BT_323", card => card.Power = new Power {
+                PowerTask = new DecisionBattlecryTask("client/BT_323/v1",
+                    new DiscoverThenContinueTask(DiscoverEntitySource.Deck, DiscoverEntityAction.PutOnTop))
+            });
+
+            // Satyr Overseer — after your hero attacks, summon a 2/2 Satyr.
+            Register(58489, "BT_352", card => card.Power = new Power { Trigger = new Trigger(TriggerType.AFTER_ATTACK) {
+                TriggerSource = TriggerSource.HERO,
+                SingleTask = new SummonTask("BT_352t", 1)
+            } });
+            Register(58496, "BT_352t");
+
+            // Glaivebound Adept — Battlecry: if your hero attacked this turn, deal 4 damage.
+            Register(58494, "BT_495", card => {
+                card.ConsumesHistory = true;
+                card.SetPlayRequirements(new Dictionary<PlayReq, int> { { PlayReq.REQ_TARGET_IF_AVAILABLE, 0 } });
+                card.TargetingAvailabilityPredicate = (c, _) => c.Hero.NumAttacksThisTurn > 0;
+                card.SourceTargetingPredicate = (source, _) => HeroAttackedThisTurn(source);
+                card.PoweredUpWhen(HeroAttackedThisTurn);
+                card.Power = new Power { PowerTask = new CustomTask((g, c, s, t, stack) => {
+                    if (s is IPlayable source && HeroAttackedThisTurn(source) && t != null)
+                        new DamageTask(4, EntityType.TARGET).Process(g, c, s, t, stack);
+                }) };
+            });
+
+            // Inner Demon — give your hero +8 Attack this turn.
+            Register(59867, "BT_512", card => card.Power = new Power { PowerTask = new AddEnchantmentTask("BT_512e", EntityType.HERO) });
+            Register(57848, "BT_512e", card => BlackTempleCards.ConfigureEnchant(card, Effects.Attack_N(8), oneTurn: true));
+
+            // Soul Cleave — Lifesteal. Deal $2 damage to two random enemy minions.
+            Register(57732, "BT_740", card => card.Power = new Power {
+                PowerTask = ComplexTask.DamageRandomTargets(2, EntityType.OP_MINIONS, 2, spellDmg: true)
+            });
+
+            // Aldrachi Warblades — Lifesteal (keyword from card data).
+            Register(56583, "BT_921", AldrachiWarblades.Configure);
+
             // Netherwalker — Discover a Demon. Its own recipe key: CORE_BT_321 already owns
             // "client/CORE_BT_321/v1", but the CORE declaration (dbf 129167) still resolves the pool.
             Register(56985, "BT_321", card => card.Power = new Power { PowerTask = new DecisionBattlecryTask("client/BT_321/v1",

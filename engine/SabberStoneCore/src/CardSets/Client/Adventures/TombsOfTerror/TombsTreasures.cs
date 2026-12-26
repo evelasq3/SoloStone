@@ -670,7 +670,10 @@ namespace SabberStoneCore.CardSets.Client.Adventures.TombsOfTerror
 				new CustomTask((g, c, source, target, stack) =>
 				{
 					stack.Number = Math.Clamp(TombsRules.BossesDefeated(g), 1, maxBosses);
+					int oldMaximum = c.BaseMana;
 					c.BaseMana = Math.Min(10, c.BaseMana + stack.Number);
+					if (c.BaseMana > oldMaximum)
+						Actions.RankedSpellRules.OnMaxManaChanged(c);
 				})
 			};
 			for (int step = 0; step < maxBosses; step++)

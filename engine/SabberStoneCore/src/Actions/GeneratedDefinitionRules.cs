@@ -211,7 +211,8 @@ namespace SabberStoneCore.Actions
             c[GameTag.CHOOSE_BOTH] != 0 ? Array.Empty<Card>() : ChooseOneOptions.Resolve(Cards.FromAssetId(stack.Number));
         private static void RunChosen(Game g, Controller c, IEntity s, IPlayable t, TaskStack stack)
         {
-            var options = c[GameTag.CHOOSE_BOTH] != 0 ? ChooseOneOptions.Resolve(Cards.FromAssetId(stack.Number))
+            var parent = Cards.FromAssetId(stack.Number);
+            var options = c[GameTag.CHOOSE_BOTH] != 0 ? ChooseOneOptions.CombinedOrder(parent, ChooseOneOptions.Resolve(parent))
                 : stack.Playables.Select(p => p.Card).ToArray();
             foreach (var option in options)
                 option.Power?.PowerTask?.Process(g, c, s, ComponentTarget(option, (IPlayable)s, t), new TaskStack());

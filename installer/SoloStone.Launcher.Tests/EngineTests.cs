@@ -986,6 +986,28 @@ static partial class Program
         huntSkins.Engine().RestoreBackup(huntSkinsRollback.BackupId);
         Check(File.ReadAllText(huntSkinsPath)==ProfileXml(28) && huntSkins.Engine().Rollback().Outcome==RollbackOutcome.Done,
             "the original V28 backup allows rollback");
+
+        // V30 (#721) updates 20 Arena legendary packages; a V29 build's ArenaRun.Validate() rejects those packages on
+        // load, so a V30 save must stop every rollback to V29.
+        var arenaGroups=NewFixture(temp,profile:ProfileXml(29),saveSchema:29);
+        Check(Update(arenaGroups,"2.1.0",30).Outcome==UpdateOutcome.Swapped,"swap from V29 to Arena legendary groups V30");
+        string arenaGroupsCode=arenaGroups.Code, arenaGroupsPath=Path.Combine(arenaGroups.Saves,"profile.xml");
+        string arenaGroupsSave=ProfileXml(30).Replace("</LocalProfileData>",
+            "<ArenaRun><RulesVersion>3</RulesVersion><Hero>HERO_02</Hero><Picks><ArenaPick><Card>CATA_570</Card>"
+            +"<PackageCards><string>CORE_GIL_531</string><string>JAIL_802</string><string>JAIL_806</string></PackageCards>"
+            +"</ArenaPick></Picks></ArenaRun></LocalProfileData>");
+        File.WriteAllText(arenaGroupsPath,arenaGroupsSave);
+        var arenaGroupsTimeout=arenaGroups.Engine().ReportHealth(HealthOutcome.RetryLater,"First start timed out.");
+        Check(!arenaGroupsTimeout.Restored && arenaGroups.Engine().JournalActive && arenaGroups.Code==arenaGroupsCode && File.ReadAllText(arenaGroupsPath)==arenaGroupsSave,
+            "a V30 Arena legendary groups save blocks automatic rollback to V29");
+        var arenaGroupsRollback=arenaGroups.Engine().Rollback();
+        Check(arenaGroupsRollback.Outcome==RollbackOutcome.SaveSchemaTooNew && arenaGroupsRollback.OffersBackup
+            && new Backups(arenaGroups.Root).Verified(arenaGroupsRollback.BackupId).SaveSchema==29
+            && arenaGroups.Code==arenaGroupsCode && File.ReadAllText(arenaGroupsPath)==arenaGroupsSave,
+            "manual rollback offers the V29 backup and leaves the V30 Arena legendary groups save intact");
+        arenaGroups.Engine().RestoreBackup(arenaGroupsRollback.BackupId);
+        Check(File.ReadAllText(arenaGroupsPath)==ProfileXml(29) && arenaGroups.Engine().Rollback().Outcome==RollbackOutcome.Done,
+            "the original V29 backup allows rollback");
         // The same number on both sides is what lets a rollback through: two releases sharing V21 roll back over each other's save.
         var sameNumber=NewFixture(temp,profile:ProfileXml(21),saveSchema:21);
         Check(Update(sameNumber,"2.0.0",21).Outcome==UpdateOutcome.Swapped,"swap between two V21 releases");

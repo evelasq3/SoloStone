@@ -93,11 +93,12 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 					    && !id.Equals("ICC_051")	// ICC_051t3
 					    && !id.Equals("ICC_047"))	// using choose one 0 option
 					{
+						IPlayable[] options = Loader.ChooseOneOptions.CombinedOrder(target.Card, target.ChooseOnePlayables);
 						foreach (IPlayable p in targets)
 						{
-							game.TaskQueue.EnqueuePendingTask(target.ChooseOnePlayables[0].Card.Power.PowerTask,
+							game.TaskQueue.EnqueuePendingTask(options[0].Card.Power.PowerTask,
 								in controller, target, in p);
-							game.TaskQueue.EnqueuePendingTask(target.ChooseOnePlayables[1].Card.Power.PowerTask,
+							game.TaskQueue.EnqueuePendingTask(options[1].Card.Power.PowerTask,
 								in controller, target, in p);
 						}
 

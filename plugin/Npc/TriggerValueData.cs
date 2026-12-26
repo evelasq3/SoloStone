@@ -32,6 +32,7 @@ BT_133|SelfAttack|Priced|1|0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1,0,0,0,0
 BT_188|OwnCard|NoEffect|0|
 BT_254|OwnSpell|NoEffect|0|
 BT_351|HeroAttack|Priced|1|0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+BT_352|HeroAttack|Priced|1|1,2,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 BT_487|SelfAttack|NoEffect|0|
 BT_715|SelfDamage|Priced|1|0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 BT_716|SelfDamage|Priced|1|0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0

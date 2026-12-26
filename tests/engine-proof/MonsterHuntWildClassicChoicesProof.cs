@@ -62,13 +62,13 @@ internal static partial class MonsterHuntHeroesProof
             var yeti = enemy.BoardZone[1];
             var starfall = player.HandZone.Single(c => c.Card.Id == "NEW1_007");
             var lore = player.HandZone.Single(c => c.Card.Id == "NEW1_008");
-            Check(starfall.ChooseOnePlayables.Select(c => c.Card.Id).SequenceEqual(new[] { "NEW1_007a", "NEW1_007b" }) &&
+            Check(starfall.ChooseOnePlayables.Select(c => c.Card.Id).SequenceEqual(new[] { "NEW1_007b", "NEW1_007a" }) &&
                 lore.ChooseOnePlayables.Select(c => c.Card.Id).SequenceEqual(new[] { "NEW1_008a", "NEW1_008b" }), "both cards expose the exact authored modes");
             GiveMana(player);
             Check(game.Process(PlayOptions(starfall).Single(option => option.ChooseOne == branch &&
-                (branch == 1 ? option.Target == null : option.Target?.Id == ogre.Id))), "Starfall accepts the selected target or area branch");
-            Check(branch == 1 ? ogre.Damage == 3 && yeti.Damage == 3
-                : ogre.Damage == 6 && yeti.Damage == 0, "Starfall applies the exact Spell Damage-enhanced hit or sweep");
+                (branch == 1 ? option.Target?.Id == ogre.Id : option.Target == null))), "Starfall accepts the selected target or area branch");
+            Check(branch == 1 ? ogre.Damage == 6 && yeti.Damage == 0
+                : ogre.Damage == 3 && yeti.Damage == 3, "Starfall applies the exact Spell Damage-enhanced hit or sweep");
             player.Hero.Damage = 9;
             int deck = player.DeckZone.Count;
             GiveMana(player);

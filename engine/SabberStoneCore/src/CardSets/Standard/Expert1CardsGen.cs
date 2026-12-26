@@ -821,7 +821,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			cards.Add("EX1_573b", new CardDef(new Power
 			{
-				PowerTask = new EnqueueTask(2, new SummonTask("EX1_573t", SummonSide.SPELL))
+				PowerTask = new SummonTask("EX1_573t", 2, SummonSide.ALTERNATE)
 			}) { Configure = card => {
                 card.Text = "Summon two 2/2 Treants with <b>Taunt</b>.";
                 card.RefTags.Clear();

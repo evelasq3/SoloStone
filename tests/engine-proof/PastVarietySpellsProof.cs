@@ -175,7 +175,7 @@ internal static class PastVarietySpellsProof
             ICharacter selected=id switch {
                 "CS2_045" or "EX1_155"=>friend,
                 "NEW1_008" when option==2=>p.Hero,
-                "NEW1_007" when option==2=>target,
+                "NEW1_007" when option==1=>target,
                 "OG_206" or "DRG_219" or "UNG_817" or "ICC_085" or "EX1_166" or "AT_004" or "AT_005"=>target,
                 _=>null };
             var forks=new[]{g.CloneExact(history:true),Game.LoadSnapshotWithPools(g.SaveSnapshot(),g.OfflinePools)};
@@ -202,13 +202,13 @@ internal static class PastVarietySpellsProof
                 case "DAL_256": Core2026Proof.Check(p.BoardZone.Count==6 && p.BoardZone.Count(m=>m.Card.Id=="DAL_256t2" && m.AttackDamage==2 && m.Health==2)==5 && p.HandZone.Any(c=>c.Card.Id=="DAL_256ts"),"Forest Aid five Treants and Twinspell"); break;
                 case "ICC_085": Core2026Proof.Check(target.Damage==5 && p.HandZone.Count==5 && p.Hero.Armor==5 && p.BoardZone.Any(m=>m.Card.Id=="ICC_085t" && m.AttackDamage==5 && m.Health==5),"Infestation four effects"); break;
                 case "ULD_273": Core2026Proof.Check(p.Hero.Damage==10 && p.Opponent.Hero.Damage==5 && friend.Damage==0 && p.HandZone.Count==5,"Overflow heal all and draw five"); break;
-                case "NEW1_007": Core2026Proof.Check(option==1 ? target.Damage==2 && other.Damage==2 : target.Damage==5 && other.Damage==0,"Starfall both branches"); break;
+                case "NEW1_007": Core2026Proof.Check(option==2 ? target.Damage==2 && other.Damage==2 : target.Damage==5 && other.Damage==0,"Starfall both branches"); break;
                 case "EX1_164": Core2026Proof.Check(option==1 ? p.BaseMana==7 && p.RemainingMana==7-paidCost : p.HandZone.Count==3,"Nourish both branches"); break;
                 case "EX1_165": var form=p.BoardZone.Single(m=>m.Id==card.Id); Core2026Proof.Check(option==1 ? form.AttackDamage==7 && form.Health==6 && form.IsRush && !form.HasCharge : form.AttackDamage==4 && form.Health==9 && form.HasTaunt,"Claw current forms: "+form.Card.Id+" "+form.AttackDamage+"/"+form.Health+" Rush="+form.IsRush+" Charge="+form.HasCharge);
                     new SilenceTask(EntityType.TARGET).Process(g,p,form,form);
                     Core2026Proof.Check(!form.IsRush && !form.HasTaunt && form.AttackDamage==form.Card.ATK && form.Health==form.Card.Health,"Claw Silence removes keywords, preserves transformed printed body");break;
                 case "EX1_166": Core2026Proof.Check(option==1 ? target.Damage==2 : target.IsSilenced,"Keeper both branches"); break;
-                case "EX1_178": var war=(Minion)card; Core2026Proof.Check(option==1 ? war.AttackDamage==5 && war.Health==10 && war.HasTaunt : war.AttackDamage==10 && war.Health==5,"War both branches"); break;
+                case "EX1_178": var war=(Minion)card; Core2026Proof.Check(option==2 ? war.AttackDamage==5 && war.Health==10 && war.HasTaunt : war.AttackDamage==10 && war.Health==5,"War both branches"); break;
                 case "NEW1_008": Core2026Proof.Check(option==1 ? p.HandZone.Count==2 : p.Hero.Damage==8,"Lore current draw/heal"); break;
                 case "EX1_573": Core2026Proof.Check(option==1 ? friend.AttackDamage==6 && (friend.Health+friend.Damage)==7 : p.BoardZone.Count(m=>m.Card.Id=="EX1_573t" && m.HasTaunt)==2,"Cenarius branches"); break;
                 case "EX1_155": Core2026Proof.Check(option==1 ? friend.AttackDamage==8 : (friend.Health+friend.Damage)==9 && friend.HasTaunt,"Mark branches"); break;
@@ -280,7 +280,7 @@ internal static class PastVarietySpellsProof
         }
         if(id=="AT_004" || id=="CFM_623" || id=="EX1_277" || id=="NEW1_007") {
             Summon(p,"EX1_012");var target=Summon(p.Opponent,"CS2_182");var other=Summon(p.Opponent,"CS2_182");
-            Cast(g,id,export,id=="AT_004" || id=="NEW1_007" ? target : null,id=="NEW1_007" ? 2 : 0);
+            Cast(g,id,export,id=="AT_004" || id=="NEW1_007" ? target : null,id=="NEW1_007" ? 1 : 0);
             Core2026Proof.Check(id switch { "AT_004"=>target.Damage==4,"CFM_623"=>target.Damage+other.Damage+p.Opponent.Hero.Damage==12,
                 "EX1_277"=>target.Damage+other.Damage+p.Opponent.Hero.Damage==4,_=>target.Damage==6 },id+" Spell Damage applied correctly");
         }
@@ -310,7 +310,7 @@ internal static class PastVarietySpellsProof
         }
         if(id=="EX1_155" || id=="EX1_178") {
             var target=id=="EX1_155" ? Summon(p,"CS2_182") : null;
-            var card=Cast(g,id,export,target,1);var affected=target??(Minion)card;
+            var card=Cast(g,id,export,target,id=="EX1_178" ? 2 : 1);var affected=target??(Minion)card;
             foreach(var fork in new[]{g,g.CloneExact(history:true),Game.LoadSnapshotWithPools(g.SaveSnapshot(),g.OfflinePools)}) {
                 var m=(Minion)fork.IdEntityDic[affected.Id];
                 new SilenceTask(EntityType.TARGET).Process(fork,fork.Player1,m,m);
