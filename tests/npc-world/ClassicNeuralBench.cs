@@ -27,7 +27,8 @@ internal static class ClassicNeuralBench
         var game = new Game(new GameConfig { FormatType = FormatType.FT_CLASSIC, PoolFormat = GenerationFormat.Classic,
             Player1HeroClass = LocalDecks.HeroClass(a.Hero), Player2HeroClass = LocalDecks.HeroClass(b.Hero),
             Player1Deck = a.ExpandedCardIds().Select(Cards.FromId).ToList(), Player2Deck = b.ExpandedCardIds().Select(Cards.FromId).ToList(),
-            StartPlayer = first, Shuffle = true, RandomSeed = seed, History = true, EnableCorpses = false });
+            StartPlayer = first, Shuffle = true, RandomSeed = seed, SkipMulligan = false,
+            History = true, Logging = false, EnableCorpses = false });
         game.StartGame();
         return game;
     }

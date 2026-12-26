@@ -132,7 +132,8 @@ internal static class NeuralPolicyBench
             {
                 turn = game.Turn;
                 thinkBeforeTurn = 0;
-                runner = new NpcTurnRunner(profile, "neural-policy-bench", Now,
+                // The live runner retains measured node rate and search accounting across turns.
+                runner = runner ?? new NpcTurnRunner(profile, "neural-policy-bench", Now,
                     () => game.State != State.COMPLETE && game.Turn == turn && player.Opponent.Choice == null
                         && (game.CurrentPlayer == player || player.Choice != null),
                     () =>

@@ -50,13 +50,25 @@ internal static class FairPlayTests
         for (int i = 0; i < 5; i++)
         {
             var me = game.CurrentPlayer;
+            if (i == 0) Entity.FromCard(me, Cards.FromId("VAN_CS2_231"), zone: me.HandZone);
             if (me.Opponent.SecretZone.Count == 0 && me.Opponent.HeroClass == CardClass.MAGE)
                 Entity.FromCard(me.Opponent, Cards.FromId("VAN_EX1_289"), zone: me.Opponent.SecretZone);
             var twin = Twin.Of(game, me.PlayerId, random.Next(), Twin.Kinds, changed);
-            GoldenDecision ThroughWorker(Game position) => NeuralTwinWorker.Run(Matches.View(position, Matches.Options()),
-                ClassicAiMatch.ForPlayer(ClassicPlayer.Create(Lines)), ClassicAiMatch.Lines);
-            var first = ThroughWorker(game);
-            var other = ThroughWorker(twin);
+            GoldenDecision ThroughWorker(Game position, int stepLimit) => NeuralTwinWorker.Run(Matches.View(position, Matches.Options()),
+                ClassicAiMatch.ForPlayer(ClassicPlayer.Create(Lines)), stepLimit);
+            if (i == 0)
+            {
+                string CutAtOneStep(Game position)
+                {
+                    try { return ThroughWorker(position, 1).Action.ToString(); }
+                    catch (NeuralDecisionFailure error) { return error.Message; }
+                }
+                const string insufficient = "no completed evaluation within the search budget";
+                if (CutAtOneStep(game) != insufficient || CutAtOneStep(twin) != insufficient)
+                    throw new InvalidOperationException("The deliberately tiny budget must refuse both unevaluated Classic twins.");
+            }
+            var first = ThroughWorker(game, ClassicAiMatch.Lines);
+            var other = ThroughWorker(twin, ClassicAiMatch.Lines);
             if (!first.Action.Equals(other.Action) || first.Value != other.Value || first.Nodes != other.Nodes)
                 throw new InvalidOperationException("Classic worker twin mismatch: " + first.Action + " / " + other.Action);
             if (!me.Options().Any(t => first.Action.Equals(BotAction.From(t))))

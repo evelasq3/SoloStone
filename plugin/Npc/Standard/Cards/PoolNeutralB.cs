@@ -480,16 +480,23 @@ namespace SoloStone.StandardAi.CardFiles
                     s.Settle();
                 }
             });
-            // Welcome Home!: the engine takes no target from the player and reopens a random location on either side.
+            // Welcome Home! targets a location on either side. Unaimed casts choose among those locations.
             short resident = Of("TIME_EVENT_997e");
-            Card("TIME_EVENT_997").If((s, side) => Reopenable(s).Any).OnCast((s, x) =>
-            {
-                var l = Reopenable(s);
-                if (!l.Any) return;
-                ref Min m = ref s.M(s.Any(l));
-                m.atkN = 0;
-                m.Gain(resident);
-            });
+            Card("TIME_EVENT_997").Aims(Def.Mine | Def.Foe | Def.Locations | Def.Must, (s, side, id) => CanReopen(s, id))
+                .OnCast((s, x) =>
+                {
+                    int target = x.target;
+                    if (target == 0)
+                    {
+                        var locations = Reopenable(s);
+                        if (!locations.Any) return;
+                        target = s.Any(locations);
+                    }
+                    if (!CanReopen(s, target)) return;
+                    ref Min m = ref s.M(target);
+                    m.atkN = 0;
+                    m.Gain(resident);
+                });
             Card("TIME_EVENT_997e").OnDeath((s, x) =>
             {
                 if (s.Room(x.side) == 0) return;
@@ -552,13 +559,17 @@ namespace SoloStone.StandardAi.CardFiles
             Illusionist();
         }
 
+        private static bool CanReopen(Sim s, int id) => s.On(id) && CanReopen(s.M(id));
+
+        private static bool CanReopen(in Min m) => (m.fl & LOCATION) != 0 && m.hp > 0 && (m.fl & DEAD) == 0;
+
         private static Ids Reopenable(Sim s)
         {
             var l = new Ids();
             for (int side = 0; side < 2; side++)
             {
                 var q = s.p[side];
-                for (int i = 0; i < q.nb; i++) if (!q.b[i].Minion && q.b[i].hp > 0 && (q.b[i].fl & DEAD) == 0) l.Add(q.b[i].id);
+                for (int i = 0; i < q.nb; i++) if (CanReopen(q.b[i])) l.Add(q.b[i].id);
             }
             return l;
         }

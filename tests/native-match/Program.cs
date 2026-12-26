@@ -82,6 +82,7 @@ internal static partial class Program
         foreach (string moved in new[] { "--rematch-only", "--canonical-privacy-assertions-only" })
             if (args.Contains(moved)) throw new ArgumentException(moved + " moved to the native-match-logic suite");
         ControllerAdmissionInvariant.Install();
+        if (args.Contains("--npc-neural-only")) { NpcTurnRunnerTests.NeuralAuthorization(); return; }
         if (args.Contains("--batch5-presentation-only"))
         {
             NativeMatch.ClockFreeBot = true;
@@ -268,7 +269,6 @@ internal static partial class Program
         if (args.Contains("--bonus-only")) { Unpinned_BonusEffectsHistory(); return; }
         if (args.Length == 2 && args[0] == "--spell-healing-review") { SpellHealingReviewProof(args[1]); return; }
         if (args.Contains("--payloads-only")) { StoredPayloadProjection(); return; }
-        if (args.Contains("--npc-neural-only")) { NpcTurnRunnerTests.NeuralAuthorization(); return; }
         if (args.Contains("--npc-runner-only")) { NpcTurnRunnerTests.Run(); return; }
         if (args.Contains("--lotus-npc-only")) { NpcTurnRunnerTests.LotusTroublemakerKeepsNpcPlaying(); return; }
         if (args.Contains("--npc-settle-only")) { NpcPresentationTests.AnimationSettle(); return; }
