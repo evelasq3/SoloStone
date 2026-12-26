@@ -133,6 +133,61 @@ internal static class LocationTargetChecks
         Console.WriteLine("PASS mixed Standard rollouts keep failed attempts out of confidence and selection");
     }
 
+    internal static void FailedLethalRollouts()
+    {
+        var deck = Matches.Decks["npc-hunter-face"];
+        var game = Matches.New(deck, deck, 997, 1, true);
+        game.CurrentPlayer.BaseMana = 10;
+        game.CurrentPlayer.UsedMana = 0;
+        var wisp = Entity.FromCard(game.CurrentPlayer, Cards.FromId("CORE_CS2_231"), zone: game.CurrentPlayer.HandZone);
+        var murloc = Entity.FromCard(game.CurrentPlayer, Cards.FromId("CORE_EX1_506"), zone: game.CurrentPlayer.HandZone);
+        var sim = Bridge.Read(game, -1);
+        var moves = new int[Sim.MaxActs];
+        int count = sim.Legal(moves);
+        var alternatives = Enumerable.Range(0, count).Where(i =>
+            Sim.TypeOf(moves[i]) == Sim.PLAY
+            && sim.p[sim.cur].h[Sim.SrcOf(moves[i])].id is var source && (source == wisp.Id || source == murloc.Id)).ToArray();
+        Check(alternatives.Length == 2, "lethal rollout fixture needs two legal plays");
+        var allowed = new bool[count];
+        foreach (int move in alternatives) allowed[move] = true;
+        var belief = new Belief();
+        belief.Update(sim, sim.cur);
+        using var input = StandardPlayer.OpenNetwork();
+        var net = StandardPlayer.Read(input);
+
+        foreach (bool failDeal in new[] { true, false })
+        {
+            var seeds = new System.Collections.Generic.List<int>();
+            var search = new Search(net, (world, hidden, seat, seed) =>
+            {
+                seeds.Add(seed);
+                if (failDeal && seeds.Count == 2) throw new InvalidOperationException("planted continuation deal failure");
+                hidden.Deal(world, seat, seed);
+            });
+            search.Begin(sim, belief, moves, allowed, count, 16, 3);
+            Action<Sim> simulate = world =>
+            {
+                if (seeds.Count == 1) world.winner = sim.cur;
+                if (!failDeal && seeds.Count == 2) throw new InvalidOperationException("planted lethal continuation failure");
+            };
+            Library.Quiet.Add(simulate);
+            try
+            {
+                search.Step();
+                int lethal = search.Best(true);
+                Check(search.Broken == 0 && lethal >= 0 && search.Win == 1, "the first usable move samples a same-turn win");
+                search.Step();
+                Check(search.Broken == 1 && search.Best(true) == lethal && search.Win == 1,
+                    "the failed continuation keeps the completed lethal sample");
+                search.Step();
+                Check(search.Broken == 1 && seeds[1] == unchecked(seeds[0] + 1) && seeds[2] == seeds[0],
+                    "the failed lethal continuation yields to the other usable move at its first guessed world");
+            }
+            finally { Library.Quiet.Remove(simulate); }
+        }
+        Console.WriteLine("PASS failed Standard lethal continuations yield to a continuously usable alternative");
+    }
+
     private static void Check(bool test, string reason)
     {
         if (!test) throw new InvalidOperationException("Welcome Home!: " + reason);

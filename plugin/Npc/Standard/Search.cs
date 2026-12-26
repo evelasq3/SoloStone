@@ -25,6 +25,7 @@ namespace SoloStone.StandardAi
             public int[] attempts;
             public double[] w;
             public int[] kill;
+            public int failedMove = -1;
             public int visits;
             public double sum;
             public float value;
@@ -102,6 +103,8 @@ namespace SoloStone.StandardAi
             catch (Exception error) when (!(error is OutOfMemoryException))
             {
                 Broken++;
+                foreach (var (node, k) in path) node.failedMove = k;
+                top.failedMove = move;
                 // Often is another matter: then the estimate is worth nothing, and the usual AI takes over.
                 if (Broken > 20 && Broken > Lines / 10) throw new InvalidOperationException(Broken + " of " + Lines + " lines broke: "
                     + error.Message, error);
@@ -223,16 +226,19 @@ namespace SoloStone.StandardAi
 
         private int Pick(Node node, bool atRoot)
         {
+            // Give another legal move a turn after a broken line without changing completed-sample confidence.
+            int deferred = node.failedMove;
+            node.failedMove = -1;
             int sure = -1;
             for (int k = 0; k < node.kill.Length; k++)
-                if (node.kill[k] > 0 && (!atRoot || usable[k]) && (sure < 0 || node.kill[k] > node.kill[sure])) sure = k;
+                if (k != deferred && node.kill[k] > 0 && (!atRoot || usable[k]) && (sure < 0 || node.kill[k] > node.kill[sure])) sure = k;
             if (sure >= 0) return sure;
             double weight = Explore * Math.Sqrt(node.visits + 1), high = double.NegativeInfinity;
-            int best = 0;
+            int best = deferred >= 0 && (!atRoot || usable[deferred]) ? deferred : 0;
             double fresh = (node.visits > 0 ? node.sum / node.visits : node.value) - Untried;
             for (int k = 0; k < node.act.Length; k++)
             {
-                if (atRoot && !usable[k]) continue;
+                if (k == deferred || atRoot && !usable[k]) continue;
                 double q = node.n[k] > 0 ? node.w[k] / node.n[k] : fresh, u = q + weight * node.prior[k] / (1 + node.attempts[k]);
                 if (u > high) { high = u; best = k; }
             }
