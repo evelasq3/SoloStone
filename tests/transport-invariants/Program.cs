@@ -136,6 +136,7 @@ internal static class Program
             if (args is ["--b14-presentation-only"]) { TransportHooks.Install(); HistoryShapeProof.B14Presentation(); return 0; }
             if (args is ["--imbue-only"]) { TransportHooks.Install(); ImbueProof.Run(); return 0; }
             if (args is ["--result-settlement-only"]) { TransportHooks.Install(); ResultSettlementObserverProof.Run(); return 0; }
+            if (args is ["--failed-run-start-only"]) { FailedRunStartProof.Run(); return 0; }
             if (args is ["--prepare-only"]) { TransportHooks.Install(); PrepareProof.Run(); return 0; }
             if (args is ["--colossal-only"]) { TransportHooks.Install(); ColossalAppendageProof.Run(); return 0; }
             if (args is ["--auto-cast-card", var autoCastCard]) { TransportHooks.Install(); AutoCastProof.CoverOne(autoCastCard); return 0; }
@@ -202,6 +203,7 @@ internal static class Program
                 ReplayRenewProof.Run();
                 AutoCastProof.Run();
                 CenariusProof.Run();
+                FailedRunStartProof.Run();
                 ResultSettlementObserverProof.Run();
                 RewindTransportProof.Run();
                 PlayerDecisionProof.Run();
