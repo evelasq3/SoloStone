@@ -1076,12 +1076,27 @@ public sealed partial class LocalProfile : IDisposable
                 {
                     bool IsTrackMatch(LocalMatchRecord match) => match != null
                         && (match.RewardVersion == LocalEconomy.TrackRewardVersion || match.Track != null);
-                    if (loaded.Matches.Any(IsTrackMatch) || IsTrackMatch(loaded.Pending))
-                        throw new InvalidOperationException("A rewards track match requires a V" + TrackProfileVersion + " profile.");
-                    // Feats on this lineage were paid when unlocked, including pending presentations.
-                    foreach (var unlock in loaded.Achievements?.Unlocks ?? Enumerable.Empty<LocalAchievementUnlock>())
-                        if (unlock != null) unlock.Unpaid = false;
-                    loaded.RewardTrack = null;
+                    bool hasTrackMatch = loaded.Matches.Any(IsTrackMatch) || IsTrackMatch(loaded.Pending);
+                    var unlocks = loaded.Achievements?.Unlocks ?? Enumerable.Empty<LocalAchievementUnlock>();
+                    // Public Arena and the Rewards Track preview both wrote V30. Preserve preview state
+                    // and let the current validators check it before making a backup or writing the save.
+                    bool trackPreview = fromVersion == ArenaPackageVersion
+                        && (loaded.RewardTrack != null || hasTrackMatch || unlocks.Any(unlock => unlock?.Unpaid == true));
+                    if (trackPreview)
+                    {
+                        if (loaded.RewardTrack == null && loaded.Matches.Any(match =>
+                            match.RewardVersion == LocalEconomy.TrackRewardVersion && match.Result != "Abandoned"))
+                            throw new InvalidOperationException("A settled rewards track match requires a rewards track ledger.");
+                    }
+                    else
+                    {
+                        if (hasTrackMatch)
+                            throw new InvalidOperationException("A rewards track match requires a V" + TrackProfileVersion + " profile.");
+                        // Legacy feats were paid when unlocked, including pending presentations.
+                        foreach (var unlock in unlocks)
+                            if (unlock != null) unlock.Unpaid = false;
+                        loaded.RewardTrack = null;
+                    }
                 }
                 if (upgrade) loaded.Version = CurrentVersion;
                 var classicMigration = fromVersion < ClassicMigrationVersion ? MigrateClassicToV16(loaded) : Array.Empty<string>();

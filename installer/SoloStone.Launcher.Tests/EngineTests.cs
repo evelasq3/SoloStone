@@ -1009,23 +1009,37 @@ static partial class Program
         Check(File.ReadAllText(arenaGroupsPath)==ProfileXml(29) && arenaGroups.Engine().Rollback().Outcome==RollbackOutcome.Done,
             "the original V29 backup allows rollback");
 
-        // V31 stores the Rewards Track; a V30 build would drop it and pay gold for its matches again.
-        var rewardTrack=NewFixture(temp,profile:ProfileXml(30),saveSchema:30);
-        Check(Update(rewardTrack,"2.2.0",31).Outcome==UpdateOutcome.Swapped,"swap from V30 to the Rewards Track V31");
-        string rewardTrackCode=rewardTrack.Code, rewardTrackPath=Path.Combine(rewardTrack.Saves,"profile.xml");
-        string rewardTrackSave=ProfileXml(31).Replace("</LocalProfileData>","<RewardTrack><Xp>130</Xp><Claimed><int>1</int></Claimed></RewardTrack></LocalProfileData>");
-        File.WriteAllText(rewardTrackPath,rewardTrackSave);
-        var rewardTrackTimeout=rewardTrack.Engine().ReportHealth(HealthOutcome.RetryLater,"First start timed out.");
-        Check(!rewardTrackTimeout.Restored && rewardTrack.Engine().JournalActive && rewardTrack.Code==rewardTrackCode
-            && File.ReadAllText(rewardTrackPath)==rewardTrackSave, "a V31 Rewards Track save blocks automatic rollback to V30");
-        var rewardTrackRollback=rewardTrack.Engine().Rollback();
-        Check(rewardTrackRollback.Outcome==RollbackOutcome.SaveSchemaTooNew && rewardTrackRollback.OffersBackup
-            && new Backups(rewardTrack.Root).Verified(rewardTrackRollback.BackupId).SaveSchema==30
-            && rewardTrack.Code==rewardTrackCode && File.ReadAllText(rewardTrackPath)==rewardTrackSave,
-            "manual rollback offers the V30 backup and leaves the V31 rewards track save intact");
-        rewardTrack.Engine().RestoreBackup(rewardTrackRollback.BackupId);
-        Check(File.ReadAllText(rewardTrackPath)==ProfileXml(30) && rewardTrack.Engine().Rollback().Outcome==RollbackOutcome.Done,
-            "the original V30 backup allows rollback");
+        // Both Rewards Track versions require a payload newer than the upstream V30 Arena release.
+        foreach(int version in new[] {30,31}) {
+            var rewardTrack=NewFixture(temp,profile:arenaGroupsSave,saveSchema:30);
+            Check(Update(rewardTrack,"2.2.0",31).Outcome==UpdateOutcome.Swapped,"swap from V30 Arena to Rewards Track V31");
+            string code=rewardTrack.Code, path=Path.Combine(rewardTrack.Saves,"profile.xml");
+            string save=ProfileXml(version,extra:"<RewardTrack><Xp>130</Xp><Claimed><int>1</int></Claimed></RewardTrack>");
+            File.WriteAllText(path,save);
+            var backups=new Backups(rewardTrack.Root);
+            var previewId=backups.Create(rewardTrack.Saves,Path.Combine(rewardTrack.Client,"BepInEx","config"),"2.2.0");
+            if(version==30) {
+                var manifest=backups.Verified(previewId);
+                manifest.SaveSchema=30;
+                Atomic.Save(Path.Combine(backups.PathOf(previewId),"backup.json"),manifest);
+                Check(backups.Verified(previewId).SaveSchema==30,"the original V30 preview backup manifest still verifies");
+            }
+            var timeout=rewardTrack.Engine().ReportHealth(HealthOutcome.RetryLater,"First start timed out.");
+            Check(!timeout.Restored && rewardTrack.Engine().JournalActive && rewardTrack.Code==code && File.ReadAllText(path)==save,
+                "a Rewards Track save blocks automatic rollback to upstream V30");
+            var rollback=rewardTrack.Engine().Rollback();
+            Check(rollback.Outcome==RollbackOutcome.SaveSchemaTooNew && rollback.OffersBackup
+                && rollback.BackupId!=previewId && backups.Verified(rollback.BackupId).SaveSchema==30
+                && rewardTrack.Code==code && File.ReadAllText(path)==save,
+                "manual rollback skips the Rewards Track backup and offers the original V30 Arena backup");
+            RejectsBecause(()=>rewardTrack.Engine().RestoreRollbackBackup(previewId),"no longer available for rollback",
+                "the verified Rewards Track backup cannot be selected for rollback to V30");
+            rewardTrack.Engine().RestoreBackup(previewId);
+            Check(File.ReadAllText(path)==save,"the V31 launcher restores the Rewards Track backup intact");
+            rewardTrack.Engine().RestoreBackup(rollback.BackupId);
+            Check(File.ReadAllText(path)==arenaGroupsSave && rewardTrack.Engine().Rollback().Outcome==RollbackOutcome.Done,
+                "the original V30 Arena backup allows rollback");
+        }
         // The same number on both sides is what lets a rollback through: two releases sharing V21 roll back over each other's save.
         var sameNumber=NewFixture(temp,profile:ProfileXml(21),saveSchema:21);
         Check(Update(sameNumber,"2.0.0",21).Outcome==UpdateOutcome.Swapped,"swap between two V21 releases");

@@ -1,3 +1,4 @@
+using System.Xml.Linq;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -625,15 +626,67 @@ internal static class RewardTrackChecks
             string invalidPath = Path.Combine(Path.GetDirectoryName(path), "v" + version + "-with-track-match.xml");
             var withTrackMatch = System.Xml.Linq.XDocument.Load(path);
             withTrackMatch.Root.Element("Version").Value = version.ToString();
+            if (version == 30) withTrackMatch.Root.Element("RewardTrack").Remove();
             withTrackMatch.Save(invalidPath);
             byte[] invalid = File.ReadAllBytes(invalidPath);
             string rejection = null;
             try { new LocalProfile(invalidPath).Dispose(); }
             catch (InvalidOperationException error) { rejection = error.Message; }
-            Check(rejection == "A rewards track match requires a V31 profile."
+            string expected = version == 30 ? "A settled rewards track match requires a rewards track ledger."
+                : "A rewards track match requires a V31 profile.";
+            Check(rejection == expected
                 && invalid.SequenceEqual(File.ReadAllBytes(invalidPath)) && !File.Exists(invalidPath + backup),
-                "a genuine V8 match in a " + label + " save is refused before any migration write");
+                label + " refuses an incompatible track match before any migration write");
         }
+    }
+
+    private static void UpgradePreview(string root)
+    {
+        void Migrate(string name, Action<LocalProfile> prepare, Action<LocalProfile> verify)
+        {
+            string path;
+            using (var preview = Open(Path.Combine(root, "v30-preview-" + name), out path)) prepare(preview);
+            var old = XDocument.Load(path);
+            old.Root.Element("Version").Value = "30";
+            old.Save(path);
+            byte[] original = File.ReadAllBytes(path);
+            using var profile = new LocalProfile(path);
+            var migrated = XDocument.Load(path);
+            Check((int)migrated.Root.Element("Version") == 31
+                && original.SequenceEqual(File.ReadAllBytes(path + ".v30.bak")), name + " upgrades with its exact backup");
+            foreach (string field in new[] { "RewardTrack", "Pending", "Matches", "PendingRewardPresentationId" })
+                Check(XNode.DeepEquals(old.Root.Element(field), migrated.Root.Element(field)), name + " preserves " + field);
+            verify(profile);
+        }
+
+        Migrate("matchless", profile => {
+            Check(profile.ClaimTrackLevel(1), "the preview pays its free level");
+            Check(profile.SwapQuest(QuestPoolKind.Daily, 1), "the preview swaps a daily quest");
+        }, profile => {
+            Check(!profile.History.Any() && !profile.ClaimTrackLevel(1) && !profile.SwapQuest(QuestPoolKind.Daily, 2),
+                "the migrated preview keeps the free level and daily swap spent");
+        });
+        Migrate("presentation", profile => {
+            var match = profile.BeginLaunch("mage", "priest", 7, _ => { });
+            profile.Settle(match.Id, "Won", 12, false, FullGame);
+        }, profile => {
+            var receipt = profile.PendingRewardPresentation;
+            Check(receipt?.Track?.XpGained > 0 && profile.AcknowledgeRewardPresentation(receipt.Id),
+                "the migrated preview can acknowledge the saved XP receipt");
+        });
+        Migrate("pending", profile => profile.BeginLaunch("mage", "priest", 7, _ => { }), profile => {
+            Check(profile.Pending?.RewardVersion == LocalEconomy.TrackRewardVersion && profile.Pending.Track == null,
+                "the migrated preview can retain an unsettled V8 match without a receipt");
+        });
+        Migrate("abandoned", profile => {
+            var match = profile.BeginLaunch("mage", "priest", 7, _ => { });
+            profile.MarkStarted(match.Id);
+            profile.RecoverInterrupted();
+        }, profile => {
+            var match = profile.History.Single();
+            Check(match.Result == "Abandoned" && match.RewardVersion == LocalEconomy.TrackRewardVersion && match.Track == null,
+                "the migrated preview retains an abandoned V8 match without a receipt");
+        });
     }
 
     internal static void OldReceipts()
@@ -823,6 +876,7 @@ internal static class RewardTrackChecks
         Numbers();
         OldReceipts();
         Upgrade(root);
+        UpgradePreview(root);
         Save(root);
         ParticipationAndRivalry(root);
         ResumeWildXpOnly(root);

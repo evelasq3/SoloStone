@@ -267,6 +267,13 @@ namespace SoloStone
                 return true;
             }
         }
+        static bool HasRewardsTrackPreview(XmlElement profile) {
+            if(profile.SelectSingleNode("RewardTrack | Pending/Track | Matches/LocalMatchRecord/Track")!=null) return true;
+            return profile.SelectNodes("Pending/RewardVersion | Matches/LocalMatchRecord/RewardVersion").Cast<XmlNode>()
+                .Any(value=>int.TryParse(value.InnerText,out int version) && version==8)
+                || profile.SelectNodes("Achievements/Unlocks/LocalAchievementUnlock/Unpaid").Cast<XmlNode>()
+                    .Any(value=>value.InnerText.Trim() is "true" or "1");
+        }
         static string ReadOne(string profile,SaveScan scan) {
             string name=Path.GetFileName(Path.GetDirectoryName(profile));
             string Bad(string why) => "The save in "+name+" cannot be read ("+why+"). Nothing was changed.";
@@ -306,7 +313,9 @@ namespace SoloStone
                 !long.TryParse(Scalar(node,"NextCustomDeckId"),out _))) return Bad("incomplete profile");
             scan.Count++;
             scan.MinVersion=scan.MinVersion==0?version:Math.Min(scan.MinVersion,version);
-            scan.MaxVersion=Math.Max(scan.MaxVersion,version);
+            // Arena and the Rewards Track preview both wrote V30. A V30 payload may only support Arena.
+            int requiredVersion=version==30 && HasRewardsTrackPreview(node)?31:version;
+            scan.MaxVersion=Math.Max(scan.MaxVersion,requiredVersion);
             bool allDecks=node.SelectNodes("Purchases/*/RequestId").Cast<XmlNode>().Any(n=>(n.InnerText??"").StartsWith("sandbox:all-decks:",StringComparison.Ordinal));
             bool legendOne=node.SelectNodes("MilestoneCatchUp/Id").Cast<XmlNode>().Any(n=>string.Equals(n.InnerText,"creation:v1",StringComparison.Ordinal));
             bool portraits=HasContent(node.SelectSingleNode("SandboxPortraitGrants"));

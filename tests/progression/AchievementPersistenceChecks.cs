@@ -154,6 +154,17 @@ internal static class AchievementPersistenceChecks
             Check(profile.AcknowledgeNonMatchAchievementNotice("the-complete-works")
                 && !profile.AcknowledgeNonMatchAchievementNotice("the-complete-works"), "notice acknowledgement was not idempotent");
         }
+        string previewPath = Path.Combine(root, "achievement-collection-v30.xml");
+        var preview = Read(path);
+        preview.Version = 30;
+        Check(preview.RewardTrack == null && preview.Matches.Count == 0
+            && preview.Achievements.Unlocks.Single(row => row.Id == "the-complete-works").Unpaid,
+            "the preview collection feat is unpaid without a track ledger or a match");
+        Write(previewPath, preview);
+        using (var upgraded = new LocalProfile(previewPath))
+            Check(upgraded.Achievements.Unlocks.Single(row => row.Id == "the-complete-works").Unpaid
+                && upgraded.ClaimFeat("the-complete-works") && !upgraded.ClaimFeat("the-complete-works"),
+                "the V30 collection feat can still pay exactly once");
         using (var restarted = new LocalProfile(path))
             Check(restarted.PendingNonMatchAchievementNoticeId == null
                 && restarted.Achievements.Unlocks.Count(row => row.Id == "the-complete-works") == 1,
@@ -329,9 +340,11 @@ internal static class AchievementPersistenceChecks
                 && legacy.Gold == old.GoldBalance && legacy.DustBalance == old.DustBalance,
                 "legacy claims clear the Journal state without paying already-awarded feat rewards twice");
         }
+        save.Version = 30;
         Write(path, save);
         using (var profile = new LocalProfile(path))
-            Check(profile.NextAchievementToast(match.Id)?.AchievementId == ids[0]
+            Check(profile.Achievements.Unlocks.Count(row => row.Unpaid) == ids.Length
+                && profile.NextAchievementToast(match.Id)?.AchievementId == ids[0]
                 && !profile.AcknowledgeAchievementToast(match.Id, ids[1])
                 && profile.AcknowledgeAchievementToast(match.Id, ids[0])
                 && !profile.AcknowledgeAchievementToast(match.Id, ids[0]), "Only the displayed feat advances its match queue.");

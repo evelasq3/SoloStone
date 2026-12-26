@@ -750,6 +750,19 @@ static class Program
         Check(Saves.Scan(saves).MaxVersion == 31 && MacInstaller.SyncBundledPayloadIfNeeded(r.Root, beforeRewardTrack, saves) == null
             && File.ReadAllText(profile) == rewardTrack && File.ReadAllText(Path.Combine(r.Client, plugin)) == "payload-0.7",
             "a V30 bundle cannot replace the payload over a V31 Rewards Track save");
+        foreach (string marker in new[] {
+            "<RewardTrack><Claimed><int>1</int></Claimed></RewardTrack>",
+            "<Pending><RewardVersion>8</RewardVersion></Pending>",
+            "<Matches><LocalMatchRecord><RewardVersion>8</RewardVersion><Result>Abandoned</Result></LocalMatchRecord></Matches>",
+            "<Achievements><Unlocks><LocalAchievementUnlock><Unpaid>true</Unpaid></LocalAchievementUnlock></Unlocks></Achievements>"
+        }) {
+            string preview = arenaGroups.Replace("</LocalProfileData>", marker + "</LocalProfileData>");
+            File.WriteAllText(profile, preview);
+            Check(Saves.Scan(saves).MaxVersion == 31 && MacInstaller.SyncBundledPayloadIfNeeded(r.Root, beforeRewardTrack, saves) == null
+                && File.ReadAllText(profile) == preview && File.ReadAllText(Path.Combine(r.Client, plugin)) == "payload-0.7",
+                "a V30 bundle cannot replace the payload over a preview V30 Rewards Track save");
+        }
+
     }
 
     // #9: a cancelled or space-refused upgrade never costs the existing rollback backup.
