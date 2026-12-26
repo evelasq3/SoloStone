@@ -261,6 +261,10 @@ internal static class ResultsRegressionTests
         Check(flow.Phase == LocalResultsPhase.Boxes && host.Notified.Count == 0 &&
             !resumed.CanSkipEmptyRewards(false, version), "resumed XP-only receipt keeps the compact results card");
 
+        var nothing = new LocalResultsReceipt { MatchId = "no-xp" };
+        Check(!nothing.CanSkipEmptyRewards(false, version) && nothing.CanSkipEmptyRewards(true, version),
+            "a match without XP keeps the card that says why, except in Arena");
+
         host.HasBar = false;
         var missing = Begin("no-bar");
         Check(flow.Phase == LocalResultsPhase.RouteHome && !missing.CanSkipEmptyRewards(false, version),

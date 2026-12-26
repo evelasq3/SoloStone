@@ -763,6 +763,23 @@ internal static class RewardTrackChecks
             "a previously awarded premium cosmetic still shows the exact grant even after its live offer is retired");
     }
 
+    // A save whose receipt has the quest XP only as a total still opens.
+    private static void TotalOnlyReceiptOpens(string root)
+    {
+        string path;
+        using (var profile = Open(Path.Combine(root, "total-only-" + Guid.NewGuid().ToString("N")), out path))
+        {
+            profile.CommitChange(data => { data.RewardTrack = new LocalRewardTrack {
+                Daily = new List<LocalTrackQuest> { new LocalTrackQuest { Id = "games-3", Progress = 2 } } }; return true; });
+            Check(Play(profile, "mage", "Won").Track.QuestXpAmounts.SequenceEqual(new[] { 900 }), "a finished quest stores its XP");
+        }
+        var saved = XDocument.Load(path);
+        saved.Descendants("QuestXpAmounts").Single().Remove();
+        saved.Save(path);
+        using var reopened = new LocalProfile(path);
+        Check(LocalProfile.QuestText(reopened.History.Single().Track).Contains("900 XP"), "the older receipt shows its total");
+    }
+
     private static void HistoricQuestXp()
     {
         var receipt = new LocalMatchRecord { Id = "historic-xp", Track = new LocalTrackReceipt { XpBefore = 25, XpGained = 675, QuestXp = 600,
@@ -882,6 +899,7 @@ internal static class RewardTrackChecks
         CosmeticIdentity(root);
         RetiredCosmeticOffer(root);
         HistoricQuestXp();
+        TotalOnlyReceiptOpens(root);
         FinishedQuestOwnership();
         Numbers();
         OldReceipts();

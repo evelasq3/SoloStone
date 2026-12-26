@@ -204,8 +204,8 @@ internal static class NativeRewardUI
         rewards = RewardItems(summary, match.RewardVersion);
         if (rewards.Count == 0)
         {
-            // Legacy Arena receipts route straight back to the run. When a new receipt earned track XP,
-            // keep the compact results card available if the XP bar could not present it.
+            // An Arena match with nothing to show routes straight back to the run. After the XP bar the card would only
+            // repeat it; without the bar, or without XP (a conceded or too-short loss), the card still shows.
             if (NativeResultsUI.Receipt.CanSkipEmptyRewards(ArenaRules.IsArena(match.Mode), match.RewardVersion))
             {
                 NativeResultsUI.BoxesCompleted();

@@ -1159,6 +1159,7 @@ M	Assembly-CSharp	BoardDbfRecord	get_Prefab	System.String()
 M	Assembly-CSharp	BoosterDbfRecord	get_ArenaPrefab	System.String()
 M	Assembly-CSharp	BoosterDbfRecord	get_Name	()
 M	Assembly-CSharp	BoosterDbfRecord	get_Name	*
+M	Assembly-CSharp	BoosterDbfRecord	get_Name	DbfLocValue()
 M	Assembly-CSharp	BoosterDbfRecord	get_ShortName	()
 M	Assembly-CSharp	BoosterDbfRecord	get_ShortName	*
 M	Assembly-CSharp	BoosterDbfRecord	get_StorePrefab	System.String()
@@ -2141,6 +2142,7 @@ M	Assembly-CSharp	Hearthstone.DataModels.ProductSectionDataModel	get_SectionId	S
 M	Assembly-CSharp	Hearthstone.DataModels.QuestDataModel	get_QuestId	System.Int32()
 M	Assembly-CSharp	Hearthstone.DataModels.QuestDataModel	set_DeepLink	System.Void(System.String)
 M	Assembly-CSharp	Hearthstone.DataModels.QuestDataModel	set_Description	System.Void(System.String)
+M	Assembly-CSharp	Hearthstone.DataModels.QuestDataModel	set_DisplayMode	System.Void(Hearthstone.Progression.QuestManager+QuestDisplayMode)
 M	Assembly-CSharp	Hearthstone.DataModels.QuestDataModel	set_Icon	System.Void(Hearthstone.UI.DataModelList`1<System.String>)
 M	Assembly-CSharp	Hearthstone.DataModels.QuestDataModel	set_IsChainQuest	System.Void(System.Boolean)
 M	Assembly-CSharp	Hearthstone.DataModels.QuestDataModel	set_Name	System.Void(System.String)
@@ -2163,6 +2165,7 @@ M	Assembly-CSharp	Hearthstone.DataModels.QuestListDataModel	get_Quests	Hearthsto
 M	Assembly-CSharp	Hearthstone.DataModels.QuestListDataModel	set_BankedQuestCountMessage	System.Void(System.String)
 M	Assembly-CSharp	Hearthstone.DataModels.RankedPlayDataModel	get_FormatType	PegasusShared.FormatType()
 M	Assembly-CSharp	Hearthstone.DataModels.RankedPlayDataModel	set_HasEarnedCardBack	System.Void(System.Boolean)
+M	Assembly-CSharp	Hearthstone.DataModels.RewardItemDataModel	get_AssetId	System.Int32()
 M	Assembly-CSharp	Hearthstone.DataModels.RewardItemDataModel	get_Booster	Hearthstone.DataModels.PackDataModel()
 M	Assembly-CSharp	Hearthstone.DataModels.RewardItemDataModel	get_Card	Hearthstone.DataModels.CardDataModel()
 M	Assembly-CSharp	Hearthstone.DataModels.RewardItemDataModel	get_CardBack	Hearthstone.DataModels.CardBackDataModel()
@@ -2248,7 +2251,6 @@ M	Assembly-CSharp	Hearthstone.Progression.RewardScroll	ApplyFavoriteRequest	()
 M	Assembly-CSharp	Hearthstone.Progression.RewardScroll	ApplyFavoriteRequest	*
 M	Assembly-CSharp	Hearthstone.Progression.RewardScroll	Hide	System.Void(System.Boolean)
 M	Assembly-CSharp	Hearthstone.Progression.RewardScroll	ShowFakeRewardWidget	Hearthstone.UI.Widget(Hearthstone.DataModels.RewardScrollDataModel,System.Action,System.Action`1<Hearthstone.Progression.RewardScroll>)
-M	Assembly-CSharp	Hearthstone.Progression.RewardTrack	GetRewardTrackLevelRecord	RewardTrackLevelDbfRecord(System.Int32)
 M	Assembly-CSharp	Hearthstone.Progression.RewardTrack	HandleRewardTrackStateUpdate	System.Void(PegasusUtil.PlayerRewardTrackState)
 M	Assembly-CSharp	Hearthstone.Progression.RewardTrack	Reset	System.Void()
 M	Assembly-CSharp	Hearthstone.Progression.RewardTrack	get_IsValid	System.Boolean()
@@ -2314,6 +2316,8 @@ M	Assembly-CSharp	Hearthstone.UI.PopupRoot	ApplyPopupRendering	(UnityEngine.Tran
 M	Assembly-CSharp	Hearthstone.UI.PopupRoot	ApplyPopupRendering	*
 M	Assembly-CSharp	Hearthstone.UI.PopupRoot	get_IsEnabled	System.Boolean()
 M	Assembly-CSharp	Hearthstone.UI.PopupRoot	get_PopupCamera	UnityEngine.Camera()
+M	Assembly-CSharp	Hearthstone.UI.Spawnable	CreateItemByName	(System.String)
+M	Assembly-CSharp	Hearthstone.UI.Spawnable	get_OwningWidget	Hearthstone.UI.WidgetTemplate()
 M	Assembly-CSharp	Hearthstone.UI.SpawnableLibrary+ItemData	get_Name	System.String()
 M	Assembly-CSharp	Hearthstone.UI.SpawnableLibrary+ItemData	get_Reference	System.String()
 M	Assembly-CSharp	Hearthstone.UI.StateAction	GetString	System.String(System.Int32)
@@ -3131,8 +3135,6 @@ M	Assembly-CSharp	RewardPopups	DisplayRewardObject	System.Boolean(Reward,Animati
 M	Assembly-CSharp	RewardPopups	GetChestRewardBoneForScene	*
 M	Assembly-CSharp	RewardPopups	ShowRewardsForAdventureUnlocks	*
 M	Assembly-CSharp	RewardTrackItemClaimListener	ClaimReward	*
-M	Assembly-CSharp	RewardTrackLevelDbfRecord	get_FreeRewardList	System.Int32()
-M	Assembly-CSharp	RewardTrackLevelDbfRecord	get_PaidRewardList	System.Int32()
 M	Assembly-CSharp	RewardTrackLevelDbfRecord	get_RewardTrackId	System.Int32()
 M	Assembly-CSharp	RewardUtils	AddRewardDataStubForBag	System.Void(System.Int32,System.Int32,System.Collections.Generic.List`1<RewardData>&)
 M	Assembly-CSharp	RewardUtils	GetNextHeroLevelRewardText	*
@@ -3611,6 +3613,7 @@ M	UnityEngine.CoreModule	UnityEngine.RenderTexture	GetTemporary	UnityEngine.Rend
 M	UnityEngine.CoreModule	UnityEngine.RenderTexture	ReleaseTemporary	System.Void(UnityEngine.RenderTexture)
 M	UnityEngine.CoreModule	UnityEngine.RenderTexture	get_active	UnityEngine.RenderTexture()
 M	UnityEngine.CoreModule	UnityEngine.RenderTexture	set_active	System.Void(UnityEngine.RenderTexture)
+M	UnityEngine.CoreModule	UnityEngine.Renderer	GetMaterials	System.Void(System.Collections.Generic.List`1<UnityEngine.Material>)
 M	UnityEngine.CoreModule	UnityEngine.Renderer	GetPropertyBlock	System.Void(UnityEngine.MaterialPropertyBlock)
 M	UnityEngine.CoreModule	UnityEngine.Renderer	SetPropertyBlock	System.Void(UnityEngine.MaterialPropertyBlock)
 M	UnityEngine.CoreModule	UnityEngine.Renderer	get_bounds	UnityEngine.Bounds()
@@ -4385,6 +4388,7 @@ T	Assembly-CSharp	Hearthstone.Progression.JournalTrayDisplay
 T	Assembly-CSharp	Hearthstone.Progression.JournalTrayDisplay+JournalTab		
 T	Assembly-CSharp	Hearthstone.Progression.ProgressUtils		
 T	Assembly-CSharp	Hearthstone.Progression.QuestManager		
+T	Assembly-CSharp	Hearthstone.Progression.QuestManager+QuestDisplayMode		
 T	Assembly-CSharp	Hearthstone.Progression.QuestManager+QuestStatus		
 T	Assembly-CSharp	Hearthstone.Progression.QuestNotificationPopup		
 T	Assembly-CSharp	Hearthstone.Progression.QuestTile		
@@ -4623,7 +4627,6 @@ T	Assembly-CSharp	RewardFactory
 T	Assembly-CSharp	RewardItemDbfRecord		
 T	Assembly-CSharp	RewardItemType		
 T	Assembly-CSharp	RewardListDbfRecord		
-T	Assembly-CSharp	RewardOrigin		
 T	Assembly-CSharp	RewardPackage		
 T	Assembly-CSharp	RewardPopups		
 T	Assembly-CSharp	RewardTrackDbfRecord		
@@ -4919,7 +4922,6 @@ T	blizzard.bgsclient	PegasusUtil.PlayerQuestState
 T	blizzard.bgsclient	PegasusUtil.PlayerRewardTrackLevelState		
 T	blizzard.bgsclient	PegasusUtil.PlayerRewardTrackState		
 T	blizzard.bgsclient	PegasusUtil.ProductType		
-T	blizzard.bgsclient	PegasusUtil.RewardItemOutput		
 T	blizzard.bgsclient	PegasusUtil.RewardItemOutputData		
 T	blizzard.bgsclient	PegasusUtil.RewardTrackXpChange		
 T	blizzard.bgsclient	PegasusUtil.SaveArenaDeckResponse		

@@ -55,8 +55,9 @@ internal sealed class LocalResultsReceipt
     public IReadOnlyList<TrackPage> TrackPaid = Array.Empty<TrackPage>();
     public bool FeatsPaidOnClaim;
     internal bool TrackXpPresented { get; set; }
+    // A match that earned nothing keeps its card, which says why. An Arena run pays at its end.
     internal bool CanSkipEmptyRewards(bool arena, int rewardVersion) =>
-        rewardVersion == LocalEconomy.TrackRewardVersion ? !HasTrackXp || TrackXpPresented : arena;
+        rewardVersion == LocalEconomy.TrackRewardVersion ? TrackXpPresented || arena && !HasTrackXp : arena;
     public bool HasTrackXp => TrackXpGained > 0 && TrackXpBefore < TrackRules.TotalXpAt(TrackRules.LastLevel);
     public bool HasXpBar => LocalCoreProgression.Heroes.Contains(HeroClass) && ClassXpBefore.HasValue && ClassXpAfter.HasValue && ClassXpAfter > ClassXpBefore;
     public bool Classic, Wild;

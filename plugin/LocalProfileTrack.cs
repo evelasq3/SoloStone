@@ -357,8 +357,9 @@ public sealed partial class LocalProfile
         if (receipt == null) return;
         if (pending || receipt.XpBefore < 0 || receipt.XpGained < 0 || receipt.QuestXp < 0 || receipt.QuestXp > receipt.XpGained || receipt.LevelGold < 0
             || !ValidIds(receipt.Quests) || !ValidTrackCards(receipt.LevelCards)
-            || receipt.QuestXpAmounts == null || receipt.QuestXpAmounts.Count != receipt.Quests.Count
-            || receipt.QuestXpAmounts.Any(amount => amount < 0) || receipt.QuestXpAmounts.Sum(amount => (long)amount) != receipt.QuestXp)
+            // Older receipts only have the total (CanDescribeQuestXp).
+            || receipt.QuestXpAmounts == null || receipt.QuestXpAmounts.Count != 0 && (receipt.QuestXpAmounts.Count != receipt.Quests.Count
+            || receipt.QuestXpAmounts.Any(amount => amount < 0) || receipt.QuestXpAmounts.Sum(amount => (long)amount) != receipt.QuestXp))
             throw new InvalidOperationException("Invalid rewards track receipt.");
     }
 
