@@ -100,6 +100,8 @@ internal sealed class LocalAchievementPresentation
         if (grant.Gold > 0) rewards.Add(grant.Gold + " gold");
         if (grant.Dust > 0) rewards.Add(grant.Dust + " dust");
         if (grant.StandardPacks > 0) rewards.Add(grant.StandardPacks + " Standard pack" + (grant.StandardPacks == 1 ? "" : "s"));
+        if (grant.ExpansionPacks > 0 && !string.IsNullOrEmpty(grant.ExpansionPackType))
+            rewards.Add(grant.ExpansionPacks + " " + ExpansionPackName(grant.ExpansionPackType) + " pack" + (grant.ExpansionPacks == 1 ? "" : "s"));
         if (grant.CardBackId > 0)
         {
             string id = "cardback-" + grant.CardBackId;
@@ -113,6 +115,19 @@ internal sealed class LocalAchievementPresentation
         if (grant.LinkedMilestoneId != null)
             rewards.Add("Linked milestone: " + LocalLadderMilestones.DisplayName(grant.LinkedMilestoneId));
         return rewards.Count == 0 ? "Feats points" : string.Join(", ", rewards);
+    }
+
+    private static string ExpansionPackName(string packType)
+    {
+        switch (packType)
+        {
+            case "DALARAN": return "Rise of Shadows";
+            case "ULDUM": return "Saviors of Uldum";
+            case "LOOTAPALOOZA": return "Kobolds & Catacombs";
+            case "GILNEAS": return "The Witchwood";
+            case "WILD": return "Wild";
+            default: return packType;
+        }
     }
 }
 

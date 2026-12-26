@@ -100,7 +100,7 @@ public sealed partial class LocalProfile
     private static void SetRunCounterForTest(LocalRunSlot slot, string hero, string key, long minimum)
     {
         long current = slot.Counters.FirstOrDefault(row => row.HeroId == hero && row.CounterId == key)?.Value ?? 0;
-        AddRunCounter(slot, hero, key, Math.Max(0, minimum - current));
+        AddRunCounter(slot, hero, key, Math.Max(0, minimum - current), debug: true);
     }
 #endif
 
@@ -109,6 +109,7 @@ public sealed partial class LocalProfile
         var row = ProgressFor(slot, chapter.Id);
         if (row.Cleared) return;
         row.Cleared = true;
+        row.DebugCleared = !grantFeats;
         var wins = TestWins(slot, chapter.FixedClass ?? definition.Classes[0].Class);
         wins.Runs++;
         if (!grantFeats) wins.DebugRuns++;
@@ -451,7 +452,7 @@ public sealed partial class LocalProfile
                 if (counterDeltas != null)
                     foreach (var delta in counterDeltas)
                     {
-                        AddRunCounter(slot, state.Hero, delta.Key, delta.Value);
+                        AddRunCounter(slot, state.Hero, delta.Key, delta.Value, debug: state.DebugRun);
                     }
             }
             if (bossFight && result == RunFightResult.Won)
@@ -462,24 +463,33 @@ public sealed partial class LocalProfile
                 if (wins == null) slot.Wins.Add(wins = new LocalRunClassWins { Class = state.Class });
                 wins.Bosses++;
                 if (!excludedChapter && engine.Definition.BossWinCounterId != null)
-                    AddRunCounter(slot, state.Hero, engine.Definition.BossWinCounterId, 1);
+                    AddRunCounter(slot, state.Hero, engine.Definition.BossWinCounterId, 1, debug: state.DebugRun);
                 if (state.Status == RunStatus.Won)
                 {
                     if (state.ChapterId != null)
                     {
                         var row = ProgressFor(slot, state.ChapterId);
-                        row.Cleared = true;
+                        if (!row.Cleared)
+                        {
+                            row.Cleared = true;
+                            row.DebugCleared = state.DebugRun;
+                        }
+                        else if (!state.DebugRun)
+                            row.DebugCleared = false;
                         row.CheckpointBossId = null;
                         row.RemainingBossHealth = null;
                         LoadCheckpoint(state, slot);
                         var loadout = new LocalRunClearLoadout { HeroId = state.Hero, HeroPowerId = state.SelectedHeroPowerId,
-                            StarterDeckId = state.StarterDeckId, SignatureTreasureId = state.SignatureTreasureId };
-                        if (!row.ClearLoadouts.Any(clear => clear.Key == loadout.Key)) row.ClearLoadouts.Add(loadout);
+                            StarterDeckId = state.StarterDeckId, SignatureTreasureId = state.SignatureTreasureId,
+                            DebugClear = state.DebugRun };
+                        var existing = row.ClearLoadouts.FirstOrDefault(clear => clear.Key == loadout.Key);
+                        if (existing == null) row.ClearLoadouts.Add(loadout);
+                        else if (!state.DebugRun) existing.DebugClear = false;
                     }
                     wins.Runs++;
                     if (state.DebugRun) wins.DebugRuns++;
                     if (!excludedChapter && engine.Definition.ChapterClearCounterId != null)
-                        AddRunCounter(slot, state.Hero, engine.Definition.ChapterClearCounterId, 1);
+                        AddRunCounter(slot, state.Hero, engine.Definition.ChapterClearCounterId, 1, debug: state.DebugRun);
                     foreach (int back in engine.Definition.EarnedCardBacks(cls => slot.Wins.FirstOrDefault(w => w.Class == cls)?.Runs ?? 0))
                         if (!slot.CardBacks.Contains(back))
                         {
@@ -491,12 +501,8 @@ public sealed partial class LocalProfile
             }
             slot.FightId = null;
             slot.Run = ToRecord(state);
-            if (state.Status == RunStatus.Won && slot.Definition == DungeonRunAchievements.Mode && !state.DebugRun)
-                GrantDungeonRunFeats(next, UnclaimedDungeonRunFeats(next, slot));
-            if (state.Status == RunStatus.Won && slot.Definition == MonsterHuntAchievements.Mode && !state.DebugRun)
-                GrantMonsterHuntFeats(next, UnclaimedMonsterHuntFeats(next, slot));
-            if (state.Status == RunStatus.Won && SoloBrawlAchievements.IsMode(slot.Definition) && !state.DebugRun)
-                GrantSoloBrawlFeats(next, UnclaimedSoloBrawlFeats(next));
+            if (state.Status == RunStatus.Won && !state.DebugRun)
+                GrantRunFeats(next, slot);
             if (state.Status != RunStatus.Active) PayRunReward(next, slot, state, engine.Definition);
             // Commit grants Core and class rewards from this updated snapshot before saving it.
             return (State: state, Xp: awardXp
@@ -506,13 +512,14 @@ public sealed partial class LocalProfile
         return settled.State;
     }
 
-    private static void AddRunCounter(LocalRunSlot slot, string hero, string key, long amount)
+    private static void AddRunCounter(LocalRunSlot slot, string hero, string key, long amount, bool debug = false)
     {
         if (amount < 0) throw new ArgumentOutOfRangeException(nameof(amount));
         if (amount == 0) return;
         var counter = slot.Counters.FirstOrDefault(row => row.HeroId == hero && row.CounterId == key);
         if (counter == null) slot.Counters.Add(counter = new LocalRunCounter { HeroId = hero, CounterId = key });
         counter.Value = checked(counter.Value + amount);
+        if (debug) counter.DebugValue = checked(counter.DebugValue + amount);
     }
 
     internal LocalBonusFight BeginBonusFight(RunEngine engine) => CommitChange(next =>
@@ -812,7 +819,7 @@ public sealed partial class LocalProfile
         Offer = run.Offer == null ? null : new RunOffer {
             Kind = (RunRewardKind)Enum.Parse(typeof(RunRewardKind), run.Offer.Kind),
             Options = run.Offer.Options.Select(o => new RunOption { BucketId = o.BucketId, Title = o.Title, Cards = o.Cards.ToList() }).ToList() },
-        RunEndSeen = run.RunEndSeen, DebugRun = run.DebugRun,
+        RunEndSeen = run.RunEndSeen, DebugRun = run.DebugRun, HadTie = run.HadTie,
     };
 
     private static LocalRunRecord ToRecord(RunState state) => new LocalRunRecord {
@@ -831,6 +838,6 @@ public sealed partial class LocalProfile
         PendingRewards = state.PendingRewards.Select(kind => kind.ToString()).ToList(),
         Offer = state.Offer == null ? null : new LocalRunOffer { Kind = state.Offer.Kind.ToString(),
             Options = state.Offer.Options.Select(o => new LocalRunOption { BucketId = o.BucketId, Title = o.Title, Cards = o.Cards.ToList() }).ToList() },
-        RunEndSeen = state.RunEndSeen, DebugRun = state.DebugRun,
+        RunEndSeen = state.RunEndSeen, DebugRun = state.DebugRun, HadTie = state.HadTie,
     };
 }

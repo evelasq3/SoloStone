@@ -311,6 +311,7 @@ public sealed class RunEngine
                 state.TavernFromEscape = true;
                 return;
             case RunFightResult.Tied:
+                state.HadTie = true;
                 // A tie is fought again against another boss of the same round, when there is one.
                 if (chapter?.Checkpoints(state.NextBoss) != true) ReplaceBoss(state, cleared);
                 return;

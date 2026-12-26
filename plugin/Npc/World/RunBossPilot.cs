@@ -47,9 +47,15 @@ internal static class RunBossPilot
         SkillProfile skill = null;
         if (tiers?.Tiers.Count > 0)
         {
+            // Round 8 caps at the highest standard-budget tier ('master'); the 10x 'elite' tier is search-only and stalls
+            // slow devices, so run bosses never use it.
             int tier = (round - 1) * (tiers.Tiers.Count - 1) / 7;
-            int position = (round - 1) * LadderRules.LegendIndex / 7;
-            skill = NpcDifficulties.Find(difficultyId).Apply(tiers.Tiers[tier], tiers.Tiers[0], position);
+            while (tier >= 0 && tiers.Tiers[tier].Id == "elite") tier--;
+            if (tier >= 0)
+            {
+                int position = (round - 1) * LadderRules.LegendIndex / 7;
+                skill = NpcDifficulties.Find(difficultyId).Apply(tiers.Tiers[tier], tiers.Tiers[0], position);
+            }
         }
         profile = new NpcProfile(id, 1, deck.Name, deck.Id, null, 0, Mission, skill?.Budget ?? NpcCatalog.All[0].Budget, plan.Id);
         return skill == null ? (IFrameSlicedGoldenPilot)new GoldenPilot(profile, plan) : SkilledPilot.Wrap(profile, skill, seed, plan);

@@ -456,6 +456,13 @@ namespace SabberStoneCore.Model.Entities
             }
             if (_modifiedImmune == true && replacement[GameTag.IMMUNE] == 0)
                 (changes ??= new EntityData())[GameTag.IMMUNE] = 0;
+            if (_modifiedCantBeTargetedBySpells == true)
+            {
+                if (replacement[GameTag.CANT_BE_TARGETED_BY_SPELLS] == 0)
+                    (changes ??= new EntityData())[GameTag.CANT_BE_TARGETED_BY_SPELLS] = 0;
+                if (replacement[GameTag.CANT_BE_TARGETED_BY_HERO_POWERS] == 0)
+                    (changes ??= new EntityData())[GameTag.CANT_BE_TARGETED_BY_HERO_POWERS] = 0;
+            }
             return changes;
         }
 
@@ -463,6 +470,7 @@ namespace SabberStoneCore.Model.Entities
         {
             foreach (var tag in TransformStatusTags) _data.Remove(tag);
             _modifiedImmune = null;
+            _modifiedCantBeTargetedBySpells = null;
             // CantAttackHeroes reads an instance tag, normally initialized by the zone-entry trigger.
             if (replacement[GameTag.CANNOT_ATTACK_HEROES] != 0)
                 _data[GameTag.CANNOT_ATTACK_HEROES] = replacement[GameTag.CANNOT_ATTACK_HEROES];

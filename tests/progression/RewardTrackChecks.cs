@@ -587,7 +587,7 @@ internal static class RewardTrackChecks
             "Collection", "PremiumCollection", "CustomDecks", "NextCustomDeckId", "PackCounters", "Purchases", "Pending"
         };
         Check(oldXml.Root.Element("CoreGrants").Elements().Any(), "the V29 fixture has a permanent Core grant");
-        foreach (int version in new[] { 29, 30 })
+        foreach (int version in new[] { 29, 30, 31 })
         {
             oldXml.Root.Element("Version").Value = version.ToString();
             string label = "V" + version;
@@ -599,7 +599,7 @@ internal static class RewardTrackChecks
             using (var profile = new LocalProfile(path))
             {
                 var migrated = System.Xml.Linq.XDocument.Load(path);
-                Check(LocalProfile.SaveVersion == 31 && (int)migrated.Root.Element("Version") == 31, "upgrades to save schema V31");
+                Check(LocalProfile.SaveVersion == 32 && (int)migrated.Root.Element("Version") == 32, "upgrades to save schema V32");
                 foreach (string field in retainedFields)
                     Check(System.Xml.Linq.XNode.DeepEquals(oldXml.Root.Element(field), migrated.Root.Element(field)), label + " migration preserves " + field);
                 Check(profile.StoredGoldBalance == gold && profile.DustBalance == dust && profile.UnopenedPacks == packs
@@ -626,14 +626,14 @@ internal static class RewardTrackChecks
             string invalidPath = Path.Combine(Path.GetDirectoryName(path), "v" + version + "-with-track-match.xml");
             var withTrackMatch = System.Xml.Linq.XDocument.Load(path);
             withTrackMatch.Root.Element("Version").Value = version.ToString();
-            if (version == 30) withTrackMatch.Root.Element("RewardTrack").Remove();
+            if (version >= 30) withTrackMatch.Root.Element("RewardTrack").Remove();
             withTrackMatch.Save(invalidPath);
             byte[] invalid = File.ReadAllBytes(invalidPath);
             string rejection = null;
             try { new LocalProfile(invalidPath).Dispose(); }
             catch (InvalidOperationException error) { rejection = error.Message; }
-            string expected = version == 30 ? "A settled rewards track match requires a rewards track ledger."
-                : "A rewards track match requires a V31 profile.";
+            string expected = version >= 30 ? "A settled rewards track match requires a rewards track ledger."
+                : "A rewards track match requires a V32 profile.";
             Check(rejection == expected
                 && invalid.SequenceEqual(File.ReadAllBytes(invalidPath)) && !File.Exists(invalidPath + backup),
                 label + " refuses an incompatible track match before any migration write");
@@ -644,16 +644,20 @@ internal static class RewardTrackChecks
     {
         void Migrate(string name, Action<LocalProfile> prepare, Action<LocalProfile> verify)
         {
+            foreach (int version in new[] { 30, 31 }) MigrateFrom(version, name, prepare, verify);
+        }
+        void MigrateFrom(int version, string name, Action<LocalProfile> prepare, Action<LocalProfile> verify)
+        {
             string path;
-            using (var preview = Open(Path.Combine(root, "v30-preview-" + name), out path)) prepare(preview);
+            using (var preview = Open(Path.Combine(root, "v" + version + "-preview-" + name), out path)) prepare(preview);
             var old = XDocument.Load(path);
-            old.Root.Element("Version").Value = "30";
+            old.Root.Element("Version").Value = version.ToString();
             old.Save(path);
             byte[] original = File.ReadAllBytes(path);
             using var profile = new LocalProfile(path);
             var migrated = XDocument.Load(path);
-            Check((int)migrated.Root.Element("Version") == 31
-                && original.SequenceEqual(File.ReadAllBytes(path + ".v30.bak")), name + " upgrades with its exact backup");
+            Check((int)migrated.Root.Element("Version") == 32
+                && original.SequenceEqual(File.ReadAllBytes(path + ".v" + version + ".bak")), name + " upgrades with its exact backup");
             foreach (string field in new[] { "RewardTrack", "Pending", "Matches", "PendingRewardPresentationId" })
                 Check(XNode.DeepEquals(old.Root.Element(field), migrated.Root.Element(field)), name + " preserves " + field);
             verify(profile);

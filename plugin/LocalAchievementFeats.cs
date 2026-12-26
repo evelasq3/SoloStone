@@ -138,8 +138,14 @@ internal static class LocalAchievementFeatTable
         new Category("modes", "Modes", "game_modes",
             new Subcategory("monster-hunt", "Monster Hunt", "GRYPHON",
                 MonsterHuntAchievements.Feats().Select(feat => R(feat.Id, feat.Points, feat.Condition)).ToArray()),
+            new Subcategory("dalaran-heist", "The Dalaran Heist", "GRYPHON",
+                DalaranHeistAchievements.Feats().Select(feat => R(feat.Id, feat.Points, feat.Condition)).ToArray()),
+            new Subcategory("tombs-of-terror", "Tombs of Terror", "GRYPHON",
+                TombsOfTerrorAchievements.Feats().Select(feat => R(feat.Id, feat.Points, feat.Condition)).ToArray()),
             new Subcategory("solo-brawls", "Solo Brawls", "GRYPHON",
-                SoloBrawlAchievements.Feats().Select(feat => R(feat.Id, feat.Points, feat.Condition)).ToArray()))
+                SoloBrawlAchievements.Feats().Select(feat => R(feat.Id, feat.Points, feat.Condition)).ToArray()),
+            new Subcategory("couch-coop", "Couch Co-op", "GRYPHON",
+                CoopAchievements.Feats().Select(feat => R(feat.Id, feat.Points, feat.Condition)).ToArray()))
     };
 }
 
@@ -251,6 +257,21 @@ internal sealed class LocalAchievementFeats
                 unlocks.Add(row.Id, row.UnlockedUtc);
                 if (row.Unclaimed) unclaimed.Add(row.Id);
             }
+            foreach (var row in profile.DalaranHeistFeatUnlocks.Where(feat => !LocalProfile.RunFeatHidden(feat.Id)))
+            {
+                unlocks.Add(row.Id, row.UnlockedUtc);
+                if (row.Unclaimed) unclaimed.Add(row.Id);
+            }
+            foreach (var row in profile.TombsOfTerrorFeatUnlocks.Where(feat => !LocalProfile.RunFeatHidden(feat.Id)))
+            {
+                unlocks.Add(row.Id, row.UnlockedUtc);
+                if (row.Unclaimed) unclaimed.Add(row.Id);
+            }
+            foreach (var row in profile.CoopFeatUnlocks.Where(feat => !LocalProfile.RunFeatHidden(feat.Id)))
+            {
+                unlocks.Add(row.Id, row.UnlockedUtc);
+                if (row.Unclaimed) unclaimed.Add(row.Id);
+            }
         }
         var catalog = LocalAchievementCatalog.All.ToDictionary(row => row.Id, StringComparer.Ordinal);
         var dungeon = profile?.Runs.FirstOrDefault(slot => slot.Definition == DungeonRunAchievements.Mode);
@@ -279,7 +300,7 @@ internal sealed class LocalAchievementFeats
                         RewardText = definition.Reward.GrantKindCount == 0 ? row.Points + " Feats points"
                             : LocalAchievementPresentation.SavedRewardText(LocalAchievementGrantReceipt.FromCatalog(row.Id)),
                         NativeId = AchievementIdBase + CatalogIndex(row.Id), SortOrder = order++, Earned = earned, Unclaimed = unclaimed.Contains(row.Id), Quota = quota,
-                        Progress = earned ? quota : Math.Max(0, Math.Min(quota, RawProgress(row.Id, state.Career, dungeon, hunt, profile?.Runs, unlocks))),
+                        Progress = earned ? quota : Math.Max(0, Math.Min(quota, RawProgress(row.Id, state.Career, dungeon, hunt, profile, unlocks))),
                         UnlockedUnixSeconds = earned ? UnixSeconds(unlockedUtc) : 0
                     };
                     feats.Add(feat); all.Add(feat);
@@ -494,7 +515,9 @@ internal sealed class LocalAchievementFeats
         if (row == null || !known.Contains(row.AchievementId)) return false;
         var expected = LocalAchievementGrantReceipt.FromCatalog(row.AchievementId);
         return row.CatalogVersion == expected.CatalogVersion && row.Gold == expected.Gold && row.Dust == expected.Dust
-            && row.StandardPacks == expected.StandardPacks && row.CardBackId == expected.CardBackId
+            && row.StandardPacks == expected.StandardPacks
+            && row.ExpansionPacks == expected.ExpansionPacks && row.ExpansionPackType == expected.ExpansionPackType
+            && row.CardBackId == expected.CardBackId
             && row.HeroSkinId == expected.HeroSkinId && row.LinkedMilestoneId == expected.LinkedMilestoneId
             && (row.CardBackId == 0 || AchievementExclusiveCosmetics.ContainsCardBack(row.CardBackId))
             && (row.HeroSkinId == null || AchievementExclusiveCosmetics.ContainsHeroSkin(row.HeroSkinId));
@@ -516,13 +539,26 @@ internal sealed class LocalAchievementFeats
             case MonsterHuntAchievements.AllHeroes: return MonsterHuntAchievements.Hunters.Length;
             case MonsterHuntAchievements.ThreeClears: return 3;
             case SoloBrawlAchievements.ThreeClears: return 3;
+            case DalaranHeistAchievements.AllChapters: return DalaranHeistAchievements.Chapters.Length;
+            case DalaranHeistAchievements.AllHeroes: return DalaranHeistAchievements.Heroes.Length;
+            case DalaranHeistAchievements.HeroicAllChapters: return DalaranHeistAchievements.Chapters.Length;
+            case DalaranHeistAchievements.ThreeClears: return 3;
+            case TombsOfTerrorAchievements.AllChapters: return TombsOfTerrorAchievements.PlagueLords.Length;
+            case TombsOfTerrorAchievements.AllHeroes: return TombsOfTerrorAchievements.Explorers.Length;
+            case TombsOfTerrorAchievements.HeroicAllChapters: return TombsOfTerrorAchievements.PlagueLords.Length;
+            case TombsOfTerrorAchievements.ThreeClears: return 3;
             default: return 1;
         }
     }
 
     private static int RawProgress(string id, LocalAchievementCareer career, LocalRunSlot dungeon, LocalRunSlot hunt,
-        IReadOnlyList<LocalRunSlot> runs, IReadOnlyDictionary<string, string> unlocks)
+        LocalProfileData profile, IReadOnlyDictionary<string, string> unlocks)
     {
+        var runs = profile?.Runs;
+        var dalaranNormal = runs?.FirstOrDefault(slot => slot.Definition == DalaranHeistAchievements.Mode && slot.Difficulty == RunDifficulty.Normal);
+        var dalaranHeroic = runs?.FirstOrDefault(slot => slot.Definition == DalaranHeistAchievements.Mode && slot.Difficulty == RunDifficulty.Heroic);
+        var tombsNormal = runs?.FirstOrDefault(slot => slot.Definition == TombsOfTerrorAchievements.Mode && slot.Difficulty == RunDifficulty.Normal);
+        var tombsHeroic = runs?.FirstOrDefault(slot => slot.Definition == TombsOfTerrorAchievements.Mode && slot.Difficulty == RunDifficulty.Heroic);
         switch (id)
         {
             case "a-hundred-good-games": return career.EligibleWins;
@@ -545,6 +581,22 @@ internal sealed class LocalAchievementFeats
                 return MonsterHuntAchievements.Hunters.Max(hunter => MonsterHuntAchievements.Clears(hunt, hunter.Class));
             case SoloBrawlAchievements.ThreeClears:
                 return SoloBrawlAchievements.Brawls.Max(brawl => SoloBrawlAchievements.Clears(runs?.FirstOrDefault(slot => slot.Definition == brawl.Mode)));
+            case DalaranHeistAchievements.AllChapters:
+                return DalaranHeistAchievements.Chapters.Count(chapter => unlocks.ContainsKey(DalaranHeistAchievements.ChapterFeat(chapter.Id)));
+            case DalaranHeistAchievements.AllHeroes:
+                return DalaranHeistAchievements.Heroes.Count(hero => DalaranHeistAchievements.Clears(dalaranNormal, dalaranHeroic, hero.Class) > 0);
+            case DalaranHeistAchievements.HeroicAllChapters:
+                return DalaranHeistAchievements.Chapters.Count(chapter => LocalProfile.ChapterClearedNonDebug(dalaranHeroic, chapter.Id));
+            case DalaranHeistAchievements.ThreeClears:
+                return DalaranHeistAchievements.Heroes.Max(hero => DalaranHeistAchievements.Clears(dalaranNormal, dalaranHeroic, hero.Class));
+            case TombsOfTerrorAchievements.AllChapters:
+                return TombsOfTerrorAchievements.PlagueLords.Count(lord => unlocks.ContainsKey(lord.FeatId));
+            case TombsOfTerrorAchievements.AllHeroes:
+                return TombsOfTerrorAchievements.Explorers.Count(explorer => unlocks.ContainsKey(TombsOfTerrorAchievements.ExplorerFeat(explorer.Class)));
+            case TombsOfTerrorAchievements.HeroicAllChapters:
+                return TombsOfTerrorAchievements.PlagueLords.Count(lord => LocalProfile.ChapterClearedNonDebug(tombsHeroic, lord.ChapterId));
+            case TombsOfTerrorAchievements.ThreeClears:
+                return TombsOfTerrorAchievements.Explorers.Max(explorer => LocalProfile.TombsExplorerClears(tombsNormal, tombsHeroic, explorer.HeroId));
             // made-to-measure is a per-match condition (ten crafted cards in the winning deck): a 0/1 bar, not an owned count.
             default: return 0;
         }
@@ -570,6 +622,12 @@ internal sealed class LocalAchievementFeats
             return "Completed Dungeon Runs count. Debug scenarios do not count.";
         if (MonsterHuntAchievements.IsFeat(id))
             return "Completed Monster Hunts and their Final Challenge count. Debug scenarios do not count.";
+        if (DalaranHeistAchievements.IsFeat(id))
+            return "Completed Dalaran Heist chapters count. Debug scenarios do not count.";
+        if (TombsOfTerrorAchievements.IsFeat(id))
+            return "Completed Tombs of Terror chapters count. Debug scenarios do not count.";
+        if (CoopAchievements.IsFeat(id))
+            return "Completed Couch Co-op matches count. Debug scenarios do not count.";
         if (SoloBrawlAchievements.IsFeat(id))
             return "Completed Solo Brawl runs count. Debug scenarios do not count.";
         if (id == "the-complete-works")

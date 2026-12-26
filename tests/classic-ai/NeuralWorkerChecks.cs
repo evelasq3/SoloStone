@@ -147,6 +147,7 @@ internal static class NeuralWorkerChecks
         WithRunner(view, end, new Search(BotAction.From(HeroPowerTask.Any(game.CurrentPlayer, game.CurrentPlayer.Hero))),
             "no evaluated legal action");
         HandOff(view, end);
+        HandedOverPass(view, end);
         NodeRate(view, end);
         Check(!NpcAiPolicy.WantsNeural(NpcDifficultyIds.Hard, NpcAiPolicy.Heuristic) && NpcAiPolicy.WantsNeural(NpcDifficultyIds.Extreme, NpcAiPolicy.Heuristic)
             && NpcAiPolicy.WantsNeural(NpcDifficultyIds.Medium, NpcAiPolicy.Neural), "only a save that uses a neural opponent loads the networks");
@@ -385,6 +386,46 @@ internal static class NeuralWorkerChecks
             while (runner.SpendFallbackNode()) reserve++;
             Check(reserve == 16, "a handoff leaves the emergency nodes");
         }
+    }
+
+    // The ordinary pilot that takes the turn over keeps its own guard: a turn end it could not validate goes to the fallback.
+    private static void HandedOverPass(FairBotState view, BotAction end)
+    {
+        var profile = NpcCatalog.All[0];
+        var other = view.Actions.First(a => !a.Equals(end));
+        int begun = 0;
+        var reasons = new List<string>();
+        BotAction played = null;
+        NpcTurnRunner runner = null;
+        runner = new NpcTurnRunner(profile, "neural-handoff-pass", Now, () => played == null,
+            () => new GoldenContext(1, 1, 12, profile),
+            _ => ++begun == 1 ? Wrap(view, end, null) : (IGoldenDecisionJob)new UnvalidatedPass(end),
+            reason =>
+            {
+                reasons.Add(reason);
+                Check(runner.SpendFallbackNode(), "the fallback after a handoff has nodes to look for a play");
+                return new GoldenDecision(other, 0, 1, 0, "Forced", reason, null, "fallback");
+            },
+            decision => played = decision.Action, () => true, beginAgain: error => error is NeuralDecisionFailure && begun == 1);
+        runner.Start();
+        runner.RunSynchronously();
+        Check(begun == 2 && other.Equals(played) && reasons.SequenceEqual(new[] { "turn-nodes" }) && runner.Decisions == 1,
+            "an unvalidated turn end after a handoff is replaced once: " + string.Join(",", reasons) + " " + played);
+    }
+
+    private sealed class UnvalidatedPass : IGoldenDecisionJob
+    {
+        private readonly BotAction end;
+        internal UnvalidatedPass(BotAction end) { this.end = end; }
+        public void StepNode()
+        {
+            Result = new GoldenDecision(end, 0, 1, 0, nameof(SearchStop.Nodes), null, null);
+            Result.SearchInfo.UnvalidatedPrimaryPass = true;
+        }
+        public GoldenDecision Result { get; private set; }
+        public bool IsDone => Result != null;
+        public string LethalResult => "none";
+        public bool PlanReused => false;
     }
 
     // The ordinary planner sizes its plan by the measured node rate. Neural lines are another unit.

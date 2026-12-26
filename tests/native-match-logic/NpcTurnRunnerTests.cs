@@ -182,7 +182,7 @@ internal static class NpcTurnRunnerTests
         var skills = SkillCatalog.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", "npc", "skills-v1.json")));
         Check(skills.Tiers.All(t => t.Budget.TurnSearchSeconds == 45 && t.Budget.TurnWallSeconds == 55), "all shipped tiers use 45/55");
         // Real Golden reserve, controlled per-node clock. Both a budget cut and a node cut must remain sliced.
-        foreach (string mode in new[] { "complete", "wall", "nozdormu", "timer-option", "already-expired", "completed-comparison", "node-budget", "search-budget", "search-and-wall" })
+        foreach (string mode in new[] { "complete", "wall", "nozdormu", "timer-option", "already-expired", "completed-comparison", "node-budget", "node-reserve", "search-budget", "search-and-wall", "clock-at-wall", "variant-wall" })
         {
             var profile = NpcCatalog.All[0]; var deck = Enumerable.Repeat(Cards.FromId("CS2_182"), 30).ToList();
             var game = new SabberStoneCore.Model.Game(new GameConfig { Player1HeroClass = CardClass.WARRIOR, Player2HeroClass = CardClass.MAGE,
@@ -205,20 +205,50 @@ internal static class NpcTurnRunnerTests
             pilot.ChargePlan(int.MaxValue); view = view.Apply(power);
             var job = pilot.Job(view, new GoldenContext(game.Turn, 2, 71, profile));
             // StopSearch starts validation without executing a reserve node on the caller's frame.
-            if (mode != "node-budget" && mode != "search-budget" && mode != "search-and-wall")
-                Check(job.StopSearch(SearchStop.Clock) == null && job.Validating, "cut must leave validation pending: " + mode);
+            bool primaryClockCut = mode == "search-budget" || mode == "search-and-wall";
+            bool nodeReserve = mode == "node-reserve", variantWall = mode == "variant-wall";
+            if (mode != "node-budget" && !primaryClockCut && mode != "clock-at-wall")
+                Check(job.StopSearch(nodeReserve ? SearchStop.Nodes : SearchStop.Clock) == null && job.Validating,
+                    "cut must leave validation pending: " + mode);
+            if (nodeReserve) {
+                var field = typeof(GoldenDecisionJob).GetField("validation", BindingFlags.Instance | BindingFlags.NonPublic);
+                var reserve = TurnPlanner.Job(view, profile, pilot.Plan, 71, 1, comparePass: true);
+                field.SetValue(job, reserve);
+            }
             if (mode == "completed-comparison") {
                 var field = typeof(GoldenDecisionJob).GetField("validation", BindingFlags.Instance | BindingFlags.NonPublic);
                 var planner = (TurnPlannerJob)field.GetValue(job);
                 while (!planner.HasPassComparison && !job.IsDone) job.StepNode();
                 Check(planner.HasPassComparison && !job.IsDone, "completed pair available before publication");
             }
-            double now = 0, lastNodeAt = 0; int acted = 0; GoldenDecision selected = null; var log = new List<string>();
+            double now = 0, lastNodeAt = 0; int acted = 0, fallbacks = 0; GoldenDecision selected = null; var log = new List<string>();
             double deadlineAt = mode == "nozdormu" ? 15000 : mode == "timer-option" ? 8000 : double.PositiveInfinity;
+            string fallbackReason = nodeReserve ? "turn-nodes" : "clock-cut";
+            var baseline = new GoldenDecision(end, 0, 1, 1, "Exhausted", null, null);
+            var skill = new SkillProfile("test", 1, 0, 1, profile.Budget, 0, 1, 1,
+                new[] { new MistakeRule(MistakeKind.IgnoreAoeRisk, 1, 1) });
+            var wrapped = new SkilledPilot(skill, 7, pilot.Plan, variant => variant == SkilledVariant.None
+                ? new ParkedPilot(() => new CompleteDecisionJob(baseline))
+                : new ParkedPilot(() => { now += 55001; return job; }), profile.Id);
             var runner = new NpcTurnRunner(profile, "validation-" + mode, () => now, () => acted == 0,
                 () => new GoldenContext(game.Turn, 2, 71, profile),
-                ctx => new ValidationClockJob(job, () => { now += (mode == "search-budget" || mode == "search-and-wall") && !job.Validating ? 45000 : 10; lastNodeAt = now; }),
-                reason => throw new Exception("validation discarded: " + reason),
+                ctx => {
+                    if (variantWall) return wrapped.Begin(view, ctx);
+                    if (mode == "clock-at-wall") now += 55001;
+                    return new ValidationClockJob(job, () => {
+                        now += primaryClockCut && !job.Validating ? 45000 : 10;
+                        lastNodeAt = now;
+                    });
+                },
+                reason => {
+                    fallbacks++;
+                    Check(reason == fallbackReason && job.Result.Action.Equals(end) && job.Result.SearchInfo.UnvalidatedPrimaryPass,
+                        "fallback must replace an unvalidated pass: " + mode);
+                    var action = FastFinish.Fallback(view, view.Actions, reason, () => false, out var kind);
+                    var fallback = new GoldenDecision(action, 0, 0, 0, "Forced", reason, null, FastFinish.DriverKind);
+                    fallback.SearchInfo.FastFinish = kind;
+                    return fallback;
+                },
                 decision => { selected = decision; acted++; }, () => true, log.Add,
                 turnNodes: mode == "node-budget" ? 0 : (int?)null,
                 turnDeadlineLeft: () => deadlineAt - now);
@@ -231,24 +261,48 @@ internal static class NpcTurnRunnerTests
             int frames = 0;
             for (; runner.Active && frames < 20000; frames++) {
                 now += 1; double before = now; bool primaryNode = !job.Validating && !job.IsDone; runner.Tick();
-                Check((mode == "search-budget" || mode == "search-and-wall") && primaryNode || now - before <= 20, "reserve drained in one frame: " + mode + " ms=" + (now - before));
+                Check(variantWall || (primaryClockCut || mode == "clock-at-wall") && primaryNode || now - before <= 20,
+                    "reserve drained in one frame: " + mode + " ms=" + (now - before));
                 if (mode == "search-and-wall" && !primaryNode && job.Validating) now = 55001;
             }
-            bool cutoff = mode != "complete" && mode != "node-budget" && mode != "search-budget";
+            if (variantWall) {
+                Check(acted == 1 && selected == baseline && fallbacks == 0 && selected.Action.Equals(end)
+                    && selected.SearchInfo.ValidationFallback && !selected.SearchInfo.UnvalidatedPrimaryPass,
+                    "interrupted mistake variant must retain the intentional baseline pass");
+                continue;
+            }
+            bool cutoff = mode != "complete" && mode != "node-budget" && mode != "search-budget" && !nodeReserve;
             Check(acted == 1 && selected.SearchInfo.ValidationDeadline == cutoff, "deadline flag: " + mode);
             Check(runner.Decisions == 1 && runner.ClockCuts == (cutoff || mode == "search-budget" ? 1 : 0),
                 "clock cuts counted once per decision: " + mode + " decisions=" + runner.Decisions + " cuts=" + runner.ClockCuts);
-            bool compared = !cutoff || mode == "completed-comparison";
+            bool compared = !cutoff && !nodeReserve || mode == "completed-comparison";
             Check(selected.SearchInfo.ValidationCompared == compared && selected.SearchInfo.ValidationFallback == !compared,
                 "completed comparison/fallback flags: " + mode);
-            Check(selected.Action.Type == (compared ? PlayerTaskType.MINION_ATTACK : PlayerTaskType.END_TURN), "safe cutoff action: " + mode);
-            Check(selected.SearchInfo.UnscheduledNodes > 0 || mode == "already-expired" || mode == "completed-comparison", "reserve nodes accounted: " + mode);
-            if (cutoff && mode != "already-expired" && mode != "completed-comparison")
+            Check(selected.Action.Type == PlayerTaskType.MINION_ATTACK && selected.Action.Target == enemy.Id, "safe cutoff action: " + mode);
+            Check(fallbacks == (compared ? 0 : 1), "only unvalidated passes use fallback: " + mode);
+            if (!compared)
+                Check(selected.DriverKind == FastFinish.DriverKind && selected.Stop == "Forced" && selected.FallbackReason == fallbackReason
+                    && selected.SearchInfo.FastFinish == FastFinish.Attack, "fast finish trace: " + mode);
+            bool zeroNodes = mode == "already-expired" || mode == "clock-at-wall";
+            Check(!zeroNodes || selected.SearchInfo.ValidationNodes == 0 && selected.SearchInfo.UnscheduledNodes == 0,
+                "expired wall must abort before the first validation node: " + mode);
+            Check(zeroNodes || selected.SearchInfo.UnscheduledNodes > 0 || mode == "completed-comparison", "reserve nodes accounted: " + mode);
+            if (cutoff && !zeroNodes && mode != "completed-comparison")
                 Check(lastNodeAt <= Math.Min(55000, deadlineAt - NpcTurnRunner.DeadlineReserveMilliseconds) + 10, "reserve passed hard cutoff: " + mode);
             Check(log.Any(l => l.Contains(" unscheduledNodes=") && l.Contains(" validationDeadline=" + (cutoff ? 1 : 0))
                 && l.Contains(" validationFallback=" + (compared ? 0 : 1))), "LOCAL_AI validation telemetry: " + mode);
         }
         Console.WriteLine("PASS real pass validation: sliced reserve, 55 s wall, finite 15/8 s deadlines, safe fallback and completed comparison");
+    }
+
+    private sealed class CompleteDecisionJob : IGoldenDecisionJob
+    {
+        internal CompleteDecisionJob(GoldenDecision decision) { Result = decision; }
+        public bool IsDone => true;
+        public GoldenDecision Result { get; }
+        public string LethalResult => "none";
+        public bool PlanReused => false;
+        public void StepNode() { }
     }
 
     // Elite+ review (2026-10-25): live search shares the wall with frames (think wall ~1.5-1.8x search), so the plan cap
@@ -1936,7 +1990,7 @@ internal static class NpcTurnRunnerTests
             var innerJob = pilot.Job(view, new GoldenContext(game.Turn, 2, 71, profile));
 
             var clock = new FakeClock();
-            int acted = 0, mainSteps = 0;
+            int acted = 0, mainSteps = 0, fallbacks = 0;
             GoldenDecision selected = null;
             BackgroundDecisionJob active = null;
             var runner = new NpcTurnRunner(profile, "bg-val-" + mode, () => clock.Now, () => acted == 0,
@@ -1951,7 +2005,17 @@ internal static class NpcTurnRunnerTests
                     });
                     return active = new BackgroundDecisionJob(clocked, r => view.FaultReporter = r, null);
                 },
-                reason => throw new Exception("validation discarded: " + reason),
+                reason =>
+                {
+                    if (mode != "natural-wall-expired") throw new Exception("validation discarded: " + reason);
+                    fallbacks++;
+                    Check(reason == "clock-cut" && innerJob.Result.Action.Equals(end) && innerJob.Result.SearchInfo.UnvalidatedPrimaryPass,
+                        "expired offload validation must replace an unvalidated pass");
+                    var action = FastFinish.Fallback(view, view.Actions, reason, () => false, out var kind);
+                    var fallback = new GoldenDecision(action, 0, 0, 0, "Forced", reason, null, FastFinish.DriverKind);
+                    fallback.SearchInfo.FastFinish = kind;
+                    return fallback;
+                },
                 d => { selected = d; acted++; }, () => true);
             runner.Start();
             if (mode == "natural-wall-expired") clock.Set(55001);
@@ -1959,9 +2023,10 @@ internal static class NpcTurnRunnerTests
             Check(acted == 1 && mainSteps == 0, "bg validation stepped on main thread: mode=" + mode + " main=" + mainSteps);
             if (mode == "natural-wall-expired")
             {
-                Check(selected.SearchInfo.ValidationDeadline && selected.SearchInfo.UnscheduledNodes == 0,
-                    "expired wall guard must stop validation before running reserve nodes: unscheduled=" + selected.SearchInfo.UnscheduledNodes);
-                Check(selected.Action.Type == PlayerTaskType.END_TURN, "expired validation must keep safe pass fallback");
+                Check(fallbacks == 1 && selected.SearchInfo.ValidationDeadline && selected.SearchInfo.ValidationFallback
+                    && !selected.SearchInfo.UnvalidatedPrimaryPass && selected.SearchInfo.UnscheduledNodes == 0,
+                    "expired wall guard must route unvalidated pass to FastFinish before running reserve nodes: unscheduled=" + selected.SearchInfo.UnscheduledNodes);
+                Check(selected.Action.Type == PlayerTaskType.MINION_ATTACK, "expired offload validation must take FastFinish attack instead of skipping turn");
             }
             else
             {
