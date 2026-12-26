@@ -58,6 +58,7 @@
     <!-- For the AI tuning harness (sim/AiHarness), which is not in this repository yet; it will be published. -->
     <InternalsVisibleTo Include="AiHarness" />
     <InternalsVisibleTo Include="TransportInvariants" />
+    <InternalsVisibleTo Include="RunsTests" />
     <EmbeddedResource Include="resources\Data\PlayErrors.xml">
       <LogicalName>SabberStoneCore.Resources.PlayErrors.xml</LogicalName>
     </EmbeddedResource>

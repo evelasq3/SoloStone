@@ -16,7 +16,7 @@ internal static partial class PoweredUpGlowTests
         }, (f, card) => PlayCardTask.Minion(f.Player, card), (f, card) => {
             var minion = (Minion)card;
             bool buffed = minion.AttackDamage == 6 && minion.Health == 6;
-            Check(minion.HasTaunt && (buffed ? f.Player.Choice == null : f.Player.Choice != null),
+            Check(!minion.HasTaunt && (buffed ? f.Player.Choice == null : f.Player.Choice != null),
                 "Hellraiser glow predicts empty-deck buff; nonempty deck opens real Discover");
             if (!buffed) f.Process(ChooseTask.Pick(f.Player, f.Player.Choice.Choices[0]));
             return buffed;

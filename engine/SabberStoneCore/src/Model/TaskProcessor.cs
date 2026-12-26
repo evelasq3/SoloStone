@@ -297,6 +297,7 @@ namespace SabberStoneCore.Model
                 return TaskState.COMPLETE;
             }
 			(ISimpleTask task, Controller controller, IEntity source, IPlayable target) = CurrentQueue.Peek();
+			target = Actions.HeroSwapRules.ResolvePhaseHero(target);
 			using var historyExecution = _game.Facts.Executing(source);
             using var historyCast = _game.Facts.QueuedCast(CurrentQueue.Peek().HistoryCast);
 			if(CurrentQueue.Peek().TriggerKeyword==(int)GameTag.DEATHRATTLE)
@@ -384,6 +385,7 @@ namespace SabberStoneCore.Model
 		public void Execute(in ISimpleTask task, in Controller controller, in IPlayable source, in IPlayable target, int number = 0,
             bool historyTrigger = false, int subOption = -1, int? triggerKeyword = null)
 		{
+			var resolvedTarget = Actions.HeroSwapRules.ResolvePhaseHero(target);
             var observation = _game.Resolution.Queued(task);
             using var resolution = _game.Resolution.Enter(observation.Id != 0 ? ResolutionKind.TriggerResolution : ResolutionKind.TaskResolution, source?.Id ?? 0);
             using var callback = _game.Resolution.Suspend();
@@ -401,18 +403,18 @@ namespace SabberStoneCore.Model
                 parentHadEffects = _game.PowerHistory.CurrentBlockHasEffects;
                 parentHadEntries = _game.PowerHistory.CurrentBlockHasEntries;
                 int? effectIndex = !historyTrigger && !task.IsTrigger ? Enchants.Power.EffectIndexFor(source.Card) : null;
-                bool grantedDeathrattle = IsGrantedDeathrattle(triggerKeyword, source, target);
-				historyStart = PowerHistoryBuilder.BlockStart(historyTrigger || task.IsTrigger ? BlockType.TRIGGER : BlockType.POWER, source.Id, "", historyTrigger || task.IsTrigger ? -1 : subOption, target?.Id ?? 0,
+                bool grantedDeathrattle = IsGrantedDeathrattle(triggerKeyword, source, resolvedTarget);
+				historyStart = PowerHistoryBuilder.BlockStart(historyTrigger || task.IsTrigger ? BlockType.TRIGGER : BlockType.POWER, source.Id, "", historyTrigger || task.IsTrigger ? -1 : subOption, resolvedTarget?.Id ?? 0,
                     effectIndex: effectIndex, triggerKeyword: triggerKeyword, sourceCardId: grantedDeathrattle ? null : source?.Card.Id);
 				controller.Game.PowerHistory.Add(historyStart);
-                if (!historyTrigger && !task.IsTrigger) _game.PowerHistory.TargetHeader(source, target);
+                if (!historyTrigger && !task.IsTrigger) _game.PowerHistory.TargetHeader(source, resolvedTarget);
             }
 
 			_executionDepth++;
 			try
             {
                 using var visual = _game.History ? _game.PowerHistory.Visual(_game, Presentation.VisualPhase.BoardBuff) : null;
-                task.Process(in _game, in controller, source, target);
+                task.Process(in _game, in controller, source, resolvedTarget);
             }
 			finally { _executionDepth--; }
             _game.Resolution.Resolved(observation);
@@ -434,7 +436,9 @@ namespace SabberStoneCore.Model
 
         private bool DiscardUnfiredSecret(bool historyTrigger, IEntity source, PowerHistoryBlockStart start,
             bool parentHadEffects, bool parentHadEntries) =>
-            historyTrigger && source is Spell secret && secret.IsSecret && secret.Zone?.Type == Zone.SECRET
+            historyTrigger
+            && ((source is Spell secret && secret.IsSecret && secret.Zone?.Type == Zone.SECRET)
+                || source?.Card?.Id == "DALA_740e")
             && _game.PowerHistory.DiscardEmptyBlock(start, parentHadEffects, parentHadEntries);
 
 		public void ClearCurrentEvent()

@@ -165,8 +165,8 @@ internal static class DungeonRunActiveTreasuresProof
             int deckBefore = player.DeckZone.Count;
             int damageBefore = player.Hero.Damage;
             PlayEntity(game, player, wand);
-            Check(draws[0].Zone == player.HandZone && draws[0].Cost == 0 &&
-                player.DeckZone.Count == deckBefore - draws.Length, "Wand discounts its first direct draw and removes the expected number of cards");
+            Check(draws[0].Zone == player.HandZone && draws[0].Cost == 1 &&
+                player.DeckZone.Count == deckBefore - draws.Length, "Wand sets its first direct draw to cost (1) and removes the expected number of cards");
             if (fullHand)
                 Check(draws.Skip(1).All(card => card.Zone == player.GraveyardZone && card.Cost == card.Card.Cost) &&
                     player.Hero.Damage == damageBefore && player.HandZone.IsFull,
@@ -174,8 +174,8 @@ internal static class DungeonRunActiveTreasuresProof
             else
                 Check(player.BoardZone.Any(card => card.Card.Id == "LOOT_026t") &&
                     draws[2].Zone == player.HandZone && draws[2].Cost == draws[2].Card.Cost &&
-                    draws[3].Zone == player.HandZone && draws[3].Cost == 0,
-                    "the Ambush casts and supplies its own undiscounted replacement between Wand's direct draws");
+                    draws[3].Zone == player.HandZone && draws[3].Cost == 1,
+                    "the Ambush casts and supplies its own cost-(1) replacement between Wand's direct draws");
         }
     }
 

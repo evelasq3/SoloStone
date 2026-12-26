@@ -68,6 +68,8 @@ namespace SabberStoneCore.Model.Entities
 			: base(in controller, in card, in tags, in id)
 		{
 			Auras = new List<Aura>();
+			if (tags != null && tags.TryGetValue(GameTag.HEALTH, out int health)) _modifiedHealth = health;
+			if (tags != null && tags.TryGetValue(GameTag.ATK, out int attack)) _modifiedATK = attack;
 			// A hero created hurt (George and Karl's partner coming back): his FULL_ENTITY, built from the cached Damage,
 			// carries it, and no later DAMAGE change shows as a hit.
 			if (tags != null && tags.TryGetValue(GameTag.DAMAGE, out int damage) && damage != 0) InitDamage(damage);
@@ -102,7 +104,7 @@ namespace SabberStoneCore.Model.Entities
 		public int TotalAttackDamage => AttackDamage/* + (Weapon?.AttackDamage ?? 0)*/;
 
 		public override bool CanAttack
-			=> AttackDamage > 0
+			=> !IsDead && AttackDamage > 0
 			   && (!IsExhausted
                    || (_extraAttacksThisTurn > 0 && _extraAttacksThisTurn >= _numAttackThisTurn))
 			   && !IsFrozen

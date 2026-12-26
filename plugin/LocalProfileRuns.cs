@@ -79,23 +79,242 @@ public sealed partial class LocalProfile
     internal long RunProgress(RunDefinition definition, RunDifficulty difficulty, string hero, string key) =>
         RunProgress(definition, VisibleSlot(definition, difficulty), hero, key);
 
+#if !SOLOSTONE_RELEASE
+    // Non-checkpoint fights can also start at custom health. Keep that override separate from chapter progress.
+    private const string TestBossHealth = "test-boss-health";
+
+    internal IEnumerable<LocalRunCounter> RunCountersForTest(RunDefinition definition, RunDifficulty difficulty)
+    {
+        var slot = VisibleSlot(definition, difficulty);
+        if (slot == null) yield break;
+        foreach (var counter in slot.Counters.Where(row => row.Value != 0)) yield return counter.Copy();
+        if (definition.HeroChapterClearsCounterId is string key)
+            foreach (string hero in slot.ChapterProgress.SelectMany(row => row.ClearLoadouts).Select(row => row.HeroId).Distinct())
+            {
+                long count = RunProgress(definition, slot, hero, key);
+                if (count != 0) yield return new LocalRunCounter { HeroId = hero, CounterId = key, Value = count };
+            }
+    }
+
+#if ENGINE_SOURCE
+    private static void SetRunCounterForTest(LocalRunSlot slot, string hero, string key, long minimum)
+    {
+        long current = slot.Counters.FirstOrDefault(row => row.HeroId == hero && row.CounterId == key)?.Value ?? 0;
+        AddRunCounter(slot, hero, key, Math.Max(0, minimum - current));
+    }
+#endif
+
+    private static void ClearChapterForTest(LocalRunSlot slot, RunDefinition definition, RunChapter chapter, bool grantFeats = false)
+    {
+        var row = ProgressFor(slot, chapter.Id);
+        if (row.Cleared) return;
+        row.Cleared = true;
+        var wins = TestWins(slot, chapter.FixedClass ?? definition.Classes[0].Class);
+        wins.Runs++;
+        if (!grantFeats) wins.DebugRuns++;
+        wins.Bosses += definition.RoundsFor(chapter.Id).Count;
+    }
+
+    private static LocalRunClassWins TestWins(LocalRunSlot slot, string cls)
+    {
+        var wins = slot.Wins.FirstOrDefault(row => row.Class == cls);
+        if (wins == null) slot.Wins.Add(wins = new LocalRunClassWins { Class = cls });
+        return wins;
+    }
+
+    internal sealed class RunStageOptions
+    {
+        public IReadOnlyList<string> Passives;
+        public IReadOnlyList<string> AddCards;
+        public IReadOnlyList<int> RemoveSlots;
+        public IReadOnlyList<(int SlotId, string CardId)> EnchantSlots;
+        public int? NextBossBonusMana;
+        public int? NextBossExtraDraws;
+        public string TavernId;
+        public bool? Vip;
+        public bool GrantFeats;
+    }
+
+    internal void StageRunForTest(RunEngine engine, string action, string chapterId, bool unlockAll, int round, string bossId,
+        int? bossHealth, bool tavern, Func<RunChapter, Func<string, string, long>, IReadOnlyList<string>,
+            LocalRunChapterProgress, IReadOnlyCollection<string>, RunState> start, RunStageOptions options = null)
+    {
+        CommitChange(next =>
+        {
+            RequireIdle(next);
+            var definition = engine.Definition;
+            var slot = Slot(next, definition, true, engine.Difficulty);
+            bool changesRun = action is "stage" or "retire" or "reset";
+            if (changesRun && ProtectsStoredRun(definition, slot.Run))
+                throw new InvalidOperationException("The saved run requires a different adventure definition.");
+            var chapter = definition.Chapter(chapterId);
+            if (chapterId != null && chapter == null) throw new InvalidOperationException("Unknown chapter: " + chapterId);
+            if (unlockAll || action == "unlock-all")
+            {
+                foreach (var entry in definition.Chapters.Where(entry => entry.Mission(engine.Difficulty) > 0))
+                    ClearChapterForTest(slot, definition, entry);
+                if (engine.Difficulty == RunDifficulty.Heroic)
+                    foreach (var entry in definition.Chapters.Where(entry => entry.HeroicRequiresNormalClear))
+                        ClearChapterForTest(Slot(next, definition, true), definition, entry);
+                foreach (var cls in definition.Classes)
+                {
+                    var wins = TestWins(slot, cls.Class);
+                    wins.DebugRuns += Math.Max(0, 10 - wins.Runs);
+                    wins.Runs = Math.Max(10, wins.Runs);
+                    wins.Bosses = Math.Max(100, wins.Bosses);
+                }
+                foreach (string id in definition.LockedTreasures)
+                    if (!slot.UnlockedTreasures.Contains(id)) slot.UnlockedTreasures.Add(id);
+#if ENGINE_SOURCE
+                definition.GrantTestUnlocks?.Invoke(slot.ChapterProgress,
+                    (hero, key, minimum) => SetRunCounterForTest(slot, hero, key, minimum));
+#endif
+            }
+            if (action == "clear-chapter")
+            {
+                if (chapter == null || chapter.Mission(engine.Difficulty) <= 0)
+                    throw new InvalidOperationException("Choose a chapter for this difficulty.");
+                ClearChapterForTest(slot, definition, chapter, options?.GrantFeats == true);
+            }
+            if (changesRun)
+                slot.ChapterProgress.RemoveAll(row => row.ChapterId == TestBossHealth);
+            if (action == "reset") slot.Run = null;
+            if (action == "retire")
+            {
+                var previous = Usable(definition, slot);
+                if (previous?.Status == RunStatus.Active)
+                {
+                    engine.Retire(previous);
+                    slot.Run = ToRecord(previous);
+                }
+            }
+            if (action != "stage") return 0;
+
+            var checkpoint = chapter?.PersistBossHealth == true
+                ? slot.ChapterProgress.FirstOrDefault(row => row.ChapterId == chapterId) : null;
+            long Progress(string hero, string key) => RunProgress(definition, slot, hero, key);
+            var cleared = Cleared(slot);
+            RunState state = start(chapter, Progress, slot.UnlockedTreasures, checkpoint, cleared);
+            engine.AdvanceForTest(state, round, bossId, cleared);
+            if (bossHealth is int health)
+            {
+                bool persistent = chapter?.Checkpoints(state.NextBoss) == true;
+                if (persistent && health > definition.Boss(state.NextBoss).Health)
+                    throw new InvalidOperationException("Boss health exceeds the chapter checkpoint maximum.");
+                var row = ProgressFor(slot, persistent ? chapterId : TestBossHealth);
+                state.CheckpointBossId = row.CheckpointBossId = state.NextBoss;
+                state.RemainingBossHealth = row.RemainingBossHealth = health;
+            }
+            if (options != null)
+            {
+                static bool IsPassiveCard(RunDefinition def, string id) =>
+                    def.PassiveTreasures.Contains(id)
+                    || def.Classes.Any(c => c.StartingPassives.Contains(id))
+                    || id == "ULDA_011";
+                static void ValidatePassive(RunDefinition def, string id)
+                {
+#if ENGINE_SOURCE
+                    if (!SabberStoneCore.Model.Cards.TryFromId(id, out var card))
+                        throw new InvalidOperationException("Unknown passive card ID: " + id);
+                    if (!IsPassiveCard(def, id))
+                        throw new InvalidOperationException("Card is not an admitted passive treasure for this adventure: " + id);
+                    if (card.Type == SabberStoneCore.Enums.CardType.ENCHANTMENT)
+                        throw new InvalidOperationException("Enchantment card cannot be added as a passive: " + id);
+#endif
+                }
+                static void ValidateDeckCard(RunDefinition def, string id)
+                {
+#if ENGINE_SOURCE
+                    if (!SabberStoneCore.Model.Cards.TryFromId(id, out var card))
+                        throw new InvalidOperationException("Unknown card ID: " + id);
+                    if (card.Type is SabberStoneCore.Enums.CardType.ENCHANTMENT
+                        or SabberStoneCore.Enums.CardType.HERO
+                        or SabberStoneCore.Enums.CardType.HERO_POWER)
+                        throw new InvalidOperationException("Card type cannot be added to deck: " + id);
+                    if (IsPassiveCard(def, id))
+                        throw new InvalidOperationException("Passive treasure cannot be added as a deck card: " + id);
+#endif
+                }
+                static void ValidateEnchantment(string id)
+                {
+#if ENGINE_SOURCE
+                    if (!SabberStoneCore.Model.Cards.TryFromId(id, out var card))
+                        throw new InvalidOperationException("Unknown enchantment card ID: " + id);
+                    if (card.Type != SabberStoneCore.Enums.CardType.ENCHANTMENT)
+                        throw new InvalidOperationException("Card is not an enchantment: " + id);
+#endif
+                }
+                if (options.Passives != null)
+                    foreach (string id in options.Passives) ValidatePassive(definition, id);
+                if (options.AddCards != null)
+                    foreach (string id in options.AddCards) ValidateDeckCard(definition, id);
+                if (options.EnchantSlots != null)
+                    foreach (var (_, id) in options.EnchantSlots) ValidateEnchantment(id);
+                if (options.Vip == true) ValidatePassive(definition, "ULDA_011");
+
+                if (options.RemoveSlots != null)
+                    foreach (int slotId in options.RemoveSlots)
+                        if (state.DeckSlots.RemoveAll(entry => entry.SlotId == slotId) == 0)
+                            throw new InvalidOperationException("Unknown deck slot ID: " + slotId);
+                if (options.AddCards != null)
+                    foreach (string id in options.AddCards)
+                        state.AddCard(id, passive: false);
+                if (options.Passives != null)
+                    foreach (string id in options.Passives)
+                        state.AddCard(id, passive: true);
+                if (options.Vip == true && !state.Passives.Contains("ULDA_011"))
+                    state.AddCard("ULDA_011", passive: true);
+                if (options.EnchantSlots != null)
+                    foreach (var (slotId, id) in options.EnchantSlots)
+                    {
+                        var deckSlot = state.DeckSlots.FirstOrDefault(entry => entry.SlotId == slotId)
+                            ?? throw new InvalidOperationException("Unknown deck slot ID: " + slotId);
+                        if (deckSlot.IsPassive)
+                            throw new InvalidOperationException("Cannot enchant passive slot ID: " + slotId);
+                        deckSlot.EnchantmentIds.Add(id);
+                    }
+                if (options.NextBossBonusMana is int mana) state.NextBossBonusMana = mana;
+                if (options.NextBossExtraDraws is int draws) state.NextBossExtraDraws = draws;
+            }
+            if (options?.TavernId != null)
+            {
+                var visit = chapter?.Taverns.FirstOrDefault(entry => entry.Id == options.TavernId && entry.Mission(engine.Difficulty) > 0)
+                    ?? throw new InvalidOperationException("Unknown tavern ID for this chapter and difficulty: " + options.TavernId);
+                state.PendingTavernId = visit.Id;
+                state.TavernFromEscape = visit.OnEscape;
+            }
+            else if (tavern)
+            {
+                var visit = chapter?.Taverns.Where(entry => entry.Mission(engine.Difficulty) > 0)
+                    .OrderByDescending(entry => !entry.OnEscape && entry.AfterRound == state.BossesDefeated).FirstOrDefault()
+                    ?? throw new InvalidOperationException("No tavern for this chapter and difficulty.");
+                state.PendingTavernId = visit.Id;
+                state.TavernFromEscape = visit.OnEscape;
+            }
+            state.DebugRun = !(options?.GrantFeats == true);
+            // Validate that the staged encounter can actually be produced before committing.
+            engine.NextEncounter(state, Progress);
+            slot.Run = ToRecord(state);
+            return 0;
+        });
+    }
+#endif
+
     internal bool CanPlayRunScenario(RunDefinition definition, int scenario, RunDifficulty difficulty = RunDifficulty.Normal) =>
         CanPlayRunScenario(definition, scenario, VisibleSlot(definition, difficulty), RunOf(definition, difficulty),
             difficulty, Cleared(VisibleSlot(definition)));
 
-    // Usable returns null for both obsolete and newer definitions. Keep an active chapter or unseen
-    // banner from a newer build, or an unknown chapter at the same version, until its definition returns.
-    // Older versions and retired or acknowledged runs can be replaced without losing the slot's clears.
+    // Keep active progress and unseen end banners until their definition returns.
+    private static bool ProtectsStoredRun(RunDefinition definition, LocalRunRecord stored) =>
+        stored != null && (stored.Status == "Active" || (stored.Status != "Retired" && !stored.RunEndSeen))
+        && (stored.DefinitionVersion > definition.Version || (stored.DefinitionVersion == definition.Version
+            && stored.ChapterId != null && definition.Chapter(stored.ChapterId) == null));
+
+    // Regular starts keep the legacy replacement behavior for runs without chapters.
     private static bool CanPlayRunScenario(RunDefinition definition, int scenario, LocalRunSlot slot, RunState run,
-        RunDifficulty difficulty, IReadOnlyCollection<string> normalCleared)
-    {
-        LocalRunRecord stored = slot?.Run;
-        if (stored?.ChapterId != null && (stored.Status == "Active" || (stored.Status != "Retired" && !stored.RunEndSeen))
-            && (stored.DefinitionVersion > definition.Version || (stored.DefinitionVersion == definition.Version
-                && !definition.Chapters.Any(chapter => chapter.Id == stored.ChapterId))))
-            return false;
-        return definition.CanPlay(scenario, run, Cleared(slot), difficulty, normalCleared);
-    }
+        RunDifficulty difficulty, IReadOnlyCollection<string> normalCleared) =>
+        (slot?.Run?.ChapterId == null || !ProtectsStoredRun(definition, slot.Run))
+        && definition.CanPlay(scenario, run, Cleared(slot), difficulty, normalCleared);
 
     // Only a compatible run can be continued. StartRun separately checks whether it can be replaced.
     internal RunState RunOf(RunDefinition definition, RunDifficulty difficulty = RunDifficulty.Normal)
@@ -131,6 +350,9 @@ public sealed partial class LocalProfile
         RequireIdle(next);
         RunDefinition definition = engine.Definition;
         LocalRunSlot slot = Slot(next, definition, true, engine.Difficulty);
+#if !SOLOSTONE_RELEASE
+        slot.ChapterProgress.RemoveAll(row => row.ChapterId == TestBossHealth);
+#endif
         RunState current = Usable(definition, slot);
         if (current?.Status == RunStatus.Active) throw new InvalidOperationException("A run of " + definition.Id + " is already active.");
         int mission = scenario ?? definition.FirstScenario(engine.Difficulty);
@@ -198,6 +420,10 @@ public sealed partial class LocalProfile
             bool awardXp = bossFight && result != RunFightResult.Escaped
                 && (!engine.Definition.ExcludeTiesFromXp || result != RunFightResult.Tied);
             engine.ResolveFight(state, result, deckAdditions, passiveRemovals, edits, Cleared(slot));
+#if !SOLOSTONE_RELEASE
+            if (bossFight && result is RunFightResult.Won or RunFightResult.Lost)
+                slot.ChapterProgress.RemoveAll(row => row.ChapterId == TestBossHealth);
+#endif
             if (bossFight && engine.Definition.Chapter(state.ChapterId)?.Checkpoints(bossId) == true)
             {
                 if (result == RunFightResult.Won)
@@ -549,6 +775,14 @@ public sealed partial class LocalProfile
                 if (state.CheckpointBossId != null && (definition.Boss(state.CheckpointBossId) is not RunBoss checkpoint
                     || !definition.Chapter(state.ChapterId).Checkpoints(checkpoint.Id) || state.RemainingBossHealth > checkpoint.Health)) return null;
             }
+#if !SOLOSTONE_RELEASE
+            if (state.DebugRun && state.Status == RunStatus.Active && slot.ChapterProgress.FirstOrDefault(row =>
+                row.ChapterId == TestBossHealth && row.CheckpointBossId == state.NextBoss) is { } staged)
+            {
+                state.CheckpointBossId = staged.CheckpointBossId;
+                state.RemainingBossHealth = staged.RemainingBossHealth;
+            }
+#endif
             // An Active run that already defeated every boss of the mode cannot exist (the engine ends the run as Won on
             // the last boss): a corrupted save like that is not continued, so it cannot be retired for a full-clear payout.
             if (state.Status == RunStatus.Active && state.BossesDefeated >= definition.RoundsFor(state.ChapterId).Count) return null;

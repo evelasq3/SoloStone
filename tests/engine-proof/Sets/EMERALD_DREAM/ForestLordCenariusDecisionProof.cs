@@ -58,7 +58,7 @@ internal static class ForestLordCenariusDecisionProof
             CoreCostProof.Answer(game, chosen);
         }
         Core2026Proof.Check(p.Choice == null && !game.Resolution.HasSuspendedEffect && !Generic.HasDecisionPlay(p)
-            && juggler.AttackDamage == 2 + prompts && juggler.Health == 2 + 3 * prompts
+            && juggler.AttackDamage == juggler.Card.ATK + prompts && juggler.Health == juggler.Card.Health + 3 * prompts
             && p.Opponent.Hero.Health + p.Opponent.BoardZone.Sum(m => m.Health) == health + source.Card.Health - 1
             && p.Opponent.BoardZone.Single().Card.Id == id
             && ((Minion)source).AttackDamage == source.Card.ATK && ((Minion)source).Health == source.Card.Health,

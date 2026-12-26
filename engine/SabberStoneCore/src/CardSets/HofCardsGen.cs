@@ -583,7 +583,7 @@ namespace SabberStoneCore.CardSets
 			// --------------------------------------------------------
 			cards.Add("NEW1_027e", new CardDef(new Power
 			{
-				Enchant = Enchants.Enchants.GetAutoEnchantFromText("NEW1_027e")
+				Enchant = new Enchant(Effects.Attack_N(1), Effects.Health_N(1))
 			}));
 
 

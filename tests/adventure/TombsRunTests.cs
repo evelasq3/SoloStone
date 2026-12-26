@@ -7,6 +7,7 @@ using SabberStoneCore.CardSets.Client.Adventures.TombsOfTerror;
 using SabberStoneCore.Config;
 using SabberStoneCore.Enums;
 using SabberStoneCore.Model;
+using SabberStoneCore.Model.Entities;
 using SabberStoneCore.Tasks.PlayerTasks;
 
 internal static class TombsRunTests
@@ -278,8 +279,21 @@ internal static class TombsRunTests
             crossing.Player2.Hero.Damage = 220;
             TombsBossPhases.Advance(crossing);
             Check(crossing.Player2.Hero.Health == 80 && crossing.Player2.Hero.BaseHealth == 100
-                && crossing.Player2.Hero.HeroPower.Card.Id == TombsCampaign.BossPower("ULDA_BOSS_39h3", false).Id,
-                "double crossing selects deepest power in battle");
+                && crossing.Player2.Hero.Card.Id == "ULDA_BOSS_39h3"
+                && crossing.Player2.Hero.HeroPower.Card.Id == "ULDA_BOSS_39p3"
+                && crossing.Player2.Hero.HeroPower.Cost == 15,
+                "double crossing selects Normal Vesh Phase 3 hero and 15-mana Mur-nado");
+            Check(TombsCampaign.BossPower("ULDA_BOSS_39h2", false).Id == "ULDA_BOSS_39p2"
+                && TombsCampaign.BossPower("ULDA_BOSS_39h3", false).Id == "ULDA_BOSS_39p3"
+                && TombsCampaign.BossPower("ULDA_BOSS_39h2", true).Id == "ULDA_BOSS_39px2"
+                && TombsCampaign.BossPower("ULDA_BOSS_39h3", true).Id == "ULDA_BOSS_39px3"
+                && TombsCampaign.BossPower("ULDA_BOSS_37h3", false).Id == "ULDA_BOSS_37p3"
+                && TombsCampaign.BossPower("ULDA_BOSS_37h3", true).Id == "ULDA_BOSS_37px3"
+                && TombsCampaign.BossPower("ULDA_BOSS_38h2", false).Id == "ULDA_BOSS_38p1"
+                && TombsCampaign.BossPower("ULDA_BOSS_38h2", true).Id == "ULDA_BOSS_38px1"
+                && TombsCampaign.BossPower("ULDA_BOSS_40h2", false).Id == "ULDA_BOSS_40p2"
+                && TombsCampaign.BossPower("ULDA_BOSS_40h2", true).Id == "ULDA_BOSS_40px2",
+                "Normal and Heroic Plague Lord phase powers resolve cleanly without Heroic leak");
             profile.ResolveRunFight(normal, fight.Id, RunFightResult.Lost, out _, remainingBossHealth: crossing.Player2.Hero.Health);
             profile.MarkRunEndSeen(normal);
             Start(profile, heroic, chapter, TombsCampaign.Explorers[0]);
@@ -437,6 +451,7 @@ internal static class TombsRunTests
         var lordGame = GameFor(lordSpec);
         Check(lordGame.Player2.Hero.BaseHealth == 300 && lordGame.Player2.Hero.Damage == 50 && lordGame.Player2.Hero.Health == 250,
             $"expected 300 max / 50 dmg / 250 hp, got {lordGame.Player2.Hero.BaseHealth}/{lordGame.Player2.Hero.Damage}/{lordGame.Player2.Hero.Health}");
+        CheckPhaseCombatState(lordGame);
 
         // Escaped, HeroPowerChoice, PlagueLordDamage, and NextBossBonus must survive CloneExact, Snapshot round-trip, and rewind.
         var factsGame = GameFor(lordSpec);
@@ -460,6 +475,47 @@ internal static class TombsRunTests
             && TombsRules.PlagueLordDamage(factsGame) == 0
             && TombsRules.NextBossBonus(factsGame).Count == 0,
             "Tombs run facts reset on in-place rewind");
+    }
+
+    private static void CheckPhaseCombatState(Game game)
+    {
+        var boss = game.Player2;
+        var previous = boss.Hero;
+        var previousPower = previous.HeroPower;
+        previous.Damage = 102; // Set the fixture below the first threshold without firing a damage trigger.
+        var weapon = (Weapon)Entity.FromCard(boss, Cards.FromId("CS2_106"));
+        previous.AddWeapon(weapon);
+        weapon.Damage = 1;
+        previous.Armor = 7;
+        previous.IsFrozen = true;
+        previous.NumAttacksThisTurn = 1;
+        previous.IsExhausted = true;
+        previous.Fatigue = 2;
+        previous.DamageTakenThisTurn = 4;
+        Generic.AddEnchantmentBlock(game, Cards.FromId("CS2_017o"), previous, previous);
+        var claws = previous.AppliedEnchantments.Single(e => e.Card.Id == "CS2_017o");
+
+        TombsBossPhases.Advance(game);
+        Check(previous.Zone == boss.SetasideZone && previousPower.Zone == boss.SetasideZone && previous.ActivatedTrigger == null,
+            "retiring Vesh and his power leave play");
+        foreach (var copy in new[] { game, game.CloneExact(), Game.LoadSnapshot(game.SaveSnapshot()) })
+        {
+            var hero = copy.Player2.Hero;
+            Check(hero.Card.Id == "ULDA_BOSS_39h2" && hero.Health == 198 && hero.BaseHealth == 200
+                && hero.HeroPower.Card.Id == TombsCampaign.BossPower("ULDA_BOSS_39h2", false).Id && !hero.IsImmune,
+                "phase two hero, health, and power survive clone and snapshot");
+            Check(hero.Armor == 7 && hero.Weapon?.Id == weapon.Id && hero.Weapon.Durability == 1
+                && hero.IsFrozen && hero.NumAttacksThisTurn == 1 && hero.IsExhausted && hero.Fatigue == 2 && hero.DamageTakenThisTurn == 4
+                && hero.AppliedEnchantments.Any(e => e.Id == claws.Id && e.Target == hero && e.IsOneTurnActive),
+                "phase two retains combat state and the original attachment");
+            hero.Damage = 95;
+            Generic.DamageCharFunc(copy.Player1.Hero, hero, 17, false);
+            copy.DeathProcessingAndAuraUpdate();
+            var final = copy.Player2.Hero;
+            Check(final.Card.Id == "ULDA_BOSS_39h3" && final.Health == 95 && final.BaseHealth == 100
+                && final.HeroPower.Card.Id == TombsCampaign.BossPower("ULDA_BOSS_39h3", false).Id
+                && TombsBossPhases.PhasesEntered(copy) == 2, "phase two damage trigger reaches the last threshold after restore");
+        }
     }
 
     private static Game GameFor(EncounterSpec spec, int seed = 41)

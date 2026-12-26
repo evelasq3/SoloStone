@@ -19,7 +19,26 @@ namespace SabberStoneCore.Model
 {
 	public class TaskStack
 	{
-		public IList<IPlayable> Playables { get; set; }
+		private IList<IPlayable> _playables;
+
+		public IList<IPlayable> Playables
+		{
+			get
+			{
+				IList<IPlayable> rebound = null;
+				for (int i = 0; i < _playables?.Count; i++)
+				{
+					var playable = _playables[i];
+					var active = Actions.HeroSwapRules.ResolvePhaseHero(playable);
+					if (active == playable) continue;
+					// Selectors can return a shared or read-only list.
+					(rebound ??= _playables.ToList())[i] = active;
+				}
+				if (rebound != null) _playables = rebound;
+				return _playables;
+			}
+			set => _playables = value;
+		}
 		public bool Flag { get; set; }
 		public int Number { get; set; } = -1;
 		public int Number1 { get; set; } = -1;

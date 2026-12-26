@@ -17,6 +17,7 @@ using SabberStoneCore.Actions;
 using SabberStoneCore.Auras;
 using SabberStoneCore.Enchants;
 using SabberStoneCore.Conditions;
+using SabberStoneCore.EffectSystem;
 using SabberStoneCore.Enums;
 using SabberStoneCore.Model;
 using SabberStoneCore.Model.Entities;
@@ -31,6 +32,12 @@ namespace SabberStoneCore.CardSets
 {
 	public class GangsCardsGen
 	{
+		private static readonly Aura KabalLackeyAura = new Aura(AuraType.HAND, Effects.SetCost(1))
+		{
+			Condition = SelfCondition.IsSecret,
+			RemoveTrigger = (TriggerType.CAST_SPELL, SelfCondition.IsSecret)
+		};
+
 		private static void Druid(IDictionary<string, CardDef> cards)
 		{
 			// ----------------------------------------- MINION - DRUID
@@ -454,7 +461,15 @@ namespace SabberStoneCore.CardSets
 			// --------------------------------------------------------
 			cards.Add("CFM_066", new CardDef(new Power
 			{
-				PowerTask = new AddEnchantmentTask("EX1_612o", EntityType.CONTROLLER)
+				// 37.0: Kabal Lackey's Battlecry sets the next Secret played this turn to (1).
+				// Uses EX1_612o (which carries TAG_ONE_TURN_EFFECT = 1 for end-of-turn expiry)
+				// on the controller with a dedicated SetCost(1) aura so Kirin Tor Mage stays (0),
+				// the effect survives Kabal Lackey dying, and Game.Clone clones the aura instance.
+				PowerTask = new CustomTask((game, controller, source, target, stack) =>
+				{
+					var enchantment = Enchantment.GetInstance(controller, (IPlayable)source, controller, Cards.FromId("EX1_612o"));
+					KabalLackeyAura.Activate(enchantment);
+				})
 			}));
 
 			// ------------------------------------------ MINION - MAGE
@@ -916,7 +931,9 @@ namespace SabberStoneCore.CardSets
 			// --------------------------------------------------------
 			cards.Add("CFM_604", new CardDef(new Dictionary<PlayReq, int>() {{PlayReq.REQ_TARGET_TO_PLAY,0},{PlayReq.REQ_FRIENDLY_TARGET,0}}, new Power
 			{
-				PowerTask = new HealTask(12, EntityType.TARGET)
+				PowerTask = ComplexTask.Create(
+					new HealTask(12, EntityType.TARGET),
+					new DrawTask())
 			}));
 
 			// ----------------------------------------- SPELL - PRIEST
@@ -1121,9 +1138,12 @@ namespace SabberStoneCore.CardSets
 				Trigger = new Trigger(TriggerType.ATTACK)
 				{
 					TriggerSource = TriggerSource.SELF,
-					SingleTask = ComplexTask.Create(
-						new RandomCardTask(EntityType.OP_HERO),
-						new AddStackTo(EntityType.HAND))
+					SingleTask = EffectContext.Task(ctx =>
+					{
+						var chosen = ctx.PickRandomCard(Client.Sets.CoreCostPools.OtherClassCard(), recipeDbfId: Client.Core2026.ShakutheCollector.DbfId);
+						if (chosen != null) ctx.AddToHand(chosen.Id);
+						return TaskState.COMPLETE;
+					})
 				}
 			}));
 
@@ -1332,7 +1352,7 @@ namespace SabberStoneCore.CardSets
 			cards.Add("CFM_707", new CardDef(new Dictionary<PlayReq, int>() {{PlayReq.REQ_TARGET_IF_AVAILABLE,0}}, new Power
 			{
 				PowerTask = ComplexTask.Create(
-					new DamageTask(4, EntityType.TARGET, true),
+					new DamageTask(3, EntityType.TARGET, true),
 					ComplexTask.SummonJadeGolem(SummonSide.SPELL))
 			}));
 
@@ -1561,11 +1581,14 @@ namespace SabberStoneCore.CardSets
 			// --------------------------------------------------------
 			cards.Add("CFM_643", new CardDef(new Power
 			{
-				PowerTask = ComplexTask.Create(
-					new IncludeTask(EntityType.HAND),
-					new IncludeTask(EntityType.DECK, null, true),
-					new FilterStackTask(SelfCondition.IsWeapon),
-					new AddEnchantmentTask("CFM_643e", EntityType.STACK))
+				PowerTask = new CustomTask((g, c, s, t, stack) =>
+				{
+					if (c.Hero.Weapon == null) return;
+					foreach (var m in c.HandZone.OfType<Minion>().ToArray())
+						Generic.AddEnchantmentBlock(g, Cards.FromId("WON_117e"), (IPlayable)s, m);
+					foreach (var m in c.DeckZone.OfType<Minion>().ToArray())
+						Generic.AddEnchantmentBlock(g, Cards.FromId("WON_117e"), (IPlayable)s, m);
+				})
 			}));
 
 			// --------------------------------------- MINION - WARRIOR
@@ -1649,7 +1672,14 @@ namespace SabberStoneCore.CardSets
 			// --------------------------------------------------------
 			cards.Add("CFM_752", new CardDef(new Power
 			{
-				PowerTask = ComplexTask.BuffRandomMinion(EntityType.HAND, "CFM_752e", SelfCondition.HasTaunt)
+				PowerTask = ComplexTask.Create(
+					ComplexTask.DrawFromDeck(1, SelfCondition.IsMinion, SelfCondition.HasTaunt),
+					new CustomTask((g, c, s, t, stack) =>
+					{
+						foreach (var p in stack.Playables ?? System.Array.Empty<IPlayable>())
+							if (p.Zone == c.HandZone)
+								Generic.AddEnchantmentBlock(g, Cards.FromId("CFM_752e"), (IPlayable)s, p);
+					}))
 			}));
 
 			// ---------------------------------------- SPELL - WARRIOR
@@ -1666,7 +1696,7 @@ namespace SabberStoneCore.CardSets
 			// --------------------------------------------------------
 			cards.Add("CFM_940", new CardDef(new Power
 			{
-				PowerTask = new DiscoverTask(DiscoverType.TAUNT)
+				PowerTask = new DiscoverTask(DiscoverType.TAUNT, afterDiscoverTask: new AddEnchantmentTask("CFM_940e", EntityType.TARGET))
 			}));
 
 			// --------------------------------------- WEAPON - WARRIOR
@@ -1717,6 +1747,17 @@ namespace SabberStoneCore.CardSets
 				//Trigger = null,
 			}));
 
+			// ---------------------------------- ENCHANTMENT - NEUTRAL
+			// [WON_117e] Smuggling (*) - COST:0
+			// - Set: wonderlands,
+			// --------------------------------------------------------
+			// Text: +2/+2 from Hobart Grapplehammer.
+			// --------------------------------------------------------
+			cards.Add("WON_117e", new CardDef(new Power
+			{
+				Enchant = new Enchant(Effects.Attack_N(2), Effects.Health_N(2))
+			}));
+
 		}
 
 		private static void Neutral(IDictionary<string, CardDef> cards)
@@ -1748,7 +1789,10 @@ namespace SabberStoneCore.CardSets
 			// GameTag:
 			// - SPELLPOWER = 1
 			// --------------------------------------------------------
-			cards.Add("CFM_039", new CardDef());
+			cards.Add("CFM_039", new CardDef() { Configure = card => {
+				// 37.0: Street Trickster has Spell Damage +2 (the card file still carries the old tag).
+				card.SetPrintedSpellPower(2);
+			} });
 
 			// --------------------------------------- MINION - NEUTRAL
 			// [CFM_060] Red Mana Wyrm - COST:5 [ATK:2/HP:6]
@@ -2322,8 +2366,8 @@ namespace SabberStoneCore.CardSets
 			// --------------------------------------------------------
 			cards.Add("CFM_672", new CardDef(new Dictionary<PlayReq, int>() {{PlayReq.REQ_TARGET_IF_AVAILABLE,0},{PlayReq.REQ_MINION_TARGET,0},{PlayReq.REQ_FRIENDLY_TARGET,0}}, new Power
 			{
-				PowerTask = new CustomTask(SwapGoyaMinions)
-			}) { Configure = card => card.TargetingAvailabilityPredicate = (owner, _) => HasGoyaDeckMinion(owner) });
+				PowerTask = new CustomTask(SummonGoyaCopies)
+			}));
 
 			// --------------------------------------- MINION - NEUTRAL
 			// [CFM_685] Don Han'Cho
@@ -2633,11 +2677,11 @@ namespace SabberStoneCore.CardSets
 			// [CFM_020e] Raza Enchant (*) - COST:0
 			// - Set: gangs,
 			// --------------------------------------------------------
-			// Text: Your <b>Hero Power</b> costs (1).
+			// Text: Your <b>Hero Power</b> costs (0).
 			// --------------------------------------------------------
 			cards.Add("CFM_020e", new CardDef(new Power
 			{
-				Aura = new Aura(AuraType.HEROPOWER, Effects.SetCost(1))
+				Aura = new Aura(AuraType.HEROPOWER, Effects.SetCost(0))
 			}));
 
 			// ---------------------------------- ENCHANTMENT - NEUTRAL
@@ -3836,22 +3880,18 @@ namespace SabberStoneCore.CardSets
 
 		}
 
-		private static readonly ISimpleTask GoyaSwap = ComplexTask.Create(
-			new IncludeTask(EntityType.DECK),
-			new FilterStackTask(SelfCondition.IsMinion),
-			new RandomTask(1, EntityType.STACK),
+		private static readonly ISimpleTask SummonDeckCopy = ComplexTask.Create(
 			new RemoveFromDeck(EntityType.STACK),
-			new MoveToDeck(EntityType.TARGET),
-			new SummonTask(SummonSide.NUMBER));
+			new SummonTask());
 
-		private static bool HasGoyaDeckMinion(Controller owner) => owner.DeckZone.Any(p => p is Minion);
-
-		private static void SwapGoyaMinions(Game game, Controller owner, IEntity source, IPlayable target, TaskStack stack)
+		private static void SummonGoyaCopies(Game game, Controller owner, IEntity source, IPlayable target, TaskStack stack)
 		{
-			if (target is Minion && target.Zone == owner.BoardZone && HasGoyaDeckMinion(owner))
+			if (!(target is Minion) || target.Zone != owner.BoardZone) return;
+			foreach (var copy in owner.DeckZone.OfType<Minion>().Where(p => p.Card.IsSameCardAs(target.Card)).ToArray())
 			{
-				var swap = new TaskStack { Number = target.ZonePosition + 1 };
-				GoyaSwap.Process(game, owner, source, target, swap);
+				if (owner.BoardZone.IsFull) break;
+				var copyStack = new TaskStack { Playables = new IPlayable[] { copy } };
+				SummonDeckCopy.Process(game, owner, source, target, copyStack);
 			}
 		}
 

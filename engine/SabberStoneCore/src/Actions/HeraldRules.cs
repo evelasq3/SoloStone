@@ -12,10 +12,12 @@ namespace SabberStoneCore.Actions
     /// <summary>Herald progression belongs to the controller; realized Soldier scaling belongs to the entity.</summary>
     public static class HeraldRules
     {
-        // Engine-only count. Native 4327 meaning is unpinned; NativeMatch blocks it on every wire path.
+        // Retail replays (builds 253216/254477) confirm tag 4327 is the player entity's running Herald count (issue #746).
         public const GameTag Progress = (GameTag)4327;
         public const GameTag Profile = (GameTag)4534;
         public const GameTag Keyword = (GameTag)4309;
+        public const string OverrideSpawnPrefab = "CATAFX_Herald_OverrideSpawn_Super:743ad9355a1776f448601d9b65586c95";
+        public const string BuffPrefab = "CATAFX_Herald_Buff:c9f586688cdb6f04d8edca094bf6482b";
         // Script 2 is an instance-only initialized factor, not another increment counter.
         public const GameTag RealizedFactor = GameTag.TAG_SCRIPT_DATA_NUM_2;
         // Private tag storing a Soldier's realized factor (1, 2, or 4) on capture enchantments so resummons
@@ -136,8 +138,13 @@ namespace SabberStoneCore.Actions
                     && IsSoldier(controller.BoardZone.GetSlot(position).Card)
                     && controller.BoardZone.GetSlot(position)[GameTag.DISPLAYED_CREATOR] == source.Id)
                     position++;
-                Generic.SummonBlock(controller.Game, minion, position, source);
+                using (controller.Game.History ? controller.Game.PowerHistory.SummonSubSpell(OverrideSpawnPrefab, source.Id, minion.Id) : null)
+                    Generic.SummonBlock(controller.Game, minion, position, source);
                 id = minion.Id;
+            }
+            if (controller.Game.History)
+            {
+                using (controller.Game.PowerHistory.SubSpell(BuffPrefab, 0)) { }
             }
             // Provisional ordering: summon at the old tier; even a full board advances the count.
             controller[Progress] = Count(controller) + 1;

@@ -107,6 +107,25 @@ internal static class BatchCardGameplayProof
             "playing the friendly Pirate summons the transformed Patches from the deck");
     }
 
+    // The retired pre-rework Malorne shuffle-on-death behavior, kept as a cloned card so the canonical
+    // GVG_035 stays on its modern Dormant Deathrattle.
+    private static Card ShuffleBeast()
+    {
+        var card = Cards.FromId("GVG_035").Clone();
+        card.Power = new Power { DeathrattleTask = new MoveToDeck(EntityType.SOURCE) };
+        card.Dormant = null;
+        card.ConsumesHistory = false;
+        return card;
+    }
+
+    private static Minion SummonShuffleBeast(Controller p)
+    {
+        var minion = (Minion)Entity.FromCard(p, ShuffleBeast());
+        Generic.SummonBlock(p.Game, minion, -1, null);
+        p.Game.DeathProcessingAndAuraUpdate();
+        return minion;
+    }
+
     // Every death-history selection must see Malorne's death even though its body left the graveyard again
     // (review 2, findings 2, 3, 4, 11, 12) and every such card is enrolled as a history consumer (#13).
     private static void MalorneDeathSelection()
@@ -127,7 +146,7 @@ internal static class BatchCardGameplayProof
         var p = game.Player1;
         int deckSize = p.DeckZone.Count;
         Summon(p, "FP1_013");
-        var malorne = Summon(p, "GVG_035");
+        var malorne = SummonShuffleBeast(p);
         Kill(game, malorne);
         Core2026Proof.Check(p.DeckZone.Count == deckSize + 1 && p.GraveyardZone.IsEmpty,
             "fixture: Malorne died this turn and left the graveyard empty");
@@ -143,7 +162,7 @@ internal static class BatchCardGameplayProof
         var revenge = Add(p, "TRL_566");
         Core2026Proof.Check(!p.Options().Any(t => t.PlayerTaskType == PlayerTaskType.PLAY_CARD && t.Source?.Id == revenge.Id),
             "Revenge of the Wild is not playable before a friendly Beast died this turn");
-        malorne = Summon(p, "GVG_035");
+        malorne = SummonShuffleBeast(p);
         Kill(game, malorne);
         Core2026Proof.Check(p.GraveyardZone.IsEmpty && p.Options().Any(t => t.PlayerTaskType == PlayerTaskType.PLAY_CARD && t.Source?.Id == revenge.Id),
             "holding Revenge of the Wild after Malorne's death enumerates options without crashing and is playable");
@@ -155,10 +174,10 @@ internal static class BatchCardGameplayProof
         // Lesser Diamond Spellstone resurrects Malorne from the recorded death (#4).
         game = QuestLifecycleProof.Fixture();
         p = game.Player1;
-        malorne = Summon(p, "GVG_035");
+        malorne = SummonShuffleBeast(p);
         var creeper = Summon(p, "FP1_002");
         Kill(game, malorne);
-        Kill(game, Summon(p, "GVG_035"));
+        Kill(game, SummonShuffleBeast(p));
         Kill(game, creeper);
         Core2026Proof.Check(p.GraveyardZone.Count == 1 && p.GraveyardZone[0].Card.Id == "FP1_002",
             "fixture: only the Creeper body is in the graveyard");
@@ -179,7 +198,7 @@ internal static class BatchCardGameplayProof
         Kill(game, Summon(p.Opponent, "CS2_182"));
         Core2026Proof.Check(!p.Options().Any(t => t.PlayerTaskType == PlayerTaskType.PLAY_CARD && t.Source?.Id == witching.Id),
             "an enemy death does not make Witching Hour playable");
-        malorne = Summon(p, "GVG_035");
+        malorne = SummonShuffleBeast(p);
         Kill(game, malorne);
         Core2026Proof.Check(p.GraveyardZone.IsEmpty && p.Options().Any(t => t.PlayerTaskType == PlayerTaskType.PLAY_CARD && t.Source?.Id == witching.Id),
             "Malorne's recorded death makes Witching Hour playable with an empty graveyard");
@@ -191,7 +210,7 @@ internal static class BatchCardGameplayProof
         // N'Zoth selects its Deathrattle minions from the recorded deaths (#11).
         game = QuestLifecycleProof.Fixture();
         p = game.Player1;
-        malorne = Summon(p, "GVG_035");
+        malorne = SummonShuffleBeast(p);
         creeper = Summon(p, "FP1_002");
         var plain = Summon(p, "CS2_182");
         Kill(game, malorne);
@@ -214,7 +233,7 @@ internal static class BatchCardGameplayProof
         // Twilight's Call summons 1/1 copies of friendly Deathrattle minions that died, Malorne included (#11).
         game = QuestLifecycleProof.Fixture();
         p = game.Player1;
-        malorne = Summon(p, "GVG_035");
+        malorne = SummonShuffleBeast(p);
         creeper = Summon(p, "FP1_002");
         Kill(game, malorne);
         Kill(game, creeper);
@@ -253,7 +272,7 @@ internal static class BatchCardGameplayProof
     {
         var game = QuestLifecycleProof.Fixture();
         var owner = game.Player1;
-        var malorne = Summon(owner, "GVG_035");
+        var malorne = SummonShuffleBeast(owner);
         Kill(game, malorne);
         PlayEntity(game, owner, Generic.Draw(owner, malorne));
         malorne.Silence();
@@ -279,7 +298,7 @@ internal static class BatchCardGameplayProof
         {
             var game = QuestLifecycleProof.Fixture();
             var owner = game.Player1;
-            var malorne = Summon(owner, "GVG_035");
+            var malorne = SummonShuffleBeast(owner);
             Kill(game, malorne);
             Core2026Proof.Check(malorne.Zone == owner.DeckZone && !owner.GraveyardZone.Contains(malorne),
                 "Malorne has left the graveyard before " + id + " selects a death");
@@ -288,22 +307,22 @@ internal static class BatchCardGameplayProof
             switch (id)
             {
                 case "ICC_098":
-                    Core2026Proof.Check(owner.HandZone.Count(m => m.Card == malorne.Card) == 1,
+                    Core2026Proof.Check(owner.HandZone.Count(m => m.Card.Id == "GVG_035") == 1,
                         "Tomb Lurker adds the departed Malorne to hand");
                     break;
                 case "EDR_892":
                     Kill(game, consumer);
-                    Core2026Proof.Check(owner.BoardZone.Count(m => m.Card == malorne.Card) == 2,
+                    Core2026Proof.Check(owner.BoardZone.Count(m => m.Card.Id == "GVG_035") == 2,
                         "Ferocious Felbat resurrects and copies the departed Malorne");
                     break;
                 case "TRL_537":
-                    Core2026Proof.Check(consumer.AppliedEnchantments.Single(e => e.Card.Id == "TRL_537e").CapturedCard == malorne.Card,
+                    Core2026Proof.Check(consumer.AppliedEnchantments.Single(e => e.Card.Id == "TRL_537e").CapturedCard.Id == "GVG_035",
                         "Da Undatakah captures the departed Malorne's Deathrattle");
                     Kill(game, consumer);
                     Core2026Proof.Check(consumer.Zone == owner.DeckZone, "Da Undatakah executes Malorne's Deathrattle");
                     break;
             }
-            Core2026Proof.Check(malorne.Zone == owner.DeckZone && !owner.SetasideZone.Any(m => m.Card == malorne.Card),
+            Core2026Proof.Check(malorne.Zone == owner.DeckZone && !owner.SetasideZone.Any(m => m.Card.Id == "GVG_035"),
                 id + " leaves the original in deck and creates no placeholder");
         }
     }
@@ -317,10 +336,10 @@ internal static class BatchCardGameplayProof
         Kill(game, ogre);
         Core2026Proof.Check(game.HistoryFacts.Query.FriendlyDeathrattles(owner.Id).Single().EntityId == ogre.Id,
             "Soul of the Forest counts as a Deathrattle on Boulderfist Ogre's recorded death");
-        var malorne = Summon(owner, "GVG_035");
+        var malorne = SummonShuffleBeast(owner);
         Kill(game, malorne);
         var undatakah = (Minion)Play(game, owner, "TRL_537");
-        Core2026Proof.Check(undatakah.AppliedEnchantments.Single(e => e.Card.Id == "TRL_537e").CapturedCard == malorne.Card,
+        Core2026Proof.Check(undatakah.AppliedEnchantments.Single(e => e.Card.Id == "TRL_537e").CapturedCard.Id == "GVG_035",
             "Da Undatakah captures Malorne and skips Boulderfist Ogre's granted Deathrattle");
         Kill(game, undatakah);
         Core2026Proof.Check(undatakah.Zone == owner.DeckZone, "Da Undatakah executes Malorne's Deathrattle without a null task");
@@ -523,7 +542,7 @@ internal static class BatchCardGameplayProof
             });
             var game = QuestLifecycleProof.Fixture();
             var owner = game.Player1;
-            var beast = Summon(owner, "GVG_035");
+            var beast = SummonShuffleBeast(owner);
             var nonBeast = Summon(owner, "CS2_182");
             var stack = new TaskStack { Playables = new List<IPlayable> { beast, nonBeast } };
             var task = deathrattle ? archived.Power.DeathrattleTask : archived.Power.PowerTask;

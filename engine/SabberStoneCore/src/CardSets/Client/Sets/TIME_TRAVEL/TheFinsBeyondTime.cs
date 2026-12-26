@@ -33,8 +33,8 @@ namespace SabberStoneCore.CardSets.Client.Sets
         {
             var initial = game.Player1.DeckCards.Concat(game.Player2.DeckCards);
             if (initial.Any(card => card.Id == "TIME_706")) return true;
-            // Pinned/legacy replay pools cannot introduce an unadmitted identity.
-            if (game.LegacyPoolReplay || !game.OfflinePools.Standard.Any(card => card.CardId == "TIME_706")) return false;
+            // Pinned replay pools cannot introduce an unadmitted identity.
+            if (!game.OfflinePools.Standard.Any(card => card.CardId == "TIME_706")) return false;
             var pending = new Stack<Card>(initial);
             var seen = new HashSet<string>(StringComparer.Ordinal);
             while (pending.Count > 0)

@@ -32,7 +32,8 @@ public static class ConcessionTests
         SetHealth(game.Player2.Hero, 14);
         SetHealth(game.Player1.Hero, 23);
         // A public Deathrattle does not make the human's board less threatening.
-        OnBoard(game.Player1, "EX1_383");
+        // Keep the fixture's 10 total board attack (4 + 6) now that EX1_383 is an 8/8.
+        OnBoard(game.Player1, "EX1_383").AttackDamage = 6;
         foreach (var card in game.Player2.HandZone.Skip(2).ToArray())
             game.Player2.SetasideZone.Add(game.Player2.HandZone.Remove(card));
         return game;

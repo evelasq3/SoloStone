@@ -62,10 +62,10 @@ internal static class OfflinePoolTestRecipes
         finally { card.Power = original; }
     }
 
-    internal static EngineGame NewGame(bool opponent = false, bool legacy = false, CardClass hero = CardClass.MAGE)
+    internal static EngineGame NewGame(bool opponent = false, CardClass hero = CardClass.MAGE)
     {
         var game = new EngineGame(new GameConfig { RandomSeed = 71, StartPlayer = opponent ? 2 : 1,
-            SkipMulligan = true, History = true, Logging = false, LegacyPoolReplay = legacy,
+            SkipMulligan = true, History = true, Logging = false,
             Player1HeroClass = hero, Player2HeroClass = CardClass.WARRIOR, EnableCorpses = hero == CardClass.DEATHKNIGHT,
             Player1Deck = Enumerable.Repeat(Cards.FromId("CS2_231"), 30).ToList(),
             Player2Deck = Enumerable.Repeat(Cards.FromId("CS2_231"), 30).ToList() });

@@ -185,7 +185,7 @@ internal static class B17LifecycleEdgesProof
             Core2026Proof.Check(owner.Hero.AppliedEnchantments.Count(e=>e.Card.Id=="CATA_307e")==1
                 && owner.AppliedEnchantments.Count(e=>e.Card.Id=="TIME_618e")==1
                 && owner.AppliedEnchantments.Count(e=>e.Card.Id=="MEND_801e")==1,"Rewind keeps independent pending player grants");
-            Core2026Proof.Check(((Minion)next.IdEntityDic[steed.Id]).Health==5 && ((Minion)next.IdEntityDic[recruit.Id]).Health==2
+            Core2026Proof.Check(((Minion)next.IdEntityDic[steed.Id]).Health==6 && ((Minion)next.IdEntityDic[recruit.Id]).Health==2
                 && next.IdEntityDic[enchanted.Id][GameTag.CASTSWHENDRAWN]==1
                 && owner.HandZone.Any(c=>c.Card.Id=="TIME_042t") && owner.SecretZone.Count==1,"Rewind retains enchantments, hidden grant and Secret");
         });

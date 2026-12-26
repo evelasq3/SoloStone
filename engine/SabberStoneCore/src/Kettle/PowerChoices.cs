@@ -88,7 +88,7 @@ namespace SabberStoneCore.Kettle
 			// Assemble offers are previews. Neither the donor nor the selected half moves
             // into hand. Let ChoiceCardMgr conceal them together before the next prompt.
             var effect = game.Resolution.SuspendedEffect;
-            bool preview = !game.LegacyTwoBranchReplay && effect?.DecisionId == choice.DecisionId && effect.RecipeKey.StartsWith("assemble/", System.StringComparison.Ordinal);
+            bool preview = effect?.DecisionId == choice.DecisionId && effect.RecipeKey.StartsWith("assemble/", System.StringComparison.Ordinal);
             return new PowerEntityChoices(game)
 			{
 				ChoiceType = choice.ChoiceType,

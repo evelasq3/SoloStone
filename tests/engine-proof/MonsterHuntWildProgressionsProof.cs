@@ -137,11 +137,11 @@ internal static partial class MonsterHuntHeroesProof
         Check(quest.QuestProgress == 0 && game.Process(EndTurnTask.Any(enemy)), "Jungle Giants ignores the opponent");
         PlayCard(game, player, PlayToHand(player, "CS2_182"));
         Check(quest.QuestProgress == 0, "Jungle Giants ignores a friendly four-Attack minion");
-        for (int i = 1; i <= 5; i++)
+        for (int i = 1; i <= 4; i++)
         {
             PlayCard(game, player, PlayToHand(player, "CS2_200"));
-            Check(quest.QuestProgress == i && player.HandZone.Any(card => card.Card.Id == "UNG_116t") == (i == 5),
-                "Jungle Giants counts each qualifying summon and grants Barnabus only after five");
+            Check(quest.QuestProgress == i && player.HandZone.Any(card => card.Card.Id == "UNG_116t") == (i == 4),
+                "Jungle Giants counts each qualifying summon and grants Barnabus only after four");
         }
         PlayCard(game, player, player.HandZone.Single(card => card.Card.Id == "UNG_116t"));
         Check(player.DeckZone.Any(card => card.Card.Id == "CS2_029" && card.Cost == 4) &&

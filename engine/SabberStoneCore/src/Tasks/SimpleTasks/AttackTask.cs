@@ -37,18 +37,12 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 			var defenders = IncludeTask.GetEntities(_dType, in controller, source, target, stack?.Playables);
 			// Random/automatic casts (CastRandomSpellTask) can resolve without an attacker or defender.
 			if (attackers.Count == 0 || defenders.Count == 0) return TaskState.STOP;
-			var attacker = (ICharacter) attackers[0];
-			var defender = (ICharacter) defenders[0];
+			if (attackers[0] is not ICharacter attacker || defenders[0] is not ICharacter defender)
+				return TaskState.STOP;
 
-			if (defender is Minion dormant && dormant.Untouchable) return TaskState.STOP;
-            if (attacker is Minion sleeping && sleeping.Untouchable) return TaskState.STOP;
-
-			EventMetaData temp = game.CurrentEventData;
-			Generic.AttackBlock.Invoke(attacker.Controller, attacker, defender, true, false);
-			attacker.Controller.NumOptionsPlayedThisTurn--;
-			game.CurrentEventData = temp;
-
-			return TaskState.COMPLETE;
+			return Generic.ForcedAttack(attacker.Controller, attacker, defender, skipDeathPhase: false)
+				? TaskState.COMPLETE
+				: TaskState.STOP;
 		}
 	}
 }

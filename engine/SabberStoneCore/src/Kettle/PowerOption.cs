@@ -180,8 +180,7 @@ namespace SabberStoneCore.Kettle
 						Targets = targets.Any() ? targets.Select(p => p.ActionTarget.Id).Distinct().ToList() : null
 					}
 				};
-				if (!game.LegacyChoiceResolution)
-					AddBranches(mainOption, game.IdEntityDic[group.Key], group);
+				AddBranches(mainOption, game.IdEntityDic[group.Key], group);
 				result.PowerOptionList.Add(mainOption);
 			}
 
@@ -203,8 +202,7 @@ namespace SabberStoneCore.Kettle
 				.GroupBy(p => p.ChooseOne).ToDictionary(group => group.Key, group => group);
 			// Retail shows every Choose One branch while at least one is playable; an unplayable branch
 			// stays on the wire carrying its PlayError instead of disappearing (build-37.2 Morbid Swarm).
-			if (branchTasks.Count > 0 && !source.Game.LegacyChoiceResolution && !source.Game.LegacyTwoBranchReplay
-				&& !Actions.EitherSideRules.Supports(source.Card)
+			if (branchTasks.Count > 0 && !Actions.EitherSideRules.Supports(source.Card)
 				&& source.ChooseOnePlayables != null && !Actions.Generic.UsesChooseBoth(source))
 			{
 				for (int i = 0; i < source.ChooseOnePlayables.Length; i++)

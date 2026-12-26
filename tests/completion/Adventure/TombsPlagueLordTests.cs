@@ -3,10 +3,14 @@ using System.Linq;
 using SabberStoneCore.CardSets.Client.Adventures.TombsOfTerror;
 using SabberStoneCore.Config;
 using SabberStoneCore.Actions;
+using SabberStoneCore.Enchants;
 using SabberStoneCore.Enums;
 using SabberStoneCore.Kettle;
 using SabberStoneCore.Model;
 using SabberStoneCore.Model.Entities;
+using SabberStoneCore.Tasks.PlayerTasks;
+using SabberStoneCore.Tasks;
+using SabberStoneCore.Tasks.SimpleTasks;
 using static HK;
 
 /// <summary>Tombs of Terror: the four Plague Lords — their hero cards (the phases) and their Hero Powers.</summary>
@@ -61,9 +65,9 @@ internal static class TombsPlagueLordTests
         return game;
     }
 
-    private static TombsBossPhase Phase(int health, string power) => new TombsBossPhase
+    private static TombsBossPhase Phase(int health, string power, string hero = null) => new TombsBossPhase
     {
-        HealthAtOrBelow = health, HeroPowerCardId = power, Deck = new[] { Raider, Raider, Raider }, ExtraCards = new[] { Fireball },
+        HealthAtOrBelow = health, HeroCardId = hero, HeroPowerCardId = power, Deck = new[] { Raider, Raider, Raider }, ExtraCards = new[] { Fireball },
     };
 
     [CardTest("ULDA_BOSS_67h", "ULDA_BOSS_67p2", "ULDA_BOSS_67p2e", "ULDA_BOSS_67p3", "ULDA_BOSS_67t")]
@@ -72,7 +76,9 @@ internal static class TombsPlagueLordTests
         var lastPhase = Phase(100, "ULDA_BOSS_67p3");
         lastPhase.Deck = lastPhase.Deck.Concat(new[] { "ULDA_BOSS_67t" }).ToArray();
         Game game = LordGame("ULDA_BOSS_67h", "ULDA_BOSS_67p1", 201, Phase(200, "ULDA_BOSS_67p2"), lastPhase);
+        Hero tekahn = game.Player2.Hero;
         H.Play(game, Moonfire, game.Player2.Hero);
+        H.Check(game.Player2.Hero == tekahn && tekahn.Card.Id == "ULDA_BOSS_67h", "the curse phase keeps Tekahn's hero");
         H.Eq("ULDA_BOSS_67p2", game.Player2.Hero.HeroPower.Card.Id, "the curse phase starts at 200");
         H.EndTurn(game);
         game.Player2.BaseMana = 10;
@@ -86,6 +92,7 @@ internal static class TombsPlagueLordTests
         H.EndTurn(game);
         Hurt(game.Player2.Hero, game.Player2.Hero.Health - 101);
         H.Play(game, Moonfire, game.Player2.Hero);
+        H.Check(game.Player2.Hero == tekahn && tekahn.Card.Id == "ULDA_BOSS_67h", "the pyre phase keeps Tekahn's hero");
         H.Eq("ULDA_BOSS_67p3", game.Player2.Hero.HeroPower.Card.Id, "the pyre phase starts at 100");
         H.Check(game.Player2.BoardZone.Select(m => m.Card.Id).OrderBy(id => id).SequenceEqual(
             new[] { "OG_042", "OG_133", "OG_134", "OG_280" }), "The Final Plague summons the four Old Gods");
@@ -250,30 +257,270 @@ internal static class TombsPlagueLordTests
         "ULDA_BOSS_39h", "ULDA_BOSS_39h2", "ULDA_BOSS_39h3", "ULDA_BOSS_40h", "ULDA_BOSS_40h2", "ULDA_BOSS_40h3")]
     private static void APlagueLordChangesPhaseWhenDamageTakesItBelowAThreshold()
     {
-        foreach (string lord in new[] { "ULDA_BOSS_37h", "ULDA_BOSS_38h", "ULDA_BOSS_39h", "ULDA_BOSS_40h" })
-            foreach (string hero in new[] { lord, lord + "2", lord + "3" })
-            {
-                Game game = LordGame(hero, "ULDA_BOSS_37p3", 300, Phase(200, "ULDA_BOSS_40p3"), Phase(100, "ULDA_BOSS_37p1"));
-                Controller boss = game.Player2;
-                H.Eq(300, boss.Hero.Health, hero + ": the Health the run gave it");
-                Hurt(boss.Hero, 90);
-                H.Play(game, Fireball, boss.Hero);
-                H.Eq("ULDA_BOSS_37p3", boss.Hero.HeroPower.Card.Id, hero + ": above 200 Health nothing changes");
-                H.Eq(0, TombsBossPhases.PhasesEntered(game), hero + ": no phase entered");
-                H.Play(game, Fireball, boss.Hero);
-                H.Eq(198, boss.Hero.Health, hero + ": the damage is taken");
-                H.Eq("ULDA_BOSS_40p3", boss.Hero.HeroPower.Card.Id, hero + ": at 200 or less the next phase's Hero Power");
-                H.Eq(200, boss.Hero.BaseHealth, "phase two maximum Health");
-                H.Eq(1, TombsBossPhases.PhasesEntered(game), hero + ": one phase entered");
-                H.Eq(1, InHand(boss, Fireball), hero + ": the phase's extra card is drawn");
-                H.Check(boss.DeckZone.Count == 3 && InDeck(boss, Raider) == 3, hero + ": the deck is the phase's deck");
-                Hurt(boss.Hero, 95);
-                game.Player1.UsedMana = 0;
-                H.Play(game, Fireball, boss.Hero);
-                H.Eq("ULDA_BOSS_37p1", boss.Hero.HeroPower.Card.Id, hero + ": at 100 or less the last phase");
-                H.Eq(100, boss.Hero.BaseHealth, "phase three maximum Health");
-                H.Eq(2, TombsBossPhases.PhasesEntered(game), hero + ": two phases entered");
-            }
+        foreach (string hero in new[] { "ULDA_BOSS_37h", "ULDA_BOSS_38h", "ULDA_BOSS_39h", "ULDA_BOSS_40h" })
+        {
+            Game game = LordGame(hero, "ULDA_BOSS_37p3", 300, Phase(200, "ULDA_BOSS_40p3", hero + "2"), Phase(100, "ULDA_BOSS_37p1", hero + "3"));
+            Controller boss = game.Player2;
+            H.Eq(300, boss.Hero.Health, hero + ": the Health the run gave it");
+            Hurt(boss.Hero, 89);
+            H.Play(game, Fireball, boss.Hero);
+            H.Eq(205, boss.Hero.Health, "Health immediately before the first crossing");
+            H.Eq("ULDA_BOSS_37p3", boss.Hero.HeroPower.Card.Id, hero + ": above 200 Health nothing changes");
+            H.Eq(0, TombsBossPhases.PhasesEntered(game), hero + ": no phase entered");
+            game.Player1.UsedMana = 0;
+            H.Play(game, "EX1_279", boss.Hero);
+            H.Eq(195, boss.Hero.Health, hero + ": the damage is taken");
+            H.Eq(hero + "2", boss.Hero.Card.Id, "phase two hero");
+            H.Eq("ULDA_BOSS_40p3", boss.Hero.HeroPower.Card.Id, hero + ": at 200 or less the next phase's Hero Power");
+            H.Eq(200, boss.Hero.BaseHealth, "phase two maximum Health");
+            H.Eq(1, TombsBossPhases.PhasesEntered(game), hero + ": one phase entered");
+            H.Eq(1, InHand(boss, Fireball), hero + ": the phase's extra card is drawn");
+            H.Check(boss.DeckZone.Count == 3 && InDeck(boss, Raider) == 3, hero + ": the deck is the phase's deck");
+            Hurt(boss.Hero, 90);
+            game.Player1.UsedMana = 0;
+            H.Play(game, "EX1_279", boss.Hero);
+            H.Eq(hero + "3", boss.Hero.Card.Id, "phase three hero");
+            H.Eq(95, boss.Hero.Health, "phase three current Health");
+            H.Eq("ULDA_BOSS_37p1", boss.Hero.HeroPower.Card.Id, hero + ": at 100 or less the last phase");
+            H.Eq(100, boss.Hero.BaseHealth, "phase three maximum Health");
+            H.Eq(2, TombsBossPhases.PhasesEntered(game), hero + ": two phases entered");
+        }
+    }
+
+    [CardTest("ULDA_BOSS_37h3")]
+    private static void APlagueLordSkipsTheIntermediateHeroOnADoubleCrossing()
+    {
+        Game game = LordGame("ULDA_BOSS_37h", "ULDA_BOSS_37p1", 250,
+            Phase(200, "ULDA_BOSS_37p2", "ULDA_BOSS_37h2"), Phase(100, "ULDA_BOSS_37p3", "ULDA_BOSS_37h3"));
+        var oldHero = game.Player2.Hero;
+        Generic.DamageCharFunc(game.Player1.Hero, oldHero, 170, false);
+        game.DeathProcessingAndAuraUpdate();
+        var hero = game.Player2.Hero;
+        H.Check(hero.Card.Id == "ULDA_BOSS_37h3" && hero.HeroPower.Card.Id == "ULDA_BOSS_37p3",
+            "double crossing installs the final hero and power");
+        H.Check(hero.Health == 80 && hero.BaseHealth == 100 && TombsBossPhases.PhasesEntered(game) == 2, "double crossing preserves 80 Health");
+        H.Check(!game.IdEntityDic.Values.Any(e => e.Card.Id == "ULDA_BOSS_37h2" && !PayloadRules.IsStored(e)), "intermediate hero never enters play");
+    }
+
+    [CardTest("ULDA_BOSS_37h2")]
+    private static void RetaliationCrossingConsumesTheBossAttackAndWeaponUse()
+    {
+        Game game = LordGame("ULDA_BOSS_37h", "ULDA_BOSS_37p1", 201, Phase(200, "ULDA_BOSS_37p2", "ULDA_BOSS_37h2"));
+        var defender = H.Summon(game.Player1, "CS2_033");
+        H.EndTurn(game);
+        var boss = game.Player2;
+        var weapon = (Weapon)Entity.FromCard(boss, Cards.FromId("CS2_106"));
+        boss.Hero.AddWeapon(weapon);
+        H.Check(game.Process(boss.Options().OfType<HeroAttackTask>().Single(task => task.Target == defender)), "the boss attacks Water Elemental");
+        H.Check(boss.Hero.Card.Id == "ULDA_BOSS_37h2" && boss.Hero.Health == 198 && boss.Hero.DamageTakenThisTurn == 3,
+            "retaliation changes the phase and counts the damage on the new hero");
+        H.Check(boss.Hero.Weapon == weapon && weapon.Durability == 1 && boss.Hero.NumAttacksThisTurn == 1
+            && boss.Hero.IsExhausted && boss.Hero.IsFrozen, "the attack's durability, freeze and exhaustion apply to the phase hero");
+    }
+
+    [CardTest("ULDA_BOSS_37h2")]
+    private static void ShapeshiftAttackExpiresOnThePhaseHero()
+    {
+        Game game = LordGame("ULDA_BOSS_37h", "CS2_017", 201, Phase(200, "ULDA_BOSS_37p2", "ULDA_BOSS_37h2"));
+        H.EndTurn(game);
+        var boss = game.Player2;
+        var previous = boss.Hero;
+        boss.BaseMana = 10;
+        H.HeroPower(game);
+        H.Check(Has(previous, "CS2_017o") && previous.AttackDamage == 1 && previous.Armor == 1, "Shapeshift grants +1 Attack and 1 Armor");
+        Generic.DamageCharFunc(game.Player1.Hero, previous, 3, false);
+        H.Check(boss.Hero != previous && boss.Hero.Health == 199 && boss.Hero.AttackDamage == 1 && boss.Hero.Armor == 0,
+            "Shapeshift Attack carries across the phase change and the spent Armor stays spent");
+        H.EndTurn(game);
+        H.Eq(0, boss.Hero.AttackDamage, "Shapeshift Attack expires at the end of the turn");
+    }
+
+    [CardTest("ULDA_BOSS_37h2")]
+    private static void OtherTurnEffectsExpireOnThePhaseHero()
+    {
+        Game game = LordGame("ULDA_BOSS_37h", "ULDA_BOSS_37p1", 201, Phase(200, "ULDA_BOSS_37p2", "ULDA_BOSS_37h2"));
+        var boss = game.Player2;
+        var previous = boss.Hero;
+        new Effect(GameTag.ARMOR, EffectOperator.ADD, 3).ApplyTo(previous, oneTurnEffect: true);
+        new Effect(GameTag.IMMUNE, EffectOperator.SET, 1).ApplyTo(previous, oneTurnEffect: true);
+        new Effect(GameTag.CANT_BE_TARGETED_BY_OPPONENTS, EffectOperator.SET, 1).ApplyTo(previous, oneTurnEffect: true);
+        Hurt(previous, 2);
+        TombsBossPhases.Advance(game);
+        H.Check(boss.Hero != previous && boss.Hero.Armor == 3 && boss.Hero.IsImmune && boss.Hero.CantBeTargetedByOpponents,
+            "temporary Armor, Immunity and untargetability survive the crossing");
+        H.EndTurn(game);
+        H.Check(boss.Hero.Armor == 0 && !boss.Hero.IsImmune && !boss.Hero.CantBeTargetedByOpponents,
+            "all three effects expire on the phase hero");
+    }
+
+    [CardTest("ULDA_BOSS_37h2")]
+    private static void SpellwardJewelerProtectsThePhaseHeroUntilTheNextTurn()
+    {
+        Game game = LordGame("ULDA_BOSS_37h", "ULDA_BOSS_37p1", 201, Phase(200, "ULDA_BOSS_37p2", "ULDA_BOSS_37h2"));
+        var boss = game.Player2;
+        H.EndTurn(game);
+        boss.BaseMana = 10;
+        H.Play(game, "DAL_081");
+        var previous = boss.Hero;
+        var ward = previous.AppliedEnchantments.Single(e => e.Card.Id == "DAL_081e");
+        H.EndTurn(game);
+        game.Player1.BaseMana = 10;
+        var fireball = (Spell)H.Give(game.Player1, Fireball);
+        H.Play(game, "CS2_093"); // Consecration hits the enemy hero without targeting it.
+        H.Check(boss.Hero != previous && boss.Hero.Health == 199 && boss.Hero.AppliedEnchantments.Contains(ward) && ward.Target == boss.Hero,
+            "the existing Spellward attachment moves to the phase hero");
+        H.Check(boss.Hero.CantBeTargetedBySpells && boss.Hero.CantBeTargetedByHeroPowers, "both targeting protections still apply");
+        H.Check(!H.CanPlay(game, fireball, boss.Hero), "options exclude the phase hero as a Fireball target");
+        H.Check(!H.CanPlay(game, game.Player1.Hero.HeroPower, boss.Hero), "options exclude the phase hero as a Fireblast target");
+        H.EndTurn(game);
+        H.Check(!Has(boss.Hero, "DAL_081e") && !boss.Hero.CantBeTargetedBySpells && !boss.Hero.CantBeTargetedByHeroPowers,
+            "both targeting protections expire when the boss starts its next turn");
+        var wire = game.PowerHistory.Last.OfType<PowerHistoryTagChange>().ToArray();
+        foreach (var tag in new[] { GameTag.CANT_BE_TARGETED_BY_SPELLS, GameTag.CANT_BE_TARGETED_BY_HERO_POWERS })
+            H.Check(wire.Any(row => row.EntityId == boss.Hero.Id && row.Tag == tag && row.Value == 0),
+                "wire history clears " + tag + " on the phase hero");
+    }
+
+    [CardTest("ULDA_BOSS_37h2")]
+    private static void FireEaterAndPermanentStatsCarryAcrossThePhaseOnce()
+    {
+        Game game = LordGame("ULDA_BOSS_37h", "ULDA_BOSS_37p1", 201, Phase(200, "CS2_034", "ULDA_BOSS_37h2"));
+        var boss = game.Player2;
+        H.EndTurn(game);
+        boss.BaseMana = 10;
+        var fireEater = H.Play(game, "TRL_390");
+        var previous = boss.Hero;
+        Generic.AddEnchantmentBlock(game, H.Card("CS2_092e"), fireEater, previous); // Blessing of Kings.
+        H.Check(previous.HeroPowerDamage == 2 && previous.AttackDamage == 4 && previous.Health == 205, "both buffs are active before the crossing");
+        Generic.DamageCharFunc(game.Player1.Hero, previous, 6, false);
+        H.Check(boss.Hero != previous && boss.Hero.HeroPowerDamage == 2 && Has(boss.Hero, "TRL_390e2")
+            && boss.Hero.AttackDamage == 4 && boss.Hero.Health == 199 && boss.Hero.BaseHealth == 200,
+            "the phase hero keeps both buffs at their original strength");
+        H.HeroPower(game, game.Player1.Hero);
+        H.Eq(27, game.Player1.Hero.Health, "Fireblast deals 1 + 2 damage");
+        H.Check(boss.Hero.HeroPowerDamage == 0 && !Has(boss.Hero, "TRL_390e2"), "Fireblast consumes Flameweaving once");
+        H.EndTurn(game);
+        H.Eq(4, boss.Hero.AttackDamage, "the permanent Attack buff remains");
+    }
+
+    [CardTest("ULDA_BOSS_37h2")]
+    private static void ExplosiveTrapCrossingCompletesTheDeclaredAttack()
+    {
+        Game game = LordGame("ULDA_BOSS_37h", "ULDA_BOSS_37p1", 201, Phase(200, "ULDA_BOSS_37p2", "ULDA_BOSS_37h2"));
+        H.Play(game, "EX1_610");
+        H.EndTurn(game);
+        var boss = game.Player2;
+        var previous = boss.Hero;
+        var weapon = (Weapon)Entity.FromCard(boss, Cards.FromId("CS2_106"));
+        previous.AddWeapon(weapon);
+        H.Check(game.Process(boss.Options().OfType<HeroAttackTask>().Single(task => task.Target == game.Player1.Hero)), "the boss declares a face attack");
+        H.Check(boss.Hero != previous && boss.Hero.Health == 199, "Explosive Trap takes the boss into the next phase");
+        H.Eq(27, game.Player1.Hero.Health, "the phase hero hits for the weapon's 3 damage");
+        H.Check(boss.Hero.Weapon == weapon && weapon.Durability == 1 && boss.Hero.NumAttacksThisTurn == 1
+            && boss.Hero.IsExhausted && !boss.Hero.CanAttack, "the phase hero consumes one weapon use and its attack");
+        var wire = game.PowerHistory.Last.OfType<PowerHistoryTagChange>().ToArray();
+        H.Check(wire.Any(row => row.EntityId == game.Id && row.Tag == GameTag.PROPOSED_ATTACKER && row.Value == boss.Hero.Id)
+            && wire.Where(row => row.EntityId == boss.Hero.Id && row.Tag == GameTag.ATTACKING).Select(row => row.Value).SequenceEqual(new[] { 1, 0 }),
+            "attack history proposes the phase hero, then sets and clears its attacking flag");
+        var attack = game.HistoryFacts.Query.AttacksStarted().Last();
+        var combat = game.HistoryFacts.Query.CombatStarts().Single(c => c.AttackId == attack.AttackId);
+        H.Check(attack.AttackerId == previous.Id && combat.AttackerId == boss.Hero.Id && combat.TargetId == game.Player1.Hero.Id
+            && game.HistoryFacts.Query.AttacksFinished().Last().ReachedCombat, "history links the declared attack to the phase hero's combat");
+        game = Game.LoadSnapshot(game.SaveSnapshot());
+        H.Check(game.HistoryFacts.Query.CombatStarts().Any(c => c.AttackerId == game.Player2.Hero.Id), "combat evidence survives snapshot validation");
+    }
+
+    [CardTest("ULDA_BOSS_37h2")]
+    private static void GraveVengeanceHealsThePhaseHeroAfterEyeForAnEye()
+    {
+        Game game = LordGame("ULDA_BOSS_37h", "ULDA_BOSS_37p1", 201, Phase(200, "ULDA_BOSS_37p2", "ULDA_BOSS_37h2"));
+        H.Play(game, "EX1_132");
+        H.EndTurn(game);
+        var boss = game.Player2;
+        var previous = boss.Hero;
+        previous.AddWeapon((Weapon)Entity.FromCard(boss, Cards.FromId("ICC_829t")));
+
+        H.Attack(game, previous, game.Player1.Hero);
+
+        H.Eq("ULDA_BOSS_37h2", boss.Hero.Card.Id, "Eye for an Eye starts Phase 2");
+        H.Eq(200, boss.Hero.Health, "Grave Vengeance heals the active hero after 5 reflected damage");
+        H.Eq(25, game.Player1.Hero.Health, "the weapon hits for 5 damage");
+    }
+
+    [CardTest("ULDA_BOSS_37h2")]
+    private static void GraveVengeanceHealsThePhaseHeroOnRetaliation()
+    {
+        Game game = LordGame("ULDA_BOSS_37h", "ULDA_BOSS_37p1", 201, Phase(200, "ULDA_BOSS_37p2", "ULDA_BOSS_37h2"));
+        var boss = game.Player2;
+        var previous = boss.Hero;
+        previous.AddWeapon((Weapon)Entity.FromCard(boss, Cards.FromId("ICC_829t")));
+        previous[GameTag.ATK] = 2;
+        var attacker = H.Summon(game.Player1, Yeti);
+
+        H.Attack(game, attacker, previous);
+
+        H.Eq("ULDA_BOSS_37h2", boss.Hero.Card.Id, "combat damage starts Phase 2");
+        H.Eq(199, boss.Hero.Health, "Grave Vengeance heals the successor for 2 retaliation damage");
+        H.Eq(3, attacker.Health, "the attacker takes the defender's 2 damage");
+    }
+
+    [CardTest("ULDA_BOSS_37h2")]
+    private static void WretchedTillerPublishesOneDefendingPairForThePhaseHero()
+    {
+        Game game = LordGame("ULDA_BOSS_37h", "ULDA_BOSS_37p1", 201, Phase(200, "ULDA_BOSS_37p2", "ULDA_BOSS_37h2"));
+        var boss = game.Player2;
+        var previous = boss.Hero;
+        var tiller = H.Summon(game.Player1, "ICC_468");
+
+        H.Attack(game, tiller, previous);
+
+        H.Eq("ULDA_BOSS_37h2", boss.Hero.Card.Id, "Wretched Tiller starts Phase 2 before combat damage");
+        H.Eq(198, boss.Hero.Health, "the successor takes the combat hit");
+        var defending = game.PowerHistory.Last.OfType<PowerHistoryTagChange>()
+            .Where(row => row.Tag == GameTag.DEFENDING).Select(row => (row.EntityId, row.Value));
+        H.Check(defending.SequenceEqual(new[] { (boss.Hero.Id, 1), (boss.Hero.Id, 0) }),
+            "only the successor is marked defending and cleared, once each");
+    }
+
+    [CardTest("ULDA_BOSS_37h2")]
+    private static void AttackCanContinueAgainstAPhaseHero()
+    {
+        Game game = LordGame("ULDA_BOSS_37h", "ULDA_BOSS_37p1", 201, Phase(200, "ULDA_BOSS_37p2", "ULDA_BOSS_37h2"));
+        var boss = game.Player2;
+        var previous = boss.Hero;
+        var attacker = H.Summon(game.Player1, Yeti);
+        game.TriggerManager.AttackTrigger += _ => Generic.DamageCharFunc(attacker, previous, 2, false);
+        H.Attack(game, attacker, previous);
+        H.Check(boss.Hero != previous && boss.Hero.Health == 195 && attacker.NumAttacksThisTurn == 1
+            && !previous.IsDefending && !boss.Hero.IsDefending, "combat hits the successor and clears both defending flags");
+        H.Eq(boss.Hero.Id, game.HistoryFacts.Query.CombatStarts().Last().TargetId, "combat history names the successor defender");
+    }
+
+    [CardTest("ULDA_BOSS_37h2")]
+    private static void FrostboltFreezesThePhaseHero()
+    {
+        Game game = LordGame("ULDA_BOSS_37h", "ULDA_BOSS_37p1", 201, Phase(200, "ULDA_BOSS_37p2", "ULDA_BOSS_37h2"));
+        var boss = game.Player2;
+        var previous = boss.Hero;
+        H.Play(game, "CS2_024", previous);
+        H.Check(boss.Hero != previous && boss.Hero.Health == 198 && boss.Hero.IsFrozen && !previous.IsFrozen,
+            "Frostbolt damages the old hero and freezes the active phase hero");
+    }
+
+    [CardTest("ULDA_BOSS_37h2")]
+    private static void ChainedTasksFollowAPhaseHeroAlreadyOnTheStack()
+    {
+        Game game = LordGame("ULDA_BOSS_37h", "ULDA_BOSS_37p1", 201, Phase(200, "ULDA_BOSS_37p2", "ULDA_BOSS_37h2"));
+        var boss = game.Player2;
+        var previous = boss.Hero;
+        var player = game.Player1;
+        var source = H.Give(player, Fireball);
+        StateTaskList.Chain(
+            new IncludeTask(EntityType.TARGET),
+            new DamageTask(2, EntityType.STACK),
+            new AddEnchantmentTask("DAL_081e", EntityType.STACK)).Process(game, player, source, previous);
+        H.Check(boss.Hero != previous && boss.Hero.Health == 199 && Has(boss.Hero, "DAL_081e") && !Has(previous, "DAL_081e"),
+            "a follow-up enchantment resolves the hero saved before the damage task");
     }
 
     // ------------------------------------------------------------------ Vesh, Plague Lord of Murlocs
@@ -281,7 +528,7 @@ internal static class TombsPlagueLordTests
     [CardTest("ULDA_BOSS_39p1")]
     private static void MadeOfMurlocsIsImmuneAndLosesHealthWhenAMurlocDies()
     {
-        Game game = LordGame("ULDA_BOSS_39h", "ULDA_BOSS_39p1", 300, Phase(200, "ULDA_BOSS_39p2"));
+        Game game = LordGame("ULDA_BOSS_39h", "ULDA_BOSS_39p1", 300, Phase(200, "ULDA_BOSS_39p2", "ULDA_BOSS_39h2"));
         Controller boss = game.Player2;
         game.AuraUpdate();
         H.Check(boss.Hero.IsImmune, "Immune");
@@ -294,6 +541,7 @@ internal static class TombsPlagueLordTests
         Hurt(boss.Hero, 93);
         H.Kill(game, H.Summon(boss, Raider));
         H.Eq(198, boss.Hero.Health, "the loss that crosses the threshold");
+        H.Eq("ULDA_BOSS_39h2", boss.Hero.Card.Id, "the loss changes Vesh's hero");
         H.Eq("ULDA_BOSS_39p2", boss.Hero.HeroPower.Card.Id, "it enters the next phase");
         game.AuraUpdate();
         H.Check(!boss.Hero.IsImmune, "and is no longer Immune");

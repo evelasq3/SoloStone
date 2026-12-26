@@ -110,9 +110,11 @@ internal static partial class MonsterHuntHeroesProof
                 var oldHand = player.HandZone.Select(c => c.Id).ToHashSet();
                 int deck = player.DeckZone.Count;
                 Check(game.Process(EndTurnTask.Any(player)), source + " settles its owner-end trigger");
-                var gift = player.HandZone.Single(c => !oldHand.Contains(c.Id));
-                Check(pool.Contains(gift.Card.Id) && player.DeckZone.Count == deck, source + " creates a card in hand from the exact entourage");
-                observed.Add(gift.Card.Id);
+                int giftCount = source == "EX1_572" ? 2 : 1; // Ysera now adds two random Dream cards at turn end
+                var gifts = player.HandZone.Where(c => !oldHand.Contains(c.Id)).ToList();
+                Check(gifts.Count == giftCount && gifts.All(x => pool.Contains(x.Card.Id)) && player.DeckZone.Count == deck,
+                    source + " creates cards in hand from the exact entourage");
+                foreach (var gift in gifts) observed.Add(gift.Card.Id);
                 int hand = player.HandZone.Count;
                 Check(game.Process(EndTurnTask.Any(player.Opponent)) && player.HandZone.Count == hand + 1 && player.DeckZone.Count == deck - 1,
                     source + " gives nothing on the opponent's end turn beyond the next friendly turn draw");

@@ -134,41 +134,15 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 			Rarity rarity = Rarity.INVALID, GameTag[] gameTagFilter = null, Controller controller = null)
 		{
 			var pool = Cards.RandomPool(source.Game, PoolDestination.Hand, source, controller);
-			if (!pool.Legacy)
-			{
-				// The match's pool: a multi-class card counts for every class it lists, a dual-type minion for both
-				// types, and the generated card is never its own source.
-				var matches = (cardClass == CardClass.INVALID ? pool.All : pool.ClassOnly(cardClass)).Where(p =>
-					(cardType == CardType.INVALID || p.Type == cardType) &&
-					(cardSet == CardSet.INVALID || p.Set == cardSet) &&
-					(race == Race.INVALID || p.IsRace(race)) &&
-					(rarity == Rarity.INVALID || p.Rarity == rarity) &&
-					(gameTagFilter == null || Array.TrueForAll(gameTagFilter, gameTag => p.Tags.ContainsKey(gameTag)))).ToArray();
-				return pool.WithoutSource(matches, source);
-			}
-
-			IEnumerable<Card> cards = source.Game.FormatType == FormatType.FT_STANDARD
-				? Cards.AllStandard
-				: Cards.AllWild;
-
-			// DH/DK format pools is independent of the legacy global random pools and cache.
-			if (cardClass == CardClass.DEMONHUNTER || cardClass == CardClass.DEATHKNIGHT)
-				return Cards.FormatTypeClassCards(source.Game.FormatType)[cardClass].Where(p =>
-					(p.Class == cardClass || cardClass == CardClass.DEATHKNIGHT && p[GameTag.MULTIPLE_CLASSES] != 0) && (cardType == CardType.INVALID || p.Type == cardType) &&
-					(cardSet == CardSet.INVALID || p.Set == cardSet) &&
-					(race == Race.INVALID || p.IsRace(race)) && (rarity == Rarity.INVALID || p.Rarity == rarity) &&
-					(gameTagFilter == null || Array.TrueForAll(gameTagFilter, tag => p.Tags.ContainsKey(tag))) && !p.IsQuest).ToArray();
-
-			// Uncached: a source-keyed process cache leaked the first game's format and filters.
-			return cards.Where(p =>
+			// The match's pool: a multi-class card counts for every class it lists, a dual-type minion for both
+			// types, and the generated card is never its own source.
+			var matches = (cardClass == CardClass.INVALID ? pool.All : pool.ClassOnly(cardClass)).Where(p =>
 				(cardType == CardType.INVALID || p.Type == cardType) &&
-				(cardClass == CardClass.INVALID || p.Class == cardClass) &&
 				(cardSet == CardSet.INVALID || p.Set == cardSet) &&
-				(race == Race.INVALID || p.IsRaceForLegacyRandomPool(race)) &&
+				(race == Race.INVALID || p.IsRace(race)) &&
 				(rarity == Rarity.INVALID || p.Rarity == rarity) &&
-				(gameTagFilter == null ||
-				 Array.TrueForAll(gameTagFilter, gameTag => p.Tags.ContainsKey(gameTag))) &&
-				p[GameTag.QUEST] == 0).ToArray();
+				(gameTagFilter == null || Array.TrueForAll(gameTagFilter, gameTag => p.Tags.ContainsKey(gameTag)))).ToArray();
+			return pool.WithoutSource(matches, source);
 		}
 	}
 }

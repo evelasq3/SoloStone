@@ -49,7 +49,7 @@ internal static class LeagueRevivalProof
     {
         var game = StartEncounter("TB_LEAGUE_REVIVAL_Terraviss");
         GiveMana(game.Player1);
-        new SummonTask("ULD_309").Process(game, game.Player1, game.Player1.Hero, null);
+        new SummonTask("TLC_483").Process(game, game.Player1, game.Player1.Hero, null);
         foreach (var e in game.Player2.HandZone.ToList()) game.Player2.HandZone.Remove(e);
         string[] oppCards = { "CS2_029", "CS2_024", "EX1_277" };
         foreach (string id in oppCards)
@@ -74,12 +74,12 @@ internal static class LeagueRevivalProof
         var copied = game.Player1.HandZone.LastOrDefault(e => oppCards.Contains(e.Card.Id));
         Check(copied != null, "Madame Lazul discovered card matches opponent hand");
         Check(copied != null && copied.Cost == Math.Max(0, copied.Card.Cost - 1),
-            $"Madame Lazul triggers Dwarven Archaeologist Discover discount (base={copied?.Card.Cost}, actual={copied?.Cost})");
+            $"Madame Lazul triggers Vault Breaker Discover discount (base={copied?.Card.Cost}, actual={copied?.Cost})");
 
         // Hand-to-hand copy preserves handbuffs, cost reductions and duplicate printings in the opponent's hand.
         var buffedGame = StartEncounter("TB_LEAGUE_REVIVAL_Terraviss");
         GiveMana(buffedGame.Player1);
-        new SummonTask("ULD_309").Process(buffedGame, buffedGame.Player1, buffedGame.Player1.Hero, null);
+        new SummonTask("TLC_483").Process(buffedGame, buffedGame.Player1, buffedGame.Player1.Hero, null);
         foreach (var e in buffedGame.Player2.HandZone.ToList()) buffedGame.Player2.HandZone.Remove(e);
         var buffedYeti = (Minion)Entity.FromCard(buffedGame.Player2, Cards.FromId("CS2_182"));
         Generic.AddHandPhase(buffedGame.Player2, buffedYeti);
@@ -99,7 +99,7 @@ internal static class LeagueRevivalProof
             "Madame Lazul buffed copy choice accepted: " + err2);
         var handCopy = buffedGame.Player1.HandZone.OfType<Minion>().Last(m => m.Card.Id == "CS2_182");
         Check(handCopy.AttackDamage == 6 && handCopy.Health == 7 && handCopy.Cost == 1,
-            $"Madame Lazul preserves handbuffs and discounts while stacking Archaeologist (got {handCopy.AttackDamage}/{handCopy.Health} cost {handCopy.Cost})");
+            $"Madame Lazul preserves handbuffs and discounts while stacking Vault Breaker (got {handCopy.AttackDamage}/{handCopy.Health} cost {handCopy.Cost})");
     }
 
     private static void Terraviss()

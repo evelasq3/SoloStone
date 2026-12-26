@@ -51,22 +51,28 @@ internal static class ClassHeroesProof
         foreach (var format in new[] { FormatType.FT_STANDARD, FormatType.FT_WILD })
             Check(!Cards.IsFormatLegal(illidan, format) && !Cards.FormatTypeCards(format).Contains(illidan)
                 && Cards.FormatTypeClassCards(format).Values.All(pool => !pool.Contains(illidan)), "hero excluded from deck/random pools");
-        // Sir Finley's pool must retain its pre-DH contents and order.
+        // Sir Finley's pool: one basic Hero Power per class from the class's base hero (never a skin's variant),
+        // plus the Demon Hunter and Death Knight powers, each excluding the class I hold now.
         var discover = NewGame(CardClass.MAGE);
-        var expectedPowers = Cards.HeroCards().Where(c => !c.ExcludeFromLegacyRandomPools && c != discover.Player1.Hero.Card)
-            .Select(c => c[GameTag.HERO_POWER]).ToArray();
+        CardClass heldClass = discover.Player1.Hero.HeroPower?.Card.Class ?? discover.Player1.Hero.Card.Class;
+        var expectedPowers = Cards.HeroCards().Where(p => !p.ExcludeFromLegacyRandomPools
+                && p.Class != CardClass.NEUTRAL && p.Class != CardClass.INVALID)
+            .GroupBy(p => p.Class).Select(group => group.OrderBy(p => p.Id, StringComparer.Ordinal).First())
+            .Concat(new[] { Cards.FromId("HERO_10"), Cards.FromId("HERO_11") }.Where(h => h != null))
+            .Select(p => Cards.FromAssetId(p[GameTag.HERO_POWER]))
+            .Where(power => power.Class != heldClass).ToArray();
         new DiscoverTask(DiscoverType.BASIC_HEROPOWERS, 100).Process(discover, discover.Player1, discover.Player1.Hero, null);
         var offeredPowers = discover.Player1.Choice.Choices.Select(id => discover.IdEntityDic[id].Card.AssetId);
-        Check(offeredPowers.SequenceEqual(expectedPowers.Distinct()), "legacy basic-power Discover pool unchanged");
+        Check(offeredPowers.SequenceEqual(expectedPowers.Select(p => p.AssetId)), "basic-power Discover pool unchanged");
         var seededDiscover = NewGame(CardClass.MAGE);
         var baseline = seededDiscover.CloneExact();
-        var expectedChoices = DiscoverTask.GetChoices(new[] { expectedPowers.Distinct().Select(Cards.FromAssetId).ToArray() },
+        var expectedChoices = DiscoverTask.GetChoices(new[] { expectedPowers.ToArray() },
             3, baseline.Random).Select(c => c.AssetId).ToArray();
         new DiscoverTask(DiscoverType.BASIC_HEROPOWERS).Process(seededDiscover, seededDiscover.Player1,
             seededDiscover.Player1.Hero, null);
         Check(seededDiscover.Player1.Choice.Choices.Select(id => seededDiscover.IdEntityDic[id].Card.AssetId)
             .SequenceEqual(expectedChoices) && seededDiscover.Random.Next() == baseline.Random.Next(),
-            "legacy basic-power Discover choices and RNG consumption unchanged");
+            "basic-power Discover choices and RNG consumption unchanged");
         DemonHunterPools();
         DeathKnightPools();
         GhoulCharge();
@@ -79,9 +85,6 @@ internal static class ClassHeroesProof
         var game = new Game(new GameConfig {
             RandomSeed = seed, StartPlayer = 1, Shuffle = false, SkipMulligan = true,
             Logging = false, History = true, FormatType = format,
-            // These checks pin the frozen legacy pools (DH/DK shapes) that records written before the match random
-            // pool policy still replay. Games on the match pool are proved by MatchRandomPoolProof/MatchRandomSamplerProof.
-            UnversionedRandomPoolReplay = true,
             Player1HeroClass = heroClass, Player1HeroCard = explicitHero ? Cards.HeroCard(heroClass) : null,
             Player1Deck = Enumerable.Repeat(Cards.FromId(deckCard), 30).ToList(),
             Player2Deck = Enumerable.Repeat(Cards.FromId("CS2_179"), 30).ToList()
@@ -108,10 +111,12 @@ internal static class ClassHeroesProof
                     var offered = p.Choice?.Choices.Select(id => game.IdEntityDic[id].Card).ToArray() ?? Array.Empty<Card>();
                     Check(state == TaskState.COMPLETE && offered.Length > 0,
                         "DH Discover has choices " + format);
+                    // A multi-class card counts for every class it lists (a reprint of one class is the same card),
+                    // so class membership follows the shared deck rule, not the primary class field.
                     Check(offered.All(c => c.Collectible && c.Implemented && c.Type != CardType.HERO
-                        && (format != FormatType.FT_STANDARD || Cards.StandardSets.Contains(c.Set))
+                        && (format != FormatType.FT_STANDARD || StandardSets.CollectibleIds.Contains(c.Id))
                         && (weapons ? c.Type == CardType.WEAPON && Cards.HeroClasses.Contains(c.Class)
-                            : c.Class == CardClass.DEMONHUNTER || c.Class == CardClass.NEUTRAL)),
+                            : CardClassRules.IsAllowedInDeck(c, CardClass.DEMONHUNTER))),
                         "DH Discover class/format/implementation " + format);
                 }
                 catch (Exception ex) { failures.Add(format + (weapons ? " weapons: " : " own class: ") + ex.Message); }
@@ -127,7 +132,7 @@ internal static class ClassHeroesProof
         var legacyMinions = Offer(legacyMage, legacyMage.Player1, new DiscoverTask(DiscoverType.MINION));
         long legacyMinionRng = legacyMage.Random.NextLong();
         Offer(legacyMage, legacyMage.Player1, new DiscoverTask(DiscoverType.OP_HERO));
-        // NewGame uses unversioned replay. Independently exclude post-legacy Wild waves (Wave 7 + DH Basic Legacy + Scholomance) from the pre-wave roster.
+        // The static controller pools hold the legacy roster; Wave 7 + DH Basic Legacy + Scholomance live only in the modern match pool.
         var outland = new HashSet<string>();
         SabberStoneCore.CardSets.Client.Sets.Wild.BlackTemple.BtDemonHunterCards.Apply(
             (_, id, _) => { if (Cards.FromId(id).Collectible) outland.Add(id); });
@@ -135,17 +140,28 @@ internal static class ClassHeroesProof
         SabberStoneCore.CardSets.Client.Sets.Wild.ScholomanceDemonHunterCards.Apply(
             (_, id, _) => { if (Cards.FromId(id).Collectible) outland.Add(id); });
         Check(outland.Count == 47, "Wave 7 + DH Basic Legacy + Scholomance add 47 Demon Hunter collectibles");
-        var postFreeze = new HashSet<string> { "BAR_891", "TID_703" };
         foreach (var format in new[] { FormatType.FT_WILD, FormatType.FT_STANDARD, FormatType.FT_WILD })
         foreach (int seed in new[] { 7, 123 })
         {
-            var expectedClass = Cards.All.Where(c => c.Collectible && c.Implemented && c.Type != CardType.HERO
-                && c.Class == CardClass.DEMONHUNTER && !outland.Contains(c.Id) && !postFreeze.Contains(c.Id)
-                && (format != FormatType.FT_STANDARD || Cards.StandardSets.Contains(c.Set))).ToArray();
-            string deckCard = expectedClass.FirstOrDefault()?.Id ?? "CS2_179";
+            var roster = Cards.All.Where(c => c.Collectible && c.Implemented && c.Type != CardType.HERO
+                && (c.Class == CardClass.DEMONHUNTER || c[GameTag.MULTIPLE_CLASSES] != 0 && CardClassRules.IsAllowedInDeck(c, CardClass.DEMONHUNTER))
+                ).ToArray();
+            // Glimmerroot's "actual deck card" must be a card the match pool itself holds: seed the deck
+            // with the first implemented DH-primary roster card the (format-independent) pool scope contains.
+            var poolScope = Cards.RandomPool(NewGame(CardClass.DEMONHUNTER, format: format), controller: null).All;
+            string deckCard = roster.FirstOrDefault(c => c.Class == CardClass.DEMONHUNTER && poolScope.Any(x => x.Id == c.Id))?.Id ?? "CS2_179";
+            var unlocked = GenerationBans.Unlocked(Enumerable.Repeat(Cards.FromId(deckCard), 30));
             var game = NewGame(CardClass.DEMONHUNTER, format: format, seed: seed, deckCard: deckCard);
             var p = game.Player1;
             var pool = format == FormatType.FT_STANDARD ? p.Standard : p.Wild;
+            // Controller Standard/Wild are the static legacy pools; the generation tasks resolve through the match pool.
+            var matchPool = Cards.RandomPool(game, controller: p);
+            var matchClass = matchPool.ClassOnly(CardClass.DEMONHUNTER).ToArray();
+            var matchClassAndNeutral = matchPool.ClassAndNeutral(CardClass.DEMONHUNTER).ToArray();
+            // The match pool's scope follows game.PoolFormat (declared Standard here), never FormatType:
+            // the implemented roster cards the pool actually holds, minus generation bans.
+            var poolSet = new HashSet<Card>(matchPool.All);
+            var expectedClass = roster.Where(c => poolSet.Contains(c) && !GenerationBans.Banned(c, unlocked)).ToArray();
             Check(pool.All(c => c.Collectible && c.Implemented && c.Type != CardType.HERO
                 && (c.Class == CardClass.DEMONHUNTER || c.Class == CardClass.NEUTRAL && c.MultiClassGroup == 0)
                 && (format != FormatType.FT_STANDARD || Cards.StandardSets.Contains(c.Set))), "DH controller pool legality");
@@ -156,13 +172,16 @@ internal static class ClassHeroesProof
                     + "DINO_138 EDR_842 EDR_890 EDR_891 EDR_892 FIR_904 JAIL_890 TIME_449 TLC_630 TLC_631 TLC_833 TLC_840 TLC_901 TLC_902 TLC_903").Split(' ')
                     : Array.Empty<string>());
             Check(requiredClassIds.All(id => pool.Any(c => c.Id == id)), "DH pool retains independently required integration IDs");
-            Check(pool.Where(c => c.Class == CardClass.DEMONHUNTER).SequenceEqual(expectedClass),
-                "DH replay pool matches the pre-Outland implemented class roster");
+            Check(matchClass.Length == expectedClass.Length && !matchClass.Except(expectedClass).Any() && !expectedClass.Except(matchClass).Any(),
+                "DH match pool matches the implemented class roster; pool-only: " +
+                string.Join(",", matchClass.Except(expectedClass).Select(c => c.Id + ":" + c.Implemented + "/" + c.Collectible + "/" + c.Class + "/" + c[GameTag.MULTIPLE_CLASSES])) +
+                "; roster-only: " +
+                string.Join(",", expectedClass.Except(matchClass).Select(c => c.Id)));
             foreach (var type in new[] { CardType.SPELL, CardType.MINION, CardType.HERO })
                 CheckDiscover(game, p, new DiscoverTask(type, CardClass.DEMONHUNTER),
                     expectedClass.Where(c => c.Type == type).ToArray(), "explicit typed DH Discover");
             CheckDiscover(game, p, new DiscoverTask(DiscoverType.MINION),
-                pool.Where(c => c.Type == CardType.MINION && !c.IsQuest).ToArray(),
+                matchClassAndNeutral.Where(c => c.Type == CardType.MINION && !c.IsQuest).ToArray(),
                 "typed Discover ignores warmed legacy caches and uses DH/neutral pool");
             CheckDiscover(game, p.Opponent, new DiscoverTask(DiscoverType.OP_HERO),
                 expectedClass.Where(c => !c.IsQuest).ToArray(), "opponent DH Discover");
@@ -200,7 +219,8 @@ internal static class ClassHeroesProof
             }
             SpecificTask.CastRandomSecret(CardClass.DEMONHUNTER).Process(game, p, p.Hero, null);
             Check(p.SecretZone.Count == 0, "DH without secrets is no-op");
-            var glimmerroot = Offer(game, p.Opponent, SpecificTask.CuriousGlimmerroot);
+            var glimmerroot = Offer(game, p.Opponent, SpecificTask.CuriousGlimmerroot)
+                .Select(c => Cards.FromId(c.Id)).ToArray();
             Check(glimmerroot.Length == Math.Min(3, expectedClass.Length)
                 && glimmerroot.Distinct().Count() == glimmerroot.Length
                 && glimmerroot.All(expectedClass.Contains)
@@ -253,8 +273,9 @@ internal static class ClassHeroesProof
                     var offered = p.Choice?.Choices.Select(id => game.IdEntityDic[id].Card).ToArray() ?? Array.Empty<Card>();
                     Check(state == TaskState.COMPLETE && offered.Length > 0,
                         "DK Discover has choices " + format);
+                    var scope = Cards.RandomPool(game).All;
                     Check(offered.All(c => c.Collectible && c.Implemented && c.Type != CardType.HERO
-                        && (format != FormatType.FT_STANDARD || (weapons ? Cards.StandardSets.Contains(c.Set) : Cards.Standard[CardClass.DEATHKNIGHT].Contains(c)))
+                        && scope.Contains(c)
                         && (weapons ? c.Type == CardType.WEAPON && Cards.HeroClasses.Contains(c.Class)
                             : CardClassRules.IsAllowedInDeck(c, CardClass.DEATHKNIGHT))),
                         "DK Discover class/format/implementation " + format);
@@ -275,13 +296,25 @@ internal static class ClassHeroesProof
         foreach (var format in new[] { FormatType.FT_WILD, FormatType.FT_STANDARD, FormatType.FT_WILD })
         foreach (int seed in new[] { 7, 123 })
         {
-            var expectedClass = Cards.All.Where(c => c.Collectible && c.Implemented && c.Type != CardType.HERO
+            var roster = Cards.All.Where(c => c.Collectible && c.Implemented && c.Type != CardType.HERO
                 && (c.Class == CardClass.DEATHKNIGHT || c[GameTag.MULTIPLE_CLASSES] != 0 && CardClassRules.IsAllowedInDeck(c, CardClass.DEATHKNIGHT))
-                && Runes(c) < 3 && (format != FormatType.FT_STANDARD || StandardSets.CollectibleIds.Contains(c.Id))).ToArray();
-            string deckCard = expectedClass.FirstOrDefault()?.Id ?? "CS2_179";
+                && Runes(c) < 3).ToArray();
+            // Glimmerroot's "actual deck card" must be a card the match pool itself holds: seed the deck
+            // with the first implemented DK roster card the (format-independent) pool scope contains.
+            var poolScope = Cards.RandomPool(NewGame(CardClass.DEATHKNIGHT, format: format), controller: null).All;
+            string deckCard = roster.FirstOrDefault(c => poolScope.Any(x => x.Id == c.Id))?.Id ?? "CS2_179";
+            var unlocked = GenerationBans.Unlocked(Enumerable.Repeat(Cards.FromId(deckCard), 30));
             var game = NewGame(CardClass.DEATHKNIGHT, format: format, seed: seed, deckCard: deckCard);
             var p = game.Player1;
             var pool = format == FormatType.FT_STANDARD ? p.Standard : p.Wild;
+            // Controller Standard/Wild are the static legacy pools; the generation tasks resolve through the match pool.
+            var matchPool = Cards.RandomPool(game, controller: p);
+            var matchClass = matchPool.ClassOnly(CardClass.DEATHKNIGHT).ToArray();
+            var matchClassAndNeutral = matchPool.ClassAndNeutral(CardClass.DEATHKNIGHT).ToArray();
+            // The match pool's scope follows game.PoolFormat (declared Standard here), never FormatType:
+            // the implemented roster cards the pool actually holds, minus generation bans.
+            var poolSet = new HashSet<Card>(matchPool.All);
+            var expectedClass = roster.Where(c => poolSet.Contains(c) && !GenerationBans.Banned(c, unlocked)).ToArray();
             Check(pool.All(c => c.Collectible && c.Implemented && c.Type != CardType.HERO
                 && CardClassRules.IsAllowedInDeck(c, CardClass.DEATHKNIGHT)
                 && (format != FormatType.FT_STANDARD || (c.Class == CardClass.NEUTRAL && c[GameTag.MULTIPLE_CLASSES] == 0 ? Cards.StandardSets.Contains(c.Set) : StandardSets.CollectibleIds.Contains(c.Id)))), "DK controller pool legality");
@@ -289,13 +322,15 @@ internal static class ClassHeroesProof
             var requiredClassIds = ("BE_284 BE_325 CATA_467 CATA_469 CORE_EDR_002 CORE_RLK_062 CORE_RLK_121 "
                 + "EDR_812 EDR_816 JAIL_440 JAIL_441 JAIL_445 JAIL_450 JAIL_454 RLK_708 RLK_958 TIME_611 TLC_401 TLC_439 TLC_443 END_002 END_004").Split(' ');
             Check(requiredClassIds.All(id => pool.Any(c => c.Id == id)), "DK pool retains independently required integration IDs");
-            Check(pool.Where(c => c.Class == CardClass.DEATHKNIGHT || c[GameTag.MULTIPLE_CLASSES] != 0).SequenceEqual(expectedClass),
-                "DK own pool includes implemented collectible, excludes hero/unimplemented");
+            Check(matchClass.Length == expectedClass.Length && !matchClass.Except(expectedClass).Any() && !expectedClass.Except(matchClass).Any(),
+                "DK own pool includes implemented collectible, excludes hero/unimplemented; pool-only: " +
+                string.Join(",", matchClass.Except(expectedClass).Select(c => c.Id)) + "; roster-only: " +
+                string.Join(",", expectedClass.Except(matchClass).Select(c => c.Id)));
             foreach (var type in new[] { CardType.SPELL, CardType.MINION, CardType.HERO })
                 CheckDiscover(game, p, new DiscoverTask(type, CardClass.DEATHKNIGHT),
                     expectedClass.Where(c => c.Type == type).ToArray(), "explicit typed DK Discover");
             CheckDiscover(game, p, new DiscoverTask(DiscoverType.MINION),
-                pool.Where(c => c.Type == CardType.MINION && !c.IsQuest).ToArray(),
+                matchClassAndNeutral.Where(c => c.Type == CardType.MINION && !c.IsQuest).ToArray(),
                 "typed Discover ignores warmed legacy caches and uses DK/neutral pool");
             CheckDiscover(game, p.Opponent, new DiscoverTask(DiscoverType.OP_HERO),
                 expectedClass.Where(c => !c.IsQuest).ToArray(), "opponent DK Discover");
@@ -347,7 +382,7 @@ internal static class ClassHeroesProof
         {
             var fill = new Game(new GameConfig { RandomSeed = 41, StartPlayer = 1, SkipMulligan = true,
                 Logging = false, Player1HeroClass = CardClass.DEATHKNIGHT, Player2HeroClass = CardClass.DEATHKNIGHT,
-                FormatType = format, FillDecks = true, UnversionedRandomPoolReplay = true });
+                FormatType = format, FillDecks = true });
             fill.StartGame();
             Check(fill.Player1.DeckCards.Count == 30 && fill.Player2.DeckCards.Count == 30
                 && fill.Player1.DeckCards.Concat(fill.Player2.DeckCards).All(c => CardClassRules.IsAllowedInDeck(c, CardClass.DEATHKNIGHT)),
@@ -418,7 +453,9 @@ internal static class ClassHeroesProof
                 foreach (var cls in dkFirst ? new[] { CardClass.DEATHKNIGHT, CardClass.MAGE } : new[] { CardClass.MAGE, CardClass.DEATHKNIGHT })
                 {
                     var game = NewGame(cls, format: format, seed: seed); var p = game.Player1;
-                    var expectedPool = (format == FormatType.FT_STANDARD ? p.Standard : p.Wild)
+                    // The summon resolves through the match pool (PoolDestination.Summon), not the static class pools.
+                    var expectedPool = Cards.RandomPool(game, PoolDestination.Summon, controller: p)
+                        .ClassAndNeutral(cls)
                         .Where(c => c.Type == CardType.MINION && c[GameTag.RARITY] == (int)Rarity.LEGENDARY).ToList();
                     var rng = game.Random.Clone(); var expected = new List<string>();
                     for (int i = 0; i < 5; i++) { var pick = expectedPool.Choose(rng); expected.Add(pick.Id); expectedPool.Remove(pick); }

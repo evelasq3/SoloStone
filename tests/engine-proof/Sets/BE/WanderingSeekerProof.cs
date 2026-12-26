@@ -18,11 +18,11 @@ internal static class WanderingSeekerProof
         Play(g, p, "EX1_134"); Core2026Proof.Check(p.Opponent.Hero.Armor == armor - 3, "first card Combo keyword triggers without active Combo effect");
         var enemy = Summon(p.Opponent, "CS2_182"); armor = p.Opponent.Hero.Armor;
         Play(g, p, "EX1_134", p.Opponent.Hero);
-        Core2026Proof.Check((enemy.Health == 2 && p.Opponent.Hero.Armor == armor - 2) || (enemy.Health == 5 && p.Opponent.Hero.Armor == armor - 5), "random trigger selects only enemy minion or hero");
+        Core2026Proof.Check((enemy.Health == 2 && p.Opponent.Hero.Armor == armor - 3) || (enemy.Health == 5 && p.Opponent.Hero.Armor == armor - 6), "random trigger selects only enemy minion or hero");
         var clone = g.Clone(); var cp = clone.Player1; ClearBoard(clone, cp.Opponent); int cloneArmor = cp.Opponent.Hero.Armor;
         Play(clone, cp, "EX1_124", cp.Opponent.Hero);
         Core2026Proof.Check(cp.Opponent.Hero.Armor == cloneArmor - 7, "clone combines four Eviscerate and three Seeker damage against sole enemy hero");
-        Core2026Proof.Check(p.Opponent.Hero.Armor == (enemy.Health == 2 ? armor - 2 : armor - 5), "original unaffected by clone trigger");
+        Core2026Proof.Check(p.Opponent.Hero.Armor == (enemy.Health == 2 ? armor - 3 : armor - 6), "original unaffected by clone trigger");
         End(g); armor = p.Opponent.Hero.Armor; Play(g, p.Opponent, "EX1_124", p.Hero);
         Core2026Proof.Check(p.Opponent.Hero.Armor == armor, "opponent Combo no trigger"); End(g);
         Play(g, p, "BE_228", source); armor = p.Opponent.Hero.Armor; int enemyHealth = enemy.Health;

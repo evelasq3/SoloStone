@@ -17,22 +17,22 @@ internal static class HeistCatalog
     internal const string Id = "dalaran-heist";
     private const string Bob = "dala-boss-99h", Bartendotron = "dala-boss-98h";
 
-    private static readonly (string Hero, int Subkey, string First, string Second)[] PowerProgress = {
-        ("DALA_Squeamlish", 314, "choose-one", "hero-attack"),
-        ("DALA_Barkeye", 316, "secrets", "beasts"),
-        ("DALA_Rakanishu", 318, "elementals", "frozen-minions"),
-        ("DALA_George", 320, "weapons", "shields-lost"),
-        ("DALA_Kriziki", 322, "health-restored", "spells"),
-        ("DALA_Eudora", 324, "pirates", "draws"),
-        ("DALA_Vessina", 326, "totems", "overload"),
-        ("DALA_Tekahn", 328, "hero-powers", "demons"),
-        ("DALA_Chu", 330, "minion-hits", "armor"),
+    private static readonly (string Hero, int Subkey, string First, int FirstGoal, string Second, int SecondGoal)[] PowerProgress = {
+        ("DALA_Squeamlish", 314, "choose-one", 15, "hero-attack", 25),
+        ("DALA_Barkeye", 316, "secrets", 15, "beasts", 50),
+        ("DALA_Rakanishu", 318, "elementals", 25, "frozen-minions", 25),
+        ("DALA_George", 320, "weapons", 10, "shields-lost", 25),
+        ("DALA_Kriziki", 322, "health-restored", 50, "spells", 50),
+        ("DALA_Eudora", 324, "pirates", 25, "draws", 100),
+        ("DALA_Vessina", 326, "totems", 25, "overload", 25),
+        ("DALA_Tekahn", 328, "hero-powers", 25, "demons", 50),
+        ("DALA_Chu", 330, "minion-hits", 100, "armor", 50),
     };
 
     private static void PopulateSaveData(Dictionary<int, long[]> values, RunDifficulty difficulty, bool previewIdle,
         Func<string, string, long> progress, Func<string, string[]> previewChapterBosses, Func<string, int> dbf)
     {
-        foreach (var (hero, subkey, first, second) in PowerProgress)
+        foreach (var (hero, subkey, first, _, second, _) in PowerProgress)
         {
             values[subkey] = new[] { progress(hero, first) };
             values[subkey + 1] = new[] { progress(hero, second) };
@@ -95,6 +95,16 @@ internal static class HeistCatalog
         definition.SuppressNonCombatCounters = true;
         definition.PopulateClientSaveData = PopulateSaveData;
         definition.SettleMatch = Settle;
+#if !SOLOSTONE_RELEASE
+        definition.GrantTestUnlocks = (_, setCounter) =>
+        {
+            foreach (var (hero, _, first, firstGoal, second, secondGoal) in PowerProgress)
+            {
+                setCounter(hero, first, firstGoal);
+                setCounter(hero, second, secondGoal);
+            }
+        };
+#endif
 
         var chapters = NpcWorldJson.List(root, "chapters").Cast<object>().Select(NpcWorldJson.Object).ToArray();
         var pools = new Dictionary<(int Chapter, int Round), string[]>();

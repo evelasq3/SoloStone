@@ -57,9 +57,7 @@ namespace SabberStoneCore.Actions
             bool hasDirect = malacrassCard != null && players.Any(p => p.DeckCards.Any(card => card.IsSameCardAs(malacrassCard)) || p.HandZone.Any(card => card.Card.IsSameCardAs(malacrassCard)));
             bool hasGenerator = players.Any(p => p.DeckCards.Any(card => card.Power != null));
             if (!hasDirect
-                && (game.LegacyPoolReplay
-                    || game.UnversionedRandomPoolReplay
-                    || !hasGenerator
+                && (!hasGenerator
                     || !(game.PoolFormat == Config.GenerationFormat.Wild
                         && Loader.WildCatalog.PoolMembers(game.OfflinePools).Any(member => member.CardId == malacrass))))
                 return;

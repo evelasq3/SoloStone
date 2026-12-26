@@ -21,7 +21,7 @@ internal static class SearingReflectionProof
         var left = Summon(p, "CS2_171");
         Play(g, p, id);
         var copy = p.BoardZone.Last();
-        Core2026Proof.Check(drawn.Zone == p.HandZone && drawn.AttackDamage == 6 && drawn.BaseHealth == 7 && !drawn.HasDivineShield,
+        Core2026Proof.Check(drawn.Zone == p.HandZone && drawn.AttackDamage == 6 && drawn.BaseHealth == 8 && !drawn.HasDivineShield,
             "drawn enchanted minion retained unchanged in hand");
         Core2026Proof.Check(copy.Card.Id == drawn.Card.Id && copy.Id != drawn.Id && copy.AttackDamage == 8 && copy.Health == 8
             && copy.HasDivineShield && copy.HasTaunt && p.BoardZone.First() == left, "8/8 shielded copy appends and retains other abilities");

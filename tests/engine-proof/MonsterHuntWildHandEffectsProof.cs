@@ -66,7 +66,7 @@ internal static partial class MonsterHuntHeroesProof
             "Voss keeps the hand size and preserves both the minion and the weapon");
         var replacements = new[] { first, second, ghost };
         Check(replacements.All(c => c.Card.Type == CardType.SPELL && c.Card.Collectible &&
-            (pool.Legacy ? c.Card.Class == CardClass.WARRIOR : pool.InClass(c.Card, CardClass.WARRIOR))),
+            pool.InClass(c.Card, CardClass.WARRIOR)),
             "Voss replaces all spell slots, including the Secret, with spells from the opponent's class");
         // A rolled replacement can carry a live dynamic cost (ForGlory counts the opposing board), so
         // the retained discount is measured against a fresh, undiscounted copy of the same card.

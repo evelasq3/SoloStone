@@ -42,21 +42,18 @@ public static class RavenTrlDalProof
             ("TRL_532", 5, 6, 5), ("TRL_535", 5, 3, 8), ("TRL_566", 2, 0, 0),
             ("DAL_040", 4, 4, 7), ("DAL_065", 4, 0, 0), ("DAL_081", 3, 3, 4),
             ("DAL_177", 4, 0, 0), ("DAL_352", 2, 0, 0), ("DAL_357", 8, 4, 8),
-            ("DAL_373", 1, 0, 0), ("DAL_377", 3, 0, 0), ("DAL_431", 7, 5, 5),
+            ("DAL_373", 2, 0, 0), ("DAL_377", 3, 0, 0), ("DAL_431", 7, 5, 5),
             ("DAL_573", 3, 4, 3), ("DAL_592", 8, 3, 12), ("DAL_721", 7, 6, 8),
             ("DAL_724", 9, 0, 0), ("DAL_729", 3, 3, 2), ("DAL_731", 5, 0, 0),
             ("DAL_742", 8, 6, 6), ("DAL_177ts", 4, 0, 0), ("DAL_357t", 11, 0, 1),
-            ("DAL_373ts", 1, 0, 0), ("DAL_431t", 5, 5, 5)
+            ("DAL_373ts", 2, 0, 0), ("DAL_431t", 5, 5, 5)
         };
         var facts = CardFacts.Embedded.Cards.ToDictionary(row => row.Id, StringComparer.Ordinal);
         foreach (var (id, cost, attack, health) in expected)
         {
             var card = Cards.FromId(id);
             var fact = CardLoader.Build(facts[id], overlay: false);
-            string expectedText = id == "DAL_721"
-                ? "[x]At the end of your turn,\nresurrect another friendly\nUndead minion."
-                : fact.Text;
-            Check(card.Implemented && card.AssetId == fact.AssetId && card.Name == fact.Name && card.Text == expectedText
+            Check(card.Implemented && card.AssetId == fact.AssetId && card.Name == fact.Name && card.Text == fact.Text
                 && card.Cost == cost && card.ATK == attack && card.Health == health,
                 $"{id} implementation, Violet Hold text and printed stats");
         }
@@ -493,9 +490,9 @@ public static class RavenTrlDalProof
         Summon(p, "CS2_142");
         Play(g, p, "DAL_373", p.Opponent.Hero);
         var copy = p.HandZone.Single();
-        Check(copy.Card.Id == "DAL_373ts" && p.Opponent.Hero.Damage == 2, "Rapid Fire scales with Spell Damage and adds the copy");
+        Check(copy.Card.Id == "DAL_373ts" && p.Opponent.Hero.Damage == 3, "Rapid Fire scales with Spell Damage and adds the copy");
         PlayEntity(g, p, copy, p.Opponent.Hero);
-        Check(p.HandZone.IsEmpty && p.Opponent.Hero.Damage == 4, "the Rapid Fire copy scales and does not twin again");
+        Check(p.HandZone.IsEmpty && p.Opponent.Hero.Damage == 6, "the Rapid Fire copy scales and does not twin again");
     }
 
     private static void NineLives()

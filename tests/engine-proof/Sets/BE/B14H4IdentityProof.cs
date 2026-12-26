@@ -35,10 +35,10 @@ internal static partial class B14H4IdentityProof
         Play(g,p,"RLK_060");ParkMinions(p);Core2026Proof.Check(fetid.Card.Id=="BE_781t8","Pinned_Fetid: U map");
         Play(g,p,"CORE_RLK_506");Core2026Proof.Check(fetid.Card.Id=="BE_781t2","Pinned_Fetid: latest B replaces U");
         Play(g,p,"CS2_182");Core2026Proof.Check(fetid.Card.Id=="BE_781t2","rune-less play unchanged");
-        Generic.AddEnchantmentBlock(g,Cards.FromId("CS2_009e"),fetid,fetid); // +2/+2 Taunt hand buff
-        Play(g,p,"RLK_060");ParkMinions(p);Core2026Proof.Check(fetid.Id==entity && ((Minion)fetid).AttackDamage==11 && ((Minion)fetid).Health==8 && fetid[GameTag.TAUNT]==1 && fetid.AppliedEnchantments?.Count==1,"Unpinned_FetidFormTransitionState: same entity, outside hand buff survives");
-        Play(g,p,"RLK_067");Core2026Proof.Check(fetid.Card.Id=="BE_781t3" && ((Minion)fetid).AttackDamage==11 && ((Minion)fetid).Health==8 && fetid[GameTag.TAUNT]==1 && fetid.AppliedEnchantments?.Count==1,"Unpinned_FetidFormTransitionState: B->BB keeps buff without duplicate actors");
-        Play(g,p,"RLK_060");Core2026Proof.Check(fetid.Card.Id=="BE_781t8" && ((Minion)fetid).AttackDamage==11 && ((Minion)fetid).Health==8 && fetid[GameTag.TAUNT]==1 && fetid.AppliedEnchantments?.Count==1,"Unpinned_FetidFormTransitionState: BB->U keeps buff without duplicate actors");
+        Generic.AddEnchantmentBlock(g,Cards.FromId("CS2_009e"),fetid,fetid); // +2/+3 Taunt hand buff
+        Play(g,p,"RLK_060");ParkMinions(p);Core2026Proof.Check(fetid.Id==entity && ((Minion)fetid).AttackDamage==11 && ((Minion)fetid).Health==9 && fetid[GameTag.TAUNT]==1 && fetid.AppliedEnchantments?.Count==1,"Unpinned_FetidFormTransitionState: same entity, outside hand buff survives");
+        Play(g,p,"RLK_067");Core2026Proof.Check(fetid.Card.Id=="BE_781t3" && ((Minion)fetid).AttackDamage==11 && ((Minion)fetid).Health==9 && fetid[GameTag.TAUNT]==1 && fetid.AppliedEnchantments?.Count==1,"Unpinned_FetidFormTransitionState: B->BB keeps buff without duplicate actors");
+        Play(g,p,"RLK_060");Core2026Proof.Check(fetid.Card.Id=="BE_781t8" && ((Minion)fetid).AttackDamage==11 && ((Minion)fetid).Health==9 && fetid[GameTag.TAUNT]==1 && fetid.AppliedEnchantments?.Count==1,"Unpinned_FetidFormTransitionState: BB->U keeps buff without duplicate actors");
         ParkBoard(p);Future(g,next=>{
             PlayEntity(next,next.Player1,next.IdEntityDic[entity]);
             Core2026Proof.Check(next.Player1.BoardZone.Count==3 && next.Player1.BoardZone.Where(m=>m.Id!=entity).All(m=>m.Card.Cost==3),"U form summons two exact three-Cost minions");

@@ -124,7 +124,7 @@ internal static partial class Program
         Check(show.DefTags.Single(tag => tag.Name == (int)GameTag.ATK).Value == top.Card.ATK * 4
             && show.DefTags.Single(tag => tag.Name == (int)GameTag.HEALTH).Value == top.Card.Health * 4
             && show.Tags.Single(tag => tag.Name == (int)GameTag.ATK).Value == top.Card.ATK * 4 + 2
-            && show.Tags.Single(tag => tag.Name == (int)GameTag.HEALTH).Value == top.Card.Health * 4 + 2,
+            && show.Tags.Single(tag => tag.Name == (int)GameTag.HEALTH).Value == top.Card.Health * 4 + 3,
             "a real buff on a tier 3 Soldier stays above its scaled definition (green)");
         Check(HeraldRules.Variant(player.Opponent) == 2 && wire.All(row =>
                 !(row.HasTagChange && row.TagChange.Entity == hidden.Id && (row.TagChange.Tag == 955 || row.TagChange.ChangeDef))

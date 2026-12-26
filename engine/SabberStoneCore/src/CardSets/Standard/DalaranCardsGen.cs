@@ -548,7 +548,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			cards.Add("DAL_373", new CardDef(new Dictionary<PlayReq, int>() {{PlayReq.REQ_TARGET_TO_PLAY,0}}, new Power
 			{
-				PowerTask = new DamageTask(1, EntityType.TARGET, true)
+				PowerTask = new DamageTask(2, EntityType.TARGET, true)
 			}));
 
 			// ----------------------------------------- SPELL - HUNTER
@@ -659,14 +659,14 @@ namespace SabberStoneCore.CardSets.Standard
 			// [DAL_373ts] Rapid Fire (*) - COST:1
 			// - Set: dalaran, Rarity: common
 			// --------------------------------------------------------
-			// Text: Deal $1 damage. @spelldmg
+			// Text: Deal $2 damage. @spelldmg
 			// --------------------------------------------------------
 			// PlayReq:
 			// - REQ_TARGET_TO_PLAY = 0
 			// --------------------------------------------------------
 			cards.Add("DAL_373ts", new CardDef(new Dictionary<PlayReq, int>() {{PlayReq.REQ_TARGET_TO_PLAY,0}}, new Power
 			{
-				PowerTask = new DamageTask(1, EntityType.TARGET, true)
+				PowerTask = new DamageTask(2, EntityType.TARGET, true)
 			}));
 
 			// ----------------------------------------- SPELL - HUNTER
@@ -1304,10 +1304,7 @@ namespace SabberStoneCore.CardSets.Standard
 				Trigger = TriggerBuilder.Type(TriggerType.TURN_END)
 					.SetTask(ComplexTask.SummonRandomMinionThatDied(Race.UNDEAD, excludeSourceCard: true))
 			}) { Configure = card => {
-				card.Text = "[x]At the end of your turn,\nresurrect another friendly\nUndead minion.";
 				card.ConsumesHistory = true;
-				card.SetPrintedCost(7);
-				card.SetPrintedRaces(Race.UNDEAD);
 			} });
 
 			// ---------------------------------------- MINION - PRIEST
@@ -1639,7 +1636,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// [DAL_366t1] Assassin's Contract (*) - COST:6
 			// - Set: dalaran, Rarity: epic
 			// --------------------------------------------------------
-			// Text: Destroy a minion. Summon a 1/1 Patient Assassin.
+			// Text: Destroy a minion. Summon a 1/2 Patient Assassin.
 			// --------------------------------------------------------
 			// PlayReq:
 			// - REQ_TARGET_TO_PLAY = 0

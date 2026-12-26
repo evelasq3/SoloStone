@@ -2,14 +2,20 @@ internal static partial class NativeArena
 {
     private static string[] BaseHeroes => LocalCoreProgression.Heroes;
 
-    // An Arena match owns the match while its pending record says Arena. After settlement the record is in history and the
-    // client is still in GAMEPLAY (results, then the post-game route): the last settled match decides until the scene changes.
+    // An Arena match owns the match while its pending record says Arena, or after settlement until the client leaves
+    // GAMEPLAY (tracked explicitly by LocalLadder for the current match). Run fights, co-op and hot-seat matches are
+    // always excluded, and historical matches from prior scenes/sessions (LastSettledMode) never claim ownership.
     private static bool OwnsArenaMatch()
     {
         var profile = LocalLadder.Profile;
         if (profile == null) return false;
-        if (profile.HasPendingMatch) return ArenaRules.IsArena(profile.PendingMode);
-        return SceneMgr.IsInitialized() && SceneMgr.Get().GetMode() == SceneMgr.Mode.GAMEPLAY && ArenaRules.IsArena(profile.LastSettledMode);
+        bool nonArenaOwner = NativeRunModes.OwnsMatch
+            || NativeCoopMode.OwnsMatch(ClientBridge.CurrentMatch)
+            || ClientBridge.CurrentMatch?.HotSeat == true;
+        bool inGameplay = SceneMgr.IsInitialized() && SceneMgr.Get().GetMode() == SceneMgr.Mode.GAMEPLAY;
+        if (!inGameplay) LocalLadder.ClearSettledArenaMatch();
+        return ArenaRules.IsMatchOwned(nonArenaOwner, profile.HasPendingMatch, profile.PendingMode,
+            inGameplay, LocalLadder.CurrentMatchIsArena);
     }
 
     // Presentation only: show the player's favorite hero skin on the Arena draft screen when the client defines it

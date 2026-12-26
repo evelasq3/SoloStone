@@ -190,7 +190,6 @@ internal static class ReprintIdentityProof
         var source = Core2026Proof.Add(p, "EX1_289");
         var list = new[] { "CORE_EX1_289", "EX1_289", "EX1_287" }.Select(Cards.FromId).ToArray();
         var pool = Cards.RandomPool(g, PoolDestination.Other, source);
-        Verify(!pool.Legacy, "the fixture uses the pinned match pool");
         var left = pool.WithoutSource(list, source);
         Verify(left.Count == 1 && left[0].Id == "EX1_287", "WithoutSource leaves only Counterspell: " + string.Join(",", left.Select(c => c.Id)));
         var coreSource = Core2026Proof.Add(p, "CORE_EX1_289");

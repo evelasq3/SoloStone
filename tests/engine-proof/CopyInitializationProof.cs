@@ -33,10 +33,10 @@ internal static class CopyInitializationProof
             var game = Fixture(history);
             var player = game.Player1;
             var original = Summon(player, "CS2_182");
-            Generic.AddEnchantmentBlock(game, Cards.FromId("CS2_009e"), player.Hero, original); // +2/+2, Taunt
+            Generic.AddEnchantmentBlock(game, Cards.FromId("CS2_009e"), player.Hero, original); // +2/+3, Taunt
             Generic.AddEnchantmentBlock(game, Cards.FromId("CS2_011o"), player.Hero, original); // +2 Attack this turn
-            Core2026Proof.Check(original.AttackDamage == 8 && original.BaseHealth == 7 && original.HasTaunt,
-                "enchanted source is 8/7 with Taunt");
+            Core2026Proof.Check(original.AttackDamage == 8 && original.BaseHealth == 8 && original.HasTaunt,
+                "enchanted source is 8/8 with Taunt");
             Play(game, player, "EX1_366");
             bool observed = false;
             void Observe(IEntity summoned)
@@ -59,7 +59,7 @@ internal static class CopyInitializationProof
             Core2026Proof.Check(observed, "copy passes through AFTER_SUMMON observer");
             game.DeathProcessingAndAuraUpdate();
             string path = generic ? "Generic.Copy" : "SummonCopyTask";
-            Core2026Proof.Check(copy.AttackDamage == 9 && copy.BaseHealth == 8 && copy.HasTaunt,
+            Core2026Proof.Check(copy.AttackDamage == 9 && copy.BaseHealth == 9 && copy.HasTaunt,
                 path + " enchanted copy retains subsequent Sword buff exactly once");
             if (history)
             {
@@ -88,8 +88,8 @@ internal static class CopyInitializationProof
                     Core2026Proof.Check(source.AttackDamage == (silenceSource ? 4 : 8) && copied.AttackDamage == (silenceSource ? 9 : 4),
                         path + " Silence removes only selected entity's buffs");
                     End(branch);
-                    Core2026Proof.Check(source.AttackDamage == (silenceSource ? 4 : 6) && source.BaseHealth == (silenceSource ? 5 : 7)
-                        && copied.AttackDamage == (silenceSource ? 7 : 4) && copied.BaseHealth == (silenceSource ? 8 : 5),
+                    Core2026Proof.Check(source.AttackDamage == (silenceSource ? 4 : 6) && source.BaseHealth == (silenceSource ? 5 : 8)
+                        && copied.AttackDamage == (silenceSource ? 7 : 4) && copied.BaseHealth == (silenceSource ? 9 : 5),
                         path + " temporary enchantment expires independently after Silence and resume; got "
                         + source.AttackDamage + "/" + source.BaseHealth + ", " + copied.AttackDamage + "/" + copied.BaseHealth);
                     Core2026Proof.Check(source.HasTaunt == !silenceSource && copied.HasTaunt == silenceSource,

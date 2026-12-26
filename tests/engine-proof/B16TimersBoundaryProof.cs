@@ -39,12 +39,12 @@ internal static class B16TimersBoundaryProof
             Check(!branch.Auras.Any(a => a.Owner?.Id == restored.Id), "playing restored adaptive-cost card removes its only aura");
         }
     }
-    internal static Game FinsGame(int seed=1,string source="TIME_706",OfflinePoolManifest pools=null,bool legacy=false)
+    internal static Game FinsGame(int seed=1,string source="TIME_706",OfflinePoolManifest pools=null)
     {
         var g=new Game(new SabberStoneCore.Config.GameConfig { RandomSeed=seed,StartPlayer=1,Shuffle=false,
             SkipMulligan=true,Logging=false,History=true,Player1HeroClass=CardClass.PALADIN,Player2HeroClass=CardClass.MAGE,
             Player1Deck=Enumerable.Repeat(Cards.FromId("CS2_182"),29).Append(Cards.FromId(source)).ToList(),
-            Player2Deck=Enumerable.Repeat(Cards.FromId("CS2_182"),30).ToList(),ReplayPools=pools,LegacyPoolReplay=legacy });
+            Player2Deck=Enumerable.Repeat(Cards.FromId("CS2_182"),30).ToList(),ReplayPools=pools });
         g.StartGame();
         foreach(var owner in new[]{g.Player1,g.Player2})
         {
@@ -74,7 +74,7 @@ internal static class B16TimersBoundaryProof
         xml.Root.Element("Dependencies").RemoveNodes();
         var pools=OfflinePoolFixtures.Manifest(xml);
         foreach(var ordinary in new[]{FinsGame(source:"CS2_182",pools:pools),
-            FinsGame(source:"TIME_000",pools:PinnedPoolFixture.Manifest),FinsGame(source:"TIME_000",pools:pools,legacy:true)})
+            FinsGame(source:"TIME_000",pools:PinnedPoolFixture.Manifest)})
             Check(new[]{ordinary.Player1,ordinary.Player2}.All(p=>!p.NativeTags.Keys.Any(t=>(int)t==32804 || (int)t>=60000)),
                 "unrelated initial decks and pools carry no opening snapshot tags");
         foreach(var direct in new[]{FinsGame(),FinsGame(source:"CATA_614",pools:pools)})
@@ -89,7 +89,7 @@ internal static class B16TimersBoundaryProof
             Check(branch.Player1.HandZone.Select(c=>c.Card.Id).SequenceEqual(Enumerable.Repeat("CS2_182",3)),
                 "generated Fins uses the early opening snapshot across clone/load");
         }
-        Console.WriteLine("PASS opening snapshot initial/direct/indirect/pinned/legacy scope and generated Fins");
+        Console.WriteLine("PASS opening snapshot initial/direct/indirect/pinned scope and generated Fins");
     }
     private static void Unpinned_FairTome()
     {

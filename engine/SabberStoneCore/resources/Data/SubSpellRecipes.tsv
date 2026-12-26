@@ -1,6 +1,10 @@
 # SoloStone SubSpellRecipes data (pinned 37.0.0 census + retail 37.2/2024-2026 XML traces).
 # One row per recipe key: (card, block, effect_index, sub_option, keyword, phase).
 # card	block	phase	prefab	targets	pulse	group	keyword	sub_option	source	effect_index
+# Heroic Death's Gaze uses the same area prefab GUID as the Normal power, whose play effect is authored.
+ULDA_BOSS_37px3	POWER	DamageGroup	ReuseFX_Shadow_Fire_AE_Shockwave_Small_BothSides_Super:1f77cfbb2d94e3f4982cf07e849fa699	None	0	1	0	-1	Effect	0
+# Soul Pyre's trigger hits one hero per card played.
+ULDA_BOSS_67p3	TRIGGER	Damage	ReuseFX_Fire_Missile_Fireball_Medium_Super_Simultaneous:161d5760bd9de1e41baf4c5611e61eed	Resolved	0	0	0	-1	Hero	0
 TIME_001	POWER	Damage	ReuseFX_Generic_Missile_Throw_Knife_Super_Simultaneous:2fc5acc367f0ce34ab5ebd744d68aa84	Resolved	0	0	0	-1	Hero	0
 JAIL_470	POWER	Damage	ReuseFX_Generic_Missile_Cannon_Super_Quickest:ed9fdef57cbdcbb44bbfd9f06c1c8d24	Resolved	0	0	0	-1	Hero	0
 JAIL_225	POWER	Damage	ReuseFX_Generic_Missile_Cannon_Super_Quickest:ed9fdef57cbdcbb44bbfd9f06c1c8d24	Resolved	0	0	0	-1	Hero	0
@@ -13,7 +17,7 @@ DINO_406	POWER	Damage	ReuseFX_Fire_AE_Targeted_Breath_Small_Super:d6b53b52d57ee5
 END_025	POWER	Damage	ReuseFX_Fire_Missile_BrightFlames_Small_Super:603648d6b1f89654b80c3b28613dd541	Resolved	0	0	0	-1	Hero	0
 EDR_255	POWER	Damage	ReuseFX_BreathOfDreams_FX:faec59f01f901e1489e2e24778f26932	Resolved	0	0	0	-1	Hero	0
 JAIL_801	POWER	Damage	ReuseFX_Fire_Missile_Fireball_Medium_Super_Simultaneous:161d5760bd9de1e41baf4c5611e61eed	Resolved	0	0	0	-1	Hero	0
-CATA_585	POWER	Damage	ReuseFX_Fire_Missile_Fireball_Medium_Super_Simultaneous:161d5760bd9de1e41baf4c5611e61eed	Resolved	0	0	0	-1	Hero	0
+CATA_585	POWER	Damage	ReuseFX_Fire_Missile_FlameLance_Super_Simultaneous_WithIdle:8d01055b22b914857af2e4ed626e9da5	Resolved	0	0	0	-1	Hero	0
 CATA_582	POWER	Damage	ReuseFX_Fire_Missile_Fireball_Medium_Super_Simultaneous:161d5760bd9de1e41baf4c5611e61eed	Resolved	0	0	0	-1	Hero	0
 CATA_303	POWER	Damage	ReuseFX_Fire_Missile_Fireball_Medium_Super_Simultaneous:161d5760bd9de1e41baf4c5611e61eed	Resolved	0	0	0	-1	Hero	0
 ONY_018t2	POWER	Damage	ReuseFX_Fire_Missile_Fireball_Medium_Super_Simultaneous:161d5760bd9de1e41baf4c5611e61eed	Resolved	0	0	0	-1	Hero	0
@@ -22,7 +26,7 @@ BE_153	POWER	Damage	ReuseFX_Fire_Missile_Fireball_Medium_Super_Simultaneous:161d
 BE_153t	POWER	Damage	ReuseFX_Fire_Missile_Fireball_Medium_Super_Simultaneous:161d5760bd9de1e41baf4c5611e61eed	Resolved	0	0	0	-1	Hero	0
 CAP_101	POWER	Damage	ReuseFX_Generic_Missile_Throw_Bomb_Dynamite_Super:63de8756b8c2c704ba59d9a31ed4e820	Resolved	0	0	0	-1	Hero	0
 FIR_916	POWER	Damage	ReuseFX_Fire_Missile_Fireball_Medium_Super_Simultaneous:161d5760bd9de1e41baf4c5611e61eed	Resolved	0	0	0	-1	Hero	0
-FIR_939	POWER	Damage	ReuseFX_Fire_Missile_Fireball_Medium_Super_Simultaneous:161d5760bd9de1e41baf4c5611e61eed	Resolved	0	0	0	-1	Hero	0
+FIR_939	POWER	Damage	ReuseFX_Fire_Missile_Fireball_Medium_Super_WithIdle:51d6054957684c843a3a3a9f6d3eba08	Resolved	0	0	0	-1	Hero	0
 JAIL_307	POWER	Damage	ReuseFX_Fire_Missile_Fireball_Medium_Super_Simultaneous:161d5760bd9de1e41baf4c5611e61eed	Resolved	0	0	0	-1	Hero	0
 TLC_227	POWER	Damage	ReuseFX_Fire_Missile_BrightFlames_Small_Super:603648d6b1f89654b80c3b28613dd541	Resolved	0	0	0	-1	Hero	0
 FIR_902	TRIGGER	Damage	ReuseFX_Fel_Fire_Missile_Small_Super_Quick:c09acf66646f50c4f9396a863c1e8b90	Resolved	0	0	1749	-1	Hero	0
@@ -33,7 +37,7 @@ TLC_100t2	TRIGGER	Damage	ReuseFX_Physical_Missile_Generic_Super_Simultaneous:6ff
 TLC_100t3	TRIGGER	Damage	ReuseFX_Physical_Missile_Generic_Super_Simultaneous:6ff0a03c3b353254d887e154c0f94e33	Resolved	0	0	217	-1	Dying	0
 TIME_044t1e	TRIGGER	Damage	ReuseFX_Holy_Missile_Smite_Medium_Super_Quick_FastActorTriggers:30caf938696e3224bb610c73b35469e6	Resolved	0	0	217	-1	Dying	0
 CORE_ONY_018	POWER	Damage	ReuseFX_Fire_Missile_Fireball_Medium_Super_Simultaneous:161d5760bd9de1e41baf4c5611e61eed	Resolved	0	0	0	1	Hero	0
-CATA_485	POWER	Damage	ReuseFX_Frost_Missile_Snowball_Medium_Fast_Super_Simultaneous:4fecda861d7d78b4186c3a3c3091c1e5	Resolved	0	0	0	-1	Hero	0
+CATA_485	POWER	Damage	ReuseFX_Frost_Missile_Lance_Small_Super_Simultaneous_WithIdle:ddcb6ae38641fe44cb0cf4a27b211379	Resolved	0	0	0	-1	Hero	0
 BE_284	POWER	Damage	ReuseFX_Frost_DeathKnight_Missile_Medium_Super_WithIdle:6f83b437b11353d4d8660c204ecd355f	Resolved	0	0	0	-1	Hero	0
 CATA_464t	POWER	Damage	ReuseFX_Frost_DeathKnight_Missile_Small_Super_WithIdle:c31bdfb48572b6d488f9de72d3a677c7	Resolved	0	0	0	-1	Hero	0
 TIME_218	POWER	Damage	ReuseFX_Lightning_Missile_Bolt_Small_Super_Simultaneous:4e176ec954bdc6f4bb7494e521d35c8a	Resolved	0	0	0	-1	Hero	0
@@ -100,7 +104,7 @@ CAP_803	TRIGGER	Damage	ReuseFX_Necrotic_Missile_Bone_Small_Super:d25c28f8f4b1296
 EDR_110	TRIGGER	Damage	ReuseFX_Decay_Missile_AcidGlob_Super_Simultaneous:1e8b03e89cf4f7a4d8dc823cf8132ad1	Resolved	0	0	217	-1	Dying	0
 EDR_421	TRIGGER	Damage	ReuseFX_Shadow_Missile_Blast_Small_Super_Simultaneous:e39b07044149c034d9b1d70182afe5b0	Resolved	0	0	217	-1	Dying	0
 TLC_401	TRIGGER	Damage	ReuseFX_Frost_Missile_Snowball_Medium_Fast_Super_Simultaneous:4fecda861d7d78b4186c3a3c3091c1e5	Resolved	0	0	217	-1	Dying	0
-TLC_249	TRIGGER	Damage	ReuseFX_Missile_Fire_Fireball_Small_Super:b8e7bb6e0944d204297efdc937967085	Resolved	0	0	217	-1	Dying	0
+TLC_249	TRIGGER	Damage	ReuseFX_Fire_Missile_BrightFlames_Small_Super:603648d6b1f89654b80c3b28613dd541	Resolved	0	0	217	-1	Dying	0
 CATA_586	TRIGGER	Damage	ReuseFX_Missile_Fire_Fireball_Small_Super:b8e7bb6e0944d204297efdc937967085	Resolved	0	0	217	-1	Dying	0
 FIR_778	TRIGGER	Damage	ReuseFX_Fire_AE_Flood_OpponentSide_Super:0b9b3e4ef9b62a240b4cbf362c0511b4	None	0	1	217	-1	Dying	0
 JAIL_007	TRIGGER	Damage	ReuseFX_Fire_AE_Flood_OpponentSide_Super:0b9b3e4ef9b62a240b4cbf362c0511b4	None	0	1	217	-1	Dying	0
@@ -129,10 +133,10 @@ CATA_581	POWER	Damage	ReuseFX_Shadow_Missile_Blast_Small_Super_Simultaneous:e39b
 CORE_CATA_007	POWER	Damage	ReuseFX_Shadow_Missile_Blast_Small_Super_Simultaneous:e39b07044149c034d9b1d70182afe5b0	Resolved	0	0	0	-1	Hero	0
 BE_086	POWER	Damage	ReuseFX_Shadow_Missile_Blast_Small_Super_Simultaneous:e39b07044149c034d9b1d70182afe5b0	Resolved	0	0	0	-1	Hero	0
 BE_071	POWER	Damage	ReuseFX_Shadow_Missile_Blast_Small_Super_Simultaneous:e39b07044149c034d9b1d70182afe5b0	Resolved	0	0	0	-1	Hero	0
-JAIL_941t	POWER	Damage	ReuseFX_Shadow_Missile_Blast_Small_Super_Simultaneous:e39b07044149c034d9b1d70182afe5b0	Resolved	0	0	0	-1	Hero	0
+JAIL_941t	POWER	Damage	ReuseFX_Shadow_Missile_Beam_Small_Super_WithIdle:bb238d677697d26428f69dcf9697992a	Resolved	0	0	0	-1	Hero	0
 CATA_498	POWER	Damage	ReuseFX_Shadow_Missile_Blast_Small_Super_Simultaneous:e39b07044149c034d9b1d70182afe5b0	Resolved	0	0	0	-1	Hero	0
 JAIL_515	POWER	Damage	WWFX_RenoLoneRanger_Bullet_Shadow_Super:19bba2060d172604daa32b51641c6adf	Resolved	0	0	0	-1	Hero	0
-CATA_785	POWER	Damage	ReuseFX_Shadow_Missile_Blast_Small_Super_Simultaneous:e39b07044149c034d9b1d70182afe5b0	Resolved	0	0	0	-1	Hero	0
+CATA_785	POWER	Damage	ReuseFX_Shadow_Missile_Beam_Small_Super_WithIdle:bb238d677697d26428f69dcf9697992a	Resolved	0	0	0	-1	Hero	0
 EDR_820b	POWER	Damage	ReuseFX_Shadow_Missile_Blast_Small_Super_Simultaneous:e39b07044149c034d9b1d70182afe5b0	Resolved	0	0	0	-1	Hero	0
 EDR_570A	POWER	Damage	ReuseFX_Shadow_Missile_Blast_Small_Super_Simultaneous:e39b07044149c034d9b1d70182afe5b0	Resolved	0	0	0	-1	Hero	0
 DINO_132	TRIGGER	Damage	ReuseFX_Shadow_Missile_Blast_Small_Super_Simultaneous:e39b07044149c034d9b1d70182afe5b0	Resolved	0	0	0	-1	Effect	0
@@ -140,7 +144,7 @@ CAP_107t	TRIGGER	Damage	ReuseFX_Generic_Missile_Cannon_Super_Quickest:ed9fdef57c
 CAP_107t	TRIGGER	Damage	ReuseFX_Generic_Missile_Cannon_Super_Quickest:ed9fdef57cbdcbb44bbfd9f06c1c8d24	Resolved	0	0	0	-1	Effect	-1
 CATA_488	TRIGGER	Damage	ReuseFX_Fire_AE_Flood_BothSides_Super:1d77444aaeef20d4494e2ad82c551341	None	0	1	0	-1	Effect	0
 TLC_601	POWER	Damage	ReuseFX_Physical_DemonHunter_AE_Whirlwind_BothSides_Small_Super_Quick:bc23f3d70f7ba4a4aa4ec2f8b4163e46	None	0	1	0	-1	Effect	0
-CATA_526	POWER	Damage	ReuseFX_Physical_DemonHunter_AE_Whirlwind_BothSides_Small_Super_Quick:bc23f3d70f7ba4a4aa4ec2f8b4163e46	None	0	1	0	-1	Effect	0
+CATA_526	POWER	Damage	ReuseFX_Fel_DemonHunter_AE_Shockwave_Small_BothSides_Super:8d7d4fcf0635dbb46be3326b4df922e9	None	0	1	0	-1	Effect	0
 CATA_491	POWER	Damage	ReuseFX_Shadow_Fire_AE_Shockwave_Small_BothSides_Super:1f77cfbb2d94e3f4982cf07e849fa699	None	0	1	0	-1	Effect	0
 CATA_582	POWER	DamageGroup	ReuseFX_Fire_AE_Flood_BothSides_Super:1d77444aaeef20d4494e2ad82c551341	None	0	1	0	-1	Effect	0
 CATA_581	POWER	DamageGroup	ReuseFX_Shadow_Fire_AE_Shockwave_Small_BothSides_Super:1f77cfbb2d94e3f4982cf07e849fa699	None	0	1	0	-1	Effect	0
@@ -155,13 +159,14 @@ JAIL_201	POWER	BoardBuff	ReuseFX_Beast_Impact_FangBite_Gold_Super:f25e8e68c2da89
 END_010	POWER	BoardBuff	ReuseFX_Holy_AE_HealingWave_Centered_BothSides_Super:c468a26646b575b45ae00505fea3c00f	Resolved	0	1	0	0	Effect	0
 END_010	POWER	BoardBuff	ReuseFX_Holy_AE_HealingWave_Centered_BothSides_Super:c468a26646b575b45ae00505fea3c00f	Resolved	0	1	0	1	Effect	0
 TIME_601	POWER	Draw	ReuseFX_DrawBoosh_DemonHunter_Small_Super:425f23a1c2069a9419bc4bff0c753427	None	1	0	0	-1	Hero	0
-CATA_556	POWER	Create	ReuseFX_SpawnToHand_Arcane_Runes_Super:da3a6dbbfa826a14da891041cfa32a3b	None	0	0	0	-1	Hero	0
+CATA_556	POWER	Create	ReuseFX_Generic_SpawnToHand_NoFX_Super:c61f30a3c08282d43ad7008c180d9e4c	None	0	0	0	-1	Hero	0
 TIME_018	POWER	Create	ReuseFX_Holy_SpawnToHand_Hero_Super:d469ef317c9243b49bbccdc5eeb0ac81	None	0	0	0	-1	Hero	0
 CORE_SW_088	POWER	Damage	ReuseFX_Fel_Fire_Missile_Small_Super_Quick:c09acf66646f50c4f9396a863c1e8b90	Resolved	0	0	0	-1	Hero	0
 CORE_SW_088	POWER	Summon	ReuseFX_Fel_Fire_OverrideSpawn_RuneCircle_Hop_Super_Random:b6770809cbf2a2b4a8a9e1bcbba84460	None	0	0	0	-1	Hero	0
 CORE_RLK_062	POWER	Summon	ReuseFX_Necrotic_DeathKnight_OverrideSpawn_FromGround_Super_Random:42069975192ed4a4fb2d84d4925509b7	None	0	0	0	-1	Hero	0
 RLK_048	POWER	BoardBuff	ReuseFX_Necrotic_DeathKnight_BuffImpact_AntiMagicShell_Super_WithIdle:c08f3d01cb170ce4d900696be4d8f13c	Resolved	0	0	0	-1	Hero	0
 CATA_190h	POWER	DamageGroup	CATAFX_Deathwing_AE_HalfBoard_Super:6f6e7e32f2a0f2a4d906ef4aa79b185e	None	0	1	0	-1	Effect	0
+CATA_190h	POWER	Summon	CATAFX_Deathwing_OverrideSpawn:a3ed021809fab6749a87f8abcb1aa55b	None	0	0	0	-1	None	0
 TIME_020t2	POWER	Summon	TIME_020_Broxigar_Fab_OverrideSpawn_Super:3274770da35581d46b774f32fa26880d	None	0	0	0	-1	Hero	0
 TIME_020t3	POWER	Summon	TIME_020_Broxigar_Fab_OverrideSpawn_Super:3274770da35581d46b774f32fa26880d	None	0	0	0	-1	Hero	0
 TIME_020t4	POWER	Summon	TIME_020_Broxigar_Fab_OverrideSpawn_Super:3274770da35581d46b774f32fa26880d	None	0	0	0	-1	Hero	0
@@ -169,8 +174,9 @@ TIME_020t5	POWER	Summon	TIME_020_Broxigar_Fab_OverrideSpawn_Super:3274770da35581
 EX1_319	POWER	Damage	ReuseFX_Missile_Fire_Fireball_Small_Super:b8e7bb6e0944d204297efdc937967085	Resolved	0	0	0	-1	Effect	0
 CORE_EX1_319	POWER	Damage	ReuseFX_Missile_Fire_Fireball_Small_Super:b8e7bb6e0944d204297efdc937967085	Resolved	0	0	0	-1	Effect	0
 TLC_630t	POWER	Damage	ReuseFX_Physical_DemonHunter_Missile_Glaive_Small_Super:636507efb4db26a4a9437ed0561e110e	Resolved	0	0	0	-1	Hero	0
-CATA_302	POWER	Heal	ReuseFX_Holy_BuffImpact_Heal_Small_Super:98a6ddb5b34da2a419a16dcab9a2ef2c	Resolved	0	0	0	-1	Hero	0
-CATA_308	POWER	Damage	ReuseFX_Arcane_AE_Shockwave_Small_BothSides_Super:8e1bfdd78bbd7b3499685e8d9fd21417	None	0	1	0	-1	Effect	0
+TLC_630t	POWER	Summon	ReuseFX_Earth_OverrideSpawn_GroundCrack_Hop_Super_Random_Quick:cb8a0461e7197c74bb95c15af0bf0620	None	0	0	0	-1	None	0
+CATA_302	POWER	Heal	ReuseFX_Holy_BuffImpact_Heal_Small_Super_WithIdle_Minion:841d04a62b8741b49941829815c28658	Resolved	0	0	0	-1	Hero	0
+CATA_308	POWER	Damage	ReuseFX_Holy_AE_Shockwave_BothSides_Centered_Super:024223e15b9157848ac74445d4798f26	None	0	1	0	-1	Effect	0
 TIME_005t6	POWER	DamageGroup	ReuseFX_Fire_AE_Flood_BothSides_Super:1d77444aaeef20d4494e2ad82c551341	None	0	1	0	-1	Effect	0
 TIME_005t4	POWER	Armor	ReuseFX_Physical_BuffImpact_Armor_Super_SourceHero:bf7e3e26888c9d94894b6d54a3ac6ba6	Resolved	0	0	0	-1	Hero	0
 TIME_609	POWER	DamageGroup	TIME_609_Sylvanas_CIP_Impact_AE_Super:00cbd2d08101507488b1eebc89d6bf92	None	0	1	0	-1	Effect	0
@@ -188,10 +194,6 @@ EDR_261e	TRIGGER	BoardBuff	ReuseFX_Beast_BuffImpact_Paw_NatureGlow_Super:3dcd14b
 JAIL_454	POWER	Summon	ReuseFX_Necrotic_DeathKnight_OverrideSpawn_FromGround_Super:18936aca8a333214ba05320a8816a173	None	0	0	0	-1	Hero	0
 BE_283	POWER	DamageGroup	ReuseFX_Blood_AE_CorpseExplosion_Fullboard_Super:ffabaeb59c5e9d94e94c06c0cb3af31c	None	0	1	0	-1	Effect	0
 RLK_706e3	TRIGGER	Damage	RLKFX_AlexandrosMograine_EndOfTurn_Super:4cd7b03423057614981460913e10e20b	Resolved	0	0	0	-1	Hero	0
-CATA_497	POWER	Summon	CATAFX_Herald_OverrideSpawn_Super:743ad9355a1776f448601d9b65586c95	None	0	0	0	-1	Effect	0
-CATA_561	POWER	Summon	CATAFX_Herald_OverrideSpawn_Super:743ad9355a1776f448601d9b65586c95	None	0	0	0	-1	Effect	0
-CATA_722	POWER	Summon	CATAFX_Herald_OverrideSpawn_Super:743ad9355a1776f448601d9b65586c95	None	0	0	0	-1	Effect	0
-CATA_780	POWER	Summon	CATAFX_Herald_OverrideSpawn_Super:743ad9355a1776f448601d9b65586c95	None	0	0	0	-1	Effect	0
 EDR_810	POWER	Summon	DALFX_EchoingOoze_OverrideSpawn_Red:4fb0853065cebe941b41e7d30bcd37f7	None	0	0	0	-1	Effect	0
 EDR_814	POWER	Summon	DALFX_EchoingOoze_OverrideSpawn_Red:4fb0853065cebe941b41e7d30bcd37f7	None	0	0	0	-1	Hero	0
 JAIL_451	POWER	Summon	DALFX_EchoingOoze_OverrideSpawn_Red:4fb0853065cebe941b41e7d30bcd37f7	None	0	0	0	-1	Hero	0
@@ -274,3 +276,74 @@ CORE_RLK_745	TRIGGER	Summon	ReuseFX_Necrotic_DeathKnight_OverrideSpawn_FromCorps
 EX1_130	TRIGGER	Summon	NobleSacrifice_DeathOverrideSpawn:07a941032a702104dafc28c86eafd744	None	0	0	219	-1	Effect	0
 VAN_EX1_130	TRIGGER	Summon	NobleSacrifice_DeathOverrideSpawn:07a941032a702104dafc28c86eafd744	None	0	0	219	-1	Effect	0
 EDR_260t	TRIGGER	Summon	DRGFX_YseraUnleashed_DreamPortal_OverrideSpawn:0353965c6d3daec49b81cd3d80e60947	None	0	0	3128	-1	Effect	0
+# Dec 22 retail top-frequency pass (#746 workstream C): transform, spawn and draw cues from builds 253216/254477 traces.
+CATA_200	POWER	Transform	ReuseFX_Warlock_Impact_Transform_CardInHand_Super:182bcd179430af94fa5bff3f858a231b	None	0	0	0	-1	Effect	0
+TLC_902	POWER	Create	ReuseFX_Fel_DemonHunter_SpawnToHand_Super:f4caefa1864caf445b6d3a95de5be954	None	0	0	0	-1	Effect	0
+JAIL_720	TRIGGER	Create	ReuseFX_Generic_SpawnToHand_GoldCoins_Super:e6978b2152485de41a61d8be064e951c	None	0	0	217	-1	Effect	0
+CORE_TTN_843	TRIGGER	Summon	ReuseFX_Fel_DemonHunter_OverrideSpawn_FlyIn_Super:ce0af23fef2600d46a2edcb017c24197	None	0	0	0	-1	Effect	0
+JAIL_206	POWER	Draw	ReuseFX_Shadow_DemonHunter_BuffImpact_CardDraw_Small_Super:9fee677b5b73a29459116b94d432869a	None	0	0	0	-1	None	0
+# Dec 23 Wave 2 high-frequency data pass (#746): builds 253216/254477 summon, create, draw, heal and damage cues.
+JAIL_912	TRIGGER	Summon	ReuseFX_Shadow_OverrideSpawn_Spirit_Super:1f449f45670cf08458b162abb67ca423	None	0	0	217	-1	None	0
+CAP_105	POWER	Summon	CAPFX_CaptainCrowley_OverrideSpawn_Super:446a71feee5d0054698edc6e4453a37b	None	0	0	0	-1	None	0
+JAIL_504t	POWER	Summon	CFMFX_JadeGolem_OverrideSpawn:97af83cd6dafbe748a79c92a2f244f41	None	0	0	0	-1	None	0
+JAIL_511	POWER	Summon	ReuseFX_Generic_OverrideSpawn_FlyIn_Super_Random_Quick:6f2ee64c987206042bf9342df744ee23	None	0	0	0	-1	None	0
+EDR_492	POWER	Summon	ReuseFX_Water_OverrideSpawn_Hop_Super_Random:34b7846c67fc0e142bb532d38fdf248b	None	0	0	0	-1	None	0
+CATA_528	TRIGGER	Summon	WCFX_SigilOfSummoning_OverrideSpawn:9c38df036cc70904285a9b6a3526f677	None	0	0	1749	-1	None	0
+JAIL_450	TRIGGER	Summon	ReuseFX_Necrotic_DeathKnight_OverrideSpawn_FromGround_Super_Random:42069975192ed4a4fb2d84d4925509b7	None	0	0	0	-1	None	0
+CATA_210	TRIGGER	Summon	ReuseFX_Generic_OverrideSpawn_FlyIn_Super_Random_Quick:6f2ee64c987206042bf9342df744ee23	None	0	0	217	-1	Dying	0
+DINO_136	POWER	Summon	ReuseFX_Beast_OverrideSpawn_Paw_Super_Random:110e3d741c15e0341a4c58d37c9828b5	None	0	0	0	-1	Hero	0
+CATA_452	POWER	Summon	ReuseFX_Arcane_OverrideSpawn_Hop_Super:344d741e42819844da4ea3e8f5087814	None	0	0	0	-1	None	0
+DINO_426	POWER	Summon	ReuseFX_Holy_Gold_OverrideSpawn:94302aa25c6d20f43a96ae47599d1df2	None	0	0	0	-1	Hero	0
+CATA_585	POWER	Create	ReuseFX_Fire_SpawnToHand_Motes_Super:9380d9f26f72fce4f9f3ff33cd378f31	None	0	0	0	-1	Hero	0
+CORE_SW_108	POWER	Create	ReuseFX_Fire_SpawnToHand_Motes_Super:9380d9f26f72fce4f9f3ff33cd378f31	None	0	0	0	-1	Hero	0
+CATA_484	POWER	Create	ReuseFX_Frost_SpawnToHand_Super:8177fb30f35593a4fbab81b672aa1895	None	0	0	0	-1	Effect	0
+CAP_107	POWER	Create	ReuseFX_Generic_SpawnToHand_NoFX_Super:c61f30a3c08282d43ad7008c180d9e4c	None	0	0	0	-1	Effect	0
+CATA_561	POWER	Create	ReuseFX_Lightning_SpawnToHand_Super:422bf053f1480c942b54ff2e696c8027	None	0	0	0	-1	Hero	0
+CATA_EVENT_402	POWER	Create	ReuseFX_Generic_SpawnToHand_GoldCoins_Super:e6978b2152485de41a61d8be064e951c	None	0	0	0	-1	Hero	0
+TIME_215	POWER	Create	BaconFX_Lightning_SpawnToHand_Super_Fast:293da386153094e428b8b354616d2aca	None	0	0	0	-1	Hero	0
+JAIL_941	POWER	Create	ReuseFX_Shadow_SpawnToHand_Super:a9d757d1dd2445340b973453f552679a	None	0	0	0	-1	Hero	0
+JAIL_312	POWER	Create	ReuseFX_Arcane_SpawnToHand_Shimmer_Super:aeec3b57b54c55f4c9443cb0f7a7ba8d	None	0	0	0	-1	Hero	0
+CATA_526	POWER	Draw	ReuseFX_Fel_DemonHunter_BuffImpact_CardDraw_Small_Super:425f23a1c2069a9419bc4bff0c753427	None	0	0	0	-1	Effect	0
+TIME_701	POWER	Draw	ReuseFX_Water_BuffImpact_Heal_Super:80e4fa2f87fa73a4c9702a5f6a666f59	None	0	0	0	-1	Hero	0
+JAIL_912	TRIGGER	Heal	ReuseFX_Shadow_Priest_BuffImpact_Heal_Small_Super_WithIdle:b993d06d47cf6ab4e9572a3b6d8e488b	Resolved	0	0	217	-1	None	0
+JAIL_941	POWER	Heal	ReuseFX_Holy_BuffImpact_Heal_Small_Super:98a6ddb5b34da2a419a16dcab9a2ef2c	Resolved	0	0	0	-1	Hero	0
+JAIL_805t	POWER	Damage	ReuseFX_Lightning_AE_LightningStorm_OpponentSide_Super:04445cfd602e0394d94e247d073a140a	None	0	1	0	-1	Effect	0
+JAIL_801t	POWER	Damage	ReuseFX_Fire_Missile_FlameLance_Super_Simultaneous_WithIdle:8d01055b22b914857af2e4ed626e9da5	Resolved	0	0	0	-1	Effect	0
+# Dec 23 Wave 3 engine-hook pass (#746): Destroy, Silence, EquipWeapon, Mana, Armor and general Transform cues (builds 253216/254477).
+TLC_515	POWER	Draw	ReuseFX_Sneaky_BuffImpact_Conceal_Super:219a333faf1f437438fd20c26e92d798	None	0	0	0	-1	Hero	0
+TLC_464	POWER	Create	ReuseFX_Nature_BuffImpact_Spirit_Blue_Super:2dc9ff255ed240a40b852822fedb979b	None	0	0	0	-1	Hero	0
+END_008	TRIGGER	Mana	ReuseFX_Nature_BuffImpact_GrantMana_Innervate_Super_Quick_SourceHero:ecb0b427c8873be408999a5786ea260d	None	0	0	0	-1	Hero	0
+CATA_131	POWER	Mana	Innervate_Untargeted_Hero_FX_Fast:ecb0b427c8873be408999a5786ea260d	None	0	0	0	-1	None	0
+JAIL_504	POWER	Transform	JAILFX_AyaLotusKingpin_CardInHand_Transform_Super:6ac335bb2f7f01f4c9ecec0852049531	None	0	0	0	-1	None	0
+CATA_567	POWER	Transform	ReuseFX_Lightning_Impact_Transform_UnstableEvolution_Super_SuppressPlaySounds:ba1f75cf12691d943b998589ce17e512	None	0	0	0	-1	Hero	0
+CATA_EVENT_402	POWER	Destroy	ReuseFX_Sneaky_Impact_Assassinate_Super_WithIdle:8e965ed568c43bc4fa0a6f093387a30a	None	0	0	0	-1	None	0
+JAIL_433	POWER	Destroy	ReuseFX_Shadow_Missile_Beam_Medium_Super_WithIdle:4fe8b3871bbefc0499e68ac6962a35ef	Resolved	0	0	0	-1	Hero	0
+TIME_702	POWER	Armor	ReuseFX_Nature_BuffImpact_Armor_Super:82475e0033e6170468dd06ac6ac1d518	Resolved	0	0	0	-1	Hero	0
+TLC_600	POWER	Armor	ReuseFX_Physical_BuffImpact_Armor_Super_SourceHero:bf7e3e26888c9d94894b6d54a3ac6ba6	Resolved	0	0	0	-1	Effect	0
+EDR_457	POWER	EquipWeapon	ReuseFX_Generic_BuffMissile_Throw_Sword_Purple_Super_Simultaneous:2cf9947b1dfe4df4ab191fb3adb1a650	Resolved	0	0	0	-1	Effect	0
+TIME_034	POWER	EquipWeapon	ReuseFX_Generic_BuffMissile_Throw_Sword_Gold_Super_Simultaneous:c1e4d9d232801fe4bbb6b594fecae7be	Resolved	0	0	0	-1	Effect	0
+CORE_SW_066	POWER	Silence	ReuseFX_Generic_KeywordImpact_Silence_Arcane_Super_WithIdle:45ff6d3a135b275449e2444b91d4e3a4	Resolved	0	0	0	-1	Effect	0
+# Dec 23 Wave 4 mid-frequency data pass (#746): builds 253216/254477 summon, create, board-buff and destroy cues.
+JAIL_732	POWER	Summon	DALFX_Fel_Purple_RuneCircle_OverrideSpawn_Random:3392954e783e31544a0a2a7b6a02537a	None	0	0	0	-1	None	0
+FIR_907	POWER	Summon	FIRFX_Amirdrassil_OverrideSpawn_Super:bd401c6b2028ca54c908541b3329dbe1	None	0	0	0	-1	Effect	0
+CAP_106	POWER	Summon	CAPFX_CaptainCrowley_OverrideSpawn_Super:446a71feee5d0054698edc6e4453a37b	None	0	0	0	-1	Effect	0
+JAIL_035	POWER	Summon	ReuseFX_Generic_OverrideSpawn_Hop_Super:0b5c0fba1e5808f4481267e5a53279bf	None	0	0	0	-1	Effect	0
+TIME_700	TRIGGER	Summon	ReuseFX_Holy_Gold_OverrideSpawn:94302aa25c6d20f43a96ae47599d1df2	None	0	0	0	-1	None	0
+EDR_463	POWER	Summon	ReuseFX_Shadow_OverrideSpawn_Hop_Super:03d579b8816edaa43bc7466c3c88911d	None	0	0	0	1	None	0
+DINO_410t2	TRIGGER	Summon	DINOFX_TheEggofKhelos_Deathrattle_SpawntoHand:730f7f3f3bfbfc14b80aa628e8c02cc6	None	0	0	217	-1	Dying	0
+DINO_410t3	TRIGGER	Summon	DINOFX_TheEggofKhelos_Deathrattle_SpawntoHand:730f7f3f3bfbfc14b80aa628e8c02cc6	None	0	0	217	-1	Dying	0
+DINO_410t4	TRIGGER	Summon	DINOFX_TheEggofKhelos_Deathrattle_SpawntoHand:730f7f3f3bfbfc14b80aa628e8c02cc6	None	0	0	217	-1	Dying	0
+CAP_804	POWER	Summon	ReuseFX_Undead_OverrideSpawn_Burrowing_Mist_Super:1a0963ce8e717bc4fbce965c121a811d	None	0	0	0	-1	Effect	0
+END_020	POWER	Summon	ReuseFX_Shadow_OverrideSpawn_Hop_Super:03d579b8816edaa43bc7466c3c88911d	None	0	0	0	-1	None	0
+CATA_479	POWER	Summon	ReuseFX_Holy_Gold_OverrideSpawn:94302aa25c6d20f43a96ae47599d1df2	None	0	0	0	-1	None	0
+CAP_102	POWER	Summon	CAPFX_CaptainCrowley_OverrideSpawn_Super:446a71feee5d0054698edc6e4453a37b	None	0	0	0	-1	None	0
+MEND_802	POWER	Summon	ReuseFX_Generic_OverrideSpawn_NobleSacrifice_Super_Random:d271d751dd8df004c998e7538a75198e	None	0	0	0	-1	None	0
+RLK_061	TRIGGER	Summon	ReuseFX_Necrotic_DeathKnight_OverrideSpawn_FromCorpse_Super:5f189b59ddd96234ba95040813a40274	None	0	0	0	-1	Effect	0
+JAIL_891	POWER	Create	ReuseFX_Shadow_SpawnToHand_Super:a9d757d1dd2445340b973453f552679a	None	0	0	0	-1	Hero	0
+CAP_805	POWER	Create	ReuseFX_Generic_SpawnToHand_NoFX_Super:c61f30a3c08282d43ad7008c180d9e4c	None	0	0	0	-1	Hero	0
+CATA_474	TRIGGER	Create	ReuseFX_Fire_SpawnToHand_Motes_Super:9380d9f26f72fce4f9f3ff33cd378f31	None	0	0	0	-1	Effect	0
+JAIL_730	TRIGGER	Create	ReuseFX_Shadow_SpawnToHand_Super:a9d757d1dd2445340b973453f552679a	None	0	0	0	-1	Effect	0
+JAIL_733	TRIGGER	Create	ReuseFX_Shadow_SpawnToHand_Super:a9d757d1dd2445340b973453f552679a	None	0	0	217	-1	Dying	0
+TIME_035	TRIGGER	Create	ReuseFX_Mech_SpawnToHand_Gears_Super:5614647bfbc09494b86d906dd08c35b4	None	0	0	217	-1	Dying	0
+CAP_805	POWER	Destroy	ReuseFX_Shadow_OldGods_AE_Transform_Slime_BothSides_Super:f98ad016bb5a306418406fc28f93899a	None	0	0	0	-1	Hero	0
+CATA_479	POWER	BoardBuff	ReuseFX_Holy_BuffImpact_Heal_Small_Super:98a6ddb5b34da2a419a16dcab9a2ef2c	Resolved	0	0	0	-1	Hero	0

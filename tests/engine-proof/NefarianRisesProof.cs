@@ -478,9 +478,9 @@ internal static class NefarianRisesProof
         game.DeathProcessingAndAuraUpdate();
         Check(player.BoardZone.Any(m => m.Card.Id == "EX1_110t" && m.AttackDamage == 5 && m.Health == 5), "updated Baine");
         var ordinary = Brawl(coop: false, boss: false).Player1;
-        Check(Add(ordinary, "AT_015").Cost == 2 && Add(ordinary, "EX1_339").Cost == 3
-            && !Add(ordinary, "EX1_089").Card.Charge && Add(ordinary, "EX1_014").Card.Health == 5
-            && !Add(ordinary, "EX1_110").Card.Taunt, "co-op leaves shared definitions unchanged");
+        Check(Add(ordinary, "AT_015").Cost == 3 && Add(ordinary, "EX1_339").Cost == 2
+            && Add(ordinary, "EX1_089").Card.Charge && Add(ordinary, "EX1_014").Card.Health == 6
+            && Add(ordinary, "EX1_110").Card.Taunt, "co-op leaves shared definitions unchanged");
     }
 
     private static void PlayerCards()

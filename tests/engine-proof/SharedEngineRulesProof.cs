@@ -96,9 +96,9 @@ internal static class SharedEngineRulesProof
         Deck(p, "CS2_200", "CS2_112", "CS2_029");
         Play(p.Game, p, "BOT_291");
         Core2026Proof.Check(p.HandZone.IsEmpty, "expensive minion and weapon, cheap spell all excluded");
-        Entity.FromCard(p, Cards.FromId("CS1_112"), zone: p.DeckZone);
+        Entity.FromCard(p, Cards.FromId("EX1_312"), zone: p.DeckZone);
         Play(p.Game, p, "BOT_291");
-        Core2026Proof.Check(p.HandZone.Single().Card.Id == "CS1_112", "draw 5-Cost spell");
+        Core2026Proof.Check(p.HandZone.Single().Card.Id == "EX1_312", "draw 8-Cost spell");
     }
 
     private static void Crystology()

@@ -174,16 +174,13 @@ public static class Program
 
     private sealed class UsageException(string message) : ArgumentException(message);
 
-    private const string RerecordUsage = "goldens rerecord <file> [--only <game-id>...] [--dry-run] [--allow-state-change] [--allow-behaviour-change] [--renew-random-pools]";
+    private const string RerecordUsage = "goldens rerecord <file> [--only <game-id>...] [--dry-run] [--allow-state-change] [--allow-behaviour-change]";
 
     private static void ValidateSuite(GoldenSuite data)
     {
-        if (data.Schema is not (2 or 3) || data.Games == null || data.Games.Count == 0) throw new ArgumentException("empty or unsupported golden suite (requires schema 2 or 3)");
+        if (data.Schema is not 3 || data.Games == null || data.Games.Count == 0) throw new ArgumentException("empty or unsupported golden suite (requires schema 3)");
         foreach (var record in data.Games)
-        {
-            if (data.Schema == 2 && record.ReplaySchema == null) record.ReplaySchema = 2;
             if (record.ReplaySchema != data.Schema) throw new ArgumentException("golden suite/replay schema mismatch");
-        }
     }
 
     // Replays every game (or the --only ones) and re-records just the mismatching ones, each with the pool snapshot
@@ -191,13 +188,10 @@ public static class Program
     private static int Rerecord(string path, string[] rest)
     {
         var only = new List<string>();
-        bool dryRun = false, allowBehaviour = false, allowState = false, renewPools = false;
+        bool dryRun = false, allowBehaviour = false, allowState = false;
         for (int i = 0; i < rest.Length; i++)
         {
             if (rest[i] == "--dry-run") dryRun = true;
-            // Moves records that predate the random pool policy onto it (and stamps them). Without it a re-record keeps the
-            // record's own pools, so repairing a hash never changes which cards a random effect can roll.
-            else if (rest[i] == "--renew-random-pools") renewPools = true;
             else if (rest[i] == "--allow-behaviour-change") allowBehaviour = true;
             else if (rest[i] == "--allow-state-change") allowState = true;
             else if (rest[i] == "--only")
@@ -230,17 +224,14 @@ public static class Program
         {
             if (only.Count > 0 && !only.Contains(data.Games[i].Id)) continue;
             scope.Add(i);
-            if (renewPools && data.Schema == 2) throw new UsageException("--renew-random-pools: schema 2 files stay on the frozen pools");
         }
         var results = new (string ConvertedSha, GameRecord Fresh, string ChangeLine, bool Behaviour, bool StateMoved, string ErrorLine)[scope.Count];
         void ProcessSlot(int slot)
         {
             int i = scope[slot];
             GameRecord old = data.Games[i];
-            // A record that predates the policy is replayed again under the new one, whether or not its old replay matches.
             GameRecord current = null;
-            bool renewThis = renewPools && old.RandomPoolPolicyVersion == null;
-            if (!renewThis && Check(old, false, out current))
+            if (Check(old, false, out current))
             {
                 if (old.DecisionsSha == null || old.HistorySha != null) results[slot] = (current.DecisionsSha, null, null, false, false, null);
                 return;
@@ -254,7 +245,7 @@ public static class Program
             }
             try
             {
-                GameRecord fresh = Recreate(old, data.Schema, renewPools);
+                GameRecord fresh = Recreate(old);
                 string line = Classify(old, fresh, out bool behaviour, out bool stateMoved);
                 results[slot] = (null, fresh, $"changed {old.Id}: {line}", behaviour, stateMoved, null);
             }
@@ -385,11 +376,9 @@ public static class Program
         return others.Count > 0 ? text + "; " + string.Join(", ", others) : text;
     }
 
-    // The same case again (suite, decks, seed, policy), made the way `goldens record` makes it. Schema 3 runs on the pool
-    // snapshot the old record names. Schema 2 records no pool, so it runs unpinned, under today's pool and Dark Gift rules,
-    // and is stored without those fields. Replaying it later uses the legacy rules, so the whole-file re-check after
-    // re-recording is what guards a schema 2 game: if the legacy replay does not reproduce it, nothing is written.
-    private static GameRecord Recreate(GameRecord old, int schema, bool renewPools)
+    // The same case again (suite, decks, seed, policy), made the way `goldens record` makes it, running on the pool
+    // snapshot the old record names.
+    private static GameRecord Recreate(GameRecord old)
     {
         GameRecord fresh = Cases(old.Suite, (old.Seed, old.Seed), old.Policy)
             .FirstOrDefault(c => c.Player == old.Player && c.Opponent == old.Opponent)
@@ -398,24 +387,9 @@ public static class Program
             || fresh.Seed != old.Seed || fresh.Policy != old.Policy)
             throw new InvalidOperationException($"rebuilt case {fresh.Id} differs from the record {old.Id}");
         fresh.ClonePoints = old.ClonePoints;
-        OfflinePoolManifest pools = schema == 3 ? PoolSnapshots.ForReplay(old.PoolManifestHash) : null;
-        // Repairs replay with the recorded pool and transform-option policies unless the pool policy is being renewed.
-        Simulation.Finish(fresh, Simulation.Run(fresh, pools: pools, frozenRandomPools: old.RandomPoolPolicyVersion == null && !renewPools,
-            legacyTransformOptionTags: !old.IndependentTransformOptionTags, legacyChoiceResolution: !old.ResolvedChooseOneBranches,
-            legacyPoolReplay: schema == 2));
-        if (schema == 3)
-        {
-            if (fresh.PoolManifestHash != old.PoolManifestHash) throw new InvalidOperationException("pool snapshot was not used");
-        }
-        else
-        {
-            // A schema-2 file stores no replay schema, pool or Dark Gift fields.
-            fresh.ReplaySchema = null;
-            fresh.PoolPolicyVersion = null;
-            fresh.PoolManifestHash = null;
-            fresh.DarkGiftPolicyVersion = null;
-            fresh.RandomPoolPolicyVersion = null;
-        }
+        OfflinePoolManifest pools = PoolSnapshots.ForReplay(old.PoolManifestHash);
+        Simulation.Finish(fresh, Simulation.Run(fresh, pools: pools));
+        if (fresh.PoolManifestHash != old.PoolManifestHash) throw new InvalidOperationException("pool snapshot was not used");
         Validate(fresh);
         return fresh;
     }

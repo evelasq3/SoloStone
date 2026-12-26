@@ -22,7 +22,7 @@ internal static class UldNeutralSpecialProof
         UldumProof.Case("ULD_209", (g, p, id) =>
         {
             var quest = (Spell)Play(g, p, "TLC_460");
-            Play(g, p, "ULD_309");
+            Play(g, p, "TLC_483");
             Play(g, p, id);
             int choice = p.Choice.Choices.First(i => g.IdEntityDic[i].Card.Id != "ULD_209t");
             CoreCostProof.Answer(g, choice);
@@ -58,7 +58,7 @@ internal static class UldNeutralSpecialProof
         });
         UldumProof.Case("ULD_309", (g, p, id) =>
         {
-            Play(g, p, id);
+            Play(g, p, "TLC_483");
             foreach (var source in new[] { "DED_002", "TIME_432", "TIME_701" })
             {
                 var game = g.CloneExact(history: true);
@@ -82,12 +82,11 @@ internal static class UldNeutralSpecialProof
             CoreCostProof.Answer(g, p.Choice.Choices.First());
             var picked = p.HandZone.Single();
             var baseline = Add(p, picked.Card.Id);
-            Expect(picked.AppliedEnchantments?.Any(e => e.Card.Id == "ULD_309e") == true
-                && picked.Cost == Math.Max(0, baseline.Cost - 1), "discount after Discover");
+            Expect(picked.Cost == Math.Max(0, baseline.Cost - 1), "discount after Discover");
         });
         UldumProof.Case("ULD_309", (g, p, id) =>
         {
-            Play(g, p, id);
+            Play(g, p, "TLC_483");
             Play(g, p, "TLC_483");
             var quest = (Spell)Play(g, p, "TLC_460");
             QuestRules.Advance(quest, quest.QuestTotalProgress - 1);
@@ -113,7 +112,7 @@ internal static class UldNeutralSpecialProof
         });
         UldumProof.Case("ULD_309", (g, p, id) =>
         {
-            Play(g, p, id);
+            Play(g, p, "TLC_483");
             var location = DiscoverRealProof.Deck(p, "JAIL_877").Single();
             Play(g, p, "CORE_DS1_184");
             CoreCostProof.Answer(g, p.Choice.Choices.Single());
@@ -128,6 +127,30 @@ internal static class UldNeutralSpecialProof
             var copy = g.IdEntityDic[offer];
             Expect(copy.Zone == p.HandZone && copy.Cost == original.Card.Cost - 1 && original.Cost == original.Card.Cost,
                 "Drakonid Operative discounts the Location offer on setaside");
+        });
+        UldumProof.Case("ULD_309", (g, p, id) =>
+        {
+            var card = p.HandZone.Single(x => x.Card.Id == "ULD_309");
+            Expect(card.Cost == 3 && card[GameTag.ATK] == 3 && card[GameTag.HEALTH] == 3, "ULD_309 is a 3/3 for 3");
+            var quest = (Spell)Play(g, p, "TLC_460");
+            p.UsedMana = 0;
+            Play(g, p, id);
+            Expect(p.Choice != null && p.Choice.Choices.Count == 3, "battlecry opens a 3-card Discover choice");
+            int pick = p.Choice.Choices.First();
+            CoreCostProof.Answer(g, pick);
+            var picked = g.IdEntityDic[pick];
+            var baseline = Add(p, picked.Card.Id);
+            Expect(p.HandZone.Contains(picked) && picked.Cost == Math.Max(0, baseline.Cost - 1)
+                && (picked is BoardObject || picked.AppliedEnchantments?.Any(e => e.Card.Id == "ULD_309e") == true),
+                "battlecry adds the chosen card to hand discounted");
+            Expect(quest.QuestProgress == 1 && g.HistoryFacts.Query.Discoveries().Count() == 1, "records exactly one Discover");
+            p.UsedMana = 0;
+            Play(g, p, "ULD_188");
+            int secondPick = p.Choice.Choices.First();
+            CoreCostProof.Answer(g, secondPick);
+            var second = g.IdEntityDic[secondPick];
+            var secondBaseline = Add(p, second.Card.Id);
+            Expect(second.Cost == secondBaseline.Cost, "passive listener is gone: a second Discover is not discounted");
         });
         UldumProof.Case("ULD_705", (g, p, id) =>
         {

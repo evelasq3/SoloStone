@@ -60,20 +60,11 @@ namespace SabberStoneCore.CardSets.Client.Adventures.NefarianRises
         // Copies and Bamboozle must retain any instance-specific changes.
         internal static Card Printing(Card card)
         {
-            if (card?.Id is not ("AT_015" or "EX1_339" or "EX1_089" or "EX1_014" or "EX1_110" or "EX1_110t")
+            if (card?.Id is not ("EX1_339" or "EX1_089" or "EX1_014" or "EX1_110" or "EX1_110t")
                 || !ReferenceEquals(card, Cards.FromId(card.Id))) return card;
             var result = card.Clone();
             switch (card.Id)
             {
-                case "AT_015":
-                    result.SetPrintedCost(3);
-                    result.Power = new Power { PowerTask = new CustomTask((g, c, source, target, stack) =>
-                    {
-                        if (target != null && !c.HandZone.IsFull)
-                            Generic.Copy(c, source, target, Zone.HAND,
-                                initialize: copy => CostRules.AddModifier((Playable)copy, EffectOperator.SET, 1));
-                    }) };
-                    break;
                 case "EX1_339": result.SetPrintedCost(2); break;
                 case "EX1_089":
                     result.SetPrintedStats(4, 2);

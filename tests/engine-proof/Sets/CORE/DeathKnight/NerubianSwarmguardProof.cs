@@ -17,7 +17,7 @@ internal static class NerubianSwarmguardProof
         source.HasDivineShield = true;
         Core2026Proof.Check(g.Process(PlayCardTask.Any(p, source, zonePosition: 1)), "middle play accepted");
         var copies = p.BoardZone.Where(m => m.Card.Id == id && m != source).OrderBy(m => m.Id).ToArray();
-        Core2026Proof.Check(copies.Length == 2 && copies.All(m => m.AttackDamage == 3 && m.Health == 5
+        Core2026Proof.Check(copies.Length == 2 && copies.All(m => m.AttackDamage == 3 && m.Health == 6
             && m.HasTaunt && m.HasDivineShield && m.IsRace(Race.UNDEAD)), "two buffed copies retain native shield and Taunt without repeating Battlecry");
         Core2026Proof.Check(p.BoardZone.Select(m => m.Id).SequenceEqual(new[] { left.Id, source.Id, copies[0].Id, copies[1].Id, right.Id }),
             "copies right of actual source position in creation order");

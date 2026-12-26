@@ -30,6 +30,8 @@ internal static partial class Program
         foreach (string lord in new[] { "ULDA_BOSS_39h", "ULDA_BOSS_38h", "ULDA_BOSS_37h", "ULDA_BOSS_40h" })
             foreach (string hero in new[] { lord, lord + "2", lord + "3" })
                 Check(AdmitPlagueLordPhase(hero), "missing Plague Lord phase fixture " + hero);
+        foreach (string lord in new[] { "ULDA_BOSS_39h", "ULDA_BOSS_38h", "ULDA_BOSS_37h", "ULDA_BOSS_40h", TombsFinale.BossId })
+            foreach (int seat in new[] { 1, 2 }) PlagueLordTransitionWire(lord, seat);
         var results = admissionResults.Skip(first).ToArray();
         foreach (var group in results.GroupBy(r => (r.Family, r.Card)))
         {
@@ -38,8 +40,9 @@ internal static partial class Program
                 Check(group.Count() == 2, "missing Normal or Heroic fixture for " + group.Key);
             else Check(group.Select(r => r.Seat).Distinct().Count() == 2, "missing paired Tombs seat for " + group.Key);
         }
-        Check(results.Select(r => r.Family).Distinct().Count() == 10 && results.Length >= 60,
+        Check(results.Select(r => r.Family).Distinct().Count() == 11 && results.Length >= 70,
             "Tombs admission ran all chapter, tavern, phase, and relay fixture families");
+        TeaTimeOpeningAdmission();
     }
 
     private static void TombsAdmit(string family, string card, int seat, IEnumerable<PegasusGame.PowerHistory> packets, EngineGame game)
@@ -199,6 +202,10 @@ internal static partial class Program
             Play("CS2_182");
             Check(owner.Hero.Health == health - 4 && TombsWireTag(History(capture, cursor), owner.Hero.Id, GameTag.DAMAGE, owner.Hero.Damage),
                 "Soul Pyre sends the cost as damage to the acting seat");
+            var pyre = History(capture, cursor).Single(row => row.HasSubSpellStart &&
+                row.SubSpellStart.SpellPrefabGuid.EndsWith(":161d5760bd9de1e41baf4c5611e61eed", StringComparison.Ordinal)).SubSpellStart;
+            Check(pyre.SourceEntityId == owner.Hero.Id && pyre.TargetEntityIds.SequenceEqual(new[] { owner.Hero.Id }),
+                "Soul Pyre points its fire effect at the affected hero");
         }
         else if (id == "ULDA_BOSS_67t")
         {
@@ -293,6 +300,37 @@ internal static partial class Program
             }
             TombsAdmit("tombs-chapter-mulligan", id, seat, capture.HistorySnapshots(), game);
         }
+    }
+
+    private static void TeaTimeOpeningAdmission()
+    {
+        var engine = TombsFixtureEngine(RunDifficulty.Normal);
+        var chapter = engine.Definition.Chapters[0];
+        var explorer = TombsCampaign.Explorers[0];
+        var run = engine.Start(explorer.Class, explorer.Hero, 1337, chapterId: chapter.Id,
+            loadout: new RunLoadout { HeroId = explorer.Hero, HeroPowerId = explorer.Powers[0], SignatureTreasureId = explorer.Treasures[0] },
+            starterDeck: Enumerable.Repeat("CS2_182", 15).ToArray());
+        run.NextBossBonusMana = 4;
+        run.NextBossExtraDraws = 2;
+        var spec = engine.NextEncounter(run).ToSpec(engine.Definition);
+        Check(spec.PlayerStartingMana == 4 && spec.PlayerExtraDraws == 2, "Tea Time bonuses reach the boss encounter spec");
+        var capture = new Capture();
+        var match = new NativeMatch(capture.Send, "mage", "mage", 1337) { Encounter = spec };
+        match.Start();
+        var game = match.Game;
+        var mulligan = capture.Last<PegasusGame.EntityChoices>(17);
+        Check(mulligan.ChoiceType == (int)ChoiceType.MULLIGAN && mulligan.Entities.Count == 3 && game.Player1.HandZone.Count == 3,
+            "Tea Time keeps Mulligan choice cardinality at 3 (not 5)");
+        Check(game.Player1.BaseMana == 4, "Tea Time grants 4 starting mana crystals before Turn 1");
+        int cursor = capture.Packets.Count;
+        match.SendChoices(mulligan.Id, new List<int>());
+        FlushFieldHistory(match);
+        var rows = History(capture, cursor);
+        Check(game.Player1.HandZone.Count == 6 && game.Player1.BaseMana == 5,
+            "after Mulligan confirm: 3 opening + 2 Tea Time draws + 1 Turn 1 draw, and 4 + 1 mana");
+        Check(rows.Count(e => e.HasShowEntity && SnapshotTag(e, GameTag.ZONE) == (int)SabberStoneCore.Enums.Zone.HAND) >= 2,
+            "Tea Time post-Mulligan bonus draws project to the wire");
+        TombsAdmit("tombs-tea-time", "ULDA_504", 1, capture.HistorySnapshots(), game);
     }
 
     private static void SurpriseDrawAdmission(string id)

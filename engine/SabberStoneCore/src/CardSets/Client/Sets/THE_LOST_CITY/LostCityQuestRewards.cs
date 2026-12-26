@@ -20,8 +20,6 @@ namespace SabberStoneCore.CardSets.Client.Sets
         internal static void TimeWarp(Card card)
         {
             Supported(card);
-            card.Text = "Take an extra turn.\n<i>(Once per game)</i>";
-            card.Tags[GameTag.SPELL_SCHOOL] = 1;
             card.Power = new Power { PowerTask = StateTaskList.Chain(new CustomTask((g, c, s, t, stack) => {
                 stack.Flag = c[(GameTag)33066] == 0;
                 if (stack.Flag) c[(GameTag)33066] = 1;
@@ -46,8 +44,7 @@ namespace SabberStoneCore.CardSets.Client.Sets
         [StandardCard("UNG_920t1", 41367)]
         internal static void Carnassa(Card card)
         {
-            Supported(card); card.Text = "<b>Rush</b>\n<b>Battlecry:</b> Shuffle 20 Raptors into your deck.";
-            card.Tags[GameTag.RUSH] = 1; card.Rush = true; card.Tags[(GameTag)1078] = 42013;
+            Supported(card);
             card.Power = new Power { PowerTask = new CustomTask((g, c, s, t, stack) => {
                 for (int i = 0; i < 20 && !c.DeckZone.IsFull; i++)
                 {

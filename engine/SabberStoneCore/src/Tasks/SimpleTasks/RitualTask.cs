@@ -35,6 +35,7 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 		private static readonly Card BladeofCThunEnchantmentCard = Cards.FromId("OG_282e");
 		private static readonly Card TauntEnchantmentCard = Cards.FromId("OG_284e");
 		private readonly int _amount;
+		private readonly bool _grantTaunt;
 
 		private readonly RitualType _type;
 
@@ -43,10 +44,11 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 			_type = type;
 		}
 
-		public RitualTask(int amount)
+		public RitualTask(int amount, bool grantTaunt = false)
 		{
 			_type = RitualType.Buff;
 			_amount = amount;
+			_grantTaunt = grantTaunt;
 		}
 
 		public override TaskState Process(in Game game, in Controller controller, in IEntity source,
@@ -129,6 +131,12 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 
 					break;
 			}
+
+			if (_grantTaunt)
+				foreach (IPlayable p in entities)
+					if (p[GameTag.TAUNT] != 1)
+						Generic.AddEnchantmentBlock(game, TauntEnchantmentCard, (IPlayable) source, p, 0,
+							0, 0);
 
 			if (_type != RitualType.Check)
 			{

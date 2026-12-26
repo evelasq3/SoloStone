@@ -100,6 +100,8 @@ internal static partial class MonsterHuntHeroesProof
             !game.HistoryFacts.Query.StartedInDeck(card.Id, player.Id)) && player.DeckZone.Count == deckCount &&
             old.All(card => card.Zone == player.SetasideZone),
             "Golden Kobold removes the old hand and creates the same count of new Legendary actors");
+        Check(rewards.All(card => card.Cost == Math.Max(0, card.Card.Cost - 1)),
+            "Golden Kobold's Battlecry makes each generated Legendary cost (1) less");
         var originalCosts = rewards.ToDictionary(card => card.Id, card => card.Cost);
         PlayCard(game, player, PlayToHand(player, "LOOT_537"));
         Check(rewards.All(card => card.Cost == Math.Max(0, originalCosts[card.Id] - 2)),
@@ -119,11 +121,11 @@ internal static partial class MonsterHuntHeroesProof
             var draws = player.DeckZone.Reverse().Take(3).ToArray();
             PlayCard(game, player, wand);
             Check(player.HandZone.Where(card => !original.Contains(card)).SequenceEqual(draws.Take(filled == 0 ? 3 : 1)) &&
-                player.HandZone.Where(card => draws.Contains(card)).All(card => card.Cost == 0 && HasAttachment(card, "LOOT_998le")) &&
+                player.HandZone.Where(card => draws.Contains(card)).All(card => card.Cost == 1 && HasAttachment(card, "LOOT_998le")) &&
                 original.Where(card => card != wand).All(card => card.Cost == 4) &&
                 (filled == 0 || draws.Skip(1).All(card => card.Zone == player.GraveyardZone)),
-                "Wand draws from the real deck, reduces the delivered cards to zero, and respects hand capacity");
+                "Wand draws from the real deck, sets the delivered cards to cost (1), and respects hand capacity");
         }
-        Console.WriteLine("PASS M7 mechanic LOOT_998l LOOT_998le: three real draws, zero-cost attachment, existing hand exclusion, and overflow");
+        Console.WriteLine("PASS M7 mechanic LOOT_998l LOOT_998le: three real draws, cost-(1) attachment, existing hand exclusion, and overflow");
     }
 }

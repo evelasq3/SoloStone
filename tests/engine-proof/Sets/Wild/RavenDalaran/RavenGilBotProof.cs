@@ -52,7 +52,7 @@ public static class RavenGilBotProof
             var first = Summon(p, "BOT_566");
             var second = Summon(p, "BOT_566");
             game.AuraUpdate();
-            Check(apple.Cost == 1, "two Experimenters share the one-mana floor");
+            Check(apple.Cost == 0, "two Experimenters reduce a 5-cost Deathrattle minion to 0 (no 1-mana floor)");
             if (removal == "death") Core2026Proof.Kill(game, first);
             else Core2026Proof.Play(game, p, removal == "silence" ? "CS2_203" : "CS2_022", first);
             Check(apple.Cost == 2, removal + " leaves only the second Experimenter discount");
@@ -66,10 +66,12 @@ public static class RavenGilBotProof
         var lethalGame = NewGame(CardClass.PRIEST);
         var lp = lethalGame.Player1;
         var lethalSubject = Summon(lp, "BOT_558"); // 0/2
+        int deckBefore = lp.DeckZone.Count;
         Play(lethalGame, AddToHand(lp, "CS1_130"), lethalSubject); // Holy Smite: 3 damage
         Check(lethalSubject.Zone == lp.GraveyardZone, "the lethal spell kills Test Subject");
-        Check(lp.HandZone.Any(c => c.Card.Id == "CS1_130"),
-            "a lethal friendly spell is still returned to hand by the Deathrattle");
+        Check(lp.DeckZone.Count == deckBefore + 1 && lp.DeckZone.Any(c => c.Card.Id == "CS1_130")
+              && !lp.HandZone.Any(c => c.Card.Id == "CS1_130"),
+            "a lethal friendly spell is shuffled into the deck by the Deathrattle");
 
         foreach (var secretFirst in new[] { false, true })
         {
@@ -92,7 +94,8 @@ public static class RavenGilBotProof
             Play(game, countered, subject);
             Check(countered.IsCountered && subject.Zone == p.BoardZone, "Counterspell stops Holy Smite");
             Core2026Proof.Kill(game, subject);
-            Check(!p.HandZone.Any(c => c.Card.Id == "CS1_130"),
+            Check(!p.HandZone.Any(c => c.Card.Id == "CS1_130")
+                  && !p.DeckZone.Any(c => c.Card.Id == "CS1_130"),
                 "a Counterspell-countered friendly spell is never returned (" +
                 (secretFirst ? "secret first" : "subject first") + ")");
         }
@@ -109,7 +112,9 @@ public static class RavenGilBotProof
         Check(buff.CardTarget == bender.Id && bender.Health > bender.Card.Health
             && redirectedSubject.Health == redirectedSubject.Card.Health, "Spellbender receives the buff");
         Core2026Proof.Kill(redirectedGame, redirectedSubject);
-        Check(!owner.HandZone.Any(c => c.Card.Id == "CS2_004"), "Test Subject never returns the redirected spell");
+        Check(!owner.HandZone.Any(c => c.Card.Id == "CS2_004")
+              && !owner.DeckZone.Any(c => c.Card.Id == "CS2_004"),
+            "Test Subject never returns the redirected spell");
     }
 
     // BOT_566: the owner's Deathrattle discount must not travel with a copy taken by the opponent (#663).
@@ -231,14 +236,13 @@ public static class RavenGilBotProof
                 $"GIL_637 draws 1 and gains 1 Armor per card in hand (got hand={p.HandZone.Count}, armor={p.Hero.Armor})");
         });
 
-        // GIL_653 Woodcutter's Axe: 2m 2/2 Deathrattle gives +2/+1 to a random friendly Rush minion, skipping Untouchable.
+        // GIL_653 Woodcutter's Axe: 2m 2/2 Deathrattle gives +2/+1 to a random friendly interactable minion, skipping Untouchable.
         Case("GIL_653", CardClass.WARRIOR, (game, p, card) =>
         {
-            var rush = Summon(p, "GIL_562"); // 1/3 Rush Poisonous
+            var nonRush = Summon(p, "CS2_182"); // 4/5, not Rush
             var untouchableRush = Summon(p, "GIL_562");
             untouchableRush[GameTag.DORMANT] = 1;
             untouchableRush[GameTag.UNTOUCHABLE] = 1;
-            var nonRush = Summon(p, "CS2_182"); // 4/5
 
             Play(game, card);
             Check(p.Hero.Weapon?.AttackDamage == 2 && p.Hero.Weapon?.Durability == 2,
@@ -246,35 +250,44 @@ public static class RavenGilBotProof
 
             p.Hero.Weapon.ToBeDestroyed = true;
             game.DeathProcessingAndAuraUpdate();
-            Check(rush.AttackDamage == 3 && rush.BaseHealth == 4,
-                "GIL_653 buffs the interactable friendly Rush minion by +2/+1");
+            Check(nonRush.AttackDamage == 6 && nonRush.BaseHealth == 6,
+                "GIL_653 buffs any interactable friendly minion (including non-Rush) by +2/+1");
             Check(untouchableRush.AttackDamage == 1 && untouchableRush.BaseHealth == 3,
-                "GIL_653 skips Untouchable Rush minions");
-            Check(nonRush.AttackDamage == 4 && nonRush.BaseHealth == 5,
-                "GIL_653 skips non-Rush minions");
+                "GIL_653 skips Untouchable minions");
+
+            // With only a Rush minion interactable, it is still a valid target.
+            nonRush.ToBeDestroyed = true;
+            game.DeathProcessingAndAuraUpdate();
+            var second = AddToHand(p, "GIL_653");
+            Play(game, second);
+            p.Hero.Weapon.ToBeDestroyed = true;
+            game.DeathProcessingAndAuraUpdate();
+            Check(untouchableRush.AttackDamage == 1 && untouchableRush.BaseHealth == 3,
+                "GIL_653 still never buffs an Untouchable minion even when it is the only Rush minion");
         });
 
-        // GIL_663 Witchwood Apple: adds three 2/2 Treants (GIL_663t) to hand.
+        // GIL_663 Witchwood Apple: 1m spell adds two 2/2 Treants (GIL_663t) of cost 1 to hand.
         Case("GIL_663", CardClass.DRUID, (game, p, card) =>
         {
+            Check(card.Cost == 1, "GIL_663 costs 1 mana");
             Play(game, card);
-            Check(p.HandZone.Count == 3
-                  && p.HandZone.All(c => c.Card.Id == "GIL_663t" && c.Cost == 2
+            Check(p.HandZone.Count == 2
+                  && p.HandZone.All(c => c.Card.Id == "GIL_663t" && c.Cost == 1
                                          && ((Minion)c).AttackDamage == 2 && ((Minion)c).BaseHealth == 2),
-                "GIL_663 adds three 2m 2/2 GIL_663t Treants to hand");
+                "GIL_663 adds two cost-1 2/2 GIL_663t Treants to hand");
         });
 
-        // GIL_667 Rotten Applebaum: 5m 4/5 Taunt, Deathrattle restores 4 Health to your hero.
+        // GIL_667 Rotten Applebaum: 5m 4/6 Taunt, Deathrattle restores 6 Health to your hero.
         Case("GIL_667", CardClass.WARRIOR, (game, p, card) =>
         {
             p.Hero.Damage = 10;
             Play(game, card);
             var apple = (Minion)card;
-            Check(apple.HasTaunt && apple.AttackDamage == 4 && apple.BaseHealth == 5,
-                "GIL_667 is a 4/5 Taunt minion");
+            Check(apple.HasTaunt && apple.AttackDamage == 4 && apple.BaseHealth == 6,
+                "GIL_667 is a 4/6 Taunt minion");
             apple.ToBeDestroyed = true;
             game.DeathProcessingAndAuraUpdate();
-            Check(p.Hero.Damage == 6, "GIL_667 Deathrattle restores 4 Health to your hero");
+            Check(p.Hero.Damage == 4, "GIL_667 Deathrattle restores 6 Health to your hero");
         });
 
         // GIL_687 WANTED!: deals 3 to a minion; if killed, adds a Coin (GAME_005) to hand; if survived, no Coin.
@@ -564,37 +577,46 @@ public static class RavenGilBotProof
                 "BOT_436 survives a replacement draw taking the last spell and swaps nothing");
         });
 
-        // BOT_444 Floop's Glorious Gloop: gain 1 temp mana per minion death THIS turn only.
+        // BOT_444 Floop's Glorious Gloop: refresh 1 spent Mana Crystal per minion death THIS turn only.
         Case("BOT_444", CardClass.DRUID, (game, p, card) =>
         {
-            p.UsedMana = 5; // 5 remaining mana
-            Play(game, card); // costs 1 -> 4 remaining mana
-            int before = p.RemainingMana;
+            p.UsedMana = 9; // 1 remaining mana
+            Play(game, card); // costs 1 -> 0 remaining mana
             var d1 = Summon(p, "CS2_172");
             var d2 = Summon(p.Opponent, "CS2_172");
             d1.ToBeDestroyed = true;
             d2.ToBeDestroyed = true;
             game.DeathProcessingAndAuraUpdate();
-            Check(p.RemainingMana == before + 2,
-                $"BOT_444 grants +1 temporary mana for each minion death this turn (got {p.RemainingMana}, expected {before + 2})");
+            Check(p.RemainingMana == 2,
+                $"BOT_444 refreshes 1 spent Mana Crystal per minion death this turn (got {p.RemainingMana}, expected 2)");
+
+            // Never exceeds BaseMana: with 9 remaining, two deaths would refresh 11 but cap at 10.
+            p.UsedMana = 1; // 9 remaining
+            var d3 = Summon(p, "CS2_172");
+            var d4 = Summon(p.Opponent, "CS2_172");
+            d3.ToBeDestroyed = true;
+            d4.ToBeDestroyed = true;
+            game.DeathProcessingAndAuraUpdate();
+            Check(p.RemainingMana == p.BaseMana,
+                $"BOT_444 never refreshes beyond BaseMana (got {p.RemainingMana}, BaseMana={p.BaseMana})");
 
             EndTurn(game);
             EndTurn(game);
             int nextTurnMana = p.RemainingMana;
-            var d3 = Summon(p.Opponent, "CS2_172");
-            d3.ToBeDestroyed = true;
+            var d5 = Summon(p.Opponent, "CS2_172");
+            d5.ToBeDestroyed = true;
             game.DeathProcessingAndAuraUpdate();
             Check(p.RemainingMana == nextTurnMana,
-                "BOT_444 expires at end of turn and does not grant mana on later turns");
+                "BOT_444 expires at end of turn and does not refresh mana on later turns");
         });
 
         // BOT_508 Necrium Vial: triggers a friendly minion's Deathrattle twice.
         Case("BOT_508", CardClass.ROGUE, (game, p, card) =>
         {
-            var apple = Summon(p, "GIL_667"); // DR: heal 4 to own hero
+            var apple = Summon(p, "GIL_667"); // DR: heal 6 to own hero
             p.Hero.Damage = 10;
             Play(game, card, apple);
-            Check(p.Hero.Damage == 2 && apple.Zone == p.BoardZone,
+            Check(p.Hero.Damage == 0 && apple.Zone == p.BoardZone,
                 "BOT_508 triggers friendly minion's Deathrattle twice without killing it");
         });
 
@@ -655,39 +677,41 @@ public static class RavenGilBotProof
             Check(p.Hero.Damage == 7, $"BOT_543 at 11 Mana Crystals grants Lifesteal (got {p.Hero.Damage})");
         });
 
-        // BOT_558 Test Subject: Deathrattle returns spells cast on it to hand.
+        // BOT_558 Test Subject: Deathrattle shuffles spells cast on it into the deck.
         Case("BOT_558", CardClass.PRIEST, (game, p, card) =>
         {
             Play(game, card);
             var subject = (Minion)card;
+            int deckBefore = p.DeckZone.Count;
             Play(game, AddToHand(p, "CS2_004"), subject); // Power Word: Shield
             subject.ToBeDestroyed = true;
             game.DeathProcessingAndAuraUpdate();
-            Check(p.HandZone.Any(c => c.Card.Id == "CS2_004"),
-                "BOT_558 returns friendly spells cast on it to hand on Deathrattle");
+            Check(p.DeckZone.Count == deckBefore + 1 && p.DeckZone.Any(c => c.Card.Id == "CS2_004")
+                  && !p.HandZone.Any(c => c.Card.Id == "CS2_004"),
+                "BOT_558 shuffles friendly spells cast on it into the deck on Deathrattle");
         });
 
-        // BOT_563 Wargear: 5m 5/5 Magnetic.
+        // BOT_563 Wargear: 5m 6/5 Magnetic.
         Case("BOT_563", CardClass.WARRIOR, (game, p, card) =>
         {
             var host = Summon(p, "BOT_031"); // 0/2 Goblin Bomb (Mech)
             PlayToBoard(game, card, 0);
-            Check(host.AttackDamage == 5 && host.BaseHealth == 7 && card.Zone == p.SetasideZone,
-                "BOT_563 magnetizes +5/+5 onto adjacent right Mech");
+            Check(host.AttackDamage == 6 && host.BaseHealth == 7 && card.Zone == p.SetasideZone,
+                "BOT_563 magnetizes +6/+5 onto adjacent right Mech");
         });
 
-        // BOT_566 Reckless Experimenter: DR minions cost (3) less (not below 1), die at end of turn (friendly only).
+        // BOT_566 Reckless Experimenter: DR minions cost (3) less with no 1-mana floor, die at end of turn (friendly only).
         Case("BOT_566", CardClass.PRIEST, (game, p, card) =>
         {
-            var drLow = AddToHand(p, "EX1_029");  // Leper Gnome (1m DR) -> stays 1
-            var drMid = AddToHand(p, "EX1_012");  // Bloodmage Thalnos (2m DR) -> becomes 1 (floor)
+            var drLow = AddToHand(p, "EX1_029");  // Leper Gnome (1m DR) -> becomes 0
+            var drMid = AddToHand(p, "EX1_012");  // Bloodmage Thalnos (2m DR) -> becomes 0
             var drHigh = AddToHand(p, "GIL_667"); // Rotten Applebaum (5m DR) -> becomes 2
             var nonDr = AddToHand(p, "CS2_182");  // Chillwind Yeti (4m non-DR) -> stays 4
 
             Play(game, card);
             game.AuraUpdate();
-            Check(drLow.Cost == 1 && drMid.Cost == 1 && drHigh.Cost == 2 && nonDr.Cost == 4,
-                $"BOT_566 reduces DR minion costs by 3 with floor 1 (low={drLow.Cost}, mid={drMid.Cost}, high={drHigh.Cost}, nonDr={nonDr.Cost})");
+            Check(drLow.Cost == 0 && drMid.Cost == 0 && drHigh.Cost == 2 && nonDr.Cost == 4,
+                $"BOT_566 reduces DR minion costs by 3 with no 1-mana floor (low={drLow.Cost}, mid={drMid.Cost}, high={drHigh.Cost}, nonDr={nonDr.Cost})");
 
             var enemyDr = Summon(p.Opponent, "GIL_667");
             Play(game, drHigh);
@@ -700,7 +724,7 @@ public static class RavenGilBotProof
             EndTurn(game);
             Check(oppPlayedDr.Zone == p.Opponent.BoardZone, "BOT_566 does not destroy enemy DR minions played while Experimenter is on board");
             game.AuraUpdate();
-            Check(drMid.Cost == 1, "BOT_566 keeps cost floor at 1 on subsequent turns while alive");
+            Check(drMid.Cost == 0, "BOT_566 keeps the no-floor discount on subsequent turns while alive");
         });
 
         // BOT_568 The Soularium: draws 3 cards; unplayed drawn cards are discarded at end of turn.
@@ -712,6 +736,7 @@ public static class RavenGilBotProof
             AddToDeck(p, "CS2_182");
             var kept = AddToHand(p, "CS2_172");
 
+            Check(card.Cost == 2, "BOT_568 costs 2 mana");
             Play(game, card);
             Check(p.HandZone.Count == 4, "BOT_568 draws 3 cards");
             var onePlayed = p.HandZone.First(c => c.Id != kept.Id);
@@ -725,10 +750,10 @@ public static class RavenGilBotProof
         Case("BOT_912", CardClass.PALADIN, (game, p, card) =>
         {
             var mech = Summon(p, "BOT_031"); // 0/2 Goblin Bomb
-            var wargear = AddToHand(p, "BOT_563"); // 5/5 Magnetic
-            PlayToBoard(game, wargear, 0); // magnetize onto BOT_031 -> 5/7
+            var wargear = AddToHand(p, "BOT_563"); // 6/5 Magnetic
+            PlayToBoard(game, wargear, 0); // magnetize onto BOT_031 -> 6/7
             Generic.AddEnchantmentBlock(game, Cards.FromId("BOT_566e"), p.Hero, mech); // non-Magnetic enchantment
-            Check(mech.AttackDamage == 5 && mech.BaseHealth == 7, "Mech has Wargear magnetic upgrade before death");
+            Check(mech.AttackDamage == 6 && mech.BaseHealth == 7, "Mech has Wargear magnetic upgrade before death");
 
             mech.ToBeDestroyed = true;
             game.DeathProcessingAndAuraUpdate();
@@ -738,7 +763,7 @@ public static class RavenGilBotProof
             Check(p.BoardZone.Count == 1, "BOT_912 resurrects 1 dead Mech");
             var resurrected = p.BoardZone[0];
             Check(resurrected.Card.Id == "BOT_031"
-                  && resurrected.AttackDamage == 5 && resurrected.BaseHealth == 7,
+                  && resurrected.AttackDamage == 6 && resurrected.BaseHealth == 7,
                 $"BOT_912 keeps Magnetic upgrade stats (got {resurrected.AttackDamage}/{resurrected.BaseHealth})");
             Check(resurrected.AppliedEnchantments == null
                   || resurrected.AppliedEnchantments.All(e => e.Card.Id != "BOT_566e"),

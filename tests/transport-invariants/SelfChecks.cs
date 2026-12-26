@@ -66,17 +66,17 @@ internal static class SelfChecks
         session.Client = new ClientModel();
         foreach (var packet in packets) session.Receive(0, packet);
         var lightspawn = match.Game.Player1.BoardZone.Single(m => m.Id == card.Id);
-        Check(lightspawn.AttackDamage == 5 && lightspawn.Health == 5, "Lightspawn fixture must be effective 5/5");
+        Check(lightspawn.AttackDamage == 4 && lightspawn.Health == 4, "Lightspawn fixture must be effective 4/4");
         var found = Invariants.Compare(match.Game, session.Client).ToList();
         Check(!found.Any(v => v.Tag is "ZONE" or "ZONE_POSITION"), "normal hero/minion locations must match native zone and one-based positions");
         int attackOnWire = session.Client.Entities[card.Id].Get(GameTag.ATK);
         // The repaired transport must publish the getter, not merely let the oracle diagnose its absence.
-        Check(attackOnWire == 5 && !found.Any(v => v.Entity == card.Id && v.Tag == "ATK"),
+        Check(attackOnWire == 4 && !found.Any(v => v.Entity == card.Id && v.Tag == "ATK"),
             "real NativeMatch must publish Lightspawn's effective attack");
         session.Client.Entities[card.Id].Tags.Remove((int)GameTag.ATK);
-        Check(Invariants.Compare(match.Game, session.Client).Any(v => v.Entity == card.Id && v.Tag == "ATK" && v.Expected == "5" && v.Shown == "0"),
+        Check(Invariants.Compare(match.Game, session.Client).Any(v => v.Entity == card.Id && v.Tag == "ATK" && v.Expected == "4" && v.Shown == "0"),
             "dropping derived Lightspawn attack must be detected even after the plugin is repaired");
-        session.Client.Entities[card.Id].Tags[(int)GameTag.ATK] = 5;
+        session.Client.Entities[card.Id].Tags[(int)GameTag.ATK] = 4;
         Check(!Invariants.Compare(match.Game, session.Client).Any(v => v.Entity == card.Id && v.Tag == "ATK"),
             "published derived attack must remove Lightspawn violation");
         foreach (var tag in new[] { GameTag.HEALTH, GameTag.DAMAGE, GameTag.COST, GameTag.ARMOR, GameTag.EXHAUSTED,

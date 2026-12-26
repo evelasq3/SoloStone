@@ -377,8 +377,7 @@ namespace SabberStoneCore.Actions
                             // Hand removal clears numeric cost modifiers. The physical run card keeps its saved costs.
                             foreach (var effect in RunDeckRules.CostUpgradesOf(c, p))
                                 effect.ApplyTo(p);
-							if (c.Game.LegacyMulliganOrder) ShuffleIntoDeck(c, null, p);
-							else returned.Add(p);
+							returned.Add(p);
 						}
 						foreach (IPlayable p in returned)
 							ShuffleIntoDeck(c, null, p);

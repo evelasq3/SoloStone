@@ -453,7 +453,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			cards.Add("CS2_017o", new CardDef(new Power
 			{
-				Enchant = GetAutoEnchantFromText("CS2_017o"),
+				Enchant = new Enchant(Effects.Attack_N(1)) { IsOneTurnEffect = true },
 			}));
 
 			// ------------------------------------------ SPELL - DRUID
@@ -584,18 +584,7 @@ namespace SabberStoneCore.CardSets.Standard
 			cards.Add("DS1_184", new CardDef(new Power
 			{
 				PowerTask = new CustomTask((g, c, s, t, stack) => {
-					if (!g.LegacyPoolReplay && !g.UnversionedRandomPoolReplay)
-					{
-						Client.Core2026.Tracking.DiscoverFromDeck.Process(g, c, s, t, stack);
-						return;
-					}
-					if (c.DeckZone.IsEmpty) return;
-					var candidates = c.DeckZone.Reverse().Take(3).ToArray();
-					if (g.LegacyPoolReplay)
-						foreach (IPlayable entity in candidates)
-							c.SetasideZone.Add(c.DeckZone.Remove(entity));
-					Actions.Generic.CreateChoice(c, s, ChoiceType.GENERAL, ChoiceAction.HAND,
-						candidates.Select(entity => entity.Id).ToList());
+					Client.Core2026.Tracking.DiscoverFromDeck.Process(g, c, s, t, stack);
 				})
 			}) { Configure = card => card.Tags[GameTag.RARITY] = (int)Rarity.RARE });
 
@@ -873,7 +862,7 @@ namespace SabberStoneCore.CardSets.Standard
 			cards.Add("CS2_032", new CardDef(new Power
 			{
 				PowerTask = new CustomTask((g, c, s, t, stack) =>
-					new DamageTask(g.HistoricalCardReplay ? 4 : 5, EntityType.OP_MINIONS, true).Process(g, c, s, t, stack))
+					new DamageTask(5, EntityType.OP_MINIONS, true).Process(g, c, s, t, stack))
 			}));
 
 			// ------------------------------------------- SPELL - MAGE
@@ -963,9 +952,9 @@ namespace SabberStoneCore.CardSets.Standard
 			// PlayReq:
 			// - REQ_TARGET_TO_PLAY = 0
 			// --------------------------------------------------------
-			cards.Add("CS2_089", new CardDef(new Dictionary<PlayReq, int>() { { PlayReq.REQ_TARGET_TO_PLAY, 0 } }, new Power
+			cards.Add("CS2_089", new CardDef(new Power
 			{
-				PowerTask = new HealTask(6, EntityType.TARGET)
+				PowerTask = new HealTask(8, EntityType.HERO)
 			}));
 
 			// ---------------------------------------- SPELL - PALADIN
@@ -1067,7 +1056,7 @@ namespace SabberStoneCore.CardSets.Standard
 				Trigger = new Trigger(TriggerType.ATTACK)
 				{
 					TriggerSource = TriggerSource.HERO,
-					SingleTask = new HealTask(2, EntityType.HERO)
+					SingleTask = new HealTask(3, EntityType.HERO)
 				}
 			}));
 
@@ -1142,7 +1131,7 @@ namespace SabberStoneCore.CardSets.Standard
 			cards.Add("CS1_112", new CardDef(new Power
 			{
 				PowerTask = ComplexTask.Create(
-					new DamageTask(2, EntityType.ENEMIES, true),
+					new DamageTask(2, EntityType.OP_MINIONS, true),
 					new HealTask(2, EntityType.FRIENDS))
 			}));
 
@@ -1172,9 +1161,9 @@ namespace SabberStoneCore.CardSets.Standard
 			// PlayReq:
 			// - REQ_TARGET_TO_PLAY = 0
 			// --------------------------------------------------------
-			cards.Add("CS1_130", new CardDef(new Dictionary<PlayReq, int>() { { PlayReq.REQ_TARGET_TO_PLAY, 0 } }, new Power
+			cards.Add("CS1_130", new CardDef(new Dictionary<PlayReq, int>() { { PlayReq.REQ_TARGET_TO_PLAY, 0 }, { PlayReq.REQ_MINION_TARGET, 0 } }, new Power
 			{
-				PowerTask = new DamageTask(2, EntityType.TARGET, true)
+				PowerTask = new DamageTask(3, EntityType.TARGET, true)
 			}));
 
 			// ----------------------------------------- SPELL - PRIEST
@@ -1510,7 +1499,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			cards.Add("CS2_042", new CardDef(new Dictionary<PlayReq, int>() { { PlayReq.REQ_TARGET_IF_AVAILABLE, 0 } }, new Power
 			{
-				PowerTask = new DamageTask(3, EntityType.TARGET)
+				PowerTask = new DamageTask(4, EntityType.TARGET)
 			}));
 
 			// ---------------------------------------- MINION - SHAMAN
@@ -1947,7 +1936,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// - REQ_TARGET_TO_PLAY = 0
 			// - REQ_TARGET_WITH_RACE = 15
 			// --------------------------------------------------------
-			cards.Add("NEW1_003", new CardDef(new Dictionary<PlayReq, int>() { { PlayReq.REQ_TARGET_TO_PLAY, 0 }, { PlayReq.REQ_TARGET_WITH_RACE, 15 } }, new Power
+			cards.Add("NEW1_003", new CardDef(new Dictionary<PlayReq, int>() { { PlayReq.REQ_TARGET_TO_PLAY, 0 }, { PlayReq.REQ_TARGET_WITH_RACE, 15 }, { PlayReq.REQ_FRIENDLY_TARGET, 0 } }, new Power
 			{
 				PowerTask = ComplexTask.Create(
 					new DestroyTask(EntityType.TARGET),
@@ -1990,10 +1979,11 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			cards.Add("EX1_084", new CardDef(new Power
 			{
-				Aura = new Aura(AuraType.BOARD, "EX1_084e")
+				Trigger = new Trigger(TriggerType.SUMMON)
 				{
-					Condition = SelfCondition.IsTagValue(GameTag.CHARGE, 1),
-					Restless = true
+					TriggerSource = TriggerSource.FRIENDLY,
+					Condition = SelfCondition.IsTagValue(GameTag.ATK, 3, RelaSign.LEQ),
+					SingleTask = ComplexTask.Charge(EntityType.TARGET)
 				}
 			}));
 
@@ -2128,14 +2118,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			cards.Add("CS2_103e2", new CardDef(new Power
 			{
-				Enchant = new Enchant(
-					Effects.Charge,
-					new Effect(GameTag.CANNOT_ATTACK_HEROES, EffectOperator.SET, 1)),
-				Trigger = new Trigger(TriggerType.TURN_END)
-				{
-					SingleTask = new SetGameTagTask(GameTag.CANNOT_ATTACK_HEROES, 0, EntityType.TARGET),
-					RemoveAfterTriggered = true
-				}
+				Enchant = new Enchant(Effects.Attack_N(2), Effects.Charge)
 			}));
 
 			// ---------------------------------- ENCHANTMENT - WARRIOR
@@ -2160,7 +2143,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			cards.Add("EX1_084e", new CardDef(new Power
 			{
-				Enchant = GetAutoEnchantFromText("EX1_084e")
+				Enchant = new Enchant(Effects.Rush)
 			}));
 
 		}
@@ -2706,7 +2689,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			cards.Add("CS2_222o", new CardDef(new Power
 			{
-				Enchant = GetAutoEnchantFromText("CS2_222o")
+				Enchant = new Enchant(Effects.Attack_N(1), Effects.Health_N(1))
 			}));
 
 			// ---------------------------------- ENCHANTMENT - NEUTRAL

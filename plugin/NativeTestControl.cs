@@ -352,6 +352,7 @@ internal sealed partial class NativeTestControl
         && request.Command != "craft-token-grant" && request.Command != "collection-jump"
         && request.Command != "gold-grant" && request.Command != "shop-quantity-type"
         && request.Command != "clipboard-set" && request.Command != "collection-paste-check"
+        && request.Command != "adventure-stage" && request.Command != "shop-scroll"
         && !(request.Command == "press" && UiRules.IsMatchEscape(request.Text("element")))) || request.Command == "state"
         || request.Command == "options" || request.Command == "choices" || request.Command == "wait-until-idle";
     private void ResetSampling()
@@ -514,6 +515,9 @@ internal sealed partial class NativeTestControl
                         AssertMainThread();
                         connection.Reply(Reply(request, "settled", TestControlShop.Catalog(LocalLadder.Profile,
                             NativeUIProbe.ShopContextReady && ControlBusy().Count == 0))); return;
+                    case "shop-perf":
+                        AssertMainThread();
+                        connection.Reply(Reply(request, "settled", NativeShopViewport.PerfDiagnostics(request.Has("reset") && request.Integer("reset") == 1))); return;
                     case "cosmetic-check":
                         connection.Reply(Reply(request, "settled", NativeCosmeticCheck.Start(
                             request.Has("productIds") ? request.ProductIds() : new string[0]))); return;
@@ -619,6 +623,8 @@ internal sealed partial class NativeTestControl
             { HandlePresence(envelope, view); return; }
 #if !SOLOSTONE_RELEASE
             if (request.Command == "sandbox-stage") { HandleSandboxStage(envelope, view); return; }
+            if (request.Command == "adventure-stage") { HandleAdventureStage(envelope); return; }
+            if (request.Command == "shop-scroll") { HandleShopScroll(envelope); return; }
             if (request.Command == "cash-in-rank") { HandleCashInRank(envelope); return; }
 #endif
             // Lookup before busy/stale checks: a retry must return prior status even after the board changed.
@@ -832,6 +838,64 @@ internal sealed partial class NativeTestControl
         OperationReply(envelope.Connection, request, operation);
     }
 #if !SOLOSTONE_RELEASE
+    private void HandleAdventureStage(ControlEnvelope envelope)
+    {
+        AssertMainThread();
+        var request = envelope.Request;
+        var operation = ledger.Accept(request, out bool added);
+        if (!added) { OperationReply(envelope.Connection, request, operation); return; }
+        if (fault != null) Reject(operation, "Mutations frozen: " + fault);
+        else if (ControlBusy().Any()) Reject(operation, "Another mutation unresolved");
+        else if ((DateTime.UtcNow - request.ReceivedUtc).TotalSeconds > 10) Reject(operation, "Expired before execution");
+        else if (!Enabled(out string enabledToken) || token != enabledToken)
+        { Reject(operation, "Control flag changed"); Stop("Control flag changed"); }
+        else
+        {
+            try
+            {
+                if (NativeRunModes.OwnsMatch || SceneMgr.Get()?.GetMode() == SceneMgr.Mode.GAMEPLAY && GameState.Get()?.IsGameOver() != true)
+                    throw new InvalidOperationException("A match is under way.");
+                if (LocalLadder.Profile == null) throw new InvalidOperationException("No save is loaded.");
+                operation.Detail["run"] = NativeRunModes.StageForTest(request);
+                operation.Detail["inputKind"] = "adventure-stage";
+                operation.Phase = "settled";
+                mutations++;
+                ResetSampling();
+            }
+            catch (Exception error) { Reject(operation, error.GetBaseException().Message); }
+        }
+        OperationReply(envelope.Connection, request, operation);
+    }
+
+    private void HandleShopScroll(ControlEnvelope envelope)
+    {
+        AssertMainThread();
+        var request = envelope.Request;
+        var operation = ledger.Accept(request, out bool added);
+        if (!added) { OperationReply(envelope.Connection, request, operation); return; }
+        if (fault != null) Reject(operation, "Mutations frozen: " + fault);
+        else if (ControlBusy().Any()) Reject(operation, "Another mutation unresolved");
+        else if ((DateTime.UtcNow - request.ReceivedUtc).TotalSeconds > 10) Reject(operation, "Expired before execution");
+        else if (!Enabled(out string enabledToken) || token != enabledToken)
+        { Reject(operation, "Control flag changed"); Stop("Control flag changed"); }
+        else
+        {
+            try
+            {
+                var detail = NativeShopViewport.ScrollShopForTest(
+                    request.Integer("percent") / 100f, !request.Has("snap") || request.Integer("snap") == 1);
+                if (detail.ContainsKey("requested")) operation.Detail["requested"] = detail["requested"];
+                if (detail.ContainsKey("scroll")) operation.Detail["scroll"] = detail["scroll"];
+                operation.Detail["inputKind"] = "shop-scroll";
+                operation.Phase = "settled";
+                mutations++;
+                ResetSampling();
+            }
+            catch (Exception error) { Reject(operation, error.GetBaseException().Message); }
+        }
+        OperationReply(envelope.Connection, request, operation);
+    }
+
     // The in-match card sandbox (`sandbox-stage`, lab builds only): one ledger-tracked mutation that rebuilds the live match
     // in place around the staged scenario (ClientBridge.SandboxStageForTest -> NativeMatch.SandboxStage). Settles when the
     // fresh game's RESET_GAME snapshot and options are out; the caller follows with `state`/`wait-until-idle` as for any turn.
@@ -1549,6 +1613,7 @@ internal sealed partial class NativeTestControl
         if (all) data["shopSubTabs"] = NativeShop.SubTabDiagnostics(); // Which object draws each sub-tab plate.
         if (all) data["shopRecipePrices"] = NativeShopTilePrices.Diagnostics(); // Deck tiles' recipe price plates.
         if (all) data["shopScroll"] = NativeShop.ScrollDiagnostics(); // Browser scroll height inputs.
+        if (all) data["shopPerf"] = NativeShopViewport.PerfDiagnostics(); // Rolling frame-time and viewport culling diagnostics.
         if (!all) data["elements"] = TestControlProtocol.List(snapshot.Elements.Where(element => element.OnScreen || element.Pack != null).Select(element => (object)element.ToJson()));
         // Explicit UI reads reuse the picker cache, never construct or lock profiles.
         foreach (JsonNode element in (JsonList)data["elements"])
@@ -1668,7 +1733,27 @@ internal sealed partial class NativeTestControl
         UiElement wanted = snapshot.Find(id);
         // Only a tile that is not fully visible, and never under a dialog: a visible tile that is not hit is covered.
         // A reveal waits for the browser's layout (no attempt spent), and a retry waits until the tile stopped moving.
-        if (wanted != null && wanted.Denied == null && snapshot.Busy.Count == 0 && snapshot.Dialogs.Count == 0
+        if (wanted == null && id.StartsWith("shop.product.", StringComparison.Ordinal)
+            && snapshot.Busy.Count == 0 && snapshot.Dialogs.Count == 0
+            && press.RevealAttempts < NativeShopReveal.MaxAttempts
+            && (press.RevealAttempts == 0 || Time.frameCount - press.RevealFrame >= NativeShopReveal.SettleFrames))
+        {
+            bool waitOver = press.RevealPendingFrame >= 0 && Time.frameCount - press.RevealPendingFrame >= NativeShopReveal.LayoutWaitFrames;
+            var outcome = NativeShopViewport.RevealDeferredOrCulledProductForTest(id, waitOver);
+            if (outcome == NativeShopReveal.Outcome.Started)
+            {
+                press.RevealAttempts++; press.RevealFrame = Time.frameCount;
+                operation.Detail["revealed"] = (long)press.RevealAttempts;
+                blocker = "Element revealed: scrolling";
+            }
+            else if (outcome == NativeShopReveal.Outcome.Pending)
+            {
+                if (press.RevealPendingFrame < 0) press.RevealPendingFrame = Time.frameCount;
+                operation.Detail["revealPending"] = true;
+                blocker = "Element reveal waiting: shop section waking";
+            }
+        }
+        else if (wanted != null && wanted.Denied == null && snapshot.Busy.Count == 0 && snapshot.Dialogs.Count == 0
             && NativeShopReveal.ShouldReveal(id, wanted.OnScreen, wanted.X, wanted.Y, wanted.W, wanted.H, wanted.StableFrames,
                 press.RevealAttempts, Time.frameCount, press.RevealFrame)
             && wanted.Handle is PegUIElement tile)

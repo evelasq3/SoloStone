@@ -1,7 +1,9 @@
 using SabberStoneCore.Actions;
 using SabberStoneCore.Enums;
+using SabberStoneCore.Enchants;
 using SabberStoneCore.Model;
 using SabberStoneCore.Model.Entities;
+using SabberStoneCore.Tasks.SimpleTasks;
 using static Core2026Proof;
 
 internal static class CardPowerWiringProof
@@ -37,8 +39,10 @@ internal static class CardPowerWiringProof
         var game = QuestLifecycleProof.Fixture();
         var p = game.Player1;
         int deckSize = p.DeckZone.Count;
-        var malorne = (Minion)Play(game, p, "GVG_035");
-        Core2026Proof.Check(p.DeckZone.Count == deckSize, "Malorne does not shuffle on play");
+        var modern = (Minion)Play(game, p, "GVG_035");
+        Core2026Proof.Check(p.DeckZone.Count == deckSize && p.BoardZone.Contains(modern) && !modern.IsDormant,
+            "modern Malorne does not shuffle on play and enters play awake");
+        var malorne = PlayShuffleBeast(game, p);
         Kill(game, malorne);
         Core2026Proof.Check(p.DeckZone.Count == deckSize + 1 && p.DeckZone.Contains(malorne)
             && p.GraveyardZone.IsEmpty && game.HistoryFacts.Query.Deaths().Single().EntityId == malorne.Id,
@@ -46,8 +50,8 @@ internal static class CardPowerWiringProof
         var resurrect = Add(p, "BRM_017");
         Core2026Proof.Check(resurrect.IsPlayableByPlayer, "Malorne's death makes Resurrect playable with an empty graveyard");
         PlayEntity(game, p, resurrect);
-        var resurrected = p.BoardZone.Single();
-        Core2026Proof.Check(resurrected.Card == malorne.Card && resurrected.Id != malorne.Id
+        var resurrected = p.BoardZone.Single(m => m.Id != modern.Id);
+        Core2026Proof.Check(resurrected.Card.Id == "GVG_035" && resurrected.Id != malorne.Id && resurrected.Id != modern.Id
             && resurrected.AttackDamage == 9 && resurrected.Health == 7 && malorne.Zone == p.DeckZone,
             "Resurrect creates fresh Malorne and leaves the original in deck");
         Core2026Proof.Check(Generic.Draw(p, malorne) == malorne && malorne.Zone == p.HandZone,
@@ -65,6 +69,24 @@ internal static class CardPowerWiringProof
         Core2026Proof.Check(p.Hero.Card.Id == "BRM_027h" && p.Hero.HeroPower.Card.Id == "BRM_027p" && p.Hero.Health == 8,
             "Majordomo Executus replaces the hero on death");
         Console.WriteLine($"PASS card power wiring: {cards.Length} cards swept, {attachments.Count} payload Deathrattles and 2 play/death proofs");
+    }
+
+    // The retired pre-rework Malorne shuffle-on-death behavior, kept as a cloned card so the canonical
+    // GVG_035 stays on its modern Dormant Deathrattle.
+    private static Card ShuffleBeast()
+    {
+        var card = Cards.FromId("GVG_035").Clone();
+        card.Power = new Power { DeathrattleTask = new MoveToDeck(EntityType.SOURCE) };
+        card.Dormant = null;
+        card.ConsumesHistory = false;
+        return card;
+    }
+
+    private static Minion PlayShuffleBeast(Game game, Controller p)
+    {
+        var source = Generic.DrawCard(p, ShuffleBeast());
+        PlayEntity(game, p, source);
+        return (Minion)source;
     }
 
     private static void PayloadDeathrattle(string cardId, string attachmentId)

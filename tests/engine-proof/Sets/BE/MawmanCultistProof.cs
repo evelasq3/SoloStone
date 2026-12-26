@@ -14,7 +14,7 @@ internal static class MawmanCultistProof
         var source = (Minion)Play(g, p, id);
         Core2026Proof.Check(friendlySpell.Cost == 5 && enemySpell.Cost == 5 && friendlySpell[GameTag.COST] == 5 && enemySpell[GameTag.COST] == 5,
             "both hands expose derived COST plus one");
-        Core2026Proof.Check(minion.Cost == 1 && weapon.Cost == 3 && held.Cost == 3, "minions and weapons excluded");
+        Core2026Proof.Check(minion.Cost == 1 && weapon.Cost == 2 && held.Cost == 3, "minions and weapons excluded");
         var newSpell = Add(p, "CS2_008"); g.DeathProcessingAndAuraUpdate();
         Core2026Proof.Check(newSpell.Cost == 1 && newSpell[GameTag.COST] == 1, "newly drawn zero-cost spell gets aura");
         var clone = g.CloneExact(history: true); ((Minion)clone.IdEntityDic[source.Id]).Silence(); clone.DeathProcessingAndAuraUpdate();

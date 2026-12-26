@@ -60,7 +60,8 @@ namespace SabberStoneCore.CardSets.Client.Sets
                 var recipient=c.Opponent;
                 if(stage==5) { FabledRules.ReturnVanished(recipient,120074); return; }
                 Generic.Draw(recipient);
-                Generic.ShuffleIntoDeck(recipient,s,Entity.FromCard(recipient,Cards.FromId("TIME_020t"+(stage+1)),new EntityData {[GameTag.CREATOR]=s.Id}));
+                Generic.ShuffleIntoDeck(recipient,s,Entity.FromCard(recipient,Cards.FromId("TIME_020t"+(stage+1)),new EntityData {[GameTag.CREATOR]=s.Id}),
+                    shufflePrefab:"TIME_020_Broxigar_Fab_SpawnToDeck_DeckAE_Super:8e5639b3ab243e843ac64bf11c055353", shuffleSourceId:0);
             }) };
         }
     }

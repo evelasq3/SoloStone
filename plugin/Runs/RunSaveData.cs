@@ -21,6 +21,11 @@ public sealed class RunWrite
 public sealed class RunSelection
 {
     public int Mission, Class, HeroPower, StarterDeck, SignatureTreasure;
+#if SOLOSTONE_RELEASE
+    internal bool AllowLockedLoadout => false;
+#else
+    internal bool AllowLockedLoadout { get; set; }
+#endif
 
     internal RunLoadout Resolve(RunChapter chapter, RunDifficulty difficulty, string hero, int heroClass,
         Func<string, int> dbf, RunAdmission admission)
@@ -45,6 +50,17 @@ public static class AdventureMissionRules
         mission > 0 && missionAdventure == adventure && missionMode == mode ? mission : 0;
 
     public static int ForPlay(int selected, int shown) => selected != 0 ? selected : shown;
+
+    public static bool CompleteOfflineBookPopup(bool loggedIn, bool inRunMode, bool hasChapters,
+        bool inAdventureScene, bool inLocationSelect, Action callback)
+    {
+        if (loggedIn || !inRunMode || !hasChapters || !inAdventureScene || !inLocationSelect) return false;
+        callback?.Invoke();
+        return true;
+    }
+
+    public static bool IgnoreSelectionWrite(bool hasLoadoutSelection, bool runOnDisplay) =>
+        !hasLoadoutSelection || runOnDisplay;
 }
 
 // The run as the client's Dungeon Crawl display reads it: subkeys of the run mode's server save key (client enum
@@ -195,7 +211,8 @@ public static class RunSaveData
                 values[NextBossFight] = Enumerable.Repeat((long)dbf(boss.Hero), definition.UsesClientLoadouts ? definition.Chapters.Count : 1).ToArray();
                 values[NextBossHealth] = new long[] { tavern == null ? RunEngine.EffectiveBossHealth(definition, run, boss, health(boss.Hero))
                     : boss.Health > 0 ? boss.Health : health(boss.Hero) };
-                if (tavern == null && boss.PhaseThresholds.Count == 0 && definition.OrdinaryBossHealthOverride != null)
+                if (tavern == null && boss.PhaseThresholds.Count == 0 && run.CheckpointBossId != boss.Id
+                    && definition.OrdinaryBossHealthOverride != null)
                     values[NextBossHealth][0] = definition.OrdinaryBossHealthOverride(run.Round, difficulty);
                 if (definition.BossPhaseHeroResolver != null)
                 {

@@ -169,7 +169,7 @@ Scenario("random transform branches", () => {
 Scenario("delayed end-turn generation", () => {
     var game = Fixture(CardClass.MAGE); int before = game.Player1.HandZone.Count; Play(game, "EX1_572");
     Check(game.Process(EndTurnTask.Any(game.Player1)), "Ysera end turn rejected");
-    Check(game.Player1.HandZone.Count == before + 1 && game.Player1.HandZone.Any(card => card.Card.Id.StartsWith("DREAM_", StringComparison.Ordinal)), "Ysera did not generate Dream card");
+    Check(game.Player1.HandZone.Count == before + 2 && game.Player1.HandZone.Count(card => card.Card.Id.StartsWith("DREAM_", StringComparison.Ordinal)) == 2, "Ysera did not generate two Dream cards");
 });
 
 Scenario("random missiles exact damage", () => {

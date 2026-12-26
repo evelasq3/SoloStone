@@ -149,8 +149,8 @@ internal static class LocalUiTextChecks
             && chineseIntro.Contains("与暴雪娱乐无关", StringComparison.Ordinal)
             && chineseIntro.Contains("离线", StringComparison.Ordinal),
             "Chinese Credits intro localizes Blizzard ownership, non-affiliation, and offline framing");
-        string[] expectedRoles = { "CREDITS", "STONESMITHS", "LOREKEEPERS", "BUGBANES", "HEARTHKEEPERS", "DREAMWEAVERS" };
-        check(NativeCreditsText.PageCount == expectedRoles.Length, "Credits has six pages (core credits plus five contributor roles)");
+        string[] expectedRoles = { "CREDITS", "STONESMITHS", "LOREKEEPERS", "BUGBANES", "HEARTHKEEPERS", "DREAMWEAVERS", "MODMANCERS" };
+        check(NativeCreditsText.PageCount == expectedRoles.Length, "Credits has seven pages (core credits plus six contributor roles)");
         string intro = NativeCreditsText.PageBody(0);
         foreach (string required in new[] { "Blizzard Entertainment", "belong to Blizzard", "not affiliated", "offline", "community mods" })
             check(intro.Contains(required, StringComparison.Ordinal), "Credits intro page covers: " + required);
@@ -199,13 +199,13 @@ internal static class LocalUiTextChecks
                 check(pageSnap.Elements.All(e => e.Denied == null), "TestControl allows Credits dialog buttons without exemption on page " + i);
             }
         }
-        check(NativeCreditsText.PageHeader(0, "致谢") == "致谢 (1/6)", "Credits header supports localized role title");
+        check(NativeCreditsText.PageHeader(0, "致谢") == "致谢 (1/7)", "Credits header supports localized role title");
         var hubSnap = new UiSnapshot();
         hubSnap.Elements.Add(new UiElement { Id = NativeCreditsText.HomeId, Type = "UIBButton", Label = NativeCreditsText.ButtonLabel });
         UiRules.Finish(hubSnap);
         check(hubSnap.Elements.All(e => e.Denied == null), "TestControl allows Credits HUB button");
 
-        foreach (string badId in new[] { "LOCAL_SOLOSTONE_CREDITS_", "LOCAL_SOLOSTONE_CREDITS_6", "LOCAL_SOLOSTONE_CREDITS_-1",
+        foreach (string badId in new[] { "LOCAL_SOLOSTONE_CREDITS_", "LOCAL_SOLOSTONE_CREDITS_7", "LOCAL_SOLOSTONE_CREDITS_-1",
             "LOCAL_SOLOSTONE_CREDITS_00", "LOCAL_SOLOSTONE_CREDITS_foo", NativeHelpText.PopupId, null })
             check(!NativeCreditsText.IsPopupId(badId) && NativeCreditsText.DialogButtonId(badId, "confirm") == null
                 && NativeCreditsText.DialogButtonId(badId, "cancel") == null,
@@ -236,7 +236,7 @@ internal static class LocalUiTextChecks
         int token = flow.BeginSession();
         check(!flow.Pending, "new Credits session starts non-pending");
 
-        // Normal step-through 0 -> 5, then final page refuses advance.
+        // Normal step-through 0 -> 6, then final page refuses advance.
         for (int page = 0; page < NativeCreditsText.PageCount - 1; page++)
         {
             check(flow.TryBeginAdvance(token, page, 10f + page, out int nextPage, out int nextToken)

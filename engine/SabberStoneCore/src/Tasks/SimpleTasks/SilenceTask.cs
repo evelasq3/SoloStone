@@ -43,7 +43,8 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 			{
 				if (!(p is Minion minion))
 					continue;
-				minion.Silence();
+				using (game.History ? game.PowerHistory.Visual(game, Presentation.VisualPhase.Silence, source as IPlayable, minion) : null)
+					minion.Silence();
 			}
 
 			return TaskState.COMPLETE;

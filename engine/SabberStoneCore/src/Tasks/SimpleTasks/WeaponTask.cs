@@ -53,7 +53,8 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 
 			weapon.Card.Power?.Aura?.Activate(weapon);
 			weapon.Card.Power?.Trigger?.Activate(weapon);
-			c.Hero.AddWeapon(weapon);
+			using (game.History ? game.PowerHistory.Visual(game, Presentation.VisualPhase.EquipWeapon, source as IPlayable, c.Hero) : null)
+				c.Hero.AddWeapon(weapon);
 
 			return TaskState.COMPLETE;
 		}

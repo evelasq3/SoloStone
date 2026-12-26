@@ -164,12 +164,19 @@ internal static class B18TYoggProof
         Core2026Proof.Check(AutonomousTurnRules.HasUsed(g.Player1),"ordinary Rewind retains consumed controller latch");
     }
 
+    private static void ActivateScryingOrb(Controller p)
+    {
+        var orb = Entity.FromCard(p, Cards.FromId("LOOTA_824"));
+        p.SetasideZone.Add(orb);
+        orb.Card.Power.Aura.Activate(orb);
+    }
+
     private static void Pinned_BoundedZeroCostLoop()
     {
         var g = CthunRulesProof.Fixture(); var p = g.Player1;
         PauseAtControlledTurn(g,p,p.Hero); PoolPilotProof.EmptyHand(p);
-        Summon(p,"UNG_034"); var banana = Add(p,"TIME_042t"); g.AuraUpdate();
-        Core2026Proof.Check(banana.Cost == 0,"Radiant Elemental makes self-replacing Infinite Banana free");
+        ActivateScryingOrb(p); Summon(p,"CS2_182"); var banana = Add(p,"TIME_042t"); g.AuraUpdate();
+        Core2026Proof.Check(banana.Cost == 0,"Khadgar's Scrying Orb makes self-replacing Infinite Banana free");
         int turn = g.Turn;
         AutonomousTurnRules.Run(g);
         int plays = g.HistoryFacts.Query.Plays().Count(f => f.DbfId == Cards.FromId("TIME_042t").AssetId);
@@ -177,7 +184,7 @@ internal static class B18TYoggProof
             && p.HandZone.Any(c => c.Card.Id == "TIME_042t"),"128 free self-replacing plays terminate despite legal actions remaining");
         g = CthunRulesProof.Fixture(); p = g.Player1;
         PauseAtControlledTurn(g,p,p.Hero); PoolPilotProof.EmptyHand(p);
-        Summon(p,"UNG_034"); Add(p,"TIME_042t"); g.AuraUpdate();
+        ActivateScryingOrb(p); Summon(p,"CS2_182"); Add(p,"TIME_042t"); g.AuraUpdate();
         p[(GameTag)33422] = 127;
         PoolPilotProof.Resume(g,copy => {
             AutonomousTurnRules.Run(copy);

@@ -29,7 +29,7 @@ internal static class TichondriusProof
         Core2026Proof.Check(later.Cost == 0 && later[GameTag.COST] == 0, "later draw receives visible discount");
         Core2026Proof.Check(p.AppliedEnchantments.Count(e => e.Card.Id == "CORE_CATA_001e") == 1,
             "exact exported Demonic Summoning enchantment attached to controller");
-        p.Hero.Damage = 6; Play(g, p, "CS2_089", p.Hero);
+        p.Hero.Damage = 6; Play(g, p, "CS2_089"); // untargeted Holy Light heals own hero
         p.Hero.TakeDamage(p.Opponent.Hero, 5);
         Core2026Proof.Check(p.Hero.Damage == 0, "owner heals own Immune hero; damage prevented");
 

@@ -6,7 +6,7 @@ internal static partial class MonsterHuntHeroesProof
     internal static void VerifyWildFixedSummons()
     {
         var deathrattles = new[] {
-            ("EX1_110", "EX1_110t", 1, 4, 5), ("EX1_556", "skele21", 1, 2, 1),
+            ("EX1_110", "EX1_110t", 1, 5, 5), ("EX1_556", "skele21", 1, 2, 1),
             ("GIL_616", "GIL_616t", 2, 2, 2), ("GIL_616t", "GIL_616t2", 2, 1, 1),
             ("LOOT_153", "LOOT_153t1", 7, 1, 1), ("LOOT_368", "CS2_065", 3, 1, 3),
             ("OG_216", "OG_216a", 2, 1, 1), ("OG_241", "OG_241a", 1, 1, 1),

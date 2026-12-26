@@ -35,6 +35,7 @@ internal sealed class TurnLine
         HandIds, TurnPlannerJob.HandKinds(State.Facts)));
     private int boardCount = -1;
     internal bool Expanded, Completed, UnverifiedWin, UncertifiedEndTurnWin;
+    internal bool DevelopsBoard;
     internal TurnManaSetup ManaSetup;
     internal bool PublicBoardSafe;
     internal BotAction EndTurnAction; // Keep finalization independent of released engine states.
@@ -164,6 +165,7 @@ internal sealed class TurnBeam : INodeJob
     private readonly GoldenPublicInputs inputs;
     private readonly ArenaPlay arena;
     private readonly bool endTurn, dedupe, prune, release, defensiveDiversity, allocation, keepAttacks, faceTie, faceCounts;
+    private readonly HashSet<int> startingBoardMinions;
     private readonly long rootEnemyLife;
     private readonly HashSet<int> rootFriendlyMinions;
     private readonly int cap, width;
@@ -191,6 +193,7 @@ internal sealed class TurnBeam : INodeJob
     internal int Depth { get; private set; }
     // Actions in the longest line built so far (decision cost telemetry, NpcDecisionCost.OutlierDepth).
     internal int Deepest { get; private set; }
+    internal bool PreferDevelopment => startingBoardMinions != null;
     internal TurnBeam(FairBotState state, Func<FairBotState, double> evaluate, int cap, int width,
         bool endTurn, DeckPlanEvaluator plan = null, GoldenPublicInputs inputs = null, bool dedupe = false, bool prune = false,
         BotAction firstAction = null, IEnumerable<int> heldSources = null, bool defensiveDiversity = false, bool attackAllocation = false,
@@ -209,6 +212,8 @@ internal sealed class TurnBeam : INodeJob
         this.firstAction = firstAction; this.defensiveDiversity = defensiveDiversity;
         this.heldSources = new HashSet<int>(heldSources ?? Enumerable.Empty<int>());
         rootState = state; this.evaluate = evaluate; this.cap = Math.Max(1, cap); this.width = width; this.endTurn = endTurn; this.plan = plan; this.inputs = inputs;
+        if (!endTurn && BossTurnRules.PreferDevelopment(state.Facts))
+            startingBoardMinions = new HashSet<int>(state.Facts.Own.Board.Concat(state.Facts.Opponent.Board).Select(c => c.EntityId));
         this.dedupe = dedupe; this.prune = prune; release = !endTurn && !GoldenAblation.HoldLineStates;
         originalHand = state.Facts.Own.Hand.Select(c => c.EntityId).ToArray();
         frontier = new List<TurnLine> { new TurnLine { State = state, Value = evaluate(state), PublicBoardSafe = !endTurn && DeckPlanEvaluator.PublicBoardSurvives(state.Facts) } };
@@ -274,6 +279,7 @@ internal sealed class TurnBeam : INodeJob
                 var endpoint = pending.State.ForReplyEndTurn();
                 pending.Value = evaluate(endpoint);
                 pending.PublicBoardSafe = DeckPlanEvaluator.PublicBoardSurvives(endpoint.Facts);
+                RecordDevelopment(pending, endpoint.Facts);
                 if (defensiveDiversity) SetAttackMargin(pending, endpoint.Facts);
             }
             catch (Exception error) when (FairHistory.IsPrivate(error)) {
@@ -405,8 +411,16 @@ internal sealed class TurnBeam : INodeJob
         else next.Add(line);
         if (line.Value >= 999000 && (!line.ManaSetup.Pending || rootState.Facts.OpponentSecretCount > 0)) { VerifyWin(line, false); return; }
         if (!endTurn && !line.ManaSetup.Pending && child.NeedsEndpointProjection(plan, GoldenAblation.LegacyEval)) pendingScore = line;
-        else line.Release(dedupe && !ends, allocation);
+        else {
+            RecordDevelopment(line, child.Facts);
+            line.Release(dedupe && !ends, allocation);
+        }
         if (Nodes >= cap) { Capped = true; Finish(); }
+    }
+    private void RecordDevelopment(TurnLine line, FairFacts facts)
+    {
+        if (startingBoardMinions != null && line.Actions.Count > 0)
+            line.DevelopsBoard = facts.Own.Board.Any(c => !startingBoardMinions.Contains(c.EntityId));
     }
     // A legal swing can still spend Stealth, trigger a Secret or cost a body. Check the actual fair
     // child while both clones are held, before release and without another simulation.
@@ -527,10 +541,13 @@ internal sealed class TurnBeam : INodeJob
         var source = facts.Own.Hand.FirstOrDefault(c => c.EntityId == first.Source);
         if (source == null || source.Type != CardType.MINION) return new[] { first };
         var board = facts.Own.Board;
+        // The leftmost minion changes sides. Preserve both giving away the new body
+        // and keeping it behind the existing leftmost one.
         bool positional = Positional(source);
         var partners = board.Where(Positional).ToArray();
-        if (!positional && !source.Taunt && partners.Length == 0) return new[] { options.Last() };
         if (positional || partners.Length > 0) return options;
+        if (!source.Taunt) return BossTurnRules.RotatesAtTurnEnd(facts.Own)
+            ? new[] { first, options.Last() } : new[] { options.Last() };
         // Plain Taunts keep the existing bounded positioning heuristic.
         var partner = board
             .OrderByDescending(PartnerValue).ThenBy(c => c.Position).ThenBy(c => c.EntityId).FirstOrDefault();
@@ -608,6 +625,7 @@ public sealed class TurnPlannerJob : INodeJob
     private int repliesFrom;
     private List<TurnLine> refills;
     private readonly bool comparePass;
+    private readonly bool soulPyre;
     private TurnLine holdLine;
     private double holdStaticValue;
     private int[] originalHand;
@@ -644,6 +662,7 @@ public sealed class TurnPlannerJob : INodeJob
         BotAction firstAction = null, IEnumerable<int> heldSources = null, bool comparePass = false)
     {
         this.comparePass = comparePass; root = state; this.profile = profile; evaluator = new DeckPlanEvaluator(plan, profile.Budget.Brain) { RecurringValue = profile.Fixes.On("recurring-value"), ZeroDoomed = profile.Fixes.On("doomed-minions"), DeathFixes = profile.Fixes, TriggerFixes = profile.Fixes, OwnDeckValue = profile.Fixes.On("own-deck-value") }; this.seed = seed;
+        soulPyre = BossTurnRules.HasSoulPyre(state.Facts.Own);
         this.cap = Math.Max(1, cap); played = (publiclyPlayed ?? Enumerable.Empty<string>()).ToArray();
         evaluator.SetOpponentEvidence(state.ReplyClass, played);
         if (evaluator.TriggerValue) evaluator.SetTriggerEvidence(state.OwnEvidence, state.OpponentEvidence);
@@ -685,7 +704,8 @@ public sealed class TurnPlannerJob : INodeJob
         Func<FairBotState, double> score = GoldenAblation.LegacyEval ? (Func<FairBotState, double>)(s => s.Evaluate()) : s => s.Evaluate(evaluator);
         beam = new TurnBeam(state, score, own, GoldenAblation.OwnBeamWidth > 0 ? GoldenAblation.OwnBeamWidth : profile.Budget.OwnBeamWidth, false, evaluator, inputs, profile.Budget.Dedupe,
             profile.Budget.Brain != null && profile.Budget.Brain.Prune, firstAction, heldSources,
-            (normalReplyLimit > 2 || refit && this.cap >= 3 * ReplyModel.SearchAllowance(MinReplySamples, profile.Budget.ReplyR, state.HasOwnSecrets) + verificationReserve + 2) && profile.Fixes.On("survival-scoring"), profile.Fixes.On("attack-allocation"), profile.Fixes.On("face-tiebreak"), profile.Arena);
+            (normalReplyLimit > 2 || soulPyre && normalReplyLimit == 2
+                || refit && this.cap >= (soulPyre ? 2 : 3) * ReplyModel.SearchAllowance(MinReplySamples, profile.Budget.ReplyR, state.HasOwnSecrets) + verificationReserve + 2) && profile.Fixes.On("survival-scoring"), profile.Fixes.On("attack-allocation"), profile.Fixes.On("face-tiebreak"), profile.Arena);
         Result = new PlannedTurn { Value = state.Evaluate(evaluator), Stop = SearchStop.Nodes };
     }
     // Fewer samples of an unchanged reply beat no reply: K4/R160 agreed with K14 on the diagnosed position, and K1 swung
@@ -800,8 +820,13 @@ public sealed class TurnPlannerJob : INodeJob
                     DiagnosticBestDefense = sorted.OrderByDescending(n => n.PublicAttackMargin).FirstOrDefault();
             }
             var reserved = ReserveFinalists(leaves, sorted, hold, normalReplyLimit, comparePass,
-                profile.Fixes.On("survival-scoring"));
+                profile.Fixes.On("survival-scoring"), soulPyre);
             DiagnosticDefense = reserved.Defense; DiagnosticEvicted = reserved.Evicted;
+            if (beam.PreferDevelopment && normalReplyLimit > 1 && sorted.FirstOrDefault()?.Actions.Count == 0
+                && !leaves.Any(CanDevelopSafely)) {
+                var development = sorted.FirstOrDefault(CanDevelopSafely);
+                if (development != null) leaves[leaves.Count - 1] = development;
+            }
             if (allocation && replyLimit > normalReplyLimit) {
                 var outcomes = new HashSet<string>(leaves.Select(n => n.CombatOutcomeKey), StringComparer.Ordinal);
                 var combat = sorted.FirstOrDefault(n => !outcomes.Contains(n.CombatOutcomeKey));
@@ -868,7 +893,7 @@ public sealed class TurnPlannerJob : INodeJob
     // Pass validation owns pass + static leader (or best continuation if pass leads). Resolve those
     // slots first; at three replies the optional hold must yield to defense, never the reserved defense.
     internal static (TurnLine Defense, TurnLine Evicted) ReserveFinalists(List<TurnLine> leaves,
-        List<TurnLine> sorted, TurnLine hold, int replyLimit, bool comparePass, bool defenseEnabled)
+        List<TurnLine> sorted, TurnLine hold, int replyLimit, bool comparePass, bool defenseEnabled, bool soulPyre = false)
     {
         var leader = sorted.FirstOrDefault();
         var pass = comparePass ? sorted.FirstOrDefault(n => n.Actions.Count == 0) : null;
@@ -892,10 +917,23 @@ public sealed class TurnPlannerJob : INodeJob
                 }
             }
         }
+        // With only two Soul Pyre comparisons, a costly static leader can crowd
+        // out a cheaper blocker. Compare defense to the pass under the same replies.
+        if (soulPyre && defenseEnabled && replyLimit == 2 && leaves.Count == 2) {
+            var waiting = leaves.FirstOrDefault(n => n.Actions.Count == 0);
+            if (waiting != null && UnderPressure(waiting)) {
+                var blocker = sorted.OrderByDescending(n => n.PublicAttackMargin).First();
+                if (blocker.PublicAttackMargin > leaves.Max(n => n.PublicAttackMargin)) {
+                    int slot = 1 - leaves.IndexOf(waiting);
+                    var replaced = leaves[slot];
+                    leaves[slot] = blocker;
+                    return (blocker, replaced);
+                }
+            }
+        }
         var protectedLine = leader == pass ? sorted.FirstOrDefault(n => n.Actions.Count > 0) : leader;
         // 50% of effective life in public/prior incoming damage is a coverage heuristic, not a lethal proof.
-        if (!defenseEnabled || replyLimit <= 2 || leader == null || leader.PublicAttackDamage <= 0
-            || leader.PublicAttackDamage * 2 < leader.PublicAttackMargin + leader.PublicAttackDamage) return (null, null);
+        if (!defenseEnabled || replyLimit <= 2 || leader == null || !UnderPressure(leader)) return (null, null);
         var defense = sorted.OrderByDescending(n => n.PublicAttackMargin).First();
         if (leaves.Contains(defense) || defense.PublicAttackMargin <= leaves.Max(n => n.PublicAttackMargin)) return (null, null);
         int replace = leaves.FindLastIndex(n => n != protectedLine && n != pass && (comparePass || n != hold));
@@ -905,6 +943,8 @@ public sealed class TurnPlannerJob : INodeJob
         leaves.Add(defense);
         return (defense, evicted);
     }
+    private static bool UnderPressure(TurnLine line) =>
+        line.PublicAttackDamage > 0 && line.PublicAttackDamage * 2 >= line.PublicAttackMargin + line.PublicAttackDamage;
     private bool ExtendHoldComparison()
     {
         if (!profile.Fixes.On("commit-useful-plays") || holdLine == null || scored.Count == 0
@@ -1030,6 +1070,9 @@ public sealed class TurnPlannerJob : INodeJob
         var candidates = Candidates().ToList();
         var best = TurnLine.Rank(candidates).FirstOrDefault();
         bool interrupted = stopped || steps >= cap || beam.Capped || !beam.IsDone || replyK < profile.Budget.ReplyK && scored.Count > 0;
+        if (beam.PreferDevelopment && best?.Actions.Count == 0 && Math.Abs(best.Value) < 999000)
+            best = TurnLine.Rank(candidates.Where(n => CanDevelopSafely(n) && (replyLimit == 0 || scored.Contains(n))))
+                .FirstOrDefault() ?? best;
         var original = best;
         bool comparable = (profile.Arena != null || TurnSearchTrace.Finalists != null) &&
             !interrupted && !comparePass && !root.HasPendingChoice && !HasVerifiedLethal &&
@@ -1067,4 +1110,7 @@ public sealed class TurnPlannerJob : INodeJob
             .OrderBy(p => p.Key.ToString(), StringComparer.Ordinal));
         IsDone = true;
     }
+
+    private static bool CanDevelopSafely(TurnLine line) => line.DevelopsBoard && line.EndTurnAction != null && line.PublicBoardSafe
+        && !line.UnverifiedWin && !line.Survival.HasValue && line.Value > -999000;
 }

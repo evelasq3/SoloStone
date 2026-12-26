@@ -231,11 +231,11 @@ namespace SabberStoneCore.CardSets.Standard
 			// [GIL_663] Witchwood Apple - COST:2
 			// - Set: gilneas, Rarity: common
 			// --------------------------------------------------------
-			// Text: Add three 2/2 Treants to your hand.
+			// Text: Add two 2/2 Treants to your hand.
 			// --------------------------------------------------------
 			cards.Add("GIL_663", new CardDef(new Power
 			{
-				PowerTask = new AddCardTo("GIL_663t", EntityType.HAND, 3)
+				PowerTask = new AddCardTo("GIL_663t", EntityType.HAND, 2)
 			}));
 
 		}
@@ -814,7 +814,7 @@ namespace SabberStoneCore.CardSets.Standard
 				PowerTask = new CustomTask((g, c, s, t, stack) =>
 				{
 					IReadOnlyList<Card> legendaries = RandomCardTask.GetCardList(s, CardType.MINION, rarity: Rarity.LEGENDARY);
-					if (legendaries.Count == 0 && !g.LegacyPoolReplay && !g.UnversionedRandomPoolReplay) return;
+					if (legendaries.Count == 0) return;
 
 					Util.DeepCloneableRandom rnd = g.Random;
 					DeckZone deck = c.DeckZone;
@@ -1465,7 +1465,15 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			cards.Add("GIL_836", new CardDef(new Power
 			{
-				PowerTask = new DiscoverTask(DiscoverType.BATTLECRY)
+				PowerTask = new DecisionSpellTask("client/GIL_836/v1",
+					new DiscoverThenContinueTask(Client.Sets.CoreCostPools.BattlecryMinion(), recipeDbfId: Client.Core2026.BlazingInvocation.DbfId),
+					new CustomTask((g, c, s, t, stack) =>
+					{
+						var chosen = stack.Playables.SingleOrDefault();
+						if (chosen == null) return;
+						new ApplyEffectTask(EntityType.TARGET, Effects.ReduceCost(1)).Process(g, c, s, chosen, stack);
+						if (Generic.RemoveFromZone(c, chosen)) Generic.AddHandPhase(c, chosen);
+					}))
 			}));
 
 		}
@@ -1872,10 +1880,10 @@ namespace SabberStoneCore.CardSets.Standard
 			{
 				DeathrattleTask = new CustomTask((g, c, s, t, stack) =>
 				{
-					var rushMinions = c.BoardZone.Interactable.Where(m => m.IsRush).ToArray();
-					if (rushMinions.Length == 0) return;
-					if (rushMinions.Length > 1) g.OnRandomHappened(true);
-					var chosen = rushMinions[rushMinions.Length == 1 ? 0 : g.Random.Next(rushMinions.Length)];
+					var minions = c.BoardZone.Interactable.ToArray();
+					if (minions.Length == 0) return;
+					if (minions.Length > 1) g.OnRandomHappened(true);
+					var chosen = minions[minions.Length == 1 ? 0 : g.Random.Next(minions.Length)];
 					Generic.AddEnchantmentBlock(in g, Cards.FromId("GIL_653e"), (IPlayable)s, chosen);
 				})
 			}));
@@ -2476,7 +2484,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			cards.Add("GIL_667", new CardDef(new Power
 			{
-				DeathrattleTask = new HealTask(4, EntityType.HERO)
+				DeathrattleTask = new HealTask(6, EntityType.HERO)
 			}));
 
 			// --------------------------------------- MINION - NEUTRAL

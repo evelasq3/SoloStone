@@ -361,8 +361,6 @@ namespace SabberStoneCore.Enchants
 
 		public override void ApplyAura(Playable entity, EffectOperator @operator, int value)
 		{
-			if (@operator == EffectOperator.SUB_TO_ONE && entity.Game.HistoricalCardReplay)
-				@operator = EffectOperator.SUB;
 			Playable.CostManager costManager = entity._costManager;
 			if (costManager == null)
 			{
@@ -384,8 +382,6 @@ namespace SabberStoneCore.Enchants
 
 		public override void RemoveAura(Playable entity, EffectOperator @operator, int value)
 		{
-			if (@operator == EffectOperator.SUB_TO_ONE && entity.Game.HistoricalCardReplay)
-				@operator = EffectOperator.SUB;
 			entity._costManager?.RemoveCostAura(@operator, value);
 		}
 	}
@@ -598,6 +594,16 @@ namespace SabberStoneCore.Enchants
 	internal class CantBeTargetedBySpells : SelfContainedBoolAttr<CantBeTargetedBySpells, Character>
 	{
 		public override GameTag Tag => GameTag.CANT_BE_TARGETED_BY_SPELLS;
+
+		public override void Apply(Character entity, EffectOperator @operator, int value)
+		{
+			if (@operator != EffectOperator.SET)
+				throw new ArgumentOutOfRangeException(nameof(@operator), @operator, null);
+			entity.CantBeTargetedBySpells = value > 0;
+		}
+
+		public override void Remove(Character entity, EffectOperator @operator, int value)
+			=> entity.CantBeTargetedBySpells = false;
 
 		protected override ref int GetAuraRef(AuraEffects auraEffects)
 		{

@@ -462,7 +462,7 @@ internal static class ZephrysTheGreatProof
         // Low health, little mana, nothing on the enemy board: healing.
         g = New(CardClass.DRUID); p = g.Player1;
         p.Hero.Damage = p.Hero.BaseHealth - 5;
-        Expect("low health, 3 mana", Wish(g, p, 3), "CS2_007");
+        Expect("low health, 3 mana", Wish(g, p, 3), "CS2_089");
 
         // Full health against a weapon: no survival card (Mirror Image is no perfect card here).
         g = New(); p = g.Player1;

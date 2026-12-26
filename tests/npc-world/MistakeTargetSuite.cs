@@ -28,7 +28,7 @@ internal static class MistakeTargetSuite
         var friend = Entity.FromCard(own, Cards.FromId("CS2_182"), zone: own.BoardZone);
         var foe = Entity.FromCard(enemy, Cards.FromId("CS2_182"), zone: enemy.BoardZone);
         var sources = new Dictionary<string, IPlayable>();
-        foreach (string id in new[] { "CS2_029", "EX1_161", "CS2_022", "EX1_332", "CS2_024", "EX1_581", "CS2_089", "CS2_087", "CS2_039" })
+        foreach (string id in new[] { "CS2_029", "EX1_161", "CS2_022", "EX1_332", "CS2_024", "EX1_581", "CS2_007", "CS2_087", "CS2_039" })
             sources[id] = Entity.FromCard(own, Cards.FromId(id), zone: own.HandZone);
         var facts = FairBotState.Create(game, 1, 7, DeckStyle.Tempo).Facts;
         var guard = new MistakeTargetGuard(facts);
@@ -48,7 +48,7 @@ internal static class MistakeTargetSuite
             Program.Require(!guard.Allows(end, play(id, enemy.Hero)), "enemy hero benefit rejected: " + id);
             Program.Require(guard.Allows(play(id, foe), play(id, foe)), "search enemy benefit preserved: " + id);
         }
-        Program.Require(!guard.Allows(play("CS2_089", friend), play("CS2_029", friend)), "friendly heal cannot license damage");
+        Program.Require(!guard.Allows(play("CS2_007", friend), play("CS2_029", friend)), "friendly heal cannot license damage");
         Program.Require(!guard.Allows(play("CS2_029", foe), play("CS2_087", foe)), "enemy damage cannot license buff");
         Program.Require(guard.Allows(play("CS2_029", friend), play("CS2_024", friend)), "different harmful source may retain search's synergy target");
         var best = play("CS2_029", foe);

@@ -59,7 +59,7 @@ namespace SabberStoneCore.CardSets
 			// - Set: ungoro,
 			// --------------------------------------------------------
 			// Text: <b>Hero Power</b>
-			//       Give a Beast +2/+2.
+			//       Give a Beast +3/+3.
 			// --------------------------------------------------------
 			// PlayReq:
 			// - REQ_TARGET_TO_PLAY = 0
@@ -502,10 +502,7 @@ namespace SabberStoneCore.CardSets
 							var target = (ICharacter)plist[1];
 							if (target.Card.Untouchable)
 								return null;
-							EventMetaData temp = source.Game.CurrentEventData;
-							Generic.AttackBlock.Invoke(source.Controller, source, target, true, false);
-							source.Game.CurrentEventData = temp;
-							source.Controller.NumOptionsPlayedThisTurn--;
+							Generic.ForcedAttack(source.Controller, source, target, skipDeathPhase: false);
 							return null;
 						}))
 				}
@@ -524,7 +521,7 @@ namespace SabberStoneCore.CardSets
 			cards.Add("UNG_910", new CardDef(new Dictionary<PlayReq, int>() {{PlayReq.REQ_TARGET_TO_PLAY,0},{PlayReq.REQ_MINION_TARGET,0}}, new Power
 			{
 				PowerTask = ComplexTask.Create(
-					new DamageTask(2, EntityType.TARGET, true),
+					new DamageTask(3, EntityType.TARGET, true),
 					new IncludeAdjacentTask(EntityType.TARGET),
 					new DamageTask(1, EntityType.STACK, true))
 			}));
@@ -544,7 +541,7 @@ namespace SabberStoneCore.CardSets
 			// [UNG_917] Dinomancy - COST:2
 			// - Set: ungoro, Rarity: epic
 			// --------------------------------------------------------
-			// Text: Your Hero Power becomes 'Give a Beast +2/+2.'
+			// Text: Your Hero Power becomes 'Give a Beast +3/+3.'
 			// --------------------------------------------------------
 			cards.Add("UNG_917", new CardDef(new Power
 			{
@@ -604,7 +601,7 @@ namespace SabberStoneCore.CardSets
 			// [UNG_917e] Well Fed (*) - COST:0
 			// - Set: ungoro,
 			// --------------------------------------------------------
-			// Text: +2/+2.
+			// Text: +3/+3.
 			// --------------------------------------------------------
 			cards.Add("UNG_917e", new CardDef(new Power
 			{
@@ -612,7 +609,7 @@ namespace SabberStoneCore.CardSets
 			}));
 
 			// ---------------------------------------- MINION - HUNTER
-			// [UNG_914t1] Raptor Patriarch (*) - COST:1 [ATK:4/HP:3]
+			// [UNG_914t1] Raptor Patriarch (*) - COST:1 [ATK:4/HP:5]
 			// - Race: beast, Set: ungoro,
 			// --------------------------------------------------------
 			cards.Add("UNG_914t1", new CardDef());
@@ -710,12 +707,12 @@ namespace SabberStoneCore.CardSets
 			// GameTag:
 			// - DEATHRATTLE = 1
 			// --------------------------------------------------------
-			cards.Add("UNG_846", new CardDef(new Power
-			{
-				DeathrattleTask = ComplexTask.Create(
-					new RandomCardTask(CardType.SPELL, CardClass.MAGE),
-					new AddStackTo(EntityType.HAND))
-			}));
+		cards.Add("UNG_846", new CardDef(new Power
+		{
+			PowerTask = ComplexTask.Create(
+				new RandomCardTask(CardType.SPELL, CardClass.MAGE),
+				new AddStackTo(EntityType.HAND))
+		}));
 
 			// ------------------------------------------- SPELL - MAGE
 			// [UNG_018] Flame Geyser - COST:2
@@ -982,7 +979,7 @@ namespace SabberStoneCore.CardSets
 			// [UNG_004] Dinosize - COST:8
 			// - Fac: neutral, Set: ungoro, Rarity: epic
 			// --------------------------------------------------------
-			// Text: Set a minion's Attack and Health to 10.
+			// Text: Set a minion's Attack and Health to 7/14.
 			// --------------------------------------------------------
 			// PlayReq:
 			// - REQ_TARGET_TO_PLAY = 0
@@ -1102,11 +1099,12 @@ namespace SabberStoneCore.CardSets
 			// [UNG_004e] RAAAAR! (*) - COST:0
 			// - Set: ungoro,
 			// --------------------------------------------------------
-			// Text: Stats changed to 10/10.
+			// Text: Stats changed to 7/14.
 			// --------------------------------------------------------
 			cards.Add("UNG_004e", new CardDef(new Power
 			{
-				Enchant = new Enchant(Effects.SetAttackHealth(10))
+				// 37.0: Dinosize sets a minion's stats to 7/14.
+				Enchant = new Enchant(Effects.SetAttack(7), Effects.SetMaxHealth(14))
 			}));
 
 			// ---------------------------------- ENCHANTMENT - PALADIN
@@ -1182,7 +1180,7 @@ namespace SabberStoneCore.CardSets
 			// - REQ_FRIENDLY_TARGET = 0
 			// - REQ_MINION_TARGET = 0
 			// --------------------------------------------------------
-			cards.Add("UNG_022", new CardDef(new Dictionary<PlayReq, int>() {{PlayReq.REQ_TARGET_IF_AVAILABLE,0},{PlayReq.REQ_FRIENDLY_TARGET,0},{PlayReq.REQ_MINION_TARGET,0}}, new Power
+			cards.Add("UNG_022", new CardDef(new Dictionary<PlayReq, int>() {{PlayReq.REQ_TARGET_IF_AVAILABLE,0},{PlayReq.REQ_MINION_TARGET,0}}, new Power
 			{
 				PowerTask = new CopyTask(EntityType.TARGET, Zone.PLAY, entryEnchantment: "UNG_022e")
 
@@ -1215,7 +1213,7 @@ namespace SabberStoneCore.CardSets
 			// --------------------------------------------------------
 			cards.Add("UNG_034", new CardDef(new Power
 			{
-				Aura = new Aura(AuraType.HAND, Effects.ReduceCost(1))
+				Aura = new Aura(AuraType.HAND, Cost.Effect(EffectOperator.SUB_TO_ONE, 1))
 				{
 					Condition = SelfCondition.IsSpell
 				}
@@ -1479,7 +1477,7 @@ namespace SabberStoneCore.CardSets
 			// [UNG_057] Razorpetal Volley - COST:2
 			// - Set: ungoro, Rarity: common
 			// --------------------------------------------------------
-			// Text: Add two Razorpetals to_your hand that deal_1 damage.
+			// Text: Add two Razorpetals to_your hand that deal_2 damage.
 			// --------------------------------------------------------
 			cards.Add("UNG_057", new CardDef(new Power
 			{
@@ -1584,9 +1582,7 @@ namespace SabberStoneCore.CardSets
 			// --------------------------------------------------------
 			cards.Add("UNG_061", new CardDef(new Power
 			{
-				Aura = new AdaptiveCostEffect(p => !p.Game.HistoricalCardReplay
-					? CardClassRules.CountNonRogueHandEntries(p.Controller)
-					: p.Controller.PlayHistory.Count(play => CardClassRules.IsFromAnotherClass(play.SourceCard, p.Controller.HeroClass)))
+				Aura = new AdaptiveCostEffect(p => CardClassRules.CountNonRogueHandEntries(p.Controller))
 			}));
 
 		}
@@ -1640,14 +1636,14 @@ namespace SabberStoneCore.CardSets
 			// [UNG_057t1] Razorpetal (*) - COST:1
 			// - Fac: neutral, Set: ungoro,
 			// --------------------------------------------------------
-			// Text: Deal $1 damage. @spelldmg
+			// Text: Deal $2 damage. @spelldmg
 			// --------------------------------------------------------
 			// PlayReq:
 			// - REQ_TARGET_TO_PLAY = 0
 			// --------------------------------------------------------
 			cards.Add("UNG_057t1", new CardDef(new Dictionary<PlayReq, int>() {{PlayReq.REQ_TARGET_TO_PLAY,0}}, new Power
 			{
-				PowerTask = new DamageTask(1, EntityType.TARGET, true)
+				PowerTask = new DamageTask(2, EntityType.TARGET, true)
 			}));
 
 			// ------------------------------------------ SPELL - ROGUE
@@ -1780,7 +1776,7 @@ namespace SabberStoneCore.CardSets
 			// - Set: ungoro, Rarity: rare
 			// --------------------------------------------------------
 			// Text: Deal $15 damage randomly split among all_minions.
-			//       <b>Overload:</b> (2) @spelldmg
+			//       <b>Overload:</b> (1) @spelldmg
 			// --------------------------------------------------------
 			// GameTag:
 			// - OVERLOAD = 2
@@ -1806,12 +1802,7 @@ namespace SabberStoneCore.CardSets
 			cards.Add("UNG_817", new CardDef(new Dictionary<PlayReq, int>() {{PlayReq.REQ_MINION_TARGET,0},{PlayReq.REQ_TARGET_TO_PLAY,0}}, new Power
 			{
 				PowerTask = new DamageTask(5, EntityType.TARGET, true)
-			}) { Configure = card => {
-                card.Text = "<b>Lifesteal</b>\nDeal $5 damage to a_minion.";
-                card.RefTags.Clear();
-                card.SetPrintedCost(3);
-                card.SetPrintedLifesteal(true);
-            } });
+			}));
 
 			// ----------------------------------------- SPELL - SHAMAN
 			// [UNG_942] Unite the Murlocs - COST:1
@@ -2043,10 +2034,10 @@ namespace SabberStoneCore.CardSets
 			// - BATTLECRY = 1
 			// - 890 = 2
 			// --------------------------------------------------------
-			cards.Add("UNG_833", new CardDef(new Power
-			{
-				PowerTask = ComplexTask.DiscardRandomCard(2)
-			}));
+		cards.Add("UNG_833", new CardDef(new Power
+		{
+			PowerTask = ComplexTask.Create(ComplexTask.DiscardLowestCostCard, ComplexTask.DiscardLowestCostCard)
+		}));
 
 			// --------------------------------------- MINION - WARLOCK
 			// [UNG_835] Chittering Tunneler - COST:3 [ATK:3/HP:3]
@@ -2166,12 +2157,19 @@ namespace SabberStoneCore.CardSets
 			// - REQ_TARGET_TO_PLAY = 0
 			// - REQ_MINION_TARGET = 0
 			// --------------------------------------------------------
-			cards.Add("UNG_834", new CardDef(new Dictionary<PlayReq, int>() {{PlayReq.REQ_TARGET_TO_PLAY,0},{PlayReq.REQ_MINION_TARGET,0}}, new Power
-			{
-				PowerTask = ComplexTask.Create(
-					new DamageTask(3, EntityType.TARGET, true),
-					new SummonTask("UNG_834t1", 3))
-			}));
+		cards.Add("UNG_834", new CardDef(new Dictionary<PlayReq, int>() {{PlayReq.REQ_TARGET_TO_PLAY,0},{PlayReq.REQ_MINION_TARGET,0}}, new Power
+		{
+			PowerTask = ComplexTask.Create(
+				new DamageTask(3, EntityType.TARGET, true),
+				new CustomTask((g, c, s, t, stack) =>
+				{
+					for (int i = 0; i < 3 && !c.BoardZone.IsFull; i++)
+						new SummonTask(SummonSide.SPELL, Cards.FromId("UNG_834t1"), addToStack: true, amount: 1)
+							.Process(g, c, s, t, stack);
+					if (stack?.Playables?.Count > 0)
+						new AdaptTask(EntityType.STACK).Process(g, c, s, t, stack);
+				}))
+		}));
 
 		}
 
@@ -2742,7 +2740,7 @@ namespace SabberStoneCore.CardSets
 			// --------------------------------------------------------
 			cards.Add("UNG_084", new CardDef(new Dictionary<PlayReq, int>() {{PlayReq.REQ_TARGET_IF_AVAILABLE,0},{PlayReq.REQ_NONSELF_TARGET,0}}, new Power
 			{
-				PowerTask = new DamageTask(2, EntityType.TARGET)
+				PowerTask = new DamageTask(3, EntityType.TARGET)
 			}));
 
 			// --------------------------------------- MINION - NEUTRAL
@@ -3170,10 +3168,19 @@ namespace SabberStoneCore.CardSets
 			// - ELITE = 1
 			// - BATTLECRY = 1
 			// --------------------------------------------------------
-			cards.Add("UNG_851", new CardDef(new Power
-			{
-				PowerTask = new AddCardTo("UNG_851t1", EntityType.DECK)
-			}));
+		cards.Add("UNG_851", new CardDef(new Power
+		{
+			PowerTask = ComplexTask.Create(
+				new AddCardTo("UNG_851t1", EntityType.DECK),
+				new CustomTask((game, controller, source, target, stack) =>
+				{
+					// The pack is a single copy of a token, so shuffling it never creates a duplicate:
+					// evaluating NoDuplicates on the deck after the shuffle matches retail's glow rule.
+					if (source is not IPlayable playable || !LegacyPoweredUpRules.NoDuplicates(playable)) return;
+					IPlayable pack = controller.DeckZone.FirstOrDefault(p => p.Card.Id == "UNG_851t1");
+					if (pack != null) Generic.Draw(controller, pack);
+				}))
+		}));
 
 			// --------------------------------------- MINION - NEUTRAL
 			// [UNG_900] Spiritsinger Umbra - COST:4 [ATK:3/HP:4]
@@ -3282,7 +3289,7 @@ namespace SabberStoneCore.CardSets
 			// [UNG_067t1e] Crystallized (*) - COST:0
 			// - Set: ungoro,
 			// --------------------------------------------------------
-			// Text: Your minions are 4/4.
+			// Text: Your minions are 5/5.
 			// --------------------------------------------------------
 			// GameTag:
 			// - 758 = 1
@@ -3299,7 +3306,7 @@ namespace SabberStoneCore.CardSets
 			// [UNG_067t1e2] Crystallized (*) - COST:0
 			// - Set: ungoro,
 			// --------------------------------------------------------
-			// Text: 4/4.
+			// Text: 5/5.
 			// --------------------------------------------------------
 			// GameTag:
 			// - 758 = 1

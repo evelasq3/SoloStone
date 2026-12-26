@@ -104,7 +104,7 @@ internal static partial class PoweredUpGlowTests
 
         var oath = new Fixture();
         oath.Process(PlayCardTask.Spell(oath.Player, oath.Draw("BE_146")));
-        oath.Process(PlayCardTask.SpellTarget(oath.Player, oath.Draw("CS2_089"), oath.Player.Hero));
+        oath.Process(PlayCardTask.Spell(oath.Player, oath.Draw("CS2_089")));
         Check(oath.Player.BoardZone.Single().Card.Id == "BE_142t", "ordered after-cast Soldier reaches native projection");
         var witnesses = oath.Game.IdEntityDic.Values.Where(PayloadRules.IsStored).ToArray();
         Check(witnesses.Length != 0 && witnesses.All(e => e[PayloadRules.Owner] == 0),

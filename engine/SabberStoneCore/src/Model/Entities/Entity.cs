@@ -353,7 +353,6 @@ namespace SabberStoneCore.Model.Entities
             in IZone zone, in int id, in int zonePos, in IEntity creator, int rebornFrom)
         {
             Game game = controller.Game;
-            card = game.CardForHistoricalReplay(card);
             var currentOptions = id >= 0 && game.IdEntityDic.TryGetValue(id, out var previous)
                 ? previous.ChooseOnePlayables : null;
 
@@ -450,6 +449,12 @@ namespace SabberStoneCore.Model.Entities
 				else
 				{
 					var full = PowerHistoryBuilder.FullEntity(result);
+					if (result is Hero hero && tags.ContainsKey(GameTag.HEALTH) && hero[GameTag.ZONE] == (int)Enums.Zone.PLAY)
+					{
+						// A hero installed directly in play carries maximum Health alongside its starting damage.
+						full.Entity.Tags[GameTag.HEALTH] = hero.BaseHealth;
+						full.HealthIsMaximum = true;
+					}
 					full.RebornFrom = rebornFrom;
 					controller.Game.PowerHistory.Add(full);
 				}
@@ -474,9 +479,8 @@ namespace SabberStoneCore.Model.Entities
 			if (result.ChooseOne || EitherSideRules.Supports(result.Card))
 			{
                 var setaside = controller.SetasideZone;
-                bool legacyLoti = game.LegacyTwoBranchReplay && card.Id == "TRL_343";
-                result.ChooseOnePlayables = id < 0 || legacyLoti
-                    ? ChooseOneOptions.Create(controller, result, true, legacyLoti) :
+                result.ChooseOnePlayables = id < 0
+                    ? ChooseOneOptions.Create(controller, result, true, false) :
                     ChooseOneOptions.Resolve(result.Card).Select(option =>
                         currentOptions?.FirstOrDefault(p => p?.Card.Id == option.Id) ?? setaside
                             .LastOrDefault(p => p[GameTag.PARENT_CARD] == result.Id && p.Card.Id == option.Id)).ToArray();

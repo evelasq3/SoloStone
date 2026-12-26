@@ -132,7 +132,8 @@ internal static class SecretPlayedMinionProof
         PlayEntity(game, enemy, wisp);
         Core2026Proof.Check(runes.Zone == owner.SecretZone && enemy.Hero.Health == health,
             "Explosive Runes stays hidden and deals no excess damage on a zero-Health Wisp");
-        Core2026Proof.Check(wisp.Zone == enemy.BoardZone && wisp.Health == 0 && !wisp.ToBeDestroyed,
-            "zero-Health play reached the board without a pending death");
+        Core2026Proof.Check(wisp.Zone == enemy.GraveyardZone && wisp.Health == 0
+            && game.HistoryFacts.Query.Deaths().Count(d => d.EntityId == wisp.Id) == 1,
+            "zero-Health Wisp dies during cleanup after the secret skips it");
     }
 }

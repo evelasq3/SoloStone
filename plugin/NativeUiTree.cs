@@ -182,6 +182,9 @@ internal static class NativeUiTree
         try { NativeArena.NameControls(Name, shopControls, shopProxies); }
         catch (Exception error) { snapshot.Elements.Add(new UiElement { Id = "diag:arenaNameFault", Type = "NativeArena", Path = "", Diag = "NameControls " + error.GetType().Name + ": " + error.Message + " @ " + (error.StackTrace ?? "").Split('\n').FirstOrDefault()?.Trim() }); }
         var packDetails = NativePackTestUi.Name(snapshot, Name, shopControls, shopProxies);
+        var adventureDetails = new Dictionary<PegUIElement, NativeAdventureTestUi.Detail>();
+        try { NativeAdventureTestUi.Name(snapshot, Name, shopControls, shopProxies, adventureDetails); }
+        catch (Exception error) { snapshot.Elements.Add(new UiElement { Id = "diag:adventureNameFault", Type = "NativeAdventureTestUi", Path = "", Diag = "Name " + error.GetType().Name + ": " + error.Message + " @ " + (error.StackTrace ?? "").Split('\n').FirstOrDefault()?.Trim() }); }
         if (NativeShop.Active)
         {
             var shop = Shop.Get();
@@ -345,6 +348,17 @@ internal static class NativeUiTree
                 item.ScrollClipped |= NativeCollectionTestUi.Clipped(item, bounds);
                 if (item.Pack != null && !(item.Pack["shown"] is bool visible && visible)) item.OnScreen = false;
                 if (item.OnScreen) { labelClock.Start(); item.Label = Label(element); labelClock.Stop(); }
+                if (adventureDetails.TryGetValue(element, out var adventure))
+                {
+                    if (!string.IsNullOrEmpty(adventure.Label) && (string.IsNullOrEmpty(item.Label)
+                        || item.Id?.StartsWith("adventure.reward.", StringComparison.Ordinal) == true))
+                    {
+                        item.Label = adventure.Label;
+                        item.AdventureCaption = true;
+                    }
+                    if (adventure.Selected is bool selected) { item.Selectable = true; item.Selected = selected; }
+                    if (adventure.Diagnostic != null) item.Diag = (item.Diag + " " + adventure.Diagnostic).Trim();
+                }
                 if (item.Id != null && item.Id.StartsWith(NativePremiumRewards.DoneId, StringComparison.Ordinal)) item.Label = "Continue premium rewards";
                 // Off-screen elements never block idle, so only on-screen ones pay for the tween scan.
                 if (item.OnScreen) { tweenClock.Start(); item.Tweening = TweenCount != null && ((int)TweenCount.Invoke(null, new object[] { element.gameObject }) != 0

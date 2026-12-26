@@ -206,9 +206,6 @@ namespace SabberStoneCore.Config
 		/// </summary>
 		public long? RandomSeed { get; set; }
 
-		// Only schema-2 replay hosts may select this; MemberwiseClone preserves it.
-		internal bool LegacyPoolReplay { get; set; }
-
 		/// <summary>
 		/// Which card pool this match's random effects (random minions, random cards, random spells, Discover)
 		/// draw from. Classic matches always use the Classic pool. Other formats use this setting independently
@@ -216,20 +213,6 @@ namespace SabberStoneCore.Config
 		/// </summary>
 		public GenerationFormat PoolFormat { get; set; } = GenerationFormat.Standard;
 		internal GenerationFormat EffectivePoolFormat => FormatType == FormatType.FT_CLASSIC ? GenerationFormat.Classic : PoolFormat;
-
-		// Replay hosts set this for records written before the random pool policy was recorded: they keep the
-		// frozen legacy lists, like UnversionedDarkGiftReplay does for gifts. MemberwiseClone preserves it.
-		internal bool UnversionedRandomPoolReplay { get; set; }
-
-		// This historical format shared Loti and transform option tags, advertised two branches,
-        // and left chosen GENERAL previews visible. Keep the serialized field name.
-		internal bool LegacyTransformedOptionTags { get; set; }
-
-        // Replays recorded before branch effects and native hero-power sub-options.
-        internal bool LegacyChoiceResolution { get; set; }
-
-        // Journals recorded before #574 shuffled each replaced card back immediately.
-        internal bool LegacyMulliganOrder { get; set; }
 
 		// Set by Game.MarkSearchCopy on an NPC's search copy; MemberwiseClone carries it to every clone of that copy.
 		internal bool SearchCopy { get; set; }

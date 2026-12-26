@@ -139,7 +139,7 @@ internal static partial class MonsterHuntHeroesProof
 
     private static void OpposingClassGeneration()
     {
-        foreach (var (id, count) in new[] { ("AT_033", 2), ("KAR_069", 1), ("GIL_827", 1), ("GIL_696", 1), ("OG_330", 1) })
+        foreach (var (id, count) in new[] { ("AT_033", 3), ("KAR_069", 1), ("GIL_827", 1), ("GIL_696", 1), ("OG_330", 1) })
         {
             var game = HeroFight("GILA_500h3", p1Hand: new[] { id });
             var tess = game.Player1;
@@ -152,10 +152,11 @@ internal static partial class MonsterHuntHeroesProof
                 game.DeathProcessingAndAuraUpdate();
             }
             var added = tess.HandZone.Except(before).Where(c => c.Card.Id != id).ToArray();
-            // #481 shifted some seeded picks onto multi-class printings (primary class INVALID or shared): "from
-            // the opposing class" means the card's class list contains it (never Neutral).
-            Check(added.Length == count && added.All(c => SabberStoneCore.Actions.CardClassRules.IsClassCard(c.Card, CardClass.WARRIOR)),
-                id + " adds the expected number of opposing class cards");
+            // 37.0 KAR_069 generates a card from another class; the other four still generate from the opposing class.
+            Check(added.Length == count && added.All(c => id == "KAR_069"
+                ? SabberStoneCore.Actions.CardClassRules.IsFromAnotherClass(c.Card, tess.Hero.Card.Class)
+                : SabberStoneCore.Actions.CardClassRules.IsClassCard(c.Card, CardClass.WARRIOR)),
+                id + " adds the expected number of opposing/other-class cards");
             if (id == "GIL_696")
             {
                 Check(tess.HandZone.Any(c => c.Card.Id == id) && game.Process(EndTurnTask.Any(tess)) &&

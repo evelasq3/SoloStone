@@ -1703,7 +1703,30 @@ public sealed class NativeMatch
     }
 
     // Test control only (debug instant win): the NPC concedes now on any turn, recorded as its own concession.
-    internal void ConcedeNpcForTest() => EndForTest(Game?.Player2, npc: true);
+    internal void ConcedeNpcForTest()
+    {
+#if ENGINE_SOURCE
+        if (SabberStoneCore.Actions.CoopRules.IsCoop(Game))
+        {
+            if (Game == null) throw new InvalidOperationException("Match has not started.");
+            if (Game.State == State.COMPLETE) throw new InvalidOperationException("Match is already complete.");
+            int bossId = Game[GameTag.TAG_SCRIPT_DATA_ENT_1];
+            if (!Game.IdEntityDic.TryGetValue(bossId, out var bossEntity) || bossEntity is not Minion boss)
+                throw new InvalidOperationException("Co-op boss minion not found.");
+            StopNpc();
+            CancelHandover();
+            Game.PowerHistory.Last.Clear();
+            boss.ToBeDestroyed = true;
+            Game.DeathProcessingAndAuraUpdate();
+            if (Game[GameTag.NEXT_STEP] == (int)Step.FINAL_WRAPUP) Game.FinalWrapUp();
+            if (Game[GameTag.NEXT_STEP] == (int)Step.FINAL_GAMEOVER) Game.FinalGameOver();
+            NpcConcededForTest = Game.State == State.COMPLETE;
+            SendHistory(Game.PowerHistory.Last);
+            return;
+        }
+#endif
+        EndForTest(Game?.Player2, npc: true);
+    }
 
     // Test control only (debug instant loss): the human loses now as a plain loss. The engine's concede task ends the game,
     // but nothing records a concession (HumanConceded, LocalLadder.MarkConcede), so it settles like a lost game.
@@ -6898,8 +6921,7 @@ public sealed class NativeMatch
                 ObservePowerController(tag.EntityId, tag.Value);
             // Engine-only discard evidence is consumed by pet projection, never native controller state.
             if (tag.Tag == GameTag.LAST_CARD_DISCARDED) return null;
-            // Native HERALD_COLOSSAL_AMOUNT semantics are unqualified; never publish our internal count.
-            if ((int)tag.Tag == 4327) return null;
+            // Retail replays (builds 253216/254477) publish tag 4327 as the player entity's running Herald count (#746); no longer blocked.
             if (IsDecisionInternalTag(tag.Tag)) return null;
 #if ENGINE_SOURCE
             // A subsequently revealed deck source must not be linked to an earlier hidden deck position.
@@ -8980,7 +9002,7 @@ public sealed class NativeMatch
     {
         var result = tags == null
             ? new List<NativeTag>()
-            : tags.Where(pair => pair.Key != GameTag.LAST_CARD_DISCARDED && (int)pair.Key != 4327 && !IsDecisionInternalTag(pair.Key)).Select(pair => new NativeTag { Name = (int)pair.Key, Value = pair.Value }).ToList();
+            : tags.Where(pair => pair.Key != GameTag.LAST_CARD_DISCARDED && !IsDecisionInternalTag(pair.Key)).Select(pair => new NativeTag { Name = (int)pair.Key, Value = pair.Value }).ToList();
         // Retail TagVisualConfiguration reads GHOSTLY (hand spell 128/200), not keyword reference 3630.
         var temporary = result.FirstOrDefault(tag => tag.Name == (int)TemporaryCardTag);
         if (temporary != null)

@@ -15,7 +15,7 @@ namespace SabberStoneCore.Actions
 
         internal static void RecordHandEntry(IPlayable card)
         {
-            if (!card.Game.HistoricalCardReplay && IsFromAnotherClass(card.Card, CardClass.ROGUE))
+            if (IsFromAnotherClass(card.Card, CardClass.ROGUE))
                 card.Controller[NonRogueHandEntries]++;
         }
 

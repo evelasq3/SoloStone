@@ -200,19 +200,13 @@ public static class Simulation
 #if SOURCE_ENGINE
         , OfflinePoolManifest pools = null
 #endif
-        , DeckSpec playerDeck = null, DeckSpec opponentDeck = null,
-        // Records a fresh game on the frozen pools without stamping the policy version: repairing the hashes of a record
-        // that predates the random pool policy must not move it onto the new pools.
-        bool frozenRandomPools = false, bool legacyTransformOptionTags = false, bool legacyChoiceResolution = false,
-        bool legacyPoolReplay = false
+        , DeckSpec playerDeck = null, DeckSpec opponentDeck = null
         )
     {
-        if (replay && record.ReplaySchema is not (2 or 3))
-            throw new InvariantException("replay.schema", "explicit schema 2 or 3 required");
-        if (replay && record.ReplaySchema == 2 && (record.PoolPolicyVersion != null || record.PoolManifestHash != null))
-            throw new InvariantException("replay.pool", "schema 2 cannot contain offline pool metadata");
+        if (replay && record.ReplaySchema is not 3)
+            throw new InvariantException("replay.schema", "explicit schema 3 required");
 #if SOURCE_ENGINE
-        if (replay && record.ReplaySchema == 3)
+        if (replay)
         {
             var manifest = pools ?? PoolSnapshots.ForReplay(record.PoolManifestHash);
             if (record.PoolPolicyVersion != manifest.PolicyVersion || record.PoolManifestHash != manifest.Hash)
@@ -223,9 +217,6 @@ public static class Simulation
                 throw new InvariantException("replay.random-pool", "random pool policy mismatch");
             pools = manifest;
         }
-#else
-        if (replay && record.ReplaySchema != 2)
-            throw new InvariantException("replay.schema", "vendor engine supports only schema-2 legacy replays");
 #endif
         DeckSpec first = playerDeck ?? Deck(record.Player), second = opponentDeck ?? Deck(record.Opponent);
         if (first.Id != record.Player || second.Id != record.Opponent)
@@ -250,12 +241,6 @@ public static class Simulation
             FormatType = record.Suite is "standard-spike1" or "standard-batch-1" or "offline-standard-pools-v1" ? FormatType.FT_STANDARD : FormatType.FT_WILD, StartPlayer = 1, Shuffle = true,
 #if SOURCE_ENGINE
             EnableCorpses = true, // matches NativeMatch.Start: Corpses are tracked in every game (owner, 2026-10-21)
-            LegacyPoolReplay = legacyPoolReplay || replay && record.ReplaySchema == 2,
-            // An unversioned record replays on the frozen legacy lists, like unversioned Dark Gifts below. Live matches
-            // run as FT_WILD yet play the Standard pool, so the pool policy is set explicitly (the default).
-            UnversionedRandomPoolReplay = frozenRandomPools || replay && record.ReplaySchema == 3 && record.RandomPoolPolicyVersion == null,
-            LegacyChoiceResolution = legacyChoiceResolution || replay && !record.ResolvedChooseOneBranches,
-            LegacyTransformedOptionTags = legacyTransformOptionTags || replay && !record.IndependentTransformOptionTags,
             PoolFormat = SabberStoneCore.Config.GenerationFormat.Standard,
             ReplayPools = pools,
             Player1Sideboards = Sideboards(first), Player2Sideboards = Sideboards(second),
@@ -273,14 +258,12 @@ public static class Simulation
             record.PoolPolicyVersion = game.OfflinePools.PolicyVersion;
             record.PoolManifestHash = game.OfflinePools.Hash;
             record.DarkGiftPolicyVersion = DarkGifts.PolicyVersion;
-            record.RandomPoolPolicyVersion = frozenRandomPools ? null : SabberStoneCore.Model.RandomPools.MatchRandomPool.PolicyVersion;
-            record.ResolvedChooseOneBranches = !legacyChoiceResolution;
-            record.IndependentTransformOptionTags = !legacyTransformOptionTags;
+            record.RandomPoolPolicyVersion = SabberStoneCore.Model.RandomPools.MatchRandomPool.PolicyVersion;
         }
 #else
         if (!replay)
         {
-            record.ReplaySchema = 2;
+            record.ReplaySchema = 3;
             record.PoolPolicyVersion = null;
             record.PoolManifestHash = null;
         }
@@ -333,8 +316,6 @@ public static class Simulation
 #if SOURCE_ENGINE
         , OfflinePoolManifest pools = null
 #endif
-        , bool frozenRandomPools = false, bool legacyTransformOptionTags = false, bool legacyChoiceResolution = false,
-        bool legacyPoolReplay = false
         )
     {
         if (record.Policy is not ("random" or "first")) throw new ArgumentException("policy must be random or first");
@@ -343,8 +324,7 @@ public static class Simulation
 #if SOURCE_ENGINE
             , pools
 #endif
-            , frozenRandomPools: frozenRandomPools, legacyTransformOptionTags: legacyTransformOptionTags,
-            legacyChoiceResolution: legacyChoiceResolution, legacyPoolReplay: legacyPoolReplay);
+            );
         started?.Invoke(game);
         // The XOR salts (0x485353494D = "HSSIM" here, 0x434C4F4E45 = "CLONE" for fuzz clone points) derive separate PRNG streams from
         // the game seed, so the policy and the clone-point choice never consume the game's own randomness.
@@ -447,6 +427,8 @@ public static class Simulation
     public static void Finish(GameRecord record, Game game)
     {
         record.Turns = game.Turn;
+        record.ResolvedChooseOneBranches = true;
+        record.IndependentTransformOptionTags = true;
         record.Winner = game.Player1.PlayState == PlayState.WON ? 1 : game.Player2.PlayState == PlayState.WON ? 2 : 0;
         record.HistorySha = Canonical.Sha(Canonical.History(game));
         record.DecisionsSha = Canonical.Sha(Canonical.DecisionTrace(game));

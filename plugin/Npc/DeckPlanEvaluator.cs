@@ -91,7 +91,11 @@ public sealed partial class DeckPlanEvaluator : IStateEvaluator
         if (OwnDeckValue) value += DeckTerm(own, true, turn, life, otherLife) - DeckTerm(enemy, false, turn, life, otherLife);
         if (ZeroDoomed && !reversed) value -= DoomedSwing(enemy, facts) * k.EnemyBoard;
         if (DeathHeld) value -= EnemyHeld(enemy);
-        value -= Math.Min(200 * k.Threat, Math.Max(0, PublicThreatBound(facts, reversed) - life + 1) * (50.0 * k.Threat));
+        // After a Soul Pyre reply, the active player can still act before the next swing.
+        // Reusing the spent attackers as imminent damage here can erase the value of
+        // intercepting this turn's attacks. Reply survival still checks actual lethals.
+        if (!reversed || facts.CurrentPlayerId != own.PlayerId || !BossTurnRules.HasSoulPyre(own))
+            value -= Math.Min(200 * k.Threat, Math.Max(0, PublicThreatBound(facts, reversed) - life + 1) * (50.0 * k.Threat));
         foreach (var hold in GoldenAblation.NoHolds ? new HoldRule[0] : Plan.Holds) {
             var held = hand.Where(c => hold.CardIds.Contains(c.CardId)).ToArray();
             // Playing the last held Aura preserves Timeways coverage instead of destroying its setup value.
@@ -343,6 +347,7 @@ public sealed partial class DeckPlanEvaluator : IStateEvaluator
     private readonly Dictionary<string, double> incomingAllowance = new Dictionary<string, double>(StringComparer.Ordinal);
     internal double PublicIncomingDamage(FairFacts f)
     {
+        if (f.Own.Hero.Immune && BossTurnRules.BlocksFaceAttacks(f.Own)) return 0;
         var enemy = f.Opponent;
         bool active = enemy.PlayerId == f.CurrentPlayerId;
         // Projected turns can transiently expose more spent mana than available crystals.
@@ -394,6 +399,7 @@ public sealed partial class DeckPlanEvaluator : IStateEvaluator
     [ThreadStatic] private static ThreatSearch threatSearch;
     internal static long PublicFaceDamage(FairPlayer own, FairPlayer enemy, int currentPlayer, long lifeThreshold = 0)
     {
+        if (BossTurnRules.BlocksFaceAttacks(own)) return 0;
         bool active = enemy.PlayerId == currentPlayer;
         long face = 0; int count = 0;
         for (int i = 0; i < enemy.Board.Count; i++) {

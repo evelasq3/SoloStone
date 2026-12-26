@@ -104,16 +104,16 @@ internal static partial class MonsterHuntHeroesProof
         var cthun = (Minion)PlayToHand(owner, "OG_280");
         int printedAttack = cthun.Card.ATK;
         PlayCard(game, owner, PlayToHand(owner, "CS2_008"), enemy.BoardZone.Last());
-        Check(cthun.AttackDamage == printedAttack, "an opposing death does not trigger Usher of Souls");
+        Check(cthun.AttackDamage == printedAttack + 1, "an opposing death triggers Usher of Souls");
         PlayCard(game, owner, PlayToHand(owner, "CS2_008"), owner.BoardZone.Last());
-        Check(cthun.AttackDamage == printedAttack + 1, "a friendly death activates Usher");
-        Check(game.Process(EndTurnTask.Any(owner)) && cthun.AttackDamage == printedAttack + 2 &&
-            cthun.BaseHealth == cthun.Card.Health + 2, "Twilight Elder buffs the held C'Thun at the friendly end of turn");
-        Check(game.Process(EndTurnTask.Any(enemy)) && cthun.AttackDamage == printedAttack + 2,
+        Check(cthun.AttackDamage == printedAttack + 2, "a friendly death activates Usher");
+        Check(game.Process(EndTurnTask.Any(owner)) && cthun.AttackDamage == printedAttack + 3 &&
+            cthun.BaseHealth == cthun.Card.Health + 3, "Twilight Elder buffs the held C'Thun at the friendly end of turn");
+        Check(game.Process(EndTurnTask.Any(enemy)) && cthun.AttackDamage == printedAttack + 3,
             "the opposing end of turn adds no buff");
         PlayCard(game, owner, cthun);
-        Check(enemy.Hero.Damage == printedAttack + 2 && enemy.BoardZone.Single().Damage == 0,
+        Check(enemy.Hero.Damage == printedAttack + 3 && enemy.BoardZone.Single().Damage == 0,
             "C'Thun deals damage equal to its current Attack and excludes Cannon");
-        Console.WriteLine("PASS M7 mechanic OG_286 OG_302 OG_280: friendly triggers, held buffs and exact Battlecry damage");
+        Console.WriteLine("PASS M7 mechanic OG_286 OG_302 OG_280: any-minion Usher triggers, held buffs and exact Battlecry damage");
     }
 }

@@ -11,6 +11,7 @@ internal static class LocalLadder
     private static LocalCollectionUI collectionUi;
     private static string screen = "Loading", error, terminalOutcome;
     private static LocalMatchRecord active, result;
+    private static string currentArenaMatchId;
     private static LocalRewardFacts terminalFacts;
     private static LocalPetXpCounts terminalPetXp;
     private static LocalMatchCardStats terminalCardStats;
@@ -22,6 +23,8 @@ internal static class LocalLadder
     public static string Screen => screen;
     internal static LocalProfile Profile => profile;
     public static string MatchId => active?.Id ?? "";
+    internal static bool CurrentMatchIsArena => active != null ? ArenaRules.IsArena(active.Mode) : currentArenaMatchId != null;
+    internal static void ClearSettledArenaMatch() { if (active == null) currentArenaMatchId = null; }
     internal static string RewardSaveError => screen == "Result" && result == null ? error : null;
 
     public static void Initialize(LocalProfile selectedProfile)
@@ -58,6 +61,7 @@ internal static class LocalLadder
         {
             if (active == null || profile?.Pending?.Id != active.Id) return;
             profile.CancelUnstarted(active.Id);
+            if (currentArenaMatchId == active.Id) currentArenaMatchId = null;
             active = null;
             screen = "Menu";
         }
@@ -70,6 +74,9 @@ internal static class LocalLadder
     internal static void RetryRewardSave() { if (screen == "Result" && result == null) error = null; }
     internal static void RewardPresentationComplete()
     {
+        // Retain explicit Arena ownership for the rest of this GAMEPLAY scene (e.g. post-game scene lookup
+        // after Continue); NativeArenaMatch clears it as soon as the client leaves GAMEPLAY.
+        currentArenaMatchId = active != null && ArenaRules.IsArena(active.Mode) ? active.Id : null;
         screen = "Menu"; active = null; result = null; terminalFacts = null; terminalPetXp = null; terminalOutcome = null; terminalCardStats = null;
         terminalAchievementEvidence = null;
         terminalTurns = 0; conceded = false; nativeFinished = false; error = null;
@@ -303,6 +310,7 @@ internal static class LocalLadder
                 // Stage first: a refusal throws before any displayed state (a previous result, the active id) changes.
                 ClientBridge.StartLocalMatch(record, prepared, queued, nativeMatchmaking, scenario);
                 active = record;
+                currentArenaMatchId = arena ? record.Id : null;
                 result = null;
                 terminalFacts = null;
                 terminalPetXp = null;

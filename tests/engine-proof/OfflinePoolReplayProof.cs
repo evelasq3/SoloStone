@@ -118,31 +118,7 @@ internal static class OfflinePoolReplayProof
         Bad(r => r.PoolManifestHash = OfflinePoolFixtures.Manifest(OfflinePoolFixtures.Fixture()).Hash);
         Bad(r => r.ReplaySchema = null, "replay.schema");
         Bad(r => r.ReplaySchema = 4, "replay.schema");
-        Bad(r => r.ReplaySchema = 2); // Metadata cannot be downgraded into a legacy record.
-
-        // A legacy record was played with the historical rules. Removing metadata from a current-rules
-        // recording cannot reproduce its legal actions after a card printing changes.
-        var legacy = new GameRecord { Id = "legacy-pool-replay", Suite = record.Suite, Player = record.Player,
-            Opponent = record.Opponent, Seed = record.Seed };
-        Simulation.Finish(legacy, Simulation.Run(legacy, frozenRandomPools: true, legacyPoolReplay: true));
-        legacy.ReplaySchema = 2; legacy.PoolPolicyVersion = null; legacy.PoolManifestHash = null;
-        var legacyGame = Simulation.Create(legacy, replay: true);
-        foreach (var game in new[] { legacyGame, legacyGame.CloneExact(), legacyGame.CloneForSimulation(91), Game.LoadSnapshot(legacyGame.SaveSnapshot()) })
-        {
-            var rng = game.Random.CaptureState();
-            foreach (Action call in new Action[] {
-                () => OfflineCardPools.Candidates(game, CardClass.MAGE, OfflinePoolFilter.Random(), 0),
-                () => OfflineCardPools.Pick(game, OfflinePoolFilter.Random(), CardClass.MAGE, 0),
-                () => OfflineCardPools.SampleDistinct(game, OfflinePoolFilter.Random(), CardClass.MAGE, 0) })
-            {
-                bool rejected = false;
-                try { call(); } catch (InvalidOperationException error) { rejected = error.Message.Contains("legacy replay"); }
-                Check(rejected && rng.Equals(game.Random.CaptureState()), "schema-2 primitive forbidden, including clones/load; no RNG");
-            }
-        }
-        var legacyPlayed = Simulation.Run(legacy, replay: true);
-        Check(Canonical.Sha(Canonical.RecordedState(legacyPlayed)) == legacy.StateSha &&
-            Canonical.Sha(Canonical.History(legacyPlayed)) == legacy.HistorySha, "legacy mode keeps canonical bytes");
-        Console.WriteLine("PASS offline pool replay: schema-3 JSON round trip/future draws; missing snapshot, complete XML checksum, manifest and malformed XML rejections before actions; schema-2 primitive blocked across clone/load");
+        Bad(r => r.ReplaySchema = 2, "replay.schema"); // Only schema 3 exists; older records are refused outright.
+        Console.WriteLine("PASS offline pool replay: schema-3 JSON round trip/future draws; missing snapshot, complete XML checksum, manifest and malformed XML rejections before actions; schema-2 refused");
     }
 }

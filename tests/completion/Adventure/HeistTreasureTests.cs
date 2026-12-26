@@ -4,6 +4,7 @@ using SabberStoneCore.Config;
 using SabberStoneCore.Enums;
 using SabberStoneCore.Model;
 using SabberStoneCore.Model.Entities;
+using SabberStoneCore.Tasks.PlayerTasks;
 using static HK;
 
 /// <summary>The Dalaran Heist: the passives (cast once at the start of a game), the treasures and the chapter twists.</summary>
@@ -645,13 +646,26 @@ internal static class HeistTreasureTests
     [CardTest("DALA_831", "DALA_831e2")]
     private static void AZeroAttackEggDiesAfterEnteringPlayInTheUnderbelly()
     {
-        Game game = H.NewGame();
-        Passive(game, game.Player1, "DALA_831");
-        var egg = (Minion)H.Give(game.Player1, "FP1_007");
-        H.Check(egg.AttackDamage == 2 && egg.Health == 0 && egg.Zone == game.Player1.HandZone, "the hand keeps the 2/0 egg");
-        H.Play(game, egg);
-        H.Check(egg.Zone == game.Player1.GraveyardZone && OnBoard(game.Player1, "FP1_007t") == 1,
-            "its zero Health kills it on the board and its Deathrattle hatches one Nerubian");
+        foreach (bool startsInDeck in new[] { false, true })
+        {
+            Game game = H.NewGame();
+            var player = game.Player1;
+            var egg = (Minion)(startsInDeck ? H.Top(player, "FP1_007") : H.Give(player, "FP1_007"));
+            Passive(game, player, "DALA_831");
+            H.Check(egg.AttackDamage == 2 && egg.Health == 0 && !egg.ToBeDestroyed && !game.DeadMinions.Contains(egg),
+                "Stench swaps the off-board egg without marking it for board death");
+
+            Round(game);
+            H.Check(egg.Zone == player.HandZone && egg.Health == 0 && !egg.ToBeDestroyed
+                && !game.HistoryFacts.Query.Deaths().Any(d => d.EntityId == egg.Id),
+                "the 2/0 egg survives cleanup and the draw into hand");
+            H.Play(game, egg);
+            H.Check(egg.Zone == player.GraveyardZone && OnBoard(player, "FP1_007t") == 1
+                && game.HistoryFacts.Query.Deaths().Count(d => d.EntityId == egg.Id) == 1,
+                "the egg dies on entry and its Deathrattle hatches exactly one Nerubian");
+            H.Check(!egg.CanAttack && !player.Options().Any(t => t is MinionAttackTask && t.Source == egg),
+                "the played egg has no attack option");
+        }
     }
 
     [CardTest("DALA_832", "DALA_832t")]

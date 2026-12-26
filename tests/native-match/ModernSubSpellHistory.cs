@@ -469,7 +469,8 @@ internal static partial class Program
                 "FIR_778" or "JAIL_007" or "CORE_WC_701" => "ReuseFX_Fire_AE_Flood_OpponentSide_Super:0b9b3e4ef9b62a240b4cbf362c0511b4",
                 "JAIL_398" => "ReuseFX_Fire_AE_Flood_BothSides_Super:1d77444aaeef20d4494e2ad82c551341",
                 // Owner 2026-11-16: the client authors no Cinder / Destructive Blaze effect; a small Fireblast missile per hit.
-                "TLC_249" or "CATA_586" => "ReuseFX_Missile_Fire_Fireball_Small_Super:b8e7bb6e0944d204297efdc937967085",
+                "TLC_249" => "ReuseFX_Fire_Missile_BrightFlames_Small_Super:603648d6b1f89654b80c3b28613dd541",
+                "CATA_586" => "ReuseFX_Missile_Fire_Fireball_Small_Super:b8e7bb6e0944d204297efdc937967085",
                 _ => "ReuseFX_Fire_Missile_Fireball_Medium_Super_Simultaneous:161d5760bd9de1e41baf4c5611e61eed" };
             bool quarantined = FireQuarantined(id);
             Check(damage.Length > 0 && shots.Length == (quarantined ? 0 : group ? 1 : damage.Length), id + " Deathrattle cue count");
@@ -741,17 +742,20 @@ internal static partial class Program
             for (int i = 0; i < 5; i++) Check(Equals(next.Invoke(left, null), next.Invoke(right, null)), id + " generated-route cue leaves RNG unchanged");
             InvokeProcess(match, task); FlushFieldHistory(match); var entries = History(capture, cursor);
             string prefab = id switch {
-                "ONY_018t2" or "BE_554" or "BE_153" or "BE_153t" or "FIR_916" or "FIR_939" => "ReuseFX_Fire_Missile_Fireball_Medium_Super_Simultaneous:161d5760bd9de1e41baf4c5611e61eed",
+                "ONY_018t2" or "BE_554" or "BE_153" or "BE_153t" or "FIR_916" => "ReuseFX_Fire_Missile_Fireball_Medium_Super_Simultaneous:161d5760bd9de1e41baf4c5611e61eed",
+                "FIR_939" => "ReuseFX_Fire_Missile_Fireball_Medium_Super_WithIdle:51d6054957684c843a3a3a9f6d3eba08",
                 "CAP_101" => "ReuseFX_Generic_Missile_Throw_Bomb_Dynamite_Super:63de8756b8c2c704ba59d9a31ed4e820",
                 "TLC_227" => "ReuseFX_Fire_Missile_BrightFlames_Small_Super:603648d6b1f89654b80c3b28613dd541",
                 "JAIL_307" => "ReuseFX_Fire_AE_Flood_BothSides_Super:1d77444aaeef20d4494e2ad82c551341",
                 "EDR_820b" or "EDR_570A" => "ReuseFX_Shadow_Fire_AE_Shockwave_Small_BothSides_Super:1f77cfbb2d94e3f4982cf07e849fa699",
-                "BE_086" or "BE_071" or "JAIL_941t" or "CATA_498" or "CATA_785" => "ReuseFX_Shadow_Missile_Blast_Small_Super_Simultaneous:e39b07044149c034d9b1d70182afe5b0",
+                "BE_086" or "BE_071" or "CATA_498" => "ReuseFX_Shadow_Missile_Blast_Small_Super_Simultaneous:e39b07044149c034d9b1d70182afe5b0",
+                "JAIL_941t" => "ReuseFX_Shadow_Missile_Beam_Small_Super_WithIdle:bb238d677697d26428f69dcf9697992a",
+                "CATA_785" => "ReuseFX_Shadow_Missile_Beam_Small_Super_WithIdle:bb238d677697d26428f69dcf9697992a",
                 "JAIL_515" => "WWFX_RenoLoneRanger_Bullet_Shadow_Super:19bba2060d172604daa32b51641c6adf",
                 // Issue #26: Demonic Assault uses its CardDef's fel missile, Gorishi Stinger a glaive, Medivh's Triumph one shockwave.
                 "CORE_SW_088" => "ReuseFX_Fel_Fire_Missile_Small_Super_Quick:c09acf66646f50c4f9396a863c1e8b90",
                 "TLC_630t" => "ReuseFX_Physical_DemonHunter_Missile_Glaive_Small_Super:636507efb4db26a4a9437ed0561e110e",
-                "CATA_308" => "ReuseFX_Arcane_AE_Shockwave_Small_BothSides_Super:8e1bfdd78bbd7b3499685e8d9fd21417",
+                "CATA_308" => "ReuseFX_Holy_AE_Shockwave_BothSides_Centered_Super:024223e15b9157848ac74445d4798f26",
                 "BE_284" => "ReuseFX_Frost_DeathKnight_Missile_Medium_Super_WithIdle:6f83b437b11353d4d8660c204ecd355f",
                 "CATA_464t" => "ReuseFX_Frost_DeathKnight_Missile_Small_Super_WithIdle:c31bdfb48572b6d488f9de72d3a677c7",
                 "EDR_263a" => "ReuseFX_Lightning_Missile_Bolt_Small_Super_Simultaneous:4e176ec954bdc6f4bb7494e521d35c8a",
@@ -789,13 +793,13 @@ internal static partial class Program
         const string fireblast = "ReuseFX_Missile_Fire_Fireball_Small_Super:b8e7bb6e0944d204297efdc937967085";
         const string armor = "ReuseFX_Physical_BuffImpact_Armor_Super_SourceHero:bf7e3e26888c9d94894b6d54a3ac6ba6";
         const string flood = "ReuseFX_Fire_AE_Flood_BothSides_Super:1d77444aaeef20d4494e2ad82c551341";
-        const string heal = "ReuseFX_Holy_BuffImpact_Heal_Small_Super:98a6ddb5b34da2a419a16dcab9a2ef2c";
+        const string healMinion = "ReuseFX_Holy_BuffImpact_Heal_Small_Super_WithIdle_Minion:841d04a62b8741b49941829815c28658";
         const string shell = "ReuseFX_Necrotic_DeathKnight_BuffImpact_AntiMagicShell_Super_WithIdle:c08f3d01cb170ce4d900696be4d8f13c";
         const string runeCircle = "ReuseFX_Fel_Fire_OverrideSpawn_RuneCircle_Hop_Super_Random:b6770809cbf2a2b4a8a9e1bcbba84460";
         const string fromGround = "ReuseFX_Necrotic_DeathKnight_OverrideSpawn_FromGround_Super_Random:42069975192ed4a4fb2d84d4925509b7";
         const string portal = "TIME_020_Broxigar_Fab_OverrideSpawn_Super:3274770da35581d46b774f32fa26880d";
         foreach (bool bot in new[] { false, true })
-        foreach (var (id, prefab) in new[] { ("CORE_EX1_319", fireblast), ("TIME_005t4", armor), ("TIME_005t6", flood), ("CATA_302", heal),
+        foreach (var (id, prefab) in new[] { ("CORE_EX1_319", fireblast), ("TIME_005t4", armor), ("TIME_005t6", flood), ("CATA_302", healMinion),
             ("RLK_048", shell), ("CORE_SW_088", runeCircle), ("CORE_RLK_062", fromGround), ("TIME_020t2", portal) })
         {
             var (match, capture) = AnimationMatch(botTurn: bot, deck: "showcase-rogue-imbue"); var owner = match.Game.CurrentPlayer;
@@ -1156,10 +1160,13 @@ internal static partial class Program
             var starts = entries.Select((entry, index) => (entry, index)).Where(x => x.entry.HasSubSpellStart).ToArray();
             // Owner ruling 2026-11-18: an area effect plays every time it runs, with every hit prevented (immune) too.
             int waves = id == "TLC_601" ? 5 : id == "CATA_491" ? 3 : 1;
-            Check(starts.Length == waves && entries.Count(e => e.HasSubSpellEnd) == waves, id + " emits one pulse per wave, prevented or not");
+            // CATA_526 draws once per casualty inside its own POWER block (#746), one Draw cue after the wave pulse.
+            int draws = id == "CATA_526" && !immune ? 1 : 0;
+            Check(starts.Length == waves + draws && entries.Count(e => e.HasSubSpellEnd) == waves + draws, id + " emits one pulse per wave, prevented or not");
             string prefab = id == "CATA_491" ? "ReuseFX_Shadow_Fire_AE_Shockwave_Small_BothSides_Super:1f77cfbb2d94e3f4982cf07e849fa699"
+                : id == "CATA_526" ? "ReuseFX_Fel_DemonHunter_AE_Shockwave_Small_BothSides_Super:8d7d4fcf0635dbb46be3326b4df922e9"
                 : "ReuseFX_Physical_DemonHunter_AE_Whirlwind_BothSides_Small_Super_Quick:bc23f3d70f7ba4a4aa4ec2f8b4163e46";
-            foreach (var shot in starts)
+            foreach (var shot in starts.Take(waves))
                 Check(shot.entry.SubSpellStart.SourceEntityId == source.Id && shot.entry.SubSpellStart.TargetEntityIds.Count == 0
                     && shot.entry.SubSpellStart.SpellPrefabGuid == prefab && entries[shot.index + 1].HasSubSpellEnd, id + " emits a source-only pulse");
             if (!immune && waves > 1)
@@ -1205,6 +1212,7 @@ internal static partial class Program
                 "DINO_406" => "ReuseFX_Fire_AE_Targeted_Breath_Small_Super:d6b53b52d57ee504eacaf77f3dd5550c",
                 "END_025" => "ReuseFX_Fire_Missile_BrightFlames_Small_Super:603648d6b1f89654b80c3b28613dd541",
                 "EDR_255" => "ReuseFX_BreathOfDreams_FX:faec59f01f901e1489e2e24778f26932",
+                "CATA_585" => "ReuseFX_Fire_Missile_FlameLance_Super_Simultaneous_WithIdle:8d01055b22b914857af2e4ed626e9da5",
                 _ => "ReuseFX_Fire_Missile_Fireball_Medium_Super_Simultaneous:161d5760bd9de1e41baf4c5611e61eed" };
             var shots = entries.Where(e => e.HasSubSpellStart && e.SubSpellStart.SpellPrefabGuid == prefab).Select(e => e.SubSpellStart).ToArray();
             var damage = entries.Where(e => e.HasMetaData && (int)e.MetaData.Type == 1).Select(e => e.MetaData.Info.Single()).ToArray();
@@ -1294,7 +1302,7 @@ internal static partial class Program
             Check(starts.Length == (survivor ? 2 : 1) && starts[0].entry.SubSpellStart.TargetEntityIds.SequenceEqual(new[] { first.Id }),
                 "Sleet emits a cue only for each resolved target");
             Check(starts.All(x => x.entry.SubSpellStart.SourceEntityId == owner.Hero.Id && x.entry.SubSpellStart.SpellPrefabGuid ==
-                "ReuseFX_Frost_Missile_Snowball_Medium_Fast_Super_Simultaneous:4fecda861d7d78b4186c3a3c3091c1e5"), "Sleet uses frost cue from hero");
+                "ReuseFX_Frost_Missile_Lance_Small_Super_Simultaneous_WithIdle:ddcb6ae38641fe44cb0cf4a27b211379"), "Sleet uses frost cue from hero");
             if (survivor)
             {
                 Check(starts[1].entry.SubSpellStart.TargetEntityIds.SequenceEqual(new[] { second.Id }), "Sleet second cue targets survivor");

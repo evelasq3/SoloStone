@@ -91,14 +91,14 @@ internal static class HeistProgressChecks
         Play("CS2_024", shielded); // Frostbolt removes a friendly shield and freezes the minion.
         Play("CS2_026"); // Frost Nova freezes each of three opposing minions.
         Play("EX1_238", yeti); // Lightning Bolt
-        Play("CS2_089", yeti); // Holy Light restores four actual Health.
+        Play("CS2_007", yeti); // Healing Touch restores four actual Health.
         Play("EX1_409"); // Upgrade! equips a weapon through a spell.
         Play("CS2_106"); // Fiery War Axe replaces the weapon.
         check(gameInPlay.Process(HeroAttackTask.Any(player, enemyAmalgam)), "Heist fixture attacks a minion with the hero");
         enemyShielded.TakeDamage(player.Hero, 1);
         check(gameInPlay.Process(EndTurnTask.Any(player)), "Heist fixture passes to the boss");
         Play("CS2_008", yeti); // Opponent damage and healing must not count.
-        Play("CS2_089", yeti);
+        Play("CS2_007", yeti);
         Play("EX1_238", player.BoardZone.First(minion => !minion.IsFrozen));
 
         var expected = new long[] { 1, 5, 1, 2, 2, 4, 2, 1, 4, 9, 2, 2, 2, 1, 1, 2, 3, 3 };

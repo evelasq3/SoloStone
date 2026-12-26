@@ -201,19 +201,6 @@ internal static class OfflinePoolDecisionProof
         }
         Check(before.SequenceEqual(game.SaveSnapshot()), "Create/Apply leaves authoritative state/history/RNG unchanged");
     }
-    private static void Legacy()
-    {
-        var game = OfflinePoolTestRecipes.NewGame(legacy: true); var context = Context(game);
-        foreach (var filter in new[] { OfflinePoolTestRecipes.Empty, OfflinePoolTestRecipes.Past })
-        foreach (Action invoke in new Action[] { () => context.Discover(filter), () => context.PickRandomCard(filter),
-            () => new DiscoverThenContinueTask(filter).Open(game, game.Player1, game.Player1.Hero, null, new TaskStack()),
-            () => new DiscoverThenContinueTask(filter, PoolCostBinding.StackNumber).Open(game, game.Player1, game.Player1.Hero, null, new TaskStack { Number = 5 }) })
-        {
-            byte[] bytes = game.SaveSnapshot(); bool rejected = false;
-            try { invoke(); } catch (InvalidOperationException e) { rejected = e.Message.Contains("legacy replay"); }
-            Check(rejected && bytes.SequenceEqual(game.SaveSnapshot()), "legacy entry point rejects before side effects");
-        }
-    }
     private static void Undeclared()
     {
         var game = OfflinePoolTestRecipes.NewGame();
@@ -283,7 +270,7 @@ internal static class OfflinePoolDecisionProof
     {
         MaximumCostBinding();
         Undeclared();
-        OfflinePoolTestRecipes.WithDeclarations(() => { Ordinary(); Queued(); Suspended(); Legacy(); });
-        Console.WriteLine("PASS offline pool decisions: ordinary/suspended; 0-3 offers; queues; invalid/stale byte identity; single resume; dynamic cost; clone/snapshot future draws; FairBotState manifest/RNG; legacy rejection");
+        OfflinePoolTestRecipes.WithDeclarations(() => { Ordinary(); Queued(); Suspended(); });
+        Console.WriteLine("PASS offline pool decisions: ordinary/suspended; 0-3 offers; queues; invalid/stale byte identity; single resume; dynamic cost; clone/snapshot future draws; FairBotState manifest/RNG");
     }
 }

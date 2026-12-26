@@ -46,7 +46,7 @@ internal static partial class MonsterHuntHeroesProof
             if (id == "ICC_809") Check(!targets.Contains(ogre.Id), "Plague Scientist excludes opposing minions");
             PlayCard(game, player, source, combo ? target : null);
             Check(id switch {
-                "EX1_134" => ogre.Damage == (combo ? 2 : 0),
+                "EX1_134" => ogre.Damage == (combo ? 3 : 0),
                 "ICC_809" => yeti.Poisonous == combo && HasAttachment(yeti, "ICC_809e") == combo,
                 _ => (ogre.Zone == enemy.GraveyardZone) == combo
             }, id + " applies the correct Combo outcome to the chosen actor");

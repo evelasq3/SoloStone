@@ -17,15 +17,15 @@ internal static class KrakenKaraGangsProof
         Case("KAR_711", 12, 8, 8, ArcaneGiant);
         Case("CFM_020", 5, 5, 5, Raza);
         Case("CFM_066", 1, 2, 1, KabalLackey);
-        Case("CFM_605", 5, 5, 6, DrakonidOperative);
+        Case("CFM_605", 4, 4, 5, DrakonidOperative);
         Case("CFM_606", 2, 2, 3, ManaGeode);
         Case("CFM_621", 4, 3, 3, Kazakus);
         PotionSpellDamage();
-        Case("CFM_643", 2, 2, 2, Hobart);
+        Case("CFM_643", 4, 2, 2, Hobart);
         Case("CFM_672", 6, 4, 3, MadamGoya);
-        Case("CFM_707", 4, 0, 0, JadeLightning);
+        Case("CFM_707", 3, 0, 0, JadeLightning);
         Case("CFM_752", 2, 0, 0, StolenGoods);
-        Case("CFM_816", 5, 4, 5, VirmenSensei);
+        Case("CFM_816", 4, 4, 4, VirmenSensei);
         Case("CFM_940", 1, 0, 0, IKnowAGuy);
         KazakusPrivacy();
         IngredientEdges();
@@ -230,8 +230,8 @@ internal static class KrakenKaraGangsProof
         Add(p, "CS2_171");
         Add(p, "CS2_171");
         Play(g, p, id);
-        Check(p.Hero.HeroPower.Cost == 1 && p.Opponent.Hero.HeroPower.Cost == 2,
-            "Raza sets only its owner's Hero Power cost to one, with duplicates in hand allowed");
+        Check(p.Hero.HeroPower.Cost == 0 && p.Opponent.Hero.HeroPower.Cost == 2,
+            "Raza sets only its owner's Hero Power cost to zero, with duplicates in hand allowed");
         PutInDeck(p, "CS2_182");
         End(g);
         End(g);
@@ -239,7 +239,7 @@ internal static class KrakenKaraGangsProof
         g.AuraUpdate();
         p.UsedMana = 0;
         var option = p.Options().Single(t => t.PlayerTaskType == PlayerTaskType.HERO_POWER && t.Target?.Id == p.Opponent.Hero.Id);
-        Check(p.Hero.HeroPower.Cost == 1 && g.Process(option) && p.UsedMana == 1,
+        Check(p.Hero.HeroPower.Cost == 0 && g.Process(option) && p.UsedMana == 0,
             "Raza persists through a turn, newly added duplicates, and a replacement Hero Power");
     }
 
@@ -250,14 +250,18 @@ internal static class KrakenKaraGangsProof
         var first = Add(p, "EX1_287");
         var second = Add(p, "EX1_289");
         Play(g, p, id);
-        Check(first.Cost == 0 && second.Cost == 0, "Kabal Lackey sets Secret costs to zero");
+        Check(first.Cost == 1 && second.Cost == 1, "Kabal Lackey sets Secret costs to one");
+        var lackey = p.BoardZone.Last();
+        p.BoardZone.Remove(lackey);
+        g.AuraUpdate();
+        Check(first.Cost == 1, "Kabal Lackey discount survives the minion leaving play");
         Play(g, p, "CS2_008", p.Opponent.Hero);
-        Check(first.Cost == 0, "a non-Secret spell does not consume Kabal Lackey");
+        Check(first.Cost == 1, "a non-Secret spell does not consume Kabal Lackey");
         PlayEntity(g, p, first);
         Check(second.Cost == second.Card.Cost && p.SecretZone.Any(s => s.Id == first.Id),
             "playing one Secret consumes the discount");
         Play(g, p, id);
-        Check(second.Cost == 0, "Kabal Lackey can grant another discount");
+        Check(second.Cost == 1, "Kabal Lackey can grant another discount");
         End(g);
         End(g);
         Check(second.Cost == second.Card.Cost, "unused discount expires that turn");
@@ -465,66 +469,77 @@ internal static class KrakenKaraGangsProof
 
     private static void Hobart(string id)
     {
+        // No weapon equipped: Battlecry does nothing.
         var g = NewGame(CardClass.WARRIOR);
         var p = g.Player1;
-        Play(g, p, "CS2_106");
-        var equipped = p.Hero.Weapon;
-        var hand = (Weapon)Add(p, "CS2_106");
-        var deck = (Weapon)PutInDeck(p, "CS2_112");
-        var opponent = (Weapon)PutInDeck(p.Opponent, "CS2_112");
-        var minion = (Minion)Add(p, "CS2_182");
+        var hand = (Minion)Add(p, "CS2_182");
+        var deck = (Minion)PutInDeck(p, "CS2_182");
+        var opponent = (Minion)Add(p.Opponent, "CS2_182");
+        var board = (Minion)Summon(p, "CS2_182");
         Play(g, p, id);
-        Check(hand.AttackDamage == hand.Card.ATK + 1 && deck.AttackDamage == deck.Card.ATK + 1 &&
-              hand.Durability == hand.Card[GameTag.DURABILITY] && deck.Durability == deck.Card[GameTag.DURABILITY],
-            "Hobart gives both stored weapons +1 Attack and the same durability");
-        Check(equipped.AttackDamage == equipped.Card.ATK && opponent.AttackDamage == opponent.Card.ATK &&
-              minion.AttackDamage == minion.Card.ATK, "Hobart skips equipped weapons, the opponent, and non-weapons");
-        PlayEntity(g, p, hand);
-        Check(p.Hero.Weapon.AttackDamage == hand.Card.ATK + 1, "Hobart's enchantment persists when equipped");
+        Check(hand.AttackDamage == hand.Card.ATK && deck.AttackDamage == deck.Card.ATK &&
+              opponent.AttackDamage == opponent.Card.ATK && board.AttackDamage == board.Card.ATK,
+            "Hobart without a weapon equipped buffs nothing");
+
+        // Weapon equipped: every minion in hand and deck gets +2/+2.
+        Play(g, p, "CS2_106"); // Fiery War Axe
+        Check(p.Hero.Weapon != null, "weapon is equipped for the second Hobart");
+        var hand1 = (Minion)Add(p, "CS2_182");
+        var hand2 = (Minion)Add(p, "CS2_182");
+        var deck1 = (Minion)PutInDeck(p, "CS2_182");
+        var deck2 = (Minion)PutInDeck(p, "CS2_182");
+        var oppHand = (Minion)Add(p.Opponent, "CS2_182");
+        var hobart = Add(p, id);
+        Play(g, p, id);
+        Check(hand1.AttackDamage == hand1.Card.ATK + 2 && hand1.Health == hand1.Card.Health + 2 &&
+              hand2.AttackDamage == hand2.Card.ATK + 2 && hand2.Health == hand2.Card.Health + 2 &&
+              deck1.AttackDamage == deck1.Card.ATK + 2 && deck1.Health == deck1.Card.Health + 2 &&
+              deck2.AttackDamage == deck2.Card.ATK + 2 && deck2.Health == deck2.Card.Health + 2,
+            "Hobart gives all minions in hand and deck +2/+2 when a weapon is equipped");
+        Check(opponent.AttackDamage == opponent.Card.ATK && oppHand.AttackDamage == oppHand.Card.ATK &&
+              board.AttackDamage == board.Card.ATK,
+            "Hobart skips the opponent, minions already on board, and non-minions");
+        Check(hand1.AppliedEnchantments?.Any(e => e.Card.Id == "WON_117e") == true,
+            "Hobart's buff is the WON_117e enchantment");
     }
 
     private static void MadamGoya(string id)
     {
         var g = NewGame();
         var p = g.Player1;
-        var target = Summon(p, "CS2_182");
+        var target = Summon(p, "CS2_182"); // Chillwind Yeti 4/5
+        target.Damage = 2;
         var neighbor = Summon(p, "CS2_171");
         Summon(p.Opponent, "CS2_200");
-        Play(g, p, "CS2_004", target);
-        target.Damage = 1;
         ClearDeck(p);
         var spell = PutInDeck(p, "CS2_029");
-        var incoming = PutInDeck(p, "EX1_019");
+        var copy1 = PutInDeck(p, "CS2_182");
+        var copy2 = PutInDeck(p, "CS2_182");
+        var nonCopy = PutInDeck(p, "CS2_171");
         var goya = Add(p, id);
         var options = p.Options().Where(t => t.Source?.Id == goya.Id).ToArray();
         Check(options.Length > 0 && options.All(t => t.Target?.Controller == p && t.Target.Id != goya.Id),
             "Madam Goya only targets other friendly minions");
         PlayEntity(g, p, goya, target);
-        Check(p.BoardZone.Where(m => m.Id != goya.Id).Select(m => m.Id).SequenceEqual(new[] { incoming.Id, neighbor.Id }) &&
-              p.DeckZone.Count == 2 && spell.Zone == p.DeckZone && target.Zone == p.DeckZone &&
-              target.Damage == 0 && target.Health == target.Card.Health,
-            "Madam Goya swaps actual entities in the chosen slot, resets the departing minion and skips spells");
-        Check(neighbor.Health == neighbor.Card.Health && neighbor.AttackDamage == neighbor.Card.ATK,
-            "the incoming Shattered Sun Cleric does not fire its Battlecry");
+        var summoned = p.BoardZone.Where(m => m.Id != goya.Id && m.Id != target.Id && m.Id != neighbor.Id).ToArray();
+        Check(target.Zone == p.BoardZone && target.Damage == 2,
+            "the chosen minion stays on board exactly as it was");
+        Check(summoned.Length == 2 && summoned.All(m => m.Card.Id == "CS2_182" && m.Damage == 0 && m.Health == m.Card.Health) &&
+              summoned.Select(m => m.Id).ToHashSet().SetEquals(new[] { copy1.Id, copy2.Id }),
+            "Madam Goya summons the deck copies of the chosen minion fresh");
+        Check(p.DeckZone.Select(c => c.Id).ToHashSet().SetEquals(new[] { spell.Id, nonCopy.Id }),
+            "spells and non-copies stay in the deck");
 
-        foreach (bool spellsOnly in new[] { false, true })
-        {
-            g = NewGame();
-            p = g.Player1;
-            target = Summon(p, "CS2_182");
-            ClearDeck(p);
-            if (spellsOnly) PutInDeck(p, "CS2_029");
-            Play(g, p, id);
-            Check(target.Zone == p.BoardZone && p.BoardZone.Count == 2 && p.DeckZone.Count == (spellsOnly ? 1 : 0),
-                "Madam Goya plays without a target and leaves zones intact when the deck has no minion");
-        }
-
+        // Zero copies in deck: Battlecry resolves cleanly and the target stays.
         g = NewGame();
         p = g.Player1;
-        Summon(p.Opponent, "CS2_182");
+        var lone = Summon(p, "CS2_182");
+        Summon(p.Opponent, "CS2_200");
+        ClearDeck(p);
         int before = p.DeckZone.Count;
-        Play(g, p, id);
-        Check(p.BoardZone.Count == 1 && p.DeckZone.Count == before, "Madam Goya does nothing without a friendly target");
+        Play(g, p, id, lone);
+        Check(lone.Zone == p.BoardZone && p.BoardZone.Count == 2 && p.DeckZone.Count == before,
+            "Madam Goya resolves cleanly with zero copies in the deck and leaves the target on board");
     }
 
     private static void JadeLightning(string id)
@@ -535,7 +550,7 @@ internal static class KrakenKaraGangsProof
         Play(g, p, id, p.Opponent.Hero);
         var victim = Summon(p.Opponent, "CS2_182");
         Play(g, p, id, victim);
-        Check(p.Opponent.Hero.Damage == 5 && victim.Zone == p.Opponent.GraveyardZone &&
+        Check(p.Opponent.Hero.Damage == 4 && victim.Damage == 4 && victim.Zone == p.Opponent.BoardZone &&
               p.BoardZone.Any(m => m.Card.Id == "CFM_712_t01") && p.BoardZone.Any(m => m.Card.Id == "CFM_712_t02"),
             "Jade Lightning applies spell damage to its target and summons successive Jade Golems");
         for (int size = 1; size <= 30; size++)
@@ -546,7 +561,7 @@ internal static class KrakenKaraGangsProof
         }
         while (!p.BoardZone.IsFull) Summon(p, "CS2_171");
         Play(g, p, id, p.Opponent.Hero);
-        Check(p.Opponent.Hero.Damage == 10 && p.BoardZone.All(m => m.Card.Id != "CFM_712_t03"),
+        Check(p.Opponent.Hero.Damage == 8 && p.BoardZone.All(m => m.Card.Id != "CFM_712_t03"),
             "Jade Lightning still deals damage when a full board prevents the summon");
     }
 
@@ -554,18 +569,26 @@ internal static class KrakenKaraGangsProof
     {
         var g = NewGame(CardClass.WARRIOR);
         var p = g.Player1;
-        var plain = (Minion)Add(p, "CS2_182");
         var boardTaunt = Summon(p, "CS2_179");
+        ClearDeck(p);
+        PutInDeck(p, "CS2_182"); // non-Taunt filler on top
+        var taunt = (Minion)PutInDeck(p, "CS2_179");
+        int handBefore = p.HandZone.Count;
         Play(g, p, id);
-        Check(plain.AttackDamage == plain.Card.ATK && boardTaunt.AttackDamage == boardTaunt.Card.ATK,
-            "Stolen Goods has no effect without a Taunt minion in hand");
-        var taunts = new[] { (Minion)Add(p, "CS2_179"), (Minion)Add(p, "CS2_127") };
+        Check(taunt.Zone == p.HandZone && p.HandZone.Count == handBefore + 1,
+            "Stolen Goods draws the Taunt minion from the deck");
+        Check(taunt.AttackDamage == taunt.Card.ATK + 2 && taunt.Health == taunt.Card.Health + 2,
+            "Stolen Goods gives the drawn Taunt minion +2/+2");
+        Check(boardTaunt.AttackDamage == boardTaunt.Card.ATK && boardTaunt.Health == boardTaunt.Card.Health,
+            "Stolen Goods does not buff a Taunt minion already on board");
+
+        // No Taunt minion in the deck: draws nothing, resolves cleanly.
+        ClearDeck(p);
+        PutInDeck(p, "CS2_182");
+        handBefore = p.HandZone.Count;
         Play(g, p, id);
-        var buffed = taunts.Single(m => m.AttackDamage == m.Card.ATK + 3);
-        var other = taunts.Single(m => m != buffed);
-        Check(buffed.Health == buffed.Card.Health + 3 && other.Health == other.Card.Health && other.AttackDamage == other.Card.ATK &&
-              plain.Health == plain.Card.Health && boardTaunt.Health == boardTaunt.Card.Health,
-            "Stolen Goods gives exactly one held Taunt minion +3/+3");
+        Check(p.HandZone.Count == handBefore && p.DeckZone.Count == 1,
+            "Stolen Goods draws nothing when the deck has no Taunt minion");
     }
 
     private static void VirmenSensei(string id)
@@ -582,8 +605,8 @@ internal static class KrakenKaraGangsProof
         var targets = p.Options().Where(t => t.Source?.Id == sensei.Id).Select(t => t.Target?.Id).Distinct();
         Check(targets.SequenceEqual(new int?[] { beast.Id }), "Virmen Sensei can only target the friendly Beast");
         PlayEntity(g, p, sensei, beast);
-        Check(beast.AttackDamage == beast.Card.ATK + 2 && beast.Health == beast.Card.Health + 2,
-            "Virmen Sensei gives the Beast +2/+2");
+        Check(beast.AttackDamage == beast.Card.ATK + 3 && beast.Health == beast.Card.Health + 3,
+            "Virmen Sensei gives the Beast +3/+3");
     }
 
     private static void IKnowAGuy(string id)
@@ -597,5 +620,8 @@ internal static class KrakenKaraGangsProof
             "I Know a Guy offers distinct Taunt minions within the Discover class pool");
         Pick(g, p, offers[1]);
         Check(p.Choice == null && p.HandZone.Single().Id == offers[1].Id, "I Know a Guy delivers the selected minion only");
+        var discovered = (Minion)p.HandZone.Single();
+        Check(discovered.AttackDamage == discovered.Card.ATK + 1 && discovered.Health == discovered.Card.Health + 2,
+            "I Know a Guy gives the discovered Taunt minion +1/+2 (CFM_940e)");
     }
 }

@@ -251,9 +251,7 @@ namespace SabberStoneCore.Tasks
 					if (actual.Length == 0) return;
 					// The puzzle is about the opponent's deck, so their starting deck unlocks the conditional groups.
 					var glimmerPool = Cards.RandomPool(g, PoolDestination.Other, s, op);
-					var decoys = (glimmerPool.Legacy ? Cards.FormatTypeClassCards(g.FormatType)[op.BaseClass]
-							.Where(card => card.Class == op.BaseClass || op.BaseClass == CardClass.DEATHKNIGHT && card[GameTag.MULTIPLE_CLASSES] != 0)
-						: glimmerPool.ClassOnly(op.BaseClass))
+					var decoys = glimmerPool.ClassOnly(op.BaseClass)
 						.Where(card => !op.DeckCards.Contains(card, CardIdentity.Comparer)).ToList();
 					var choices = new List<Card> { actual.Choose(g.Random) };
 					while (choices.Count < 3 && decoys.Count > 0)
@@ -271,9 +269,7 @@ namespace SabberStoneCore.Tasks
 				var deckClassCards = new List<Card>();
 				var deckClassIds = new HashSet<int>();
 				var classPool = Cards.RandomPool(c.Game, PoolDestination.Other, s, op);
-				IReadOnlyList<Card> classCards = (classPool.Legacy ? Cards.FormatTypeClassCards(c.Game.FormatType)[op.BaseClass]
-						.Where(card => card.Class == op.BaseClass)
-						: classPool.ClassOnly(op.BaseClass))
+				IReadOnlyList<Card> classCards = classPool.ClassOnly(op.BaseClass)
 					.ToList();
 				foreach (Card card in op.DeckCards)
 				{
@@ -389,9 +385,8 @@ namespace SabberStoneCore.Tasks
 					string format = LegacyGenerationV1.Format(controller.Game.FormatType);
 					Util.DeepCloneableRandom rnd = controller.Game.Random;
 
-					// Two printings of one beast are one choice in a pinned match pool (#225); a legacy pool keeps its frozen draws.
-					bool differentCards = !Cards.RandomPool(controller.Game).Legacy;
-					IReadOnlyList<Card> Beasts(string name) => differentCards ? CardIdentity.Distinct(LegacyGenerationV1.Get(format + name).ToArray()) : LegacyGenerationV1.Get(format + name);
+					// Two printings of one beast are one choice in a pinned match pool (#225).
+					IReadOnlyList<Card> Beasts(string name) => CardIdentity.Distinct(LegacyGenerationV1.Get(format + name).ToArray());
 					Card[] first = Beasts("/Beasts/First").ChooseNElements(3, rnd);
 					Card[] second = Beasts("/Beasts/Second").ChooseNElements(3, rnd);
 
@@ -678,7 +673,7 @@ namespace SabberStoneCore.Tasks
 				{
 					if (card.Type == CardType.LOCATION)
 					{
-						if (!g.HistoricalCardReplay && !c.BoardZone.IsFull)
+						if (!c.BoardZone.IsFull)
 							AutoPlayRules.Play(Entity.FromCard(c, card, zone: c.SetasideZone), p);
 						continue;
 					}
@@ -836,11 +831,10 @@ namespace SabberStoneCore.Tasks
 				g.OnRandomHappened(true);
 			});
 
-		// The match's secret pool: cached on the pool instance (per manifest), or in the frozen format memo for legacy replays.
+		// The match's secret pool: cached on the pool instance (per manifest).
 		private static Card[] ClassSecrets(Game game, CardClass cardClass, IEntity source)
 		{
 			var pool = Cards.RandomPool(game, PoolDestination.Other, source);
-			if (pool.Legacy) return GetFormatTypeClassSecrets(game.FormatType, cardClass);
 			return pool.WithoutSource(pool.Secrets(cardClass), source).ToArray();
 		}
 
@@ -1133,19 +1127,9 @@ namespace SabberStoneCore.Tasks
 				if (c.DeckZone.IsFull) return;
 				Minion source = (Minion)s;
 
-				Minion newEntity;
-				if (g.HistoricalCardReplay)
-				{
-					newEntity = (Minion)Entity.FromCard(in c, source.Card,
-						zone: c.DeckZone, zonePos: g.Random.Next(c.DeckZone.Count));
-					g.Facts.Shuffled(newEntity);
-				}
-				else
-				{
-					newEntity = (Minion)Entity.FromCard(in c, source.Card,
-						new EntityData { [GameTag.ZONE] = (int)Zone.DECK });
-					Generic.ShuffleIntoDeck(c, source, newEntity);
-				}
+				Minion newEntity = (Minion)Entity.FromCard(in c, source.Card,
+					new EntityData { [GameTag.ZONE] = (int)Zone.DECK });
+				Generic.ShuffleIntoDeck(c, source, newEntity);
 				source.CopyInternalAttributes(newEntity);
 				newEntity.Damage = 0;
 
@@ -1174,8 +1158,7 @@ namespace SabberStoneCore.Tasks
 
 						if (e.IsOneTurnActive)
 						{
-							if (g.HistoricalCardReplay) g.OneTurnEffectEnchantments.Add(instance);
-							else instance.ExpireAtEndOfTurn();
+							instance.ExpireAtEndOfTurn();
 						}
 					}
 				}
@@ -1261,8 +1244,7 @@ namespace SabberStoneCore.Tasks
 				BasicHeroPowerRules.EnrollPowerAuras(controller, heroPower);
 
 				var renouncePool = Cards.RandomPool(game, PoolDestination.Hand, source, controller);
-				var cards = (renouncePool.Legacy ? Cards.FormatTypeClassCards(game.FormatType)[randClass].Where(p => p.Class == randClass && !p.IsQuest)
-					: renouncePool.ClassOnly(randClass)).ToArray();
+				var cards = renouncePool.ClassOnly(randClass).ToArray();
 
 				using (controller.HandZone.BeginCardStateMutation())
 				{
@@ -1309,8 +1291,7 @@ namespace SabberStoneCore.Tasks
 				in IPlayable target,
 				in TaskStack stack = null)
 			{
-				bool legacy = Cards.RandomPool(game, PoolDestination.Hand, source, controller).Legacy;
-				Card[] pool = legacy ? PastLegendaryMinions : Candidates(GenerationBans.Unlocked(controller));
+				Card[] pool = Candidates(GenerationBans.Unlocked(controller));
 				if (pool.Length == 0) return TaskState.COMPLETE;
 				Card pick = pool.Choose(game.Random);
 				Entity.FromCard(in controller, in pick, null, controller.HandZone);

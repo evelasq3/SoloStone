@@ -25,6 +25,7 @@ internal static class SubSpellRecipes372Proof
     {
         RemovedKeysStayOut();
         HeraldSpawns();
+        DeathwingCues();
         PlaySummons();
         TriggerSummons();
         HandEntries();
@@ -46,17 +47,61 @@ internal static class SubSpellRecipes372Proof
         Verify(removed.All(id => !present.Contains(id)), "unfireable 37.2 recipes stay removed: " + string.Join(",", removed.Where(present.Contains)));
     }
 
-    // CATAFX_Herald_OverrideSpawn: the four cards whose Herald resolution summons the Soldier in their own POWER block.
+    // CATAFX_Herald_OverrideSpawn and CATAFX_Herald_Buff now fire from HeraldRules.Resolve itself for every Herald
+    // shape: spell POWER plays, the Deathrattle TRIGGER, the location's POWER activation and the weapon's POWER.
     // A Shaman opponent guarantees branch (a) or (c) always finds a Soldier class for neutral cards.
     private static void HeraldSpawns()
     {
-        foreach (string card in new[] { "CATA_497", "CATA_561", "CATA_722", "CATA_780" })
+        foreach (string card in new[] { "CATA_497", "CATA_561", "CATA_722", "CATA_780", "CATA_785", "CATA_580" })
         {
             var g = New(PlayableClass(card), opponent: CardClass.SHAMAN); var p = g.Player1;
             Play(g, p, card);
             Verify(p.BoardZone.Any(m => HeraldRules.IsSoldier(m.Card)), card + " resolves its Herald Soldier");
-            Cue(g, card, "CATAFX_Herald_OverrideSpawn_Super:743ad9355a1776f448601d9b65586c95");
+            Cue(g, card, HeraldRules.OverrideSpawnPrefab);
+            Cue(g, card, HeraldRules.BuffPrefab);
         }
+
+        // CATA_158 Deathrattle: the Soldier resolves in the dying minion's TRIGGER block.
+        var death = New("CATA_158", corpses: true); var dp = death.Player1;
+        var follower = Play(death, dp, "CATA_158");
+        Verify(follower is Minion, "CATA_158 summons as a minion");
+        Kill(death, (Minion)follower); death.DeathProcessingAndAuraUpdate();
+        Verify(dp.BoardZone.Any(m => HeraldRules.IsSoldier(m.Card)), "CATA_158 resolves its Herald Soldier on death");
+        Cue(death, "CATA_158", HeraldRules.OverrideSpawnPrefab, BlockType.TRIGGER, keyword: (int)GameTag.DEATHRATTLE);
+        Cue(death, "CATA_158", HeraldRules.BuffPrefab, BlockType.TRIGGER, keyword: (int)GameTag.DEATHRATTLE);
+
+        // CATA_492 location: the Soldier resolves in the activation's POWER block.
+        var loc = New("CATA_492"); var lp = loc.Player1;
+        var shrine = Play(loc, lp, "CATA_492");
+        Verify(loc.Process(new ActivateLocationTask(lp, shrine)), "CATA_492 activation accepted");
+        loc.DeathProcessingAndAuraUpdate();
+        Verify(lp.BoardZone.Any(m => HeraldRules.IsSoldier(m.Card)), "CATA_492 resolves its Herald Soldier on activation");
+        Cue(loc, "CATA_492", HeraldRules.OverrideSpawnPrefab);
+        Cue(loc, "CATA_492", HeraldRules.BuffPrefab);
+    }
+
+    // CATA_190h's three missing cues: Summon (case 0), Missile_Super (case 1) and Deck_FallingShuffle_Super (case 3);
+    // the half-board DamageGroup (case 2) keeps its TSV row and is covered by ModernSubSpellHistory.
+    private static void DeathwingCues()
+    {
+        var g = New(PlayableClass("CATA_190h"), opponent: CardClass.SHAMAN); var p = g.Player1;
+        p[HeraldRules.Progress] = 5; // tier 2 -> four picks, one of each option.
+        Summon(p.Opponent, "CS2_182");
+        var source = Add(p, "CATA_190h"); source.Cost = 0;
+        PlayEntity(g, p, source);
+        foreach ((string option, string prefab, int targetId) in new[] {
+            ("CATA_190t10", "CATAFX_Deathwing_OverrideSpawn:a3ed021809fab6749a87f8abcb1aa55b", 0),
+            ("CATA_190t11", "CATAFX_Deathwing_Missile_Super:a455b3959775a364087c6229b8be6873", -1),
+            ("CATA_190t13", "CATAFX_Deathwing_Deck_FallingShuffle_Super:d5b3951eb0766694193801dd11722074", -1)
+        })
+        {
+            Verify(p.Choice != null, "CATA_190h waits for its " + option + " pick");
+            var pick = p.Choice.Choices.First(id => g.IdEntityDic[id].Card.Id == option);
+            PlayerDecisionProof.Answer(g, pick);
+            g.DeathProcessingAndAuraUpdate();
+            Cue(g, "CATA_190h", prefab);
+        }
+        Verify(p.DeckZone.Any(c => c.Card.IsRace(Race.DRAGON) && c.Cost == 1), "CATA_190h Enthrall shuffles 1-Cost Dragons");
     }
 
     private static void PlaySummons()

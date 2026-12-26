@@ -746,36 +746,6 @@ Check(!(bool)Call("AllowedCache","NetCacheQuests"),"unknown cache rejected");
 Check((bool)Call("AllowedPreference","COLLECTION_MANAGER"),"collection preference accepted");
 Check(!(bool)Call("AllowedPreference","QUESTS"),"unknown preference rejected");
 Check((bool)Call("AllowedPreference","GAME_MODE_SCENE"),"Modes screen preference accepted");
-Check(NativeUIProjection.InitialPlayDeck(910000010L, true, true) == 0
-    && NativeUIProjection.InitialPlayDeck(910000010L, false, true) == 910000010L
-    && NativeUIProjection.InitialPlayDeck(910000010L, true, false) == 910000010L
-    && NativeUIProjection.InitialPlayDeck(900000215L, false, false) == 900000215L,
-    "only a Play reload with Classic loaners defers owned selection to the loaner page");
-var loanerSlots = new[] {
-    new KeyValuePair<int, long>(NativeUIProjection.FirstStarterTemplateId, 900000215L),
-    new KeyValuePair<int, long>(NativeUIProjection.FirstStarterTemplateId + 11, 900000251L),
-    new KeyValuePair<int, long>(999, 900000299L)
-};
-Check(NativeUIProjection.RememberedLoanerTemplateId(900000215L, loanerSlots) == NativeUIProjection.FirstStarterTemplateId
-    && NativeUIProjection.RememberedLoanerTemplateId(900000251L, loanerSlots) == NativeUIProjection.FirstStarterTemplateId + 11
-    && NativeUIProjection.RememberedLoanerTemplateId(910000010L, loanerSlots) == 0
-    && NativeUIProjection.RememberedLoanerTemplateId(0L, loanerSlots) == 0
-    && NativeUIProjection.RememberedLoanerTemplateId(900000299L, loanerSlots) == 0,
-    "remembered starter deck IDs resolve only to projected starter template IDs");
-const string returning = "RETURNING_PLAYER_EXPERIENCE";
-const string seenLoaners = "HAS_SEEN_LOANER_DECKS_ON_FIRST_LOGIN_TRIAL_START";
-const string lastLoaner = "LAST_LOANER_DECK_SELECTED_TEMPLATE_ID";
-Check(NativeUIProjection.AllowedPreference(returning)
-    && NativeUIProjection.AllowedPreferenceSave(returning, seenLoaners, new long[] { 1 })
-    && NativeUIProjection.AllowedPreferenceSave(returning, lastLoaner, new long[] { 0 })
-    && NativeUIProjection.AllowedPreferenceSave(returning, lastLoaner, new long[] { NativeUIProjection.FirstStarterTemplateId }),
-    "Play can suppress first-login selection reset and cache or clear a selected template");
-Check(!NativeUIProjection.AllowedPreferenceSave(returning, seenLoaners, new long[] { 0 })
-    && !NativeUIProjection.AllowedPreferenceSave(returning, lastLoaner, new long[] { -1 })
-    && !NativeUIProjection.AllowedPreferenceSave(returning, lastLoaner, new long[] { 1, 2 })
-    && !NativeUIProjection.AllowedPreferenceSave(returning, lastLoaner, null)
-    && !NativeUIProjection.AllowedPreferenceSave(returning, "OTHER", new long[] { 1 }),
-    "other returning-player preference writes stay denied");
 Check(NativeUIProjection.AllowedPreferenceSave("GAME_MODE_SCENE", "GAME_MODE_SCENE_LAST_SELECTED_GAME_MODE", new long[] { 6 }), "Modes screen remembers its selected entry");
 Check(!NativeUIProjection.AllowedPreferenceSave("GAME_MODE_SCENE", "GAME_MODE_SCENE_UNKNOWN", new long[] { 1 }), "other Modes screen subkeys stay denied");
 Check(NativeUIProjection.AllowedPreferenceSave("PLAYER_FLAGS", "PLAYER_FLAGS_LAST_SEEN_ARENA_SEASON", new long[] { 1 }), "local Arena season preference accepted");
@@ -828,37 +798,32 @@ Dbf(true,"CS2_124",(int)SabberStoneCore.Enums.GameTag.CHARGE,true,1);
 Definition(true,true,true,"CS2_091",45,true,4); // Light's Justice: durability, not engine Health=0.
 Definition(true,true,true,"CS2_097",45,true,2); // Truesilver Champion durability.
 Definition(true,true,true,"EX1_366",45,true,5); // Sword of Justice durability uses native HEALTH.
-Definition(true,true,true,"CS2_088",45,true,6); // Guardian of Kings original health.
-Definition(true,true,true,"CS1_112",48,true,5); // Holy Nova original mana.
-Definition(true,true,true,"CS2_093",48,true,4); // Consecration original mana.
+Definition(true,true,true,"CS2_088",45,true,7); // Guardian of Kings 37.0 health.
+Definition(true,true,true,"CS1_112",48,true,3); // Holy Nova current Wild mana.
+Definition(true,true,true,"CS2_093",48,true,3); // Consecration current Wild mana.
 Definition(true,true,true,"EX1_005",48,true,4); // Big Game Hunter current Wild mana (#728).
-Definition(true,true,true,"EX1_362",47,true,2); // Argent Protector pinned engine attack.
+Definition(true,true,true,"EX1_362",47,true,3); // Argent Protector current Wild attack.
 Definition(true,true,true,"EX1_007",45,true,4); // Acolyte of Pain's Wild buff.
 Definition(true,true,true,"EX1_398t",47,true,2); // Generated Battle Axe attack.
 Definition(true,true,true,"EX1_398t",45,true,2); // Generated Battle Axe durability.
 
 var directDifferences = new (string Id, SabberStoneCore.Enums.GameTag Tag, int Expected)[] {
-    ("CS2_088", SabberStoneCore.Enums.GameTag.TAUNT, 0),
     ("CS2_221", SabberStoneCore.Enums.GameTag.CARDRACE, (int)SabberStoneCore.Enums.Race.UNDEAD),
     ("CS2_231", SabberStoneCore.Enums.GameTag.CARDRACE, (int)SabberStoneCore.Enums.Race.UNDEAD),
     ("CS2_235", SabberStoneCore.Enums.GameTag.RARITY, 2),
     ("CS2_236", SabberStoneCore.Enums.GameTag.RARITY, 2),
-    ("DREAM_01", SabberStoneCore.Enums.GameTag.CANT_BE_TARGETED_BY_SPELLS, 1),
-    ("DREAM_01", SabberStoneCore.Enums.GameTag.CANT_BE_TARGETED_BY_HERO_POWERS, 1),
-    ("DS1_055", SabberStoneCore.Enums.GameTag.CARDRACE, 0),
+    ("DS1_055", SabberStoneCore.Enums.GameTag.CARDRACE, (int)SabberStoneCore.Enums.Race.NAGA),
     ("EX1_001", SabberStoneCore.Enums.GameTag.CARDRACE, (int)SabberStoneCore.Enums.Race.DRAENEI),
     ("EX1_002", SabberStoneCore.Enums.GameTag.CARDRACE, (int)SabberStoneCore.Enums.Race.UNDEAD),
     ("EX1_012", SabberStoneCore.Enums.GameTag.CARDRACE, (int)SabberStoneCore.Enums.Race.UNDEAD),
     ("EX1_016", SabberStoneCore.Enums.GameTag.CARDRACE, (int)SabberStoneCore.Enums.Race.UNDEAD),
-    ("EX1_025t", SabberStoneCore.Enums.GameTag.RARITY, 1),
+    ("EX1_025t", SabberStoneCore.Enums.GameTag.RARITY, 0),
     ("EX1_045", SabberStoneCore.Enums.GameTag.CANT_ATTACK, 1),
     ("EX1_059", SabberStoneCore.Enums.GameTag.CARDRACE, (int)SabberStoneCore.Enums.Race.UNDEAD),
-    ("EX1_084", SabberStoneCore.Enums.GameTag.AURA, 1),
-    ("EX1_089", SabberStoneCore.Enums.GameTag.CHARGE, 0),
     ("EX1_093", SabberStoneCore.Enums.GameTag.CARDRACE, (int)SabberStoneCore.Enums.Race.DRAENEI),
     ("EX1_097", SabberStoneCore.Enums.GameTag.CARDRACE, (int)SabberStoneCore.Enums.Race.UNDEAD),
-    ("EX1_110", SabberStoneCore.Enums.GameTag.TAUNT, 0),
-    ("EX1_130a", SabberStoneCore.Enums.GameTag.CARDRACE, 0),
+    ("EX1_110", SabberStoneCore.Enums.GameTag.TAUNT, 1),
+    ("EX1_130a", SabberStoneCore.Enums.GameTag.CARDRACE, (int)SabberStoneCore.Enums.Race.DRAENEI),
     ("EX1_298", SabberStoneCore.Enums.GameTag.CANT_ATTACK, 1),
     ("EX1_350", SabberStoneCore.Enums.GameTag.CARDRACE, (int)SabberStoneCore.Enums.Race.DRAENEI),
     ("EX1_382", SabberStoneCore.Enums.GameTag.CARDRACE, (int)SabberStoneCore.Enums.Race.DRAENEI),
@@ -867,8 +832,8 @@ var directDifferences = new (string Id, SabberStoneCore.Enums.GameTag Tag, int E
     ("EX1_591", SabberStoneCore.Enums.GameTag.CARDRACE, (int)SabberStoneCore.Enums.Race.DRAENEI),
     ("EX1_595", SabberStoneCore.Enums.GameTag.CARDRACE, (int)SabberStoneCore.Enums.Race.UNDEAD),
     ("NEW1_020", SabberStoneCore.Enums.GameTag.CARDRACE, (int)SabberStoneCore.Enums.Race.UNDEAD),
-    ("NEW1_023", SabberStoneCore.Enums.GameTag.CANT_BE_TARGETED_BY_SPELLS, 1),
-    ("NEW1_023", SabberStoneCore.Enums.GameTag.CANT_BE_TARGETED_BY_HERO_POWERS, 1),
+    ("NEW1_023", SabberStoneCore.Enums.GameTag.CANT_BE_TARGETED_BY_SPELLS, 0),
+    ("NEW1_023", SabberStoneCore.Enums.GameTag.CANT_BE_TARGETED_BY_HERO_POWERS, 0),
     ("tt_004", SabberStoneCore.Enums.GameTag.CARDRACE, (int)SabberStoneCore.Enums.Race.UNDEAD)
 };
 foreach (var difference in directDifferences)
@@ -876,7 +841,7 @@ foreach (var difference in directDifferences)
     Definition(true,true,true,difference.Id,(int)difference.Tag,true,difference.Expected);
     Dbf(true,difference.Id,(int)difference.Tag,true,difference.Expected);
 }
-Check(directDifferences.Length == 32, "all observed direct differences are covered");
+Check(directDifferences.Length == 27, "all observed direct differences are covered");
 
 var flattenedReferences = new (string Id, SabberStoneCore.Enums.GameTag Tag)[] {
     ("CS2_027", SabberStoneCore.Enums.GameTag.TAUNT),

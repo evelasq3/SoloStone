@@ -15,9 +15,9 @@ public static class MammothUngoroProof
 {
     private static readonly string[] CollectibleIds =
     {
-        "UNG_004", "UNG_010", "UNG_011", "UNG_020", "UNG_022", "UNG_025", "UNG_027", "UNG_034",
+        "UNG_004", "UNG_010", "UNG_011", "UNG_019", "UNG_020", "UNG_022", "UNG_025", "UNG_027", "UNG_034",
         "UNG_057", "UNG_058", "UNG_065", "UNG_067", "UNG_086", "UNG_088", "UNG_116", "UNG_817",
-        "UNG_831", "UNG_833", "UNG_834", "UNG_836", "UNG_838", "UNG_845", "UNG_846", "UNG_851",
+        "UNG_831", "UNG_833", "UNG_834", "UNG_836", "UNG_838", "UNG_845", "UNG_846", "UNG_851", "UNG_852",
         "UNG_910", "UNG_914", "UNG_917", "UNG_929", "UNG_940", "UNG_950", "UNG_954", "UNG_957",
         "UNG_960"
     };
@@ -98,6 +98,7 @@ public static class MammothUngoroProof
         TestHydrologist();
         TestArcanologist();
         TestMirageCaller();
+        TestMirageCallerEnemyTarget();
         TestMirageCallerKhadgarJungleGiants();
         TestVolcano();
         TestPyros();
@@ -132,7 +133,14 @@ public static class MammothUngoroProof
         TestStampedeColossalBeast();
         TestDirehornHatchling();
         TestLostInTheJungle();
-        Console.WriteLine("PASS MammothUngoroProof: all 33 Journey to Un'Goro cards and tokens verified (incl. F4a fix regressions)");
+        TestAirElemental();
+        TestTyrantus();
+        TestFeedingTimeFullBoard();
+        TestFeedingTimePartialBoard();
+        TestEliseUniqueDeck();
+        TestTimeWarpOncePerGame();
+        TestCarnassa();
+        Console.WriteLine("PASS MammothUngoroProof: all 35 Journey to Un'Goro cards and tokens verified (incl. F4a fix regressions)");
     }
 
     private static void VerifyImplementedAndTokens()
@@ -151,8 +159,8 @@ public static class MammothUngoroProof
         var p = g.Player1;
         var wisp = Summon(p, "CS2_231");
         Play(g, p, "UNG_004", wisp);
-        Expect(wisp.AttackDamage == 10 && wisp.Health == 10 && wisp.BaseHealth == 10,
-            $"UNG_004 sets 1/1 to 10/10 (got {wisp.AttackDamage}/{wisp.Health})");
+        Expect(wisp.AttackDamage == 7 && wisp.Health == 14 && wisp.BaseHealth == 14,
+            $"UNG_004 sets 1/1 to 7/14 (got {wisp.AttackDamage}/{wisp.Health})");
     }
 
     private static void TestSatedThreshadon()
@@ -160,6 +168,7 @@ public static class MammothUngoroProof
         var g = NewGame();
         var p = g.Player1;
         var thresh = (Minion)Play(g, p, "UNG_010");
+        Expect(thresh.HasTaunt && thresh.AttackDamage == 5 && thresh.Health == 8, "UNG_010 is 5/8 Taunt");
         Kill(g, thresh);
         Expect(p.BoardZone.Count == 3 && p.BoardZone.All(m => m.Card.Id == "CFM_310t" && m.AttackDamage == 1 && m.Health == 1 && m.Card.IsRace(Race.MURLOC)),
             "UNG_010 Deathrattle summons three 1/1 Murlocs");
@@ -217,6 +226,17 @@ public static class MammothUngoroProof
             $"UNG_022 summons 1/1 copy (got {copy.AttackDamage}/{copy.Health})");
     }
 
+    private static void TestMirageCallerEnemyTarget()
+    {
+        var g = NewGame(CardClass.PRIEST);
+        var p = g.Player1;
+        var enemy = Summon(p.Opponent, "CS2_200"); // 6/7
+        Play(g, p, "UNG_022", enemy);
+        var copy = p.BoardZone.Single(m => m.Card.Id == "CS2_200");
+        Expect(enemy.Zone == p.Opponent.BoardZone && copy.AttackDamage == 1 && copy.Health == 1,
+            $"UNG_022 targets an enemy minion and summons a 1/1 copy on your side (got {copy.AttackDamage}/{copy.Health})");
+    }
+
     private static void TestMirageCallerKhadgarJungleGiants()
     {
         var g = NewGame(CardClass.PRIEST);
@@ -247,7 +267,7 @@ public static class MammothUngoroProof
         Play(g, p, "UNG_025");
         Expect(m1.Damage == 15 && p.Hero.Damage == 0 && p.Opponent.Hero.Damage == 0,
             $"UNG_025 deals 15 to minions only (m1={m1.Damage}, p1Hero={p.Hero.Damage}, p2Hero={p.Opponent.Hero.Damage})");
-        Expect(p.OverloadOwed == 2, $"UNG_025 overloads for 2 (got {p.OverloadOwed})");
+        Expect(p.OverloadOwed == 1, $"UNG_025 overloads for 1 (got {p.OverloadOwed})");
     }
 
     private static void TestPyros()
@@ -258,11 +278,11 @@ public static class MammothUngoroProof
         Expect(p1.AttackDamage == 2 && p1.Health == 2 && p1.Cost == 2, "UNG_027 base 2m 2/2");
         Kill(g, p1);
         var p2 = (Minion)p.HandZone.Single(c => c.Card.Id == "UNG_027t2");
-        Expect(p2.Cost == 6 && p2.AttackDamage == 6 && p2.Health == 6, "UNG_027t2 is 6m 6/6");
+        Expect(p2.Cost == 4 && p2.AttackDamage == 6 && p2.Health == 6, "UNG_027t2 is 4m 6/6");
         PlayEntity(g, p, p2);
         Kill(g, p2);
         var p3 = (Minion)p.HandZone.Single(c => c.Card.Id == "UNG_027t4");
-        Expect(p3.Cost == 10 && p3.AttackDamage == 10 && p3.Health == 10, "UNG_027t4 is 10m 10/10");
+        Expect(p3.Cost == 8 && p3.AttackDamage == 10 && p3.Health == 10, "UNG_027t4 is 8m 10/10");
         PlayEntity(g, p, p3);
         Kill(g, p3);
         Expect(p.HandZone.All(c => !c.Card.Id.StartsWith("UNG_027", StringComparison.Ordinal)), "UNG_027t4 is final form");
@@ -276,9 +296,9 @@ public static class MammothUngoroProof
         var cheap = Add(p, "CS2_004"); // 1m PW:S
         var minion = Add(p, "CS2_182"); // 4m Yeti
         Play(g, p, "UNG_034");
-        Expect(spell.Cost == 3 && cheap.Cost == 0 && minion.Cost == 4, "UNG_034 reduces spell cost by 1 only");
+        Expect(spell.Cost == 3 && cheap.Cost == 1 && minion.Cost == 4, "UNG_034 reduces spell cost by 1 only");
         Play(g, p, "UNG_034");
-        Expect(spell.Cost == 2 && cheap.Cost == 0, "two UNG_034 stack and floor at 0");
+        Expect(spell.Cost == 2 && cheap.Cost == 1, "two UNG_034 stack and never reduce a spell below (1)");
     }
 
     private static void TestRazorpetals()
@@ -289,11 +309,11 @@ public static class MammothUngoroProof
         Expect(p.HandZone.Count == 2 && p.HandZone.All(c => c.Card.Id == "UNG_057t1"), "UNG_057 adds two Razorpetals");
         var petal = p.HandZone[0];
         PlayEntity(g, p, petal, p.Opponent.Hero);
-        Expect(p.Opponent.Hero.Damage == 1, "UNG_057t1 deals 1 damage");
+        Expect(p.Opponent.Hero.Damage == 2, "UNG_057t1 deals 2 damage");
 
         Summon(p, "CS2_142"); // Kobold Geomancer +1 Spell Damage
         PlayEntity(g, p, p.HandZone.Single(), p.Opponent.Hero);
-        Expect(p.Opponent.Hero.Damage == 3, "UNG_057t1 scales with Spell Damage");
+        Expect(p.Opponent.Hero.Damage == 5, "UNG_057t1 scales with Spell Damage");
 
         Play(g, p, "UNG_058");
         Expect(p.HandZone.Count == 1 && p.HandZone[0].Card.Id == "UNG_057t1", "UNG_058 Battlecry adds one Razorpetal");
@@ -304,7 +324,7 @@ public static class MammothUngoroProof
         var g = NewGame(CardClass.ROGUE);
         var p = g.Player1;
         var sherazin = (Minion)Play(g, p, "UNG_065");
-        Expect(sherazin.AttackDamage == 5 && sherazin.Health == 3, "UNG_065 is 5/3");
+        Expect(sherazin.AttackDamage == 6 && sherazin.Health == 3, "UNG_065 is 6/3");
         Kill(g, sherazin);
         var seed = p.BoardZone.Single(m => m.Card.Id == "UNG_065t");
         Expect(seed.Untouchable, "UNG_065t is Untouchable");
@@ -315,8 +335,8 @@ public static class MammothUngoroProof
         End(g);
         Expect(seed[GameTag.TAG_SCRIPT_DATA_NUM_1] == 0, "Sherazin seed counter resets at end of turn");
         for (int i = 0; i < 4; i++) Play(g, p, "GAME_005");
-        Expect(p.BoardZone.Any(m => m.Card.Id == "UNG_065" && m.AttackDamage == 5 && m.Health == 3),
-            "4 cards in one turn revives Sherazin as 5/3");
+        Expect(p.BoardZone.Any(m => m.Card.Id == "UNG_065" && m.AttackDamage == 6 && m.Health == 3),
+            "4 cards in one turn revives Sherazin as 6/3");
     }
 
     private static void TestCavernsBelow()
@@ -330,9 +350,8 @@ public static class MammothUngoroProof
         Expect(quest.QuestProgress == 3, "three Wisps advance progress to 3");
         Play(g, p, "CS2_231");
         Expect(quest.QuestProgress == 4, "fourth Wisp advances progress to 4");
-        Play(g, p, "CS2_231");
         var reward = p.HandZone.Single(c => c.Card.Id == "UNG_067t1");
-        Expect(reward.Cost == 5, "fifth Wisp grants Crystal Core");
+        Expect(reward.Cost == 5, "fourth Wisp grants Crystal Core");
         var wisp = p.BoardZone.First(m => m.Card.Id == "CS2_231");
         PlayEntity(g, p, reward);
         Expect(wisp.AttackDamage == 5 && wisp.Health == 5,
@@ -346,6 +365,7 @@ public static class MammothUngoroProof
         var small = Add(p, "CS2_182"); // 4/5
         var big = Add(p, "CS2_200"); // 6/7
         var anaconda = (Minion)Play(g, p, "UNG_086");
+        Expect(anaconda.HasTaunt, "UNG_086 has Taunt");
         Kill(g, anaconda);
         Expect(big.Zone == p.BoardZone && small.Zone == p.HandZone,
             "UNG_086 summons 5+ Attack minion from hand and leaves <5 Attack minion");
@@ -405,7 +425,7 @@ public static class MammothUngoroProof
         Play(g, p, "CS2_182"); // 4/5 - does not count
         Summon(p.Opponent, "CS2_200"); // opponent 6/7 - does not count
         Expect(quest.QuestProgress == 0, "UNG_116 ignores <5 Attack and opponent summons");
-        for (int i = 0; i < 5; i++)
+        for (int i = 0; i < 4; i++)
         {
             ClearZone(p, p.BoardZone.ToArray(), p.BoardZone);
             Play(g, p, "CS2_200"); // 6/7
@@ -462,14 +482,18 @@ public static class MammothUngoroProof
     {
         var g = NewGame(CardClass.WARLOCK);
         var p = g.Player1;
+        Add(p, "CS2_231"); // 0m Wisp
         Add(p, "CS2_231");
-        Add(p, "CS2_231");
-        Add(p, "CS2_231");
+        var expensive = Add(p, "CS2_029"); // 4m Fireball
         var felhound = (Minion)Play(g, p, "UNG_833");
         Expect(felhound.HasTaunt && felhound.AttackDamage == 3 && felhound.Health == 8, "UNG_833 is 3/8 Taunt");
-        Expect(p.HandZone.Count == 1, $"UNG_833 discards two random cards (remaining={p.HandZone.Count})");
+        Expect(p.HandZone.Count == 1 && p.HandZone[0].Id == expensive.Id,
+            $"UNG_833 discards the two lowest-Cost cards (remaining={p.HandZone.Count})");
         Play(g, p, "UNG_833");
         Expect(p.HandZone.Count == 0, "UNG_833 safely discards when only 1 card remains");
+        var empty = (Minion)Play(g, p, "UNG_833");
+        Expect(empty.Zone == p.BoardZone && p.HandZone.Count == 0,
+            "UNG_833 plays cleanly with an empty hand");
     }
 
     private static void TestFeedingTime()
@@ -479,8 +503,52 @@ public static class MammothUngoroProof
         var target = Summon(p.Opponent, "CS2_182");
         Play(g, p, "UNG_834", target);
         Expect(target.Damage == 3, "UNG_834 deals 3 damage to target minion");
-        Expect(p.BoardZone.Count == 3 && p.BoardZone.All(m => m.Card.Id == "UNG_834t1" && m.AttackDamage == 1 && m.Health == 1 && m.Card.IsRace(Race.BEAST)),
+        var dinos = p.BoardZone.Where(m => m.Card.Id == "UNG_834t1").ToList();
+        Expect(dinos.Count == 3 && dinos.All(m => m.AttackDamage == 1 && m.Health == 1 && m.Card.IsRace(Race.BEAST)),
             "UNG_834 summons three 1/1 Beast Pterrordaxes");
+        Expect(p.Choice != null && p.Choice.Choices.Count == 3,
+            $"UNG_834 offers one Adapt for all summoned Pterrordaxes (got {(p.Choice == null ? -1 : p.Choice.Choices.Count)})");
+        AnswerFirstChoice(g, p);
+        var enchanted = dinos.Select(m => g.IdEntityDic[m.Id]).ToList();
+        string adaptId = enchanted[0].AppliedEnchantments.Single().Card.Id;
+        Expect(adaptId.StartsWith("UNG_999t", StringComparison.Ordinal)
+            && enchanted.All(m => m.AppliedEnchantments.Single().Card.Id == adaptId),
+            $"one Adapt choice applies the same enchantment ({adaptId}) to all three Pterrordaxes");
+    }
+
+    private static void TestFeedingTimeFullBoard()
+    {
+        var g = NewGame(CardClass.WARLOCK);
+        var p = g.Player1;
+        for (int i = 0; i < 7; i++)
+            Summon(p, "CS2_182");
+        var target = Summon(p.Opponent, "CS2_182");
+        target.BaseHealth = 10;
+        Play(g, p, "UNG_834", target);
+        Expect(target.Damage == 3 && p.BoardZone.Count == 7 && p.Choice == null,
+            "UNG_834 on a full board deals damage, summons nothing and offers no Adapt");
+    }
+
+    private static void TestFeedingTimePartialBoard()
+    {
+        var g = NewGame(CardClass.WARLOCK);
+        var p = g.Player1;
+        for (int i = 0; i < 5; i++)
+            Summon(p, "CS2_182");
+        var target = Summon(p.Opponent, "CS2_182");
+        target.BaseHealth = 10;
+        Play(g, p, "UNG_834", target);
+        var dinos = p.BoardZone.Where(m => m.Card.Id == "UNG_834t1").ToList();
+        Expect(target.Damage == 3 && p.BoardZone.Count == 7 && dinos.Count == 2,
+            "UNG_834 on a 5-minion board summons only the two Pterrordaxes that fit");
+        Expect(p.Choice != null && p.Choice.Choices.Count == 3,
+            $"UNG_834 still offers one Adapt on a partially full board (got {(p.Choice == null ? -1 : p.Choice.Choices.Count)})");
+        AnswerFirstChoice(g, p);
+        var enchanted = dinos.Select(m => g.IdEntityDic[m.Id]).ToList();
+        string adaptId = enchanted[0].AppliedEnchantments.Single().Card.Id;
+        Expect(adaptId.StartsWith("UNG_999t", StringComparison.Ordinal)
+            && enchanted.All(m => m.AppliedEnchantments.Single().Card.Id == adaptId),
+            $"one Adapt choice applies the same enchantment ({adaptId}) to both summoned Pterrordaxes");
     }
 
     private static void TestClutchmotherZavas()
@@ -504,6 +572,7 @@ public static class MammothUngoroProof
         var g = NewGame(CardClass.WARRIOR);
         var p = g.Player1;
         var tar = (Minion)Play(g, p, "UNG_838");
+        Expect(tar.Cost == 6, $"UNG_838 costs (6) (got {tar.Cost})");
         Expect(tar.HasTaunt && tar.AttackDamage == 1 && tar.Health == 11,
             $"UNG_838 is 1/11 Taunt on owner turn (got {tar.AttackDamage}/{tar.Health})");
         End(g);
@@ -518,6 +587,7 @@ public static class MammothUngoroProof
         var g = NewGame();
         var p = g.Player1;
         var igneous = (Minion)Play(g, p, "UNG_845");
+        Expect(igneous.AttackDamage == 3 && igneous.Health == 3, "UNG_845 is 3/3");
         Kill(g, igneous);
         Expect(p.HandZone.Count == 2 && p.HandZone.All(c => c.Card.Id == "UNG_809t1" && c[GameTag.ATK] == 1 && c[GameTag.HEALTH] == 2 && c.Card.IsRace(Race.ELEMENTAL)),
             "UNG_845 adds two 1/2 Flame Elementals to hand");
@@ -528,25 +598,50 @@ public static class MammothUngoroProof
         var g = NewGame(CardClass.MAGE);
         var p = g.Player1;
         var tempest = (Minion)Play(g, p, "UNG_846");
-        Kill(g, tempest);
+        Expect(tempest.AttackDamage == 2 && tempest.Health == 2, "UNG_846 is 2/2");
         Expect(p.HandZone.Count == 1 && p.HandZone[0].Card.Type == CardType.SPELL && CardClassRules.IsClassCard(p.HandZone[0].Card, CardClass.MAGE),
-            "UNG_846 adds a random Mage spell to hand");
+            "UNG_846 adds a random Mage spell to hand on Battlecry");
+        Kill(g, tempest);
+        Expect(p.HandZone.Count == 1,
+            "UNG_846 adds nothing on Deathrattle");
     }
 
     private static void TestEliseTheTrailblazer()
     {
+        // Default deck is 30x the same card: no duplicates-free glow, pack stays in deck.
         var g = NewGame();
         var p = g.Player1;
         int deckBefore = p.DeckZone.Count;
-        Play(g, p, "UNG_851");
-        Expect(p.DeckZone.Count == deckBefore + 1 && p.DeckZone.Any(c => c.Card.Id == "UNG_851t1"),
-            "UNG_851 shuffles Un'Goro Pack into deck");
+        var elise = Add(p, "UNG_851");
+        Expect(!PoweredUp.IsMet(elise), "UNG_851 does not glow with a duplicate deck");
+        PlayEntity(g, p, elise);
+        Expect(p.DeckZone.Count == deckBefore + 1 && p.DeckZone.Count(c => c.Card.Id == "UNG_851t1") == 1
+            && p.HandZone.Count == 0,
+            "UNG_851 shuffles Un'Goro Pack into deck and draws nothing when the deck has duplicates");
         var pack = p.DeckZone.Single(c => c.Card.Id == "UNG_851t1");
         p.DeckZone.Remove(pack);
         p.HandZone.Add(pack);
         PlayEntity(g, p, pack);
         Expect(p.HandZone.Count == 5 && p.HandZone.All(c => c.Card.Set == CardSet.UNGORO),
             "UNG_851t1 adds 5 Journey to Un'Goro cards to hand");
+    }
+
+    private static void TestEliseUniqueDeck()
+    {
+        var g = NewGame();
+        var p = g.Player1;
+        ClearZone(p, p.DeckZone.ToArray(), p.DeckZone);
+        foreach (var id in new[] { "CS2_182", "CS2_231", "CS2_200" })
+            p.DeckZone.Add(Entity.FromCard(p, Cards.FromId(id)));
+        var elise = Add(p, "UNG_851");
+        Expect(PoweredUp.IsMet(elise), "UNG_851 glows when the deck has no duplicates");
+        PlayEntity(g, p, elise);
+        Expect(p.DeckZone.All(c => c.Card.Id != "UNG_851t1")
+            && p.HandZone.Count == 1 && p.HandZone[0].Card.Id == "UNG_851t1",
+            "UNG_851 draws the shuffled pack when the deck has no duplicates");
+        PlayEntity(g, p, p.HandZone[0]);
+        Expect(p.HandZone.Count == 5 && p.HandZone.All(c => c.Card.Set == CardSet.UNGORO),
+            "drawn UNG_851t1 still opens into 5 Un'Goro cards");
     }
 
     private static void TestGrievousBite()
@@ -558,8 +653,8 @@ public static class MammothUngoroProof
         var right = Summon(p.Opponent, "CS2_182");
         var far = Summon(p.Opponent, "CS2_182");
         Play(g, p, "UNG_910", mid);
-        Expect(left.Damage == 1 && mid.Damage == 2 && right.Damage == 1 && far.Damage == 0,
-            $"UNG_910 deals 2/1/1 cleave (got {left.Damage}/{mid.Damage}/{right.Damage}/{far.Damage})");
+        Expect(left.Damage == 1 && mid.Damage == 3 && right.Damage == 1 && far.Damage == 0,
+            $"UNG_910 deals 3/1/1 cleave (got {left.Damage}/{mid.Damage}/{right.Damage}/{far.Damage})");
     }
 
     private static void TestRaptorHatchling()
@@ -570,8 +665,8 @@ public static class MammothUngoroProof
         var hatchling = (Minion)Play(g, p, "UNG_914");
         Kill(g, hatchling);
         var patriarch = p.DeckZone.Single(c => c.Card.Id == "UNG_914t1");
-        Expect(p.DeckZone.Count == deckBefore + 1 && patriarch.Cost == 1 && patriarch.Card.ATK == 4 && patriarch.Card.Health == 3 && patriarch.Card.IsRace(Race.BEAST),
-            "UNG_914 shuffles 1m 4/3 Beast Raptor Patriarch into deck");
+        Expect(p.DeckZone.Count == deckBefore + 1 && patriarch.Cost == 1 && patriarch.Card.ATK == 4 && patriarch.Card.Health == 5 && patriarch.Card.IsRace(Race.BEAST),
+            "UNG_914 shuffles 1m 4/5 Beast Raptor Patriarch into deck");
     }
 
     private static void TestDinomancy()
@@ -582,7 +677,7 @@ public static class MammothUngoroProof
         Play(g, p, "UNG_917");
         Expect(p.Hero.HeroPower.Card.Id == "UNG_917t1", "UNG_917 replaces Hero Power with Dinomancy");
         UseHeroPower(g, p, beast);
-        Expect(beast.AttackDamage == 4 && beast.Health == 5, "UNG_917t1 gives Beast +2/+2");
+        Expect(beast.AttackDamage == 5 && beast.Health == 6, "UNG_917t1 gives Beast +3/+3");
     }
 
     private static void CopiedMoltenBlade()
@@ -707,7 +802,7 @@ public static class MammothUngoroProof
         Play(g, p, "CS2_182"); // non-Deathrattle
         Summon(p.Opponent, "EX1_012"); // opponent Deathrattle (Bloodmage Thalnos)
         Expect(quest.QuestProgress == 0, "UNG_940 ignores non-Deathrattle and opponent Deathrattle minions");
-        for (int i = 0; i < 7; i++)
+        for (int i = 0; i < 6; i++)
         {
             ClearZone(p, p.BoardZone.ToArray(), p.BoardZone);
             Play(g, p, "EX1_012"); // 2m Deathrattle
@@ -723,7 +818,9 @@ public static class MammothUngoroProof
     {
         var g = NewGame(CardClass.PALADIN);
         var p = g.Player1;
-        Play(g, p, "UNG_950");
+        var vine = Add(p, "UNG_950");
+        Expect(vine.Cost == 6, $"UNG_950 costs (6) (got {vine.Cost})");
+        PlayEntity(g, p, vine);
         Expect(p.Hero.Weapon != null && p.Hero.Weapon.AttackDamage == 4 && p.Hero.Weapon.Durability == 3,
             "UNG_950 is a 4/3 weapon");
         Expect(g.Process(HeroAttackTask.Any(p, p.Opponent.Hero)), "UNG_950 hero attack");
@@ -739,10 +836,10 @@ public static class MammothUngoroProof
         var minion = Summon(p, "CS2_182");
         var enemy = Summon(p.Opponent, "CS2_182");
         p.Hero.Damage = 5;
-        Play(g, p, "CS2_089", p.Hero); // Holy Light on friendly hero -> must NOT count
+        Play(g, p, "CS2_007", p.Hero); // Healing Touch on friendly hero -> must NOT count
         Play(g, p, "CS2_004", enemy); // PW:S on enemy minion -> must NOT count
         Expect(quest.QuestProgress == 0, "UNG_954 ignores spells targeting friendly hero or enemy minions");
-        for (int i = 0; i < 6; i++)
+        for (int i = 0; i < 5; i++)
         {
             p.BaseMana = 10;
             Play(g, p, "CS2_004", minion); // PW:S on friendly minion
@@ -804,12 +901,12 @@ public static class MammothUngoroProof
         var p = g.Player1;
         int deckBefore = p.DeckZone.Count;
         var hatchling = (Minion)Play(g, p, "UNG_957");
-        Expect(hatchling.HasTaunt && hatchling.AttackDamage == 3 && hatchling.Health == 6, "UNG_957 is 3/6 Taunt");
+        Expect(hatchling.HasTaunt && hatchling.AttackDamage == 4 && hatchling.Health == 6, "UNG_957 is 4/6 Taunt");
         Kill(g, hatchling);
         var matriarch = p.DeckZone.Single(c => c.Card.Id == "UNG_957t1");
-        Expect(p.DeckZone.Count == deckBefore + 1 && matriarch.Cost == 5 && matriarch.Card.ATK == 6 && matriarch.Card.Health == 9
+        Expect(p.DeckZone.Count == deckBefore + 1 && matriarch.Card.ATK == 8 && matriarch.Card.Health == 12
             && matriarch.Card[GameTag.TAUNT] == 1 && matriarch.Card.IsRace(Race.BEAST),
-            "UNG_957 shuffles 5m 6/9 Taunt Beast Direhorn Matriarch into deck");
+            "UNG_957 shuffles 8/12 Taunt Beast Direhorn Matriarch into deck");
     }
 
     private static void TestLostInTheJungle()
@@ -819,5 +916,58 @@ public static class MammothUngoroProof
         Play(g, p, "UNG_960");
         Expect(p.BoardZone.Count == 2 && p.BoardZone.All(m => m.Card.Id == "CS2_101t" && m.AttackDamage == 1 && m.Health == 1),
             "UNG_960 summons two 1/1 Silver Hand Recruits");
+    }
+
+    private static void TestAirElemental()
+    {
+        var g = NewGame(CardClass.MAGE);
+        var p = g.Player1;
+        var air = (Minion)Play(g, p, "UNG_019");
+        Expect(air.AttackDamage == 3 && air.Health == 1, $"UNG_019 is 3/1 (got {air.AttackDamage}/{air.Health})");
+        Expect(air.CantBeTargetedBySpells, "UNG_019 is Elusive (CantBeTargetedBySpells)");
+        var fireball = Add(p, "CS2_029");
+        Expect(!p.Options().Any(t => t.PlayerTaskType == PlayerTaskType.PLAY_CARD && t.Source?.Id == fireball.Id && t.Target?.Id == air.Id),
+            "UNG_019 cannot be targeted by spells");
+    }
+
+    private static void TestTyrantus()
+    {
+        var g = NewGame(CardClass.DRUID);
+        var p = g.Player1;
+        var tyrantus = (Minion)Play(g, p, "UNG_852");
+        Expect(tyrantus.AttackDamage == 14 && tyrantus.Health == 14 && tyrantus.HasTaunt && tyrantus.CantBeTargetedBySpells,
+            $"UNG_852 is 14/14 Taunt Elusive (got {tyrantus.AttackDamage}/{tyrantus.Health})");
+        var fireball = Add(p, "CS2_029");
+        Expect(!p.Options().Any(t => t.PlayerTaskType == PlayerTaskType.PLAY_CARD && t.Source?.Id == fireball.Id && t.Target?.Id == tyrantus.Id),
+            "UNG_852 cannot be targeted by spells");
+    }
+
+    private static void TestTimeWarpOncePerGame()
+    {
+        var g = NewGame(CardClass.MAGE);
+        var p = g.Player1;
+        p.BaseMana = 10;
+        PlayEntity(g, p, Add(p, "UNG_028t"));
+        Expect(p[(GameTag)33066] == 1, "UNG_028t records once-per-game use");
+        End(g); // extra turn: same player again
+        Expect(g.CurrentPlayer == p, "UNG_028t grants an extra turn");
+        p.BaseMana = 10;
+        PlayEntity(g, p, Add(p, "UNG_028t"));
+        End(g);
+        Expect(g.CurrentPlayer == p.Opponent, "second UNG_028t in one game grants no extra turn");
+    }
+
+    private static void TestCarnassa()
+    {
+        var g = NewGame(CardClass.HUNTER);
+        var p = g.Player1;
+        int deckBefore = p.DeckZone.Count;
+        var carnassa = (Minion)Add(p, "UNG_920t1");
+        PlayEntity(g, p, carnassa);
+        Expect(carnassa != null && carnassa.Zone == p.BoardZone, "UNG_920t1 Carnassa is playable");
+        Expect(carnassa[GameTag.RUSH] == 1, "UNG_920t1 has Rush");
+        int raptors = p.DeckZone.Count(c => c.Card.Id == "UNG_920t2");
+        Expect(raptors == 20 && p.DeckZone.Count == deckBefore + 20,
+            $"UNG_920t1 shuffles 20 Raptors into the deck (got {raptors})");
     }
 }

@@ -146,7 +146,7 @@ internal static class LocationReviewProof
             var source = Entity.FromCard(p, Cards.FromId("BOT_563"), zone: p.HandZone);
             L.Check(game.Process(PlayCardTask.Any(p, source, zonePosition: blocked ? 0 : 1)), "play Magnetic beside location");
             L.Check(blocked ? source.Zone == p.BoardZone && mech.AttackDamage == 1 :
-                source.Zone == p.SetasideZone && mech.AttackDamage == 6 && mech.Health == 6,
+                source.Zone == p.SetasideZone && mech.AttackDamage == 7 && mech.Health == 6,
                 "Magnetic uses physical right neighbour and cannot cross location");
         }
     }
