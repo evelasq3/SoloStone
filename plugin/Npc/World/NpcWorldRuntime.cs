@@ -394,6 +394,9 @@ public static class NpcWorldRuntime
     {
         var world = World;
         if (world == null || planId == null) return null;
+        var active = Active;
+        if (active?.Reason == CasualOpponent.ChosenReason && planId == active.Deck.EffectivePlanId)
+            return AutoDeckPlan.Derive(active.Deck);
         lock (planGate)
         {
             DeckPlan plan;
@@ -479,6 +482,9 @@ public static class NpcWorldRuntime
     // whatever its admission, named for that encounter's NPC (the native name plate reads LocalDeck.Opponent).
     public static LocalDeck DeckForId(string deckId)
     {
+        var active = Active;
+        if (active?.Reason == CasualOpponent.ChosenReason && deckId == active.Deck.Id)
+            return NpcDeckLibrary.ToLocalDeck(active.Deck, active.Npc.DisplayName);
         var resolver = deckResolver;
         return deckId == null ? null : resolver?.Invoke(deckId) ?? classicResolver?.Invoke(deckId) ?? wildResolver?.Invoke(deckId);
     }

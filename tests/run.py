@@ -97,7 +97,7 @@ class Suite:
             return 'its tests use unix paths and tools, so they do not run on Windows'
         if self.kind == 'mono' and os.name != 'nt' and not shutil.which('mono'):
             return 'needs mono on PATH (the client runs on Mono, and this suite patches under it)'
-        if self.name in ('classic-cards-client', 'classic-profile-client', 'classic-legacy-client') and not Path(os.environ.get('SOLOSTONE_CLASSIC_MATCH_CACHE', '')).is_file():
+        if self.name in ('classic-cards-client', 'classic-profile-client', 'classic-legacy-client', 'classic-ai-client') and not Path(os.environ.get('SOLOSTONE_CLASSIC_MATCH_CACHE', '')).is_file():
             return 'set SOLOSTONE_CLASSIC_MATCH_CACHE to the local Classic catalog (docs/TESTING.md)'
         if self.needs_client:
             missing = [name for name in CLIENT_FILES if not (GAME_REFERENCES / name).is_file()]
@@ -122,6 +122,10 @@ GOLDENS = ('classic-source', 'modern', 'core-reprints', 'core-2026', 'offline-st
 SUITES = [
     Suite('classic-cards', 'dotnet', 'Classic catalog admission and pool isolation with synthetic definitions',
           'tests/classic-cards/ClassicCards.csproj', args=['--synthetic']),
+    Suite('classic-ai', 'dotnet', 'neural authorization and the shared NPC decision worker',
+          'tests/classic-ai/ClassicAiTests.csproj', args=['--link']),
+    Suite('standard-ai', 'dotnet', 'Violet Hold neural model, fair inputs, and simulator rules',
+          'tests/standard-ai/StandardAiTests.csproj'),
     Suite('cards', 'dotnet', 'card catalog and pool counts, rarity rules, and card scenarios on the engine (damage, auras, deathrattles, secrets)', 'tests/cards/CardsTests.csproj'),
     Suite('fair-packs', 'dotnet', 'pack opening: fair rolls, pity rules and the frozen pack results', 'tests/fair-packs/FairPackTests.csproj'),
     Suite('ladder-rules', 'dotnet', 'ranked ladder rules (stars, floors, rewards) and a simulated climb through a synthetic opponent world',
@@ -229,6 +233,8 @@ SUITES += [
           'tests/classic-cards/ClassicCards.csproj', needs_client=True),
     Suite('classic-legacy-client', 'dotnet', 'shared card proofs against installed Classic printings',
           'tests/engine-proof/EngineProof.csproj', args=['--classic-legacy-fixtures'], needs_client=True),
+    Suite('classic-ai-client', 'dotnet', 'Classic neural model, legal actions, fair inputs, and complete games',
+          'tests/classic-ai/ClassicAiTests.csproj', needs_client=True),
     Suite('engine-proof-client', 'dotnet', 'engine proofs that compare the engine with your client (card definitions file, hero powers, '
           'independent pool derivation) and the native transport halves of engine proofs',
           'tests/engine-proof/EngineProof.csproj', props=['-p:ClientTransport=true'], artifacts='engine-proof-client', needs_client=True,

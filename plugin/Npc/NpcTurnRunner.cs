@@ -617,7 +617,12 @@ public sealed class NpcTurnRunner
             else if (job is INpcBackgroundSearch background && background.BackgroundClock) lethalNodes = background.BackgroundNodes + (lethalScheduler?.Nodes ?? 0);
             else if (lethalScheduler != null) lethalNodes = lethalScheduler.Nodes;
             var original = error is SimulationFailureException wrapped ? wrapped.InnerException : error;
-            decision = chooseFallback(original.GetType().Name + ":" + original.Message);
+            if (original is BoundedOffloadTimeout)
+            {
+                MarkClockCut();
+                decision = chooseFallback("clock-cut");
+            }
+            else decision = chooseFallback(original.GetType().Name + ":" + original.Message);
             // Do not revisit a failed continuation on the next decision.
             scheduler.DiscardJobs();
         }

@@ -1673,7 +1673,7 @@ public static class LocalDecks
             throw new InvalidOperationException("Death Knight decks may require at most three runes.");
     }
 
-    private static bool ValidDeckName(string name)
+    internal static bool ValidDeckName(string name)
     {
         if (string.IsNullOrWhiteSpace(name)) return false;
         try

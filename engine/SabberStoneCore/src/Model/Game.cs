@@ -181,6 +181,10 @@ namespace SabberStoneCore.Model
         }
 		/// <summary>The match's random pool policy (see <see cref="GameConfig.PoolFormat"/>).</summary>
 		public GenerationFormat PoolFormat => _gameConfig.EffectivePoolFormat;
+		// The free Coin is a public opening-deal event. Keep its provenance independently of card definitions.
+		public int OpeningCoinEntityId { get; private set; }
+		public long OpeningCoinHandSequence { get; private set; }
+
 
 		internal Util.DeepCloneableRandom Random { get; set; }
 
@@ -500,6 +504,8 @@ namespace SabberStoneCore.Model
 			// History also controls entity/tag materialization; only suppress the output.
 			_gameConfig.History = game.History;
 
+			OpeningCoinEntityId = game.OpeningCoinEntityId;
+			OpeningCoinHandSequence = game.OpeningCoinHandSequence;
 			CloneIndex = game.CloneIndex;
 			NextCloneIndex = game.NextCloneIndex;
 			_nextDecisionId = game._nextDecisionId;
@@ -1118,7 +1124,11 @@ namespace SabberStoneCore.Model
 							[GameTag.CARDTYPE] = (int)CardType.SPELL,
 							[GameTag.CREATOR] = FirstPlayer.Opponent.PlayerId
 						});
-						Generic.AddHandPhase(FirstPlayer.Opponent, coin);
+						if (Generic.AddHandPhase(FirstPlayer.Opponent, coin))
+						{
+							OpeningCoinEntityId = coin.Id;
+							OpeningCoinHandSequence = HistoryFacts.Query.HandEntries().FirstOrDefault(fact => fact.EntityId == coin.Id)?.Sequence ?? 0;
+						}
 					}
 				}
 

@@ -12,6 +12,19 @@ using System.Threading.Tasks;
 //   - While workerState == StateRunning, ONLY the worker thread may read or mutate `inner`.
 //   - All properties exposed to the main thread read Volatile snapshots published by the worker.
 //   - Main-thread handoffs (LivePlanNodes, StopSearch, StopValidation) run ONLY when the worker is paused or joined.
+//   - After bounded work is abandoned, an in-flight step keeps ownership until it returns. Its result cannot publish.
+// A bounded inference owns its inputs and can be abandoned at a hard deadline.
+internal interface IBoundedOffloadDecision
+{
+    void LimitOwnerNodes(int remaining);
+    void LimitSearchWindow(double milliseconds);
+}
+
+internal sealed class BoundedOffloadTimeout : TimeoutException
+{
+    internal BoundedOffloadTimeout() : base("Inference exceeded its watchdog.") { }
+}
+
 internal sealed class BackgroundDecisionJob : IGoldenDecisionJob, INpcThinkingCandidates,
     INpcSearchContinuation, INpcPassValidation, INpcPlanNodeCap, INpcOffloadSearch,
     INpcSearchDepth, INpcLethalBound
@@ -21,6 +34,7 @@ internal sealed class BackgroundDecisionJob : IGoldenDecisionJob, INpcThinkingCa
     private const int StatePaused = 2;
     private const int StateCompleted = 3;
     private const int StateFaulted = 4;
+    private const int StateAbandoned = 5;
 
     private const int PauseNone = 0;
     private const int PauseNeedsPlanCap = 1;
@@ -30,6 +44,7 @@ internal sealed class BackgroundDecisionJob : IGoldenDecisionJob, INpcThinkingCa
     private const int PauseFaulted = 5;
 
     private readonly IGoldenDecisionJob inner;
+    private readonly IBoundedOffloadDecision bounded;
     private readonly Action<string> originalFaultReporter;
     private readonly List<string> bufferedFaults = new List<string>();
     private readonly object faultLock = new object();
@@ -75,6 +90,7 @@ internal sealed class BackgroundDecisionJob : IGoldenDecisionJob, INpcThinkingCa
     {
         this.inner = inner ?? throw new ArgumentNullException(nameof(inner));
         this.originalFaultReporter = originalFaultReporter;
+        bounded = inner as IBoundedOffloadDecision;
         this.lethalPlausible = (inner as INpcLethalBound)?.LethalPlausible == true;
         var initLethal = (inner as INpcLethalSearch)?.LethalSearch;
         this.hasInnerLethalSearch = initLethal != null;
@@ -272,6 +288,7 @@ internal sealed class BackgroundDecisionJob : IGoldenDecisionJob, INpcThinkingCa
                         // Publish workerOwnerNodes monotonically: commit on return (when not deferred) or in catch
                         // (matching NodeScheduler.Step charging faulting nodes) so SyncOffload never sees a rollback.
                         pendingOwnerStep = true;
+                        if (bounded != null) Volatile.Write(ref workerOwnerNodes, localOwnerNodes + 1);
                         inner.StepNode();
                         pendingOwnerStep = false;
                         if (needsPlanCap)
@@ -295,6 +312,7 @@ internal sealed class BackgroundDecisionJob : IGoldenDecisionJob, INpcThinkingCa
                     }
                 }
 
+                if (bounded != null && Volatile.Read(ref cancelled) != 0) return;
                 PublishSnapshots();
                 if (inner.IsDone)
                 {
@@ -323,9 +341,26 @@ internal sealed class BackgroundDecisionJob : IGoldenDecisionJob, INpcThinkingCa
         }
         finally
         {
-            // Publish worker finish timestamp and all snapshots BEFORE releasing workerState.
-            Interlocked.Exchange(ref workerFinishedAtBits, BitConverter.DoubleToInt64Bits(clock()));
-            Volatile.Write(ref workerState, finalState);
+            // Publish the finish timestamp and snapshots before releasing workerState.
+            double finishedAt = clock();
+            if (bounded == null)
+            {
+                Interlocked.Exchange(ref workerFinishedAtBits, BitConverter.DoubleToInt64Bits(finishedAt));
+                Volatile.Write(ref workerState, finalState);
+            }
+            else
+            {
+                if (Volatile.Read(ref workerState) != StateAbandoned && finalState != StateFaulted
+                    && finishedAt >= Math.Min(BitConverter.Int64BitsToDouble(Volatile.Read(ref deadlineBits)),
+                        BitConverter.Int64BitsToDouble(Volatile.Read(ref nominalDeadlineBits))))
+                {
+                    Volatile.Write(ref workerError, new BoundedOffloadTimeout());
+                    finalState = StateFaulted;
+                }
+                Interlocked.CompareExchange(ref workerFinishedAtBits, BitConverter.DoubleToInt64Bits(finishedAt),
+                    BitConverter.DoubleToInt64Bits(-1.0));
+                Interlocked.CompareExchange(ref workerState, finalState, StateRunning);
+            }
         }
     }
 
@@ -358,8 +393,9 @@ internal sealed class BackgroundDecisionJob : IGoldenDecisionJob, INpcThinkingCa
     {
         get
         {
-            if (IsDone) DrainFaults();
-            return Volatile.Read(ref publishedResult);
+            bool done = IsDone;
+            if (done) DrainFaults();
+            return done || bounded == null ? Volatile.Read(ref publishedResult) : null;
         }
     }
     public string LethalResult => Volatile.Read(ref publishedLethalResult);
@@ -374,7 +410,8 @@ internal sealed class BackgroundDecisionJob : IGoldenDecisionJob, INpcThinkingCa
     }
 
     // INpcThinkingCandidates
-    public IReadOnlyList<BotAction> Candidates => Volatile.Read(ref publishedCandidates);
+    public IReadOnlyList<BotAction> Candidates => Volatile.Read(ref workerState) == StateAbandoned
+        ? Array.Empty<BotAction>() : Volatile.Read(ref publishedCandidates);
 
     // INpcPlanNodeCap: defers evaluation until the inner job actually builds its planner/probe.
     public void CapPlanNodes(Func<int> cap)
@@ -407,6 +444,7 @@ internal sealed class BackgroundDecisionJob : IGoldenDecisionJob, INpcThinkingCa
         this.clock = clock ?? DefaultClock;
         this.ownerBudget = Math.Max(0, ownerBudget);
         this.lethalBudget = Math.Max(0, lethalBudget);
+        bounded?.LimitOwnerNodes(this.ownerBudget);
     }
 
     public void ProvidePlanCap(int cap)
@@ -419,7 +457,8 @@ internal sealed class BackgroundDecisionJob : IGoldenDecisionJob, INpcThinkingCa
     public void StartOffload(double windowMilliseconds, bool validationMode, double nominalWindowMilliseconds)
     {
         int state = Volatile.Read(ref workerState);
-        if (state == StateCompleted || state == StateRunning || state == StateFaulted) return;
+        if (state == StateCompleted || state == StateRunning || state == StateFaulted || state == StateAbandoned) return;
+        bounded?.LimitSearchWindow(Math.Min(windowMilliseconds, nominalWindowMilliseconds));
         lastStopCutWork = false;
         double now = clock();
         double deadline = double.IsPositiveInfinity(windowMilliseconds) || double.IsNaN(windowMilliseconds)
@@ -445,16 +484,55 @@ internal sealed class BackgroundDecisionJob : IGoldenDecisionJob, INpcThinkingCa
         RethrowIfFaulted();
     }
 
+    private void Abandon()
+    {
+        Interlocked.Exchange(ref workerState, StateAbandoned);
+        ReleaseAbandonedWorker();
+    }
+
+    private void ReleaseAbandonedWorker()
+    {
+        Interlocked.Exchange(ref cancelled, 1);
+        Interlocked.CompareExchange(ref workerFinishedAtBits, BitConverter.DoubleToInt64Bits(clock()),
+            BitConverter.DoubleToInt64Bits(-1.0));
+        worker = null;
+    }
+
     public void StopOffload()
     {
+        if (bounded != null)
+        {
+            Abandon();
+            return;
+        }
         JoinWorker();
         (inner as INpcBackgroundSearch)?.StopBackground();
+    }
+
+    private GoldenDecision CutBounded()
+    {
+        while (true)
+        {
+            int state = Volatile.Read(ref workerState);
+            if (state == StateCompleted) return Result;
+            if (state == StateFaulted)
+            {
+                RethrowIfFaulted();
+                return null;
+            }
+            if (state == StateAbandoned) return null;
+            if (Interlocked.CompareExchange(ref workerState, StateAbandoned, state) != state) continue;
+            lastStopCutWork = true;
+            ReleaseAbandonedWorker();
+            return null;
+        }
     }
 
     // INpcSearchContinuation
     public GoldenDecision StopSearch(SearchStop stop)
     {
         lastStopCutWork = false;
+        if (bounded != null) return CutBounded();
         JoinWorker();
         RethrowIfFaulted();
         if (inner.IsDone)
@@ -487,6 +565,7 @@ internal sealed class BackgroundDecisionJob : IGoldenDecisionJob, INpcThinkingCa
     public GoldenDecision StopValidation()
     {
         lastStopCutWork = false;
+        if (bounded != null) return CutBounded();
         JoinWorker();
         RethrowIfFaulted();
         if (inner.IsDone)

@@ -96,4 +96,10 @@
     <EmbeddedResource Include="../../data/arena/arena-rules-v1.json" LogicalName="SoloStone.Arena.arena-rules-v1.json" />
     <EmbeddedResource Include="../../data/arena/legendary-groups-v1.json" LogicalName="SoloStone.Arena.legendary-groups-v1.json" />
   </ItemGroup>
+  <ItemGroup><Compile Include="../../plugin/NpcAiPolicy.cs" Link="NpcAiPolicy.cs" /></ItemGroup>
+  <PropertyGroup><AllowUnsafeBlocks>true</AllowUnsafeBlocks></PropertyGroup>
+  <ItemGroup Condition="'$(EngineSource)' == 'true'">
+    <Compile Include="../../plugin/Npc/Classic/*.cs" LinkBase="Npc/Classic" />
+    <Compile Include="../../plugin/Npc/Standard/**/*.cs" LinkBase="Npc/Standard" />
+  </ItemGroup>
 </Project>

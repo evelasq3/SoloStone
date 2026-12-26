@@ -122,7 +122,7 @@ internal static class LocalLadder
                             + " (no achievements this match): " + terminalAchievementEvidence.InvalidReason); } catch { }
                 }
                 result = profile.Settle(active.Id, terminalOutcome, terminalTurns, conceded, terminalFacts, active.NpcRating,
-                    npcConceded, terminalAchievementEvidence, terminalPetXp, terminalCardStats);
+                    npcConceded, terminalAchievementEvidence, terminalPetXp, terminalCardStats, match.PlayedRequestedNpcAi);
             }
             catch (Exception failure) { error = "Result could not be saved: " + failure.Message; try { diagnostic?.Invoke("LOCAL_SETTLEMENT_FAILED " + failure.GetType().Name + "\n" + failure.StackTrace); } catch { } }
         }
@@ -186,7 +186,7 @@ internal static class LocalLadder
     // arena: an Arena (#6) match: the run's drafted deck (LocalDecks.ArenaDeck, key "arena:<run id>") against a drafted-deck NPC picked
     // by the run's record. No saved-deck ownership or copy rule applies, no rematch and no playtest knob.
     internal static void StartSelected(string selected, LocalDeck resolved, bool personal, bool nativeMatchmaking = false,
-        bool rematch = false, bool casual = false, bool arena = false, bool wild = false)
+        bool rematch = false, bool casual = false, bool arena = false, bool wild = false, CasualOpponentPreference casualOpponent = null)
     {
         if (screen == "Starting" || screen == "Playing" || profile.Pending != null) return;
         try
@@ -202,7 +202,11 @@ internal static class LocalLadder
                 : !classic && !arena && (wild || resolved?.IsWild == true);
             if (rematch && (isWild != wild || classic != (resolved?.IsClassic == true)))
                 throw new InvalidOperationException("Rematch unavailable: a different format is selected.");
-            if (selected == LocalDecks.ClassicProofId) casual = true;
+            bool classicProof = selected == LocalDecks.ClassicProofId;
+            if (classicProof) casual = true;
+            bool wantsCasualPreference = casual && (casualOpponent?.DeckKey != null || casualOpponent?.Filter != null);
+            if (wantsCasualPreference && (classicProof || !IsWorldSelection(selected)))
+                throw new InvalidOperationException("Opponent preferences need a constructed Casual match.");
             if (rematch && casual) throw new InvalidOperationException("Rematch unavailable: " + LocalRematch.CasualRefusal);
             if (arena && (rematch || casual || personal)) throw new InvalidOperationException("Arena has no rematch, Casual or saved-deck start.");
             if (arena && (resolved == null || !ReferenceEquals(resolved, LocalDecks.ArenaDeck) || selected != resolved.Id))
@@ -217,7 +221,7 @@ internal static class LocalLadder
                 ? NativeMatch.PremiumEntries(resolved.CardIds, entries, message => Debug.LogWarning(message))
                 : arena ? NativeMatch.PremiumEntries(resolved.CardIds, ArenaService.PremiumEntries(arenaRun), message => Debug.LogWarning(message)) : null;
             // A rematch names its opponent: the playtest knob stays queued for the next normal start.
-            playtest = rematch || arena || classic ? null : PlaytestQueue.Read(log: message => Debug.LogWarning(message));
+            playtest = rematch || arena || classic || wantsCasualPreference ? null : PlaytestQueue.Read(log: message => Debug.LogWarning(message));
 #if STANDARD_PROOF
             bool proof = StandardProofNative.IsProof(selected);
             LocalDeck opponent = proof ? LocalDecks.Get(StandardProofNative.Opponent(selected))
@@ -228,8 +232,14 @@ internal static class LocalLadder
             int seed = Guid.NewGuid().GetHashCode() & int.MaxValue;
 #endif
 #if STANDARD_PROOF
-            if (proof) playtest = null;
+            if (proof)
+            {
+                playtest = null;
+                if (wantsCasualPreference) throw new InvalidOperationException("Opponent preferences need a constructed Casual match.");
+            }
 #endif
+            var casualAi = casual && !classicProof && playtest == null && IsWorldSelection(selected)
+                ? NpcAiPolicy.Casual(CasualPool(classic, isWild), profile.CasualAiMode, profile.CasualAiStrength) : null;
             // Seam S7: world matchmaker for plain ladder play. The playtest knob still overrides it, proof and test-fixture
             // selections keep their fixed opponents, and a missing/failed world keeps today's LocalDecks.NextOpponent.
             NpcEncounter encounter = null;
@@ -257,7 +267,8 @@ internal static class LocalLadder
 #if STANDARD_PROOF
                 if (!proof)
 #endif
-                    encounter = casual ? TryCasualEncounter(selected, out worldDeck, classic, isWild) : TryWorldEncounter(selected, out worldDeck, classic, isWild);
+                    encounter = casual ? TryCasualEncounter(casualAi, casualOpponent, out worldDeck, classic, isWild)
+                        : TryWorldEncounter(selected, out worldDeck, classic, isWild);
                 if (classic && encounter == null) throw new InvalidOperationException("Classic opponents are unavailable.");
             }
             if (encounter != null)
@@ -280,6 +291,12 @@ internal static class LocalLadder
             // Reading claims and retires the file before the launch callback.
             DebugScenario scenario = DebugScenario.Read(null, message => Debug.LogWarning(message), ClientBridge.ClientKnowsCard,
                 DebugScenario.RunId, NativeTestControl.DiagnosticsEnabled);
+            if (encounter != null && !arena && playtest == null && scenario == null)
+            {
+                if (casual) prepared.Match.NpcAi = casualAi;
+                else if (encounter.Difficulty == NpcDifficultyIds.Extreme)
+                    prepared.Match.NpcAi = NpcAiPolicy.Ranked(CasualPool(classic, isWild), encounter.Difficulty, starIndex, LadderRules.LegendIndex);
+            }
             LocalAchievementPendingContext achievementContext = encounter != null && playtest == null && scenario == null && NativeMatch.SupportsAchievementEvidence
                 ? profile.AchievementContextFor(resolved, personal || arena, encounter.Npc.Id, encounter.Rating,
                     (casual || arena ? CasualAchievementBand(encounter.Rating) : NpcWorld.BandForStarIndex((classic ? profile.ClassicLadder : isWild ? profile.WildLadder : profile.Ladder).StarIndex)).ToString(), premiumEntries, personal ? profile.GetDraft(long.Parse(selected.Substring(7))).Sideboards : null, arena) : null;
@@ -299,6 +316,7 @@ internal static class LocalLadder
                 : isWild ? (casual ? CasualRules.WildMode : CasualRules.WildRanked)
                 : casual ? CasualRules.Mode : null;
             try {
+            profile.ArmCasualAi(casual ? prepared.Match.NpcAi : null);
             profile.BeginLaunch(selected, opponent.Id, seed, encounter, achievementContext, matchMode, record => {
                 // Stage first: a refusal throws before any displayed state (a previous result, the active id) changes.
                 ClientBridge.StartLocalMatch(record, prepared, queued, nativeMatchmaking, scenario);
@@ -315,7 +333,7 @@ internal static class LocalLadder
                 collectionUi.ClearError();
                 screen = "Starting";
             }, placementOpponent);
-            } finally { profile.DisarmDebugScenario(); }
+            } finally { profile.ArmCasualAi(null); profile.DisarmDebugScenario(); }
         }
         catch (Exception failure)
         {
@@ -501,38 +519,90 @@ internal static class LocalLadder
         return band > LadderBand.Platinum ? LadderBand.Platinum : band;
     }
 
-    // #37 Casual queue: inputs are the hidden Casual rating and Casual history only (never the ladder or the player's deck).
-    // The encounter is Active before LocalDecks.Get: Casual decks are served only while an encounter references them.
-    private static NpcEncounter TryCasualEncounter(string selected, out LocalDeck deck, bool classic = false, bool wild = false)
+    internal static string CasualPool(bool classic, bool wild)
+    {
+        if (classic) return NpcAiPolicy.Classic;
+        if (wild) return NpcAiPolicy.Wild;
+#if ENGINE_SOURCE
+        if (SabberStoneCore.Model.OfflinePoolPolicy.Load().ActiveMetaId == NpcAiPolicy.VioletHold)
+            return NpcAiPolicy.VioletHold;
+#endif
+        return NpcAiPolicy.Other;
+    }
+
+    private static CasualMatchmaker CasualMatchmakerFor(bool classic, bool wild) =>
+        classic ? NpcWorldRuntime.ClassicCasual : wild ? NpcWorldRuntime.WildCasual ?? NpcWorldRuntime.Casual : NpcWorldRuntime.Casual;
+
+    internal static int CasualFilterCount(bool classic, bool wild, Func<NpcDeckEntry, bool> filter)
+    {
+        if (filter == null) return 0;
+        var library = CasualMatchmakerFor(classic, wild)?.World.Catalogs.Decks;
+        return library == null ? 0 : CasualOpponent.FilterChoices(library, filter, classic, wild).Count();
+    }
+
+    // Resolve the current saved list or loaner again before launch. A stale selection must be cleared or replaced.
+    internal static LocalDeck ResolveCasualOpponent(string deckKey, bool classic, bool wild)
+    {
+        if (string.IsNullOrWhiteSpace(deckKey)) return null;
+        const string savedPrefix = "custom:";
+        LocalDeck deck;
+        if (deckKey.StartsWith(savedPrefix, StringComparison.Ordinal))
+        {
+            if (!long.TryParse(deckKey.Substring(savedPrefix.Length), System.Globalization.NumberStyles.None,
+                System.Globalization.CultureInfo.InvariantCulture, out long id) || !profile.IsDeckComplete(id))
+                throw new InvalidOperationException("The chosen opponent deck is no longer playable. Choose another deck or clear the slot.");
+            var saved = profile.GetDraft(id);
+            deck = LocalProfile.PlayableDeck(saved.Name, saved.Hero, saved.Cards, saved.Sideboards, saved.Format);
+        }
+        else
+        {
+            if (profile.IsLoanerHidden(deckKey) || (classic ? !LocalDecks.ClassicStarters.Any(d => d.Id == deckKey)
+                : !NativeUIProjection.PlayerLoanerKeys.Contains(deckKey)) || !IsWorldSelection(deckKey) || deckKey == LocalDecks.ClassicProofId)
+                throw new InvalidOperationException("The chosen opponent loaner is unavailable. Choose another deck or clear the slot.");
+            deck = LocalDecks.Get(deckKey);
+            NativeUIProjection.ValidateStart(profile, deckKey, deck, false);
+        }
+        if (deck.IsClassic != classic || deck.IsWild != wild)
+            throw new InvalidOperationException("Your opponent’s deck is for another format. Choose a deck in the current format.");
+        deck.Build();
+        return deck;
+    }
+
+    // Casual picks use their own history and hidden rating. The Ranked match count is only the world's NPC drift clock.
+    private static NpcEncounter TryCasualEncounter(NpcAiRequest ai, CasualOpponentPreference preference,
+        out LocalDeck deck, bool classic, bool wild)
     {
         deck = null;
-        var matchmaker = classic ? NpcWorldRuntime.ClassicCasual : wild ? (NpcWorldRuntime.WildCasual ?? NpcWorldRuntime.Casual) : NpcWorldRuntime.Casual;
-        if (matchmaker == null || !IsWorldSelection(selected)) return null;
+        if (ai == null) return null;
+        var matchmaker = CasualMatchmakerFor(classic, wild);
+        bool chosen = preference?.DeckKey != null;
+        if (chosen && matchmaker == null) throw new InvalidOperationException("No Casual opponent can play the chosen deck.");
+        if (matchmaker == null) return null;
         try
         {
+            var own = chosen ? CasualOpponent.Entry(preference.DeckKey, ResolveCasualOpponent(preference.DeckKey, classic, wild)) : null;
             var casual = classic ? profile.ClassicCasualHistory : wild ? profile.WildCasualHistory : profile.CasualHistory;
             var decks = matchmaker.World.Catalogs.Decks;
+            var difficulty = ai.UseNeural || profile.NpcDifficulty == NpcDifficultyIds.Extreme
+                ? NpcDifficulties.Hard : NpcDifficulties.Find(profile.NpcDifficulty);
             var request = new CasualRequest(profile.NpcProfileSeed, casual.Count,
                 classic ? profile.ClassicRankedHistory.Count : wild ? profile.WildRankedHistory.Count : profile.RankedMatchCount,
                 classic ? profile.ClassicCasualRating : wild ? profile.WildCasualRating : profile.CasualRating,
                 casual.Skip(Math.Max(0, casual.Count - matchmaker.Rules.HistoryDepth)).Select(match => LocalRematch.Past(match, decks)),
-                NpcDifficulties.Find(profile.NpcDifficulty), (classic ? profile.ClassicLadder : wild ? profile.WildLadder : profile.Ladder).StarIndex);
-            NpcEncounter encounter = matchmaker.Next(request);
-            string deckId = encounter.Deck.Id;
-            if (string.IsNullOrWhiteSpace(deckId) || deckId.Length > 64 || deckId.Any(char.IsControl))
-                throw new InvalidOperationException("Casual deck id is not storable: " + deckId);
-            NpcWorldRuntime.Begin(encounter);
-            LocalDeck resolved = LocalDecks.Get(deckId);
-            resolved.Build();
-            opponentLabel = OpponentLabel(encounter, profile.History.Where(match => !ArenaRules.IsArena(match.Mode)).ToList());
-            deck = resolved;
+                difficulty, (classic ? profile.ClassicLadder : wild ? profile.WildLadder : profile.Ladder).StarIndex);
+            var encounter = matchmaker.Next(request);
+            var preferred = CasualOpponent.PreferredDeck(own, decks, preference?.Filter, request, classic, wild, encounter.MatchSeed);
+            if (ai.UseNeural || preferred != null)
+                encounter = CasualOpponent.Shape(encounter, ai, preferred,
+                    chosen ? CasualOpponent.ChosenReason : CasualOpponent.FilteredReason, matchmaker.World.Catalogs.Skills);
+            deck = ResolveWorldDeck(encounter);
             return encounter;
         }
-        catch (Exception failure)
+        catch (Exception failure) when (!chosen)
         {
             Debug.LogWarning("Casual matchmaker failed; using the legacy opponent: " + failure.Message);
             NpcWorldRuntime.End();
-            opponentLabel = null; deck = null;
+            opponentLabel = null;
             return null;
         }
     }

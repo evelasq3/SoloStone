@@ -842,7 +842,7 @@ internal static partial class ClientBridge
     private static void QueueStagedMatch(bool nativeMatchmaking)
     {
 #if ENGINE_SOURCE
-        if (match.DebugScenario != null && match.ActiveEncounter?.MissionId > 0)
+        if (match.NpcAi?.UseNeural == true || match.DebugScenario != null && match.ActiveEncounter?.MissionId > 0)
             match.PrepareStart();
 #endif
         var manager = GameMgr.Get();

@@ -48,6 +48,8 @@ public sealed class NpcEncounter
         NpcProfile profile, double rating, int matchSeed, string reason, string difficulty = null, int difficultyPosition = 0)
     { Npc = npc; Deck = deck; Skill = skill; Personality = personality; Profile = profile; Rating = rating;
       MatchSeed = matchSeed; Reason = reason; Difficulty = difficulty; DifficultyPosition = difficultyPosition; }
+    public NpcEncounter WithDifficulty(string difficulty, int position) => new NpcEncounter(Npc, Deck, Skill, Personality,
+        Profile, Rating, MatchSeed, Reason, difficulty, position);
     // Same encounter, its NPC searching with this reply prior: identity, deck, skill, node budgets and clocks stay.
     // Live pilots run Profile.Budget (SkilledPilot's live path keeps the inner pilot's budget), so Skill stays as loaded.
     public NpcEncounter WithReplyPrior(ReplyPrior prior) => new NpcEncounter(Npc, Deck, Skill, Personality,

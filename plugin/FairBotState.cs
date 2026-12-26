@@ -523,6 +523,10 @@ public sealed class FairBotState
     internal double FallbackValue(bool zeroDoomed = false) => fallbackEvaluator != null ? fallbackEvaluator.Evaluate(Facts) : Evaluate(zeroDoomed);
     private readonly EngineGame game;
     internal EngineGame FingerprintGame => game;
+#if ENGINE_SOURCE
+    internal SeatMemory Memory;
+    internal BotAction[] NeuralActions;
+#endif
     private readonly int owner;
     private readonly DeckStyle style;
     private readonly int opponentSecretCount;

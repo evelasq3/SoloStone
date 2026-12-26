@@ -165,6 +165,50 @@ internal static class NpcTurnRunnerTests
         finally { NpcPilots.Factory = previous; }
     }
 
+    internal static void NeuralAuthorization()
+    {
+        var profile = NpcCatalog.All[0];
+        var high = NpcAiPolicy.Casual(NpcAiPolicy.VioletHold, NpcAiPolicy.Neural, 100);
+        var heuristic = NpcAiPolicy.Casual(NpcAiPolicy.VioletHold, NpcAiPolicy.Heuristic, 100);
+        var previous = NpcPilots.Factory;
+        try
+        {
+            NpcPilots.Factory = null;
+            string[] baselineHand = null;
+            foreach (var request in new[] { heuristic, high, NpcAiPolicy.Casual(NpcAiPolicy.Classic, NpcAiPolicy.Neural, 100) })
+            {
+                var rig = new NativeRig(profile.DeckId, false, ai: request, prepareEarly: request == high);
+                var game = rig.Match.Game;
+                var hand = game.Player1.HandZone.Select(c => c.Card.Id).ToArray();
+                if (baselineHand == null) baselineHand = hand;
+                Check(baselineHand.SequenceEqual(hand), "eager neural staging preserves the player's normal opening");
+                var bot = game.Player2;
+                SabberStoneCore.Model.Entities.Entity.FromCard(bot, Cards.FromId("CS2_231"), zone: bot.HandZone);
+                rig.EndHumanTurn(false);
+                rig.Match.NpcAi = heuristic; // the active decision must still use the request captured at match start
+                var job = rig.Match.BeginNpcDecision(new GoldenContext(game.Turn, 1, 7, profile));
+                Check((job is IBoundedOffloadDecision) == (request == high),
+                    "only the captured request matching the constructed Violet Hold pool may use neural");
+#if !SOLOSTONE_RELEASE
+                if (request == high)
+                {
+                    rig.Match.SandboxStage(DebugScenario.Parse("humanMana=6"), () => { });
+                    Check(rig.Match.NpcAi == null && rig.Match.DebugScenario != null,
+                        "a staged sandbox must discard the prior match AI request");
+                    var staged = rig.Match.Game;
+                    staged.CurrentPlayer = staged.Player2;
+                    SabberStoneCore.Model.Entities.Entity.FromCard(staged.Player2, Cards.FromId("CS2_231"), zone: staged.Player2.HandZone);
+                    Check(!(rig.Match.BeginNpcDecision(new GoldenContext(staged.Turn, 1, 7, profile)) is IBoundedOffloadDecision),
+                        "a staged sandbox uses the ordinary pilot");
+                }
+#endif
+                rig.Match.StopNpc();
+            }
+        }
+        finally { NpcPilots.Factory = previous; }
+        Console.WriteLine("PASS NativeMatch captures the AI request and authorizes the active constructed card pool");
+    }
+
     private static void ThinkingHoverFrames()
     {
         var previous = NpcPilots.Factory;
@@ -501,7 +545,8 @@ internal static class NpcTurnRunnerTests
         internal EntityChoices choices;
         internal bool FailHistory;
         private AllOptions options;
-        internal NativeRig(string deck, bool synchronous, bool record = true, double clockStep = 0, int? turnNodes = null, bool presentation = false)
+        internal NativeRig(string deck, bool synchronous, bool record = true, double clockStep = 0, int? turnNodes = null, bool presentation = false,
+            NpcAiRequest ai = null, bool prepareEarly = false)
         {
             Match = new NativeMatch((id, packet) => {
                 if (id == 19 && FailHistory) throw new IOException("history send failed");
@@ -515,6 +560,15 @@ internal static class NpcTurnRunnerTests
             Match.NativeNpcUserUI = packet => { UserUi.Add(new KeyValuePair<double, UserUI>(Now, packet)); return true; };
             if (record) Match.Recorder = Record;
             Match.BotTrace = Log.Add;
+            Match.NpcAi = ai;
+            if (prepareEarly)
+            {
+                Match.PrepareStart();
+                var prepared = Match.Game;
+                Match.PrepareStart();
+                Check(prepared != null && prepared == Match.Game && History.Count == 0 && choices == null,
+                    "eager stage preparation is idempotent and silent until Start");
+            }
             Match.Start(); Match.SendChoices(choices.Id, new List<int>());
         }
         internal void EndHumanTurn(bool pump = true)

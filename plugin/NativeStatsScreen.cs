@@ -294,9 +294,11 @@ internal static class NativeStatsScreen
                 rate.normal.textColor = won ? new Color(.55f, .9f, .55f) : new Color(1f, .5f, .45f);
                 Text(new Rect(0, y, line * 3f, line), DeckStatsText.Result(game.Result), rate, Align.Left);
                 rate.normal.textColor = Color.white;
-                string against = game.Cards?.OpponentClass ?? game.OpponentClass;
+                string against = game.OpponentClass ?? game.Cards?.OpponentClass;
+                // The installed client exposes a read-only rich-text style. Keep deck names literal in this label.
+                string opponent = game.Opponent?.Replace('<', '＜').Replace('>', '＞');
                 string text = (string.IsNullOrEmpty(against) ? "" : "vs " + DeckStatsText.ClassName(against))
-                    + (string.IsNullOrEmpty(game.Opponent) ? "" : " (" + game.Opponent + ")") + "   " + game.Turns + " turns   " + (game.Casual ? "Casual" : "Ranked");
+                    + (string.IsNullOrEmpty(opponent) ? "" : " (" + opponent + ")") + "   " + game.Turns + " turns   " + (game.Casual ? "Casual" : "Ranked");
                 Text(new Rect(line * 3f, y, width - line * 7f, line), text, body, Align.Left);
                 Text(new Rect(0, y, width, line), DeckStatsText.Day(game.Settled), small, Align.Right);
                 y += line * 1.15f;

@@ -247,6 +247,7 @@ internal sealed class BoundedFallbackJob : INodeJob
     internal IReadOnlyList<KeyValuePair<BotAction, double>> Compared => compared;
     internal BotAction Result { get; private set; }
     internal int Nodes => index;
+    internal bool HadSimulationFault { get; private set; }
     public bool IsDone => index == actions.Length;
     private readonly bool zeroDoomed;
     internal BoundedFallbackJob(FairBotState state, IEnumerable<BotAction> legal, bool zeroDoomed = false)
@@ -273,7 +274,7 @@ internal sealed class BoundedFallbackJob : INodeJob
             compared.Add(new KeyValuePair<BotAction, double>(action, score));
             if (score > value) { Result = action; value = score; }
         }
-        catch (Exception error) when (FairHistory.IsPrivate(error)) { }
-        catch (SimulationFailureException error) { state.ReportFault(error); }
+        catch (Exception error) when (FairHistory.IsPrivate(error)) { HadSimulationFault = true; }
+        catch (SimulationFailureException error) { HadSimulationFault = true; state.ReportFault(error); }
     }
 }

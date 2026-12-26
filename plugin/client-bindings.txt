@@ -411,6 +411,7 @@ F	Assembly-CSharp	CollectionDeck	TemplateSource	Assets.DeckTemplate+SourceType
 F	Assembly-CSharp	CollectionDeck	UIHeroOverrideCardID	System.String
 F	Assembly-CSharp	CollectionDeck	UIHeroOverridePremium	TAG_PREMIUM
 F	Assembly-CSharp	CollectionDeckBoxVisual	m_deleteButton	PegUIElement
+F	Assembly-CSharp	CollectionDeckBoxVisual	m_highlight	UnityEngine.GameObject
 F	Assembly-CSharp	CollectionDeckBoxVisual	m_tooltipZone	TooltipZone
 F	Assembly-CSharp	CollectionManager	m_massDisenchantListeners	*
 F	Assembly-CSharp	CollectionManager+CardModification	cardID	System.String
@@ -1368,7 +1369,9 @@ M	Assembly-CSharp	CollectionDeck	get_Name	System.String()
 M	Assembly-CSharp	CollectionDeck	get_Type	PegasusShared.DeckType()
 M	Assembly-CSharp	CollectionDeck	set_HeroCardID	System.Void(System.String)
 M	Assembly-CSharp	CollectionDeck	set_Name	System.Void(System.String)
+M	Assembly-CSharp	CollectionDeckBoxVisual	GetCollectionDeck	CollectionDeck()
 M	Assembly-CSharp	CollectionDeckBoxVisual	GetDeckID	System.Int64()
+M	Assembly-CSharp	CollectionDeckBoxVisual	GetDeckTemplateId	System.Int32()
 M	Assembly-CSharp	CollectionDeckBoxVisual	IsLocked	System.Boolean()
 M	Assembly-CSharp	CollectionDeckBoxVisual	OnDeleteButtonConfirmationResponse	(AlertPopup+Response,System.Object)
 M	Assembly-CSharp	CollectionDeckBoxVisual	OnDeleteButtonConfirmationResponse	*
@@ -2854,6 +2857,7 @@ M	Assembly-CSharp	PackOpeningDirector	get_IsDoneButtonShown	System.Boolean()
 M	Assembly-CSharp	PegUI	AddInputCamera	System.Void(UnityEngine.Camera)
 M	Assembly-CSharp	PegUI	FindHitElement	PegUIElement()
 M	Assembly-CSharp	PegUI	Get	PegUI()
+M	Assembly-CSharp	PegUI	RemoveAsMouseDownElement	System.Void(PegUIElement)
 M	Assembly-CSharp	PegUI	RemoveInputCamera	System.Void(UnityEngine.Camera)
 M	Assembly-CSharp	PegUIElement	AddEventListener	System.Boolean(UIEventType,UIEvent+Handler)
 M	Assembly-CSharp	PegUIElement	ClearEventListeners	System.Void()
@@ -3509,6 +3513,7 @@ M	UnityEngine.CoreModule	UnityEngine.Renderer	set_forceRenderingOff	System.Void(
 M	UnityEngine.CoreModule	UnityEngine.Renderer	set_shadowCastingMode	System.Void(UnityEngine.Rendering.ShadowCastingMode)
 M	UnityEngine.CoreModule	UnityEngine.Renderer	set_sharedMaterial	System.Void(UnityEngine.Material)
 M	UnityEngine.CoreModule	UnityEngine.Renderer	set_sharedMaterials	System.Void(UnityEngine.Material[])
+M	UnityEngine.CoreModule	UnityEngine.Renderer	set_sortingOrder	System.Void(System.Int32)
 M	UnityEngine.CoreModule	UnityEngine.Resources	FindObjectsOfTypeAll	!!0[]()
 M	UnityEngine.CoreModule	UnityEngine.Screen	get_height	System.Int32()
 M	UnityEngine.CoreModule	UnityEngine.Screen	get_width	System.Int32()
@@ -3576,6 +3581,7 @@ M	UnityEngine.CoreModule	UnityEngine.Vector2	get_one	UnityEngine.Vector2()
 M	UnityEngine.CoreModule	UnityEngine.Vector2	get_right	UnityEngine.Vector2()
 M	UnityEngine.CoreModule	UnityEngine.Vector2	get_up	UnityEngine.Vector2()
 M	UnityEngine.CoreModule	UnityEngine.Vector2	get_zero	UnityEngine.Vector2()
+M	UnityEngine.CoreModule	UnityEngine.Vector2	op_Implicit	UnityEngine.Vector2(UnityEngine.Vector3)
 M	UnityEngine.CoreModule	UnityEngine.Vector2	op_Inequality	System.Boolean(UnityEngine.Vector2,UnityEngine.Vector2)
 M	UnityEngine.CoreModule	UnityEngine.Vector2	op_Subtraction	UnityEngine.Vector2(UnityEngine.Vector2,UnityEngine.Vector2)
 M	UnityEngine.CoreModule	UnityEngine.Vector3	Dot	System.Single(UnityEngine.Vector3,UnityEngine.Vector3)

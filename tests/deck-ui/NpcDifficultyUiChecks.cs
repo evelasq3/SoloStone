@@ -2,6 +2,7 @@ internal static class NpcDifficultyUiChecks
 {
     internal static void Run(Action<bool, string> check)
     {
+        check(NpcDifficultyIds.IsSelectable(NpcDifficultyIds.Extreme), "Extreme is offered in the Ranked difficulty picker");
         string selected = NpcDifficultyIds.NewSaveDefault;
         foreach (string id in NpcDifficultyIds.All)
         {

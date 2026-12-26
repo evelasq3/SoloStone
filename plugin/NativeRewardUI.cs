@@ -163,6 +163,10 @@ internal static class NativeRewardUI
     // HarmonyX runs every prefix: a key an earlier one took is not handled again.
     private static bool BeforeRewardEscape(ref bool __result, bool __runOriginal)
     {
+        if (__runOriginal && NativeOpponentFilterUI.IsOpen)
+        {
+            NativeOpponentFilterUI.Close(); __result = true; return false;
+        }
         if (!__runOriginal) return false;
         if (NativeAchievementToast.Active || NativeResultsUI.BlocksEscape) { __result = true; return false; }
         // In the picker Escape normally opens the game menu. Give an open season reveal

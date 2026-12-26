@@ -61,7 +61,7 @@ internal sealed class DeckStats
     {
         internal string Result;
         internal LocalMatchCardStats Cards;
-        // The opponent's class when the card stats don't say (matches from before them): from the opponent's deck.
+        // A chosen opponent's starting class, or the class recorded by the ordinary match stats.
         internal string OpponentClass;
         internal bool Casual;
         internal string Opponent, Settled;
@@ -94,7 +94,7 @@ internal sealed class DeckStats
             else { if (won) stats.RankedWins++; else stats.RankedLosses++; }
             stats.Recent.Add(game);
             var cards = game.Cards;
-            string opponentClass = !string.IsNullOrEmpty(cards?.OpponentClass) ? cards.OpponentClass : game.OpponentClass;
+            string opponentClass = !string.IsNullOrEmpty(game.OpponentClass) ? game.OpponentClass : cards?.OpponentClass;
             if (!string.IsNullOrEmpty(opponentClass))
             {
                 if (!stats.ByClass.TryGetValue(opponentClass, out int[] record)) stats.ByClass[opponentClass] = record = new int[2];

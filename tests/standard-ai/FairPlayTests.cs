@@ -1,0 +1,250 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using SabberStoneCore.Enums;
+using SabberStoneCore.Model;
+using SabberStoneCore.Model.Entities;
+using SabberStoneCore.Tasks.PlayerTasks;
+using SoloStone.StandardAi;
+
+// The AI may only use what a player in its seat can see, as tests/classic-ai/FairPlayTests.cs checks for the Classic AI: whole games
+// are played; at every decision everything hidden is exchanged in a copy of the game (Twin), and a second player, which has only
+// ever seen such copies, must give the same answer: move, chance to win and number of search lines. The answer includes a refusal.
+// The other half: leaks planted on purpose must be caught, each kind of them.
+internal static class FairPlayTests
+{
+    private const int Lines = 24;
+
+    private sealed class Seat
+    {
+        internal readonly StandardPlayer Player = StandardPlayer.Create(Lines);
+        private int decisions;
+        private static int idsSeen;
+
+        // The same view that the live game hands over (BotDriver, SkilledPilot.Options). spoil: changes it on the way (a planted leak).
+        internal string Answer(Game game, Controller me, out BotAction move, Action<FairBotState> spoil = null)
+        {
+            var view = Matches.View(game, me, unchecked(997 * game.Turn + ++decisions * 31));
+            spoil?.Invoke(view);
+            move = null;
+            // Entity ids tell which place of the enemy's list a card had: none of a hidden card may reach the player.
+            int seat = me == game.Player1 ? 0 : 1;
+            var enemy = Bridge.See(view.FingerprintGame, seat, view.Memory, view.Facts.OpponentSecretCount).p[1 - seat];
+            if (enemy.h.Take(enemy.nh).Concat(enemy.d.Take(enemy.nd)).Any(c => c.id < 50000)) return "a hidden card's id " + ++idsSeen;
+            var decision = Player.Begin(view, out string reason);
+            if (decision == null) return "refused: " + reason;
+            while (!decision.IsDone) decision.Step();
+            move = decision.Best;
+            return move + " " + decision.Win.ToString("R") + " " + decision.Lines;
+        }
+    }
+
+    // A planted leak: something hidden in the real game shows in the view as a few points of damage on the own hero. What the twin
+    // does not change, or the comparison does not see, stays uncaught.
+    private static readonly KeyValuePair<string, Func<Controller, Controller, IEnumerable<object>>>[] Leaks =
+    {
+        Leak("enemy hand", (me, foe) => foe.HandZone.Select(c => (object)c.Card.Id)),
+        Leak("enemy Secrets", (me, foe) => foe.SecretZone.Where(c => c.IsSecret).Select(c => (object)c.Card.Id)),
+        Leak("enemy deck", (me, foe) => foe.DeckZone.Select(c => c.Card.Id).OrderBy(c => c, StringComparer.Ordinal)),
+        Leak("order of the enemy deck", (me, foe) => foe.DeckZone.Select(c => (object)c.Id)),
+        Leak("order of the own deck", (me, foe) => me.DeckZone.Select(c => (object)c.Id)),
+    };
+    private static KeyValuePair<string, Func<Controller, Controller,
+        IEnumerable<object>>> Leak(string name, Func<Controller, Controller, IEnumerable<object>> read) =>
+        new KeyValuePair<string, Func<Controller, Controller, IEnumerable<object>>>(name, read);
+    private static int Hash(IEnumerable<object> things)
+    {
+        uint h = 2166136261;
+        foreach (var thing in things) foreach (char c in thing + ";") h = (h ^ c) * 16777619;
+        return (int)(h % 1000003);
+    }
+
+    private sealed class Count
+    {
+        internal int Positions, Secret, Questions, Refused, Openings, Bad;
+        internal readonly int[] Changed = new int[Twin.Kinds.Length], Planted = new int[Leaks.Length], Caught = new int[Leaks.Length];
+        internal readonly List<string> Notes = new List<string>();
+    }
+
+    internal static bool WorkerTwins()
+    {
+        Twin.InFormat = OfflinePoolPolicy.Load().IsStandard;
+        var game = Matches.New(Matches.Decks["npc-hunter-face"], Matches.Decks["npc-recipe-manastorm-mage"], 8806, 1, true);
+        var changed = new int[Twin.Kinds.Length];
+        var random = new Random(8806);
+        int compared = 0;
+        for (int i = 0; i < 5; i++)
+        {
+            var me = game.CurrentPlayer;
+            if (me.Opponent.SecretZone.Count == 0 && me.Opponent.HeroClass == CardClass.MAGE)
+            {
+                var secret = Cards.All.First(c => c.IsSecret && c.Collectible && c.Class == CardClass.MAGE && Twin.InFormat(c));
+                Entity.FromCard(me.Opponent, secret, zone: me.Opponent.SecretZone);
+            }
+            var twin = Twin.Of(game, me.PlayerId, random.Next(), Twin.Kinds, changed);
+            GoldenDecision ThroughWorker(Game position, Controller player) => NeuralTwinWorker.Run(Matches.View(position, player, 17),
+                StandardPlayer.Create(Lines), Lines);
+            var first = ThroughWorker(game, me);
+            var other = ThroughWorker(twin, Twin.Player(twin, me.PlayerId));
+            if (!first.Action.Equals(other.Action) || first.Value != other.Value || first.Nodes != other.Nodes)
+                throw new InvalidOperationException("Violet Hold worker twin mismatch: " + first.Action + " / " + other.Action);
+            if (!me.Options().Any(t => first.Action.Equals(BotAction.From(t))))
+                throw new InvalidOperationException("Violet Hold worker selected an illegal action.");
+            compared++;
+            if (!game.Process(EndTurnTask.Any(me))) throw new InvalidOperationException("End turn rejected.");
+        }
+        Console.WriteLine("PASS Violet Hold worker twins: " + compared + " decisions; changes " + string.Join(", ", changed));
+        return changed.All(n => n > 0);
+    }
+
+    internal static bool Run(int games = 24, int first = 0)
+    {
+        Twin.InFormat = OfflinePoolPolicy.Load().IsStandard;
+        var count = new Count();
+        Parallel.For(first, first + games, new ParallelOptions { MaxDegreeOfParallelism = 1 }, g =>
+        {
+            var one = Play(g);
+            lock (count) Add(count, one);
+        });
+        Console.WriteLine("      " + count.Positions + " positions, " + count.Secret + " with a face-down enemy Secret, " + count.Questions
+            + " questions, " + count.Refused + " refused, " + count.Openings
+            + " opening hands; changed " + string.Join(", ", Twin.Kinds.Select((k, i) => k + " x" + count.Changed[i])));
+        Console.WriteLine("      planted leaks caught: "
+            + string.Join(", ", Leaks.Select(l => l.Key).Select((k, i) => k + " " + count.Caught[i] + " of " + count.Planted[i])));
+        foreach (string note in count.Notes.Take(12)) Console.WriteLine("      LEAK " + note);
+        bool sees = true;
+        for (int i = 0; i < count.Planted.Length; i++) sees &= count.Planted[i] > 0 && count.Caught[i] * 10 >= count.Planted[i] * 8;
+        bool enough = count.Positions >= 40 * games && count.Secret > games && count.Questions > games && count.Changed.All(n => n > 0);
+        if (!enough) Console.WriteLine("      too little was tested");
+        if (!sees) Console.WriteLine("      a planted leak goes unnoticed");
+        return count.Bad == 0 && sees && enough;
+    }
+
+    private static void Add(Count to, Count one)
+    {
+        to.Positions += one.Positions;
+        to.Secret += one.Secret;
+        to.Questions += one.Questions;
+        to.Refused += one.Refused;
+        to.Openings += one.Openings;
+        to.Bad += one.Bad;
+        to.Notes.AddRange(one.Notes);
+        for (int i = 0; i < to.Changed.Length; i++) to.Changed[i] += one.Changed[i];
+        for (int i = 0; i < to.Planted.Length; i++) { to.Planted[i] += one.Planted[i]; to.Caught[i] += one.Caught[i]; }
+    }
+
+    private static readonly Lazy<NpcDeckEntry[]> lists = new Lazy<NpcDeckEntry[]>(() =>
+        Matches.Decks.Values.Where(d => d.Admission == "admitted").OrderBy(d => d.Id, StringComparer.Ordinal).ToArray());
+    // A list whose class has Secrets, with those of today's Standard in the place of its first cards.
+    private static NpcDeckEntry Hiding(Random random)
+    {
+        var secrets = Cards.All.Where(c => c.IsSecret && c.Collectible && Twin.InFormat(c) && c.Class != CardClass.NEUTRAL)
+            .OrderBy(c => c.Id, StringComparer.Ordinal).ToArray();
+        var from = lists.Value.Where(d => d.Sideboards.Count == 0 && secrets.Any(c => c.Class.ToString() == d.Class)).ToArray();
+        var deck = from[random.Next(from.Length)];
+        var own = secrets.Where(c => c.Class.ToString() == deck.Class).SelectMany(c => new[] { c.Id, c.Id }).Take(10).ToList();
+        var cards = own.Concat(deck.ExpandedCardIds().Where(id => !own.Contains(id)).Skip(own.Count)).Take(30);
+        return new NpcDeckEntry(deck.Id, 1, deck.Name, deck.Class, deck.Hero, deck.Origin, deck.Admission, deck.PlanId, deck.Tags,
+            deck.Source, cards.GroupBy(c => c).Select(g => new NpcDeckCard(g.Key, g.Count())), deck.Sideboards);
+    }
+
+    private static Count Play(int number)
+    {
+        var count = new Count();
+        var random = new Random(4000 + number);
+        // In two games of three one seat holds many Secrets.
+        var decks = new[] { lists.Value[random.Next(lists.Value.Length)], lists.Value[random.Next(lists.Value.Length)] };
+        if (number % 3 != 2) decks[0] = Hiding(random);
+        if (random.Next(2) == 0) Array.Reverse(decks);
+        var game = Matches.New(decks[0], decks[1], 100 + number, 1 + random.Next(2));
+        var seats = new[] { game.Player1, game.Player2 };
+        var real = new[] { new Seat(), new Seat() };
+        var blind = new[] { new Seat(), new Seat() };
+        void Bad(string what)
+        {
+            count.Bad++;
+            count.Notes.Add("game " + number + " (" + decks[0].Id + ", " + decks[1].Id + ") turn " + game.Turn + ": " + what);
+        }
+        for (int i = 0; i < 2; i++)
+        {
+            var twin = Twin.Of(game, seats[i].PlayerId, random.Next(), Twin.Kinds, null);
+            var keep = real[i].Player.Mulligan(new Matches.Opening(Matches.Offer(game, seats[i], decks[i])), seats[i].Hero.Card.Class)
+                .ToList();
+            var same = blind[i].Player.Mulligan(new Matches.Opening(Matches.Offer(twin, Twin.Player(twin, seats[i].PlayerId), decks[i])),
+                seats[i].Hero.Card.Class);
+            count.Openings++;
+            if (!keep.SequenceEqual(same)) Bad("the opening hand depends on hidden cards");
+            if (!game.Process(ChooseTask.Mulligan(seats[i], keep))) throw new InvalidOperationException("mulligan rejected");
+        }
+        if (game.Step == Step.BEGIN_MULLIGAN) game.MainBegin();
+        for (int moves = 0; game.State != State.COMPLETE && moves < 250; moves++)
+        {
+            var acting = seats[0].Choice != null ? seats[0] : seats[1].Choice != null ? seats[1] : game.CurrentPlayer;
+            int i = acting == seats[0] ? 0 : 1;
+            var foe = seats[1 - i];
+            bool secrets = foe.SecretZone.Any(c => c.IsSecret);
+            int seed = random.Next();
+            var twin = Twin.Of(game, acting.PlayerId, seed, Twin.Kinds, count.Changed);
+            var shadow = Twin.Player(twin, acting.PlayerId);
+            if (moves % 6 == 0 || secrets && moves % 2 == 0) Plant(count, game, acting, twin, shadow);
+            string answer = real[i].Answer(game, acting, out BotAction move), other = blind[i].Answer(twin, shadow, out _);
+            count.Positions++;
+            if (secrets) count.Secret++;
+            if (acting.Choice != null) count.Questions++;
+            if (answer != other)
+                Bad(answer + " / " + other + "; because of " + Cause(game, acting.PlayerId, seed) + "; seen " + Seen(game, acting, twin));
+            var options = acting.Options();
+            // Where the AI would leave, the game goes on with any legal move, to see more positions.
+            if (move == null) { count.Refused++; move = BotAction.From(options[random.Next(options.Count)]); }
+            if (!Matches.Submit(game, options.First(t => move.Equals(BotAction.From(t)))))
+                throw new InvalidOperationException("illegal: " + move);
+        }
+        return count;
+    }
+
+    private static void Plant(Count count, Game game, Controller me, Game twin, Controller shadow)
+    {
+        for (int k = 0; k < Leaks.Length; k++)
+        {
+            // Only where the hidden thing really differs between the two games.
+            if (Shown(k, me) == Shown(k, shadow)) continue;
+            string a = Spoiled(game, me, k), b = Spoiled(twin, shadow, k);
+            if (a.StartsWith("refused") && b.StartsWith("refused")) continue;
+            count.Planted[k]++;
+            if (a != b) count.Caught[k]++;
+        }
+    }
+
+    private static string Spoiled(Game game, Controller me, int kind) => new Seat().Answer(game, me, out _, view =>
+    {
+        var hero = Twin.Player(view.FingerprintGame, me.PlayerId).Hero;
+        hero.Damage = Math.Min(hero.Damage + Shown(kind, me), hero.BaseHealth - 1);
+    });
+    private static int Shown(int kind, Controller me) => Hash(Leaks[kind].Value(me, me.Opponent)) % 7;
+
+    // What of the position the player got differs.
+    private static string Seen(Game game, Controller me, Game twin)
+    {
+        int seat = me == game.Player1 ? 0 : 1;
+        Sim Of(Game g)
+        {
+            var view = Matches.View(g, me, 1);
+            return Bridge.See(view.FingerprintGame, seat, view.Memory, view.Facts.OpponentSecretCount);
+        }
+        return Bridge.Diff(Of(game), Of(twin)) ?? "nothing";
+    }
+
+    // Which kind of hidden thing makes the difference, one at a time.
+    private static string Cause(Game game, int viewer, int seed)
+    {
+        string Of(string[] kinds)
+        {
+            var twin = Twin.Of(game, viewer, seed, kinds, null);
+            return new Seat().Answer(twin, Twin.Player(twin, viewer), out _);
+        }
+        string plain = Of(new string[0]);
+        var found = Twin.Kinds.Where(k => Of(new[] { k }) != plain).ToArray();
+        return found.Length > 0 ? string.Join(", ", found) : "what the player remembers";
+    }
+}

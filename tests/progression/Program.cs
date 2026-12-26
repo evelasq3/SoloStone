@@ -53,6 +53,15 @@ if (args.SequenceEqual(new[] { "--premium-tracks-only" }))
     return;
 }
 
+if (args.SequenceEqual(new[] { "--deck-record-only" }))
+{
+    string recordRoot = Path.Combine(Path.GetTempPath(), "hs-deck-record-" + Guid.NewGuid());
+    Directory.CreateDirectory(recordRoot);
+    try { DeckRecordChecks.Run(recordRoot); }
+    finally { Directory.Delete(recordRoot, true); }
+    return;
+}
+
 if (args.SequenceEqual(new[] { "--npc-difficulty-only" }))
 {
     string difficultyRoot = Path.Combine(Path.GetTempPath(), "hs-npc-difficulty-" + Guid.NewGuid());

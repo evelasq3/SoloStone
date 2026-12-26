@@ -5,6 +5,7 @@
   <PropertyGroup>
     <TargetFramework>net48</TargetFramework>
     <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <DefaultItemExcludes>$(DefaultItemExcludes);bin/**;obj/**</DefaultItemExcludes>
     <AssemblyName>HSNativeUIProbe</AssemblyName>
     <GameReferences Condition="'$(GameReferences)' == ''">$(MSBuildThisFileDirectory)../references/game</GameReferences>
@@ -80,6 +81,9 @@
     <Reference Include="Blizzard.T5.JobQueue"><HintPath>$(GameReferences)/Blizzard.T5.JobQueue.dll</HintPath><Private>false</Private></Reference>
     <Reference Condition="'$(EngineSource)' != 'true'" Include="SabberStoneCore"><HintPath>$(SabberStoneCorePath)</HintPath></Reference>
   </ItemGroup>
+  <ItemGroup Condition="'$(EngineSource)' != 'true'">
+    <Compile Remove="Npc/Classic/**/*.cs;Npc/Standard/**/*.cs" />
+  </ItemGroup>
   <ItemGroup Condition="'$(EngineSource)' == 'true'">
     <ProjectReference Include="../engine/SabberStoneCore/SabberStoneCore.csproj" SetTargetFramework="TargetFramework=netstandard2.1" Private="true" />
   </ItemGroup>
@@ -110,6 +114,9 @@
   <ItemGroup>
     <EmbeddedResource Condition="'$(EngineSource)' != 'true'" Include="../engine/SabberStoneCore/resources/Data/OfflinePoolCatalog.xml" LogicalName="SoloStone.Npc.OfflinePoolCatalog.xml" />
     <EmbeddedResource Include="../data/npc/classic-decks-v1.json" LogicalName="SoloStone.Npc.classic-decks-v1.json" />
+    <EmbeddedResource Include="../data/npc/classic-ai-net.txt" LogicalName="SoloStone.Npc.classic-ai-net.txt" />
+    <EmbeddedResource Include="../data/npc/classic-ai-mulligan.txt" LogicalName="SoloStone.Npc.classic-ai-mulligan.txt" />
+    <EmbeddedResource Include="../data/npc/standard-ai-*.txt" LogicalName="SoloStone.Npc.%(Filename)%(Extension)" />
     <EmbeddedResource Include="../data/npc/wild-decks-v1.json" LogicalName="SoloStone.Npc.wild-decks-v1.json" />
     <EmbeddedResource Include="../data/npc/decks-v1.json" LogicalName="SoloStone.Npc.decks-v1.json" />
     <!-- Run definitions (RunCatalog scans the SoloStone.Runs.* prefix); the reward table is not a definition, so it embeds

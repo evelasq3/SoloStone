@@ -165,3 +165,32 @@ internal static class PhoneHubButtonLayout
         return new DeckRect(right - buttonWidth, top - buttonHeight, buttonWidth, buttonHeight);
     }
 }
+
+// Casual uses the upper half of the ring, with Play inside the inactive center.
+internal static class CasualPickerLayout
+{
+    internal const float SlotY = 685, SlotWidth = 263, SlotHeight = 122, DragStart = 14;
+    internal const float DialInner = 111, DialOuter = 137;
+
+    internal static float DialFraction(float x, float y) => y < 0
+        ? (x < 0 ? 0 : 1)
+        : (float)(1 - Math.Atan2(y, x) / Math.PI);
+
+    internal static bool OnDial(float x, float y)
+    {
+        float radiusSquared = x * x + y * y;
+        return y >= -6 && radiusSquared >= (DialInner - 6) * (DialInner - 6)
+            && radiusSquared <= (DialOuter + 9) * (DialOuter + 9);
+    }
+
+    internal static int Strength(float x, float y) => (int)Math.Round(100 * DialFraction(x, y));
+    internal static bool OnSlot(float x, float y) =>
+        Math.Abs(x) <= SlotWidth / 2 && Math.Abs(y - SlotY) <= SlotHeight / 2;
+
+    internal static bool StartsDrag(float startX, float startY, float x, float y) =>
+        (x - startX) * (x - startX) + (y - startY) * (y - startY) >= DragStart * DragStart;
+
+    internal static float Unit(float playX, float playY, float screenWidth, float screenHeight) =>
+        Math.Min(screenHeight / 1080f, Math.Min((screenHeight - playY) / (SlotY + 150),
+            Math.Min(playX, screenWidth - playX) / 170f));
+}

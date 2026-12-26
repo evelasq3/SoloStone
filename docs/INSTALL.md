@@ -203,10 +203,28 @@ Guide, then Hand Chips and Counter Chips. A change applies at once.
 
 The settings are saved in `BepInEx\config\solostone.plugin.cfg` in the copy.
 
+## Opponents in Ranked and Casual
+
+Choose **NPC Difficulty** in **Options → SoloStone Options**. Easy, Medium and Hard use the established difficulty
+settings. Extreme uses a neural opponent in supported Ranked card pools and increases its strength as you climb.
+Extreme uses the Hard opponent in Wild and other unsupported pools.
+
+In the desktop Casual picker, **Opponent Settings** switches between Neural and Heuristic and filters the opponent
+catalog by class and archetype. The strength dial over **Play** saves your neural setting from 0 to 100. Its highlighted
+wedge appears once there is enough match history for a suggestion. Heuristic Casual uses your NPC Difficulty through
+Hard, as do formats without a neural model. On Phone, open **Opponent Settings** from **Options → SoloStone Options**
+while in the Casual picker to choose the opponent and adjust strength.
+
+Drag one of your playable saved decks or loaners into the opponent slot above your hero. The opponent uses that deck
+ahead of any filter. Drag it out or select **Clear deck** to return to the catalog. On Phone, select a deck in the picker
+and choose **Use selected deck as opponent** in Opponent Settings. The deck must be playable in the same format.
+When a filter has no eligible deck, Casual uses its usual catalog selection. Changing formats or leaving the picker
+clears the chosen deck and filter.
+
 ## Game language
 
 The game starts in English, or in a language your copy has if it has no English files. With Simplified Chinese
-(zhCN), the Change Profile and Report Issue buttons, save picker, save creation, Sandbox, Pace, NPC Difficulty
+(zhCN), the Change Profile and Report Issue buttons, save picker, save creation, Sandbox, Pace, NPC Difficulty, Casual Opponent Settings
 and issue report screens use Chinese. This also covers the SoloStone Options and Tracker Options panels and the
 Help popup with the Discord invite. Other menus and the card text described under "Known issues" may remain in English.
 

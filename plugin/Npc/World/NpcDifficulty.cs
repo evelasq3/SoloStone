@@ -5,7 +5,7 @@ using System.Linq;
 // Player-chosen NPC difficulty (owner 2026-11-15). Hard is today's NPCs, unchanged: every Hard path returns the encounter
 // the matchmaker built, untouched. Easy and Medium are "the ladder, shifted down": the matchmaker serves the opponents a player
 // ShiftStars stars lower would meet (deck band and rating target), with a Core step below Bronze (the class's Core starter
-// deck) and a beginner boost on the NPC's play that fades as the player climbs. Extreme is shown but locked (no AI yet).
+// deck) and a beginner boost on the NPC's play that fades as the player climbs. Extreme uses Hard deck shaping and its own Ranked pilot policy.
 // NPCs are displayed at the player's rank (DisplayShift); every Elo update still uses the NPC's real rating.
 // Naturalness floors: lethalMiss never applies under SkillCatalog.MinMissableLethalActions, mistakes stay the guarded
 // SkilledPilot kinds (each one a real candidate within maxValueLoss), and the plan search never drops below MinPlanNodes.
@@ -57,7 +57,7 @@ public sealed class NpcDifficultyLevel
     { Id = id; Name = name; Summary = summary; Locked = locked; ShiftStars = shiftStars; SoftKeep = softKeep;
       Bottom = bottom; Top = top; }
 
-    // Hard (and the locked Extreme, which never reaches a match) change nothing.
+    // Hard and Extreme use the full ladder deck and rating rules.
     public bool IsHard => ShiftStars == 0 && Bottom == null;
     public double ShiftRating => ShiftStars * LadderRules.RatingPerStar;
     public double DisplayShift => IsHard ? 0 : ShiftRating;
@@ -130,7 +130,7 @@ public sealed class NpcDifficultyLevel
 }
 
 // The four levels. Rows are code (like GrindTiers); tune Easy and Medium here, never Hard. Starting values are the design's
-// (private/docs/roadmap/2026-11-15-npc-difficulty.md) until the sim round replaces them.
+// original tuning until the sim round replaces them.
 public static class NpcDifficulties
 {
     public const string EasyId = NpcDifficultyIds.Easy, MediumId = NpcDifficultyIds.Medium, HardId = NpcDifficultyIds.Hard,

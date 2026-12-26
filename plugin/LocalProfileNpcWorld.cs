@@ -43,7 +43,10 @@ public sealed partial class LocalProfile
         LocalAchievementPendingContext achievementContext, string mode, System.Action<LocalMatchRecord> launch,
         LocalPlacementOpponent placementOpponent = null)
     {
+        if (launch == null) throw new System.ArgumentNullException(nameof(launch));
         ArmNpcDifficulty(encounter?.Difficulty);
+        if (CasualRules.IsCasual(mode) && encounter?.Reason == CasualOpponent.ChosenReason)
+            ArmChosenOpponent(encounter.Deck.Name, encounter.Deck.Class);
         return BeginLaunch(deck, opponent, seed, encounter?.Npc?.Id, encounter?.Deck?.Id, encounter?.Rating, achievementContext, mode, launch, placementOpponent);
     }
 }

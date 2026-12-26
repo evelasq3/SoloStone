@@ -268,6 +268,7 @@ internal static partial class Program
         if (args.Contains("--bonus-only")) { Unpinned_BonusEffectsHistory(); return; }
         if (args.Length == 2 && args[0] == "--spell-healing-review") { SpellHealingReviewProof(args[1]); return; }
         if (args.Contains("--payloads-only")) { StoredPayloadProjection(); return; }
+        if (args.Contains("--npc-neural-only")) { NpcTurnRunnerTests.NeuralAuthorization(); return; }
         if (args.Contains("--npc-runner-only")) { NpcTurnRunnerTests.Run(); return; }
         if (args.Contains("--lotus-npc-only")) { NpcTurnRunnerTests.LotusTroublemakerKeepsNpcPlaying(); return; }
         if (args.Contains("--npc-settle-only")) { NpcPresentationTests.AnimationSettle(); return; }
@@ -432,6 +433,7 @@ internal static partial class Program
         HandTargetChoiceHistory();
         ChoiceToolsNative();
         NpcTurnRunnerTests.Run();
+        NpcTurnRunnerTests.NeuralAuthorization();
         NpcPresentationTests.Run();
         NpcWorldIntegrationTests.Run();
         ConcedeFinishesThroughEngine();

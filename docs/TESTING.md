@@ -67,6 +67,27 @@ The adjacent `.actions` file records individual moves. To audit passes on select
 `--classic-bench-audit` with a separate output path. It searches for lethal before each end turn
 and records a witness only when the line also wins on an exact copy of the authoritative position.
 
+### Neural opponent checks
+
+Run the client-free worker and Violet Hold checks with `python3 tests/run.py --suite classic-ai --suite standard-ai`.
+With an authentic local Classic catalog configured, run `classic-ai-client` for the Classic model checks.
+The Classic test executable also accepts `--rules <games> <seed>` and `--fair-play`. The Standard executable accepts
+`rules <games> <seed>` and `fair <games> <first>`.
+
+The policy benches run mirrored deals through the same strength tuning, NPC runner, worker, and bounded fallback as play.
+Each headerless schedule row has eight tab-separated fields. Use the game label, deck 1 ID, deck 2 ID, seed, first seat
+(1 or 2), neural seat (1 or 2), strength (0–100), and heuristic opponent skill ID such as `master`. Keep the seed, decks
+and first seat fixed in the paired row and flip the neural seat. Each pair then tests both decks from identical openings.
+
+```text
+dotnet run -c Release --project tests/npc-world/NpcWorldTests.csproj -- --classic-neural-bench schedule.tsv results.tsv
+dotnet run -c Release --project tests/standard-ai/StandardAiTests.csproj -- bench schedule.tsv results.tsv
+```
+
+Results include the winner, neural moves, policy weakening, runtime fallback reasons, mulligan fallbacks, soft stops and decision latency.
+The benches use headless games, so the timings exclude client animation and input waits. Use a separate results file per
+format and policy. A completed schedule row is skipped on a rerun.
+
 ## Two tiers
 
 | Tier | Needs | Where it runs |

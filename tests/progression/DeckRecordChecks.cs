@@ -13,6 +13,7 @@ internal static class DeckRecordChecks
         Fold();
         TextFormat();
         Settlement(root);
+        ChosenOpponent(root);
         var path = Path.Combine(root, "legacy-deck-stats.xml");
         using (var p = new LocalProfile(path))
         {
@@ -65,6 +66,36 @@ internal static class DeckRecordChecks
         var settled = p.Settle(m.Id, result, 10, conceded);
         p.AcknowledgeRewardPresentation(m.Id);
         return settled;
+    }
+
+    static void ChosenOpponent(string root)
+    {
+        string path = Path.Combine(root, "chosen-opponent-deck-stats.xml");
+        const string name = "火焰 <b>Mage</b>";
+        const string opponent = "npc-own-custom-01234567";
+        using (var profile = new LocalProfile(path))
+        {
+            var chosen = profile.CreateDraft(name, "HERO_08");
+            profile.ArmChosenOpponent(chosen.Name, "MAGE");
+            var match = profile.Begin("mage", opponent, 20, "npc.g.0001", opponent, 1450, CasualRules.Mode);
+            Check(match.ChosenOpponent.Name == name && match.ChosenOpponent.Class == "MAGE", "chosen name and class captured at start");
+            profile.SaveDraft(chosen.Id, "Renamed", chosen.Hero, chosen.Cards, chosen.SortOrder);
+            var settled = profile.Settle(match.Id, "Won", 10, false, cardStats: new LocalMatchCardStats { OpponentClass = "WARRIOR" });
+            profile.AcknowledgeRewardPresentation(settled.Id);
+            Check(profile.DeckStatsFor("mage").Recent.Single().Opponent == name && profile.DeckStatsFor("mage").ByClass.ContainsKey("MAGE"),
+                "chosen stats preserve starting name and class across a rename and hero replacement");
+            profile.DeleteDraft(chosen.Id);
+            Play(profile, "mage", "Won", 21);
+        }
+        using (var profile = new LocalProfile(path))
+        {
+            var stats = profile.DeckStatsFor("mage");
+            var casual = stats.Recent.Single(row => row.Casual);
+            Check(casual.Opponent == name && casual.OpponentClass == "MAGE", "deleted chosen deck still appears on reopen");
+            var ranked = stats.Recent.Single(row => !row.Casual);
+            Check(!string.IsNullOrEmpty(ranked.Opponent) && ranked.OpponentClass == "WARRIOR"
+                && profile.History.Last().ChosenOpponent == null, "ordinary Ranked stats retain their catalog opponent");
+        }
     }
 
     static void Settlement(string root)

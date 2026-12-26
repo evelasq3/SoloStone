@@ -94,6 +94,7 @@ internal static class NativeUiTree
             Name(tray.m_backButton, "picker.back"); Name(tray.m_collectionButton, "picker.collection");
             Name(NativeRematchUI.Button, NativeRematchUI.Id);
             Name(NativeDeckPickerGuide.Button, NativeDeckPickerGuide.Id);
+            Name(NativeCasualOpponentUI.Settings, NativeCasualOpponentUI.SettingsId);
             if (tray is DeckPickerTrayDisplay pages)
             {
                 Name(PickerLeft?.GetValue(pages) as PegUIElement, "picker.prev"); Name(PickerRight?.GetValue(pages) as PegUIElement, "picker.next");

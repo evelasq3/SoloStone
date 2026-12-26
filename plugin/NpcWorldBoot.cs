@@ -65,8 +65,29 @@ internal static class NpcWorldBoot
                 limited?.Invoke("npc-world Wild catalog unavailable: " + failure.Message);
             }
         }
+#if ENGINE_SOURCE
+        if (installed) InstallNeuralModels();
+#endif
         return installed;
     }
+
+#if ENGINE_SOURCE
+    private static void InstallNeuralModels()
+    {
+        SoloStone.ClassicAi.ClassicPlayer.OpenNetwork = () => new StringReader(Read("SoloStone.Npc.classic-ai-net.txt"));
+        SoloStone.ClassicAi.ClassicPlayer.OpenMulligan = () => new StringReader(Read("SoloStone.Npc.classic-ai-mulligan.txt"));
+        SoloStone.ClassicAi.ClassicPlayer.ReadDecks = () => Read("SoloStone.Npc.classic-decks-v1.json");
+        if (ClassicCompatibility.Enabled) SoloStone.ClassicAi.ClassicAiMatch.Warm();
+
+        SoloStone.StandardAi.StandardPlayer.OpenNetwork = () => new StringReader(Read("SoloStone.Npc.standard-ai-net-1.txt")
+            + Read("SoloStone.Npc.standard-ai-net-2.txt"));
+        SoloStone.StandardAi.StandardPlayer.ReadWords = () => Read("SoloStone.Npc.standard-ai-words.txt");
+        SoloStone.StandardAi.StandardPlayer.ReadCounters = () => Read("SoloStone.Npc.standard-ai-counters.txt");
+        SoloStone.StandardAi.Meta.ReadDecks = () => Read("SoloStone.Npc.decks-v1.json");
+        if (SabberStoneCore.Model.OfflinePoolPolicy.Load().ActiveMetaId == SoloStone.StandardAi.StandardAiMatch.TrainedPool)
+            SoloStone.StandardAi.StandardAiMatch.Warm();
+    }
+#endif
 
     private static void InstallWild()
     {

@@ -1,8 +1,8 @@
 using System.Xml.Serialization;
 
 // NPC difficulty on the save (owner 2026-11-15, plugin/NpcDifficultyIds.cs): absent = Hard (every save made before the setting),
-// the Create save choice (default Medium) is written at creation, any selectable level can be set any time, Extreme is locked,
-// and each world match stamps the Easy/Medium level it began on (Hard matches stay byte-identical).
+// the Create save choice (default Medium) is written at creation, any selectable level can be set any time, Extreme is selectable,
+// and each world match stamps the selected level it began on (Hard matches stay byte-identical).
 internal static class NpcDifficultyChecks
 {
     private static readonly XmlSerializer Xml = new XmlSerializer(typeof(LocalProfileData));
@@ -19,7 +19,7 @@ internal static class NpcDifficultyChecks
     {
         Check(NpcDifficultyIds.All.SequenceEqual(new[] { "easy", "medium", "hard", "extreme" }), "four levels in order");
         Check(NpcDifficultyIds.Resolve(null) == "hard" && NpcDifficultyIds.NewSaveDefault == "medium", "absent = Hard, new saves Medium");
-        Check(!NpcDifficultyIds.IsSelectable("extreme") && NpcDifficultyIds.IsLocked("extreme") && NpcDifficultyIds.Summary("extreme") == "Coming later", "Extreme locked");
+        Check(NpcDifficultyIds.IsSelectable("extreme") && !NpcDifficultyIds.IsLocked("extreme") && NpcDifficultyIds.Summary("extreme").Contains("Neural"), "Extreme selectable");
         Reject<InvalidOperationException>(() => NpcDifficultyIds.Resolve("nightmare"));
 
         string dir = Path.Combine(root, "npc-difficulty"); Directory.CreateDirectory(dir);
@@ -61,7 +61,6 @@ internal static class NpcDifficultyChecks
             Check(profile.NpcDifficulty == "easy", "Create save choice survives reopen");
             byte[] bytes = File.ReadAllBytes(chosen);
             Check(!profile.SetNpcDifficulty("easy") && File.ReadAllBytes(chosen).SequenceEqual(bytes), "same level is idempotent");
-            Reject<ArgumentException>(() => profile.SetNpcDifficulty("extreme"));
             Reject<ArgumentException>(() => profile.SetNpcDifficulty("nightmare"));
             Check(File.ReadAllBytes(chosen).SequenceEqual(bytes), "refused changes leave bytes untouched");
 
@@ -81,10 +80,16 @@ internal static class NpcDifficultyChecks
             var legacy = profile.Begin("player-core-mage", "priest", 14);
             Check(legacy.NpcDifficulty == null, "a legacy opponent (no NPC) stamps nothing");
             profile.Settle(legacy.Id, "Won", 8, false); profile.AcknowledgeRewardPresentation(profile.History.Last().Id);
+            Check(profile.SetNpcDifficulty("extreme"), "Extreme can be selected on an existing save");
+            profile.ArmNpcDifficulty("extreme");
+            var extreme = profile.Begin("player-core-mage", "priest", 15, "npc.c", "npc-dragon-warrior", 1200);
+            Check(extreme.NpcDifficulty == "extreme", "Extreme is stamped at match start");
+            profile.Settle(extreme.Id, "Won", 8, false); profile.AcknowledgeRewardPresentation(extreme.Id);
         }
         using (var profile = new LocalProfile(chosen))
         {
-            Check(profile.NpcDifficulty == "hard" && profile.History.Count(m => m.NpcDifficulty == "easy") == 1, "level and stamps reopen");
+            Check(profile.NpcDifficulty == "extreme" && profile.History.Count(m => m.NpcDifficulty == "easy") == 1
+                && profile.History.Last().NpcDifficulty == "extreme", "level and stamps reopen");
         }
 
         foreach (int oldVersion in new[] { 15, 16 })
@@ -100,8 +105,8 @@ internal static class NpcDifficultyChecks
             Check(profile.History.Any(match => match.NpcDifficulty == NpcDifficultyIds.Easy), $"V{oldVersion} upgrade preserves match difficulty");
         }
 
-        // Unknown or locked values in a save are refused, never silently changed.
-        foreach (string bad in new[] { "extreme", "nightmare" })
+        // Unknown values in a save are refused, never silently changed.
+        foreach (string bad in new[] { "nightmare" })
         {
             string path = Path.Combine(dir, "bad-" + bad + ".xml");
             File.Copy(chosen, path);
@@ -112,6 +117,6 @@ internal static class NpcDifficultyChecks
             var stamped = Read(match); stamped.Matches.First(m => m.NpcDifficulty != null).NpcDifficulty = bad; Write(match, stamped);
             Reject<InvalidOperationException>(() => { using var _ = new LocalProfile(match); });
         }
-        Console.WriteLine("PASS NPC difficulty on the save: absent = Hard, new saves Medium, set any time, Extreme locked, match stamps");
+        Console.WriteLine("PASS NPC difficulty on the save: absent = Hard, new saves Medium, set any time, Extreme selectable, match stamps");
     }
 }

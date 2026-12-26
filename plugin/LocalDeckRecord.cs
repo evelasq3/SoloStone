@@ -69,11 +69,12 @@ public sealed partial class LocalProfile
     private static DeckStats.Game StatsGame(LocalMatchRecord match)
     {
         LocalDeck opponent = null;
-        try { opponent = LocalDecks.Get(match.NpcDeckId ?? match.Opponent); } catch (Exception) { }
+        if (match.ChosenOpponent == null)
+            try { opponent = LocalDecks.Get(match.NpcDeckId ?? match.Opponent); } catch (Exception) { }
         string opponentClass = null;
         try { if (opponent?.Hero != null) opponentClass = LocalDecks.HeroClass(opponent.Hero).ToString(); } catch (Exception) { }
-        return new DeckStats.Game { Result = match.Result, Cards = match.CardStats, OpponentClass = opponentClass,
-            Casual = CasualRules.IsCasual(match.Mode), Opponent = opponent?.Name, Settled = match.SettledUtc, Turns = match.Turns };
+        return new DeckStats.Game { Result = match.Result, Cards = match.CardStats, OpponentClass = match.ChosenOpponent?.Class ?? (string.IsNullOrEmpty(match.CardStats?.OpponentClass) ? opponentClass : match.CardStats.OpponentClass),
+            Casual = CasualRules.IsCasual(match.Mode), Opponent = match.ChosenOpponent?.Name ?? opponent?.Name, Settled = match.SettledUtc, Turns = match.Turns };
     }
 
     // The stats screen's decks: every deck the player still has that has a decided game, most played first. A deleted deck's
