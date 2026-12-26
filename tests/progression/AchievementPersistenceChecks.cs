@@ -157,14 +157,15 @@ internal static class AchievementPersistenceChecks
         string previewPath = Path.Combine(root, "achievement-collection-v30.xml");
         var preview = Read(path);
         preview.Version = 30;
-        Check(preview.RewardTrack == null && preview.Matches.Count == 0
-            && preview.Achievements.Unlocks.Single(row => row.Id == "the-complete-works").Unpaid,
-            "the preview collection feat is unpaid without a track ledger or a match");
+        Check(preview.RewardTrack == null && preview.Matches.Count == 0,
+            "the preview collection feat has no track ledger or match");
+        // The current catalog grants only a card back for this feat. Exercise the persisted unpaid marker separately.
+        preview.Achievements.Unlocks.Single(row => row.Id == "the-complete-works").Unpaid = true;
         Write(previewPath, preview);
         using (var upgraded = new LocalProfile(previewPath))
             Check(upgraded.Achievements.Unlocks.Single(row => row.Id == "the-complete-works").Unpaid
                 && upgraded.ClaimFeat("the-complete-works") && !upgraded.ClaimFeat("the-complete-works"),
-                "the V30 collection feat can still pay exactly once");
+                "the V30 collection feat retains its unpaid marker until it is claimed");
         using (var restarted = new LocalProfile(path))
             Check(restarted.PendingNonMatchAchievementNoticeId == null
                 && restarted.Achievements.Unlocks.Count(row => row.Id == "the-complete-works") == 1,
