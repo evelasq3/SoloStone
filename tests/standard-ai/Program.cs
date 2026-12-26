@@ -15,8 +15,10 @@ internal static class Program
             // What tests/run.py runs: everything below that can fail, in a few minutes.
             case null:
                 LocationTargetChecks.WelcomeHome();
+                LocationTargetChecks.BrokenRollout();
                 bool worker = FairPlayTests.WorkerTwins(), fair = FairPlayTests.Run(), rules = RulesCheck.Run();
                 return worker && fair && rules ? 0 : 1;
+            case "rollout-failure": LocationTargetChecks.BrokenRollout(); return 0;
             case "welcome-home": LocationTargetChecks.WelcomeHome(); return 0;
             case "worker-twins": return FairPlayTests.WorkerTwins() ? 0 : 1;
             case "fair": return FairPlayTests.Run(int.Parse(rest[0]), int.Parse(rest[1])) ? 0 : 1;

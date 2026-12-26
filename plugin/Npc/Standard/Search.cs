@@ -41,6 +41,7 @@ namespace SoloStone.StandardAi
         private Belief belief;
         private Node top;
         private bool[] usable;
+        private int[] successful;
         private int me, limit, dice, turn;
 
         internal Search(Net net) { this.net = net; }
@@ -63,6 +64,7 @@ namespace SoloStone.StandardAi
             limit = lines;
             dice = seed;
             Lines = Broken = 0;
+            successful = new int[n];
             if (tree.Count > MaxNodes) tree.Clear();
             ulong key = Key(root, me);
             if (!tree.TryGetValue(key, out top) || !Same(top.act, moves, n)) { top = Expand(root, out _); tree[key] = top; }
@@ -83,7 +85,13 @@ namespace SoloStone.StandardAi
             int move = Pick(top, true), z = unchecked(dice * 1000003 + top.n[move]);
             Lines++;
             // A rare mistake in a card's rules ends this line only; the move then counts as the position itself.
-            try { world.CopyFrom(root); belief.Deal(world, me, z); Line(move); }
+            try
+            {
+                world.CopyFrom(root);
+                belief.Deal(world, me, z);
+                Line(move);
+                successful[move]++;
+            }
             catch (Exception error) when (!(error is OutOfMemoryException))
             {
                 Broken++;
@@ -119,12 +127,13 @@ namespace SoloStone.StandardAi
         }
 
         /// The index of the best move so far: the most visited one.
-        internal int Best()
+        internal int Best(bool evaluatedOnly = false)
         {
             int best = Sure();
-            if (best >= 0) return best;
+            if (best >= 0 && (!evaluatedOnly || successful[best] > 0)) return best;
+            best = -1;
             for (int k = 0; k < top.act.Length; k++)
-                if (usable[k] && (best < 0 || top.n[k] > top.n[best] || top.n[k] == top.n[best] && top.n[k] > 0 && top.w[k] > top.w[best]))
+                if (usable[k] && (!evaluatedOnly || successful[k] > 0) && (best < 0 || top.n[k] > top.n[best] || top.n[k] == top.n[best] && top.n[k] > 0 && top.w[k] > top.w[best]))
                     best = k;
             return best;
         }

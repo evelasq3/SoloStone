@@ -46,7 +46,7 @@ namespace SoloStone.ClassicAi
             internal Search(ClassicDecision decision) { this.decision = decision; }
             public bool IsDone => decision.IsDone;
             public void Step() => decision.Step();
-            public BotAction Best => decision.Best;
+            public BotAction BestEvaluated => decision.IsDone || decision.Lines > 0 ? decision.Best : null;
             public double Win => decision.Win;
             public int Lines => decision.Lines;
             public string Text => decision.Text;

@@ -310,6 +310,16 @@ namespace SoloStone.StandardAi
         public void Step() { if (!forced) search.Step(); }
         // Legal in the view at any time after Begin. What it says last is what the player remembers as its move.
         public BotAction Best { get { int k = search.Best(); player.Chosen(position, moves[k]); return acts[k]; } }
+        public BotAction BestEvaluated
+        {
+            get
+            {
+                int k = search.Best(evaluatedOnly: !forced);
+                if (k < 0) return null;
+                player.Chosen(position, moves[k]);
+                return acts[k];
+            }
+        }
         public double Win => search.Win;
         internal int Usable => acts.Count(a => a != null);     // moves that the view offers, too (tests)
         public int Lines => search.Lines;

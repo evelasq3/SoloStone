@@ -2,6 +2,9 @@
 
 Select **Extreme** under Ranked opponent difficulty to play the neural opponent in constructed Classic. Its search budget grows with Ranked progress. In Classic Casual, select **Neural** in the opponent picker and use the strength dial. The queue defaults to **Heuristic** until you choose Neural. Classic uses the local Classic card catalog. [Classic catalog setup](TESTING.md#testing-the-default-classic-facts-overlay)
 
+Ranked Extreme uses neural search throughout the climb, with larger search budgets at higher ranks.
+The safety fallback remains available for unsupported positions and failed or late inference.
+
 ## What the opponent sees
 
 The neural pilot receives the public board and play history, its own hand and deck composition, and the number of opposing cards and face-down Secrets. A public opening-deal event identifies the original Coin until it leaves the hand. The pilot guesses hidden cards from public deck lists of the appropriate class in [classic-decks-v1.json](../data/npc/classic-decks-v1.json).

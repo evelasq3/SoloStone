@@ -22,4 +22,5 @@
     <ProjectReference Include="../../engine/SabberStoneCore/SabberStoneCore.csproj" />
   </ItemGroup>
 <ItemGroup><Compile Include="../../plugin/GrindTiers.cs" Link="GrindTiers.cs" /><Compile Include="../../plugin/NpcDifficultyIds.cs" Link="NpcDifficultyIds.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../plugin/NpcAiPolicy.cs" Link="NpcAiPolicy.cs" /></ItemGroup>
 </Project>

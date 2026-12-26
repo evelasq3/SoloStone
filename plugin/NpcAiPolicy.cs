@@ -52,6 +52,13 @@ public static class NpcAiPolicy
         return new NpcAiRequest(pool, Neural, 36 + 64 * starIndex / legendIndex, starIndex);
     }
 
+    public static NpcAiTuning Tune(NpcAiRequest request)
+    {
+        if (request == null) throw new ArgumentNullException(nameof(request));
+        var tuning = Tune(request.Pool, request.Strength);
+        return request.RankStars.HasValue ? new NpcAiTuning(tuning.Lines, tuning.SoftMilliseconds, 0) : tuning;
+    }
+
     // Provisional search parameters. Benchmarks use these same knobs so each pool can be tuned against measured outcomes.
     public static NpcAiTuning Tune(string pool, int strength)
     {

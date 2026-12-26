@@ -1187,7 +1187,7 @@ public sealed class NativeMatch
             && OfflinePoolPolicy.Load().ActiveMetaId == StandardAiMatch.TrainedPool;
         if (!classicNeural && !standard) return;
 
-        var tuning = NpcAiPolicy.Tune(NpcAi.Pool, NpcAi.Strength);
+        var tuning = NpcAiPolicy.Tune(NpcAi);
         neuralWeakening = tuning.WeakeningPercent;
         ClassicBrainSource source = classicNeural ? (ClassicBrainSource)ClassicAiMatch.Brain : StandardAiMatch.Brain;
         neuralPilot = new ClassicAiPilot(source, tuning.Lines, tuning.SoftMilliseconds);

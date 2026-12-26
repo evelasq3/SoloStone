@@ -50,6 +50,37 @@ internal static class LocationTargetChecks
         Console.WriteLine("PASS Welcome Home! maps and reopens its chosen location on either side");
     }
 
+    internal static void BrokenRollout()
+    {
+        var deck = Matches.Decks["npc-hunter-face"];
+        var game = Matches.New(deck, deck, 997, 1, true);
+        game.CurrentPlayer.BaseMana = 10;
+        game.CurrentPlayer.UsedMana = 0;
+        var player = StandardPlayer.Create(10);
+        Entity.FromCard(game.CurrentPlayer, Cards.FromId("CORE_CS2_231"), zone: game.CurrentPlayer.HandZone);
+        var view = Matches.View(game, game.CurrentPlayer, 10);
+        var offered = player.Begin(view, out string reason);
+        Check(offered != null && offered.Usable > 1,
+            "rollout fixture needs multiple mapped actions: " + (reason ?? offered?.Usable.ToString()));
+        int attempts = 0;
+        Action<Sim> abort = _ =>
+        {
+            attempts++;
+            throw new InvalidOperationException("planted simulator abort");
+        };
+        Library.Quiet.Add(abort);
+        bool fellBack = false;
+        try { NeuralTwinWorker.Run(view, player, 1); }
+        catch (SoloStone.ClassicAi.NeuralDecisionFailure error)
+            when (error.Message == "no completed evaluation within the search budget") { fellBack = true; }
+        finally { Library.Quiet.Remove(abort); }
+
+        Check(fellBack && attempts > 0, "an aborted Standard rollout yields no neural move, planted attempts=" + attempts + ", fallback=" + fellBack);
+        var result = NeuralTwinWorker.Run(Matches.View(game, game.CurrentPlayer, 10), StandardPlayer.Create(10), 1);
+        Check(result.Action != null && result.Nodes == 1, "a successful Standard rollout yields a neural move");
+        Console.WriteLine("PASS Standard worker distinguishes one aborted rollout from one successful rollout");
+    }
+
     private static void Check(bool test, string reason)
     {
         if (!test) throw new InvalidOperationException("Welcome Home!: " + reason);

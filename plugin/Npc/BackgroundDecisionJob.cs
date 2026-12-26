@@ -45,6 +45,7 @@ internal sealed class BackgroundDecisionJob : IGoldenDecisionJob, INpcThinkingCa
 
     private readonly IGoldenDecisionJob inner;
     private readonly IBoundedOffloadDecision bounded;
+    private readonly object boundedReservation = new object();
     private readonly Action<string> originalFaultReporter;
     private readonly List<string> bufferedFaults = new List<string>();
     private readonly object faultLock = new object();
@@ -287,8 +288,15 @@ internal sealed class BackgroundDecisionJob : IGoldenDecisionJob, INpcThinkingCa
 
                         // Publish workerOwnerNodes monotonically: commit on return (when not deferred) or in catch
                         // (matching NodeScheduler.Step charging faulting nodes) so SyncOffload never sees a rollback.
+                        if (bounded != null)
+                        {
+                            lock (boundedReservation)
+                            {
+                                if (Volatile.Read(ref workerState) != StateRunning) break;
+                                Volatile.Write(ref workerOwnerNodes, localOwnerNodes + 1);
+                            }
+                        }
                         pendingOwnerStep = true;
-                        if (bounded != null) Volatile.Write(ref workerOwnerNodes, localOwnerNodes + 1);
                         inner.StepNode();
                         pendingOwnerStep = false;
                         if (needsPlanCap)
@@ -486,7 +494,8 @@ internal sealed class BackgroundDecisionJob : IGoldenDecisionJob, INpcThinkingCa
 
     private void Abandon()
     {
-        Interlocked.Exchange(ref workerState, StateAbandoned);
+        lock (boundedReservation)
+            Interlocked.Exchange(ref workerState, StateAbandoned);
         ReleaseAbandonedWorker();
     }
 
@@ -521,7 +530,10 @@ internal sealed class BackgroundDecisionJob : IGoldenDecisionJob, INpcThinkingCa
                 return null;
             }
             if (state == StateAbandoned) return null;
-            if (Interlocked.CompareExchange(ref workerState, StateAbandoned, state) != state) continue;
+            lock (boundedReservation)
+            {
+                if (Interlocked.CompareExchange(ref workerState, StateAbandoned, state) != state) continue;
+            }
             lastStopCutWork = true;
             ReleaseAbandonedWorker();
             return null;

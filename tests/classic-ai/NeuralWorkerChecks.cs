@@ -21,6 +21,19 @@ internal static class NeuralWorkerChecks
         Check(NpcAiPolicy.Casual(NpcAiPolicy.VioletHold, NpcAiPolicy.Neural, 100).UseNeural, "Violet Hold Casual can request the model");
         Check(!NpcAiPolicy.Casual(NpcAiPolicy.VioletHold, NpcAiPolicy.Heuristic, 100).UseNeural, "Casual Heuristic stays selected");
 
+        foreach (string pool in new[] { NpcAiPolicy.Classic, NpcAiPolicy.VioletHold })
+        {
+            var low = NpcAiPolicy.Tune(NpcAiPolicy.Ranked(pool, NpcDifficultyIds.Extreme, 0, 100));
+            var high = NpcAiPolicy.Tune(NpcAiPolicy.Ranked(pool, NpcDifficultyIds.Extreme, 100, 100));
+            var mid = NpcAiPolicy.Tune(NpcAiPolicy.Casual(pool, NpcAiPolicy.Neural, 36));
+            var zero = NpcAiPolicy.Tune(NpcAiPolicy.Casual(pool, NpcAiPolicy.Neural, 0));
+            Check(low.WeakeningPercent == 0 && high.WeakeningPercent == 0
+                && low.Lines < high.Lines && low.SoftMilliseconds < high.SoftMilliseconds,
+                "Ranked Extreme scales the neural budget without deliberate weakening");
+            Check(zero.WeakeningPercent == 100 && mid.WeakeningPercent == 45 && mid.Lines == low.Lines,
+                "the Casual dial keeps its original blend");
+        }
+
         var normals = Enumerable.Repeat(Cards.FromId("CS2_231"), 30).ToList();
         var game = new Game(new GameConfig { Player1HeroClass = CardClass.MAGE, Player2HeroClass = CardClass.MAGE,
             Player1Deck = normals, Player2Deck = normals.ToList(), StartPlayer = 1, Shuffle = false, SkipMulligan = true });
@@ -89,9 +102,41 @@ internal static class NeuralWorkerChecks
             var cancelled = Wrap(view, end, new Search(end, () => { entered.Set(); release.Wait(2000); }));
             Start(cancelled);
             Check(entered.Wait(2000), "cancel fixture entered inference");
-            try { cancelled.StopOffload(); }
+            try
+            {
+                cancelled.StopOffload();
+                Check(cancelled.WorkerOwnerNodes == 1, "a blocked inference keeps its reserved owner node");
+            }
             finally { release.Set(); }
             Check(cancelled.Result == null && !cancelled.IsDone, "cancelled decision is discarded");
+        }
+
+        using (var beforeReservation = new ManualResetEventSlim())
+        using (var release = new ManualResetEventSlim())
+        {
+            var search = new Search(end);
+            var worker = Wrap(view, end, search, watchdogClock: () =>
+            {
+                if (Thread.CurrentThread.ManagedThreadId != main && search.Lines == 1 && !beforeReservation.IsSet)
+                {
+                    beforeReservation.Set();
+                    release.Wait(2000);
+                }
+                return Now();
+            });
+            Start(worker);
+            var task = (System.Threading.Tasks.Task)typeof(BackgroundDecisionJob)
+                .GetField("worker", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                .GetValue(worker);
+            Check(beforeReservation.Wait(2000), "worker reached the clock check before its second reservation");
+            try
+            {
+                worker.StopOffload();
+                Check(worker.WorkerOwnerNodes == 1, "abandonment observes the first reservation");
+            }
+            finally { release.Set(); }
+            Check(task.Wait(2000), "abandoned worker returned");
+            Check(worker.WorkerOwnerNodes == 1 && worker.Result == null, "abandonment prevents a late reservation");
         }
 
         StaleRunnerDrops(view, end);
@@ -109,6 +154,10 @@ internal static class NeuralWorkerChecks
         Check(evidence.PlayedNeuralPolicy, "a neural result with deliberate weakening counts");
         evidence.Observe(new GoldenDecision(end, 0, 0, 0, "Forced", "clock-cut", null, "fallback"));
         Check(!evidence.PlayedNeuralPolicy, "runtime fallback excludes the match from neural strength history");
+        var timedOutEvidence = new NeuralMatchEvidence();
+        timedOutEvidence.Observe(completed.Result);
+        timedOutEvidence.Observe(new GoldenDecision(end, 0, 0, 0, "Forced", null, null, "timeout"));
+        Check(!timedOutEvidence.PlayedNeuralPolicy, "a committed timeout excludes the match from neural strength history");
         OpeningWorker();
         WeakeningWorker(game, view, end);
         Coin(game, view);
@@ -279,12 +328,12 @@ internal static class NeuralWorkerChecks
     }
 
     private static BackgroundDecisionJob Wrap(FairBotState view, BotAction end, Search search, int nodes = 4,
-        double soft = 500, Func<double> clock = null)
+        double soft = 500, Func<double> clock = null, Func<double> watchdogClock = null)
     {
         var pilot = new ClassicAiPilot((out string reason) => { reason = null; return new Brain(search); }, 10, soft, clock);
         var raw = pilot.Begin(view, new[] { end });
         var job = (BackgroundDecisionJob)BackgroundDecisionJob.WrapIfEligible(raw, false, true, null, null);
-        job.ConfigureOffload(clock ?? Now, nodes, 0);
+        job.ConfigureOffload(watchdogClock ?? clock ?? Now, nodes, 0);
         return job;
     }
 
@@ -316,8 +365,9 @@ internal static class NeuralWorkerChecks
         internal Search(BotAction best, Action step = null, bool terminalAtRoot = false, bool completesLine = true, double win = .5)
         { Best = best; this.step = step; this.terminalAtRoot = terminalAtRoot; this.completesLine = completesLine; Win = win; }
         public bool IsDone => terminalAtRoot || Lines >= 10;
-        public void Step() { step?.Invoke(); if (completesLine) Lines++; }
-        public BotAction Best { get; }
+        public void Step() { step?.Invoke(); Lines++; }
+        private BotAction Best { get; }
+        public BotAction BestEvaluated => terminalAtRoot || Lines > 0 && completesLine ? Best : null;
         public double Win { get; }
         public int Lines { get; private set; }
         public string Text => "test";

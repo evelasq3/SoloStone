@@ -17,7 +17,7 @@ namespace SoloStone.ClassicAi
     {
         bool IsDone { get; }
         void Step();
-        BotAction Best { get; }
+        BotAction BestEvaluated { get; }
         double Win { get; }
         int Lines { get; }
         string Text { get; }
@@ -40,7 +40,7 @@ namespace SoloStone.ClassicAi
         {
             bool deliberateWeakening = decision.FallbackReason == ClassicAiPilot.PolicyWeakening;
             requestedMove |= decision.DriverKind == ClassicAiPilot.DriverKind || deliberateWeakening;
-            runtimeFallback |= decision.FallbackReason != null && !deliberateWeakening;
+            runtimeFallback |= decision.DriverKind == "timeout" || decision.FallbackReason != null && !deliberateWeakening;
         }
     }
 
@@ -132,13 +132,12 @@ namespace SoloStone.ClassicAi
                 bool exhausted = search.IsDone;
                 bool softCut = clock() - started >= softMilliseconds;
                 if (!exhausted && steps < limit && !softCut) return;
-                if (!exhausted && search.Lines <= 0)
-                    throw new NeuralDecisionFailure("no completed evaluation within the search budget");
-
                 // An evaluated single legal root move or proven Classic lethal can finish before a rollout.
-                var best = search.Best;
+                var best = search.BestEvaluated;
+                if (best == null)
+                    throw new NeuralDecisionFailure("no completed evaluation within the search budget");
                 double win = search.Win;
-                if (best == null || !legal.Contains(best) || double.IsNaN(win) || win < 0 || win > 1)
+                if (!legal.Contains(best) || double.IsNaN(win) || win < 0 || win > 1)
                     throw new NeuralDecisionFailure("no evaluated legal action");
                 double value = (win - .5) * 100;
                 var compared = new[] { new KeyValuePair<BotAction, double>(best, value) };

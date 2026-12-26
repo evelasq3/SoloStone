@@ -175,7 +175,10 @@ internal static class NpcTurnRunnerTests
         {
             NpcPilots.Factory = null;
             string[] baselineHand = null;
-            foreach (var request in new[] { heuristic, high, NpcAiPolicy.Casual(NpcAiPolicy.Classic, NpcAiPolicy.Neural, 100) })
+            var ranked = NpcAiPolicy.Ranked(NpcAiPolicy.VioletHold, NpcDifficultyIds.Extreme, 0, 100);
+            var zero = NpcAiPolicy.Casual(NpcAiPolicy.VioletHold, NpcAiPolicy.Neural, 0);
+            var middle = NpcAiPolicy.Casual(NpcAiPolicy.VioletHold, NpcAiPolicy.Neural, 36);
+            foreach (var request in new[] { heuristic, ranked, zero, middle, high, NpcAiPolicy.Casual(NpcAiPolicy.Classic, NpcAiPolicy.Neural, 100) })
             {
                 var rig = new NativeRig(profile.DeckId, false, ai: request, prepareEarly: request == high);
                 var game = rig.Match.Game;
@@ -186,9 +189,20 @@ internal static class NpcTurnRunnerTests
                 SabberStoneCore.Model.Entities.Entity.FromCard(bot, Cards.FromId("CS2_231"), zone: bot.HandZone);
                 rig.EndHumanTurn(false);
                 rig.Match.NpcAi = heuristic; // the active decision must still use the request captured at match start
-                var job = rig.Match.BeginNpcDecision(new GoldenContext(game.Turn, 1, 7, profile));
-                Check((job is IBoundedOffloadDecision) == (request == high),
+                int seed = Enumerable.Range(0, 100).First(i => NpcAiPolicy.Weaken(i, 45));
+                var job = rig.Match.BeginNpcDecision(new GoldenContext(game.Turn, 1, seed, profile));
+                bool supported = request == high || request == ranked || request == zero || request == middle;
+                Check((job is IBoundedOffloadDecision) == supported,
                     "only the captured request matching the constructed Violet Hold pool may use neural");
+                Check((job is SoloStone.ClassicAi.NeuralWeakeningJob) == (request == zero || request == middle),
+                    "low-rank Extreme uses neural search even on seeds that weaken the Casual pilot");
+                if (request == middle)
+                {
+                    int neuralSeed = Enumerable.Range(0, 100).First(i => !NpcAiPolicy.Weaken(i, 45));
+                    var neural = rig.Match.BeginNpcDecision(new GoldenContext(game.Turn, 2, neuralSeed, profile));
+                    Check(neural is IBoundedOffloadDecision && !(neural is SoloStone.ClassicAi.NeuralWeakeningJob),
+                        "the middle Casual dial still selects neural search on the other seeds");
+                }
 #if !SOLOSTONE_RELEASE
                 if (request == high)
                 {

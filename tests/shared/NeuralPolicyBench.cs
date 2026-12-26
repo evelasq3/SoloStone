@@ -101,7 +101,7 @@ internal static class NeuralPolicyBench
                 skill.Budget, deck.EffectivePlanId, fixes: new AiFixes().ForSoftmax(skill.Temperature));
             heuristic = SkilledPilot.Wrap(profile, skill, seed, plan);
             if (request?.UseNeural != true) return;
-            tuning = NpcAiPolicy.Tune(request.Pool, request.Strength);
+            tuning = NpcAiPolicy.Tune(request);
             neural = new ClassicAiPilot(brain, tuning.Lines, tuning.SoftMilliseconds);
         }
 
