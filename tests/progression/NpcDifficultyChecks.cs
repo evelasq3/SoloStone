@@ -87,17 +87,34 @@ internal static class NpcDifficultyChecks
             Check(profile.NpcDifficulty == "hard" && profile.History.Count(m => m.NpcDifficulty == "easy") == 1, "level and stamps reopen");
         }
 
+        // Settle a pre-Track pending match so the historical fixture has a real legacy receipt and matching balances.
+        string legacySource = Path.Combine(dir, "legacy-difficulty-source.xml");
+        string legacyMatchId;
+        using (var profile = new LocalProfile(legacySource))
+        {
+            profile.PersistNewProfile(new ProfileOptions { NpcDifficulty = NpcDifficultyIds.Easy });
+            profile.ArmNpcDifficulty(NpcDifficultyIds.Easy);
+            var match = profile.PaysGold(profile.Begin("player-core-mage", "priest", 17, "npc.b", "npc-dragon-warrior", 1200));
+            var settled = profile.Settle(match.Id, "Won", 8, false);
+            Check(settled.RewardVersion == LocalEconomy.ParticipationRewardVersion && settled.Track == null,
+                "migration fixture contains a pre-Track match receipt");
+            profile.AcknowledgeRewardPresentation(match.Id);
+            legacyMatchId = match.Id;
+        }
+
         foreach (int oldVersion in new[] { 15, 16 })
         {
             string migrate = Path.Combine(dir, $"v{oldVersion}-easy.xml");
-            var older = Read(chosen);
+            var older = Read(legacySource);
             older.Version = oldVersion;
             older.NpcDifficulty = NpcDifficultyIds.Easy;
             Write(migrate, older);
             using var profile = new LocalProfile(migrate);
             Check(Read(migrate).Version == LocalProfile.SaveVersion && profile.NpcDifficulty == NpcDifficultyIds.Easy,
                 $"V{oldVersion} upgrade preserves save difficulty");
-            Check(profile.History.Any(match => match.NpcDifficulty == NpcDifficultyIds.Easy), $"V{oldVersion} upgrade preserves match difficulty");
+            var match = profile.History.Single(row => row.Id == legacyMatchId);
+            Check(match.NpcDifficulty == NpcDifficultyIds.Easy && match.RewardVersion == LocalEconomy.ParticipationRewardVersion,
+                $"V{oldVersion} upgrade preserves match difficulty and receipt");
         }
 
         // Unknown or locked values in a save are refused, never silently changed.
