@@ -91,9 +91,9 @@ internal static class DeckRecordChecks
         {
             var stats = profile.DeckStatsFor("mage");
             var casual = stats.Recent.Single(row => row.Casual);
-            Check(casual.Opponent == name && casual.OpponentClass == "MAGE", "deleted chosen deck still appears on reopen");
+            Check(casual.Opponent == name && casual.EffectiveOpponentClass == "MAGE", "deleted chosen deck still appears on reopen");
             var ranked = stats.Recent.Single(row => !row.Casual);
-            Check(!string.IsNullOrEmpty(ranked.Opponent) && ranked.OpponentClass == "WARRIOR"
+            Check(!string.IsNullOrEmpty(ranked.Opponent) && ranked.EffectiveOpponentClass == "WARRIOR"
                 && profile.History.Last().ChosenOpponent == null, "ordinary Ranked stats retain their catalog opponent");
         }
     }
