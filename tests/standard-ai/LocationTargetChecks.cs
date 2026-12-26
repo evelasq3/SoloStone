@@ -81,6 +81,58 @@ internal static class LocationTargetChecks
         Console.WriteLine("PASS Standard worker distinguishes one aborted rollout from one successful rollout");
     }
 
+    internal static void MixedRollouts()
+    {
+        var deck = Matches.Decks["npc-hunter-face"];
+        var game = Matches.New(deck, deck, 997, 1, true);
+        game.CurrentPlayer.BaseMana = 10;
+        game.CurrentPlayer.UsedMana = 0;
+        Entity.FromCard(game.CurrentPlayer, Cards.FromId("CORE_CS2_231"), zone: game.CurrentPlayer.HandZone);
+        var sim = Bridge.Read(game, -1);
+        var moves = new int[Sim.MaxActs];
+        int count = sim.Legal(moves);
+        Check(count > 1, "mixed rollout fixture needs multiple moves");
+        var allowed = new bool[count];
+        bool failDeal = false;
+        var seeds = new System.Collections.Generic.List<int>();
+        using var input = StandardPlayer.OpenNetwork();
+        var search = new Search(StandardPlayer.Read(input), (world, belief, seat, seed) =>
+        {
+            seeds.Add(seed);
+            if (failDeal) throw new InvalidOperationException("planted deal failure");
+            belief.Deal(world, seat, seed);
+        });
+        var belief = new Belief();
+        belief.Update(sim, sim.cur);
+        search.Begin(sim, belief, moves, allowed, count, 16, 3);
+        allowed[0] = true;
+        search.Step();
+        allowed[0] = false;
+        allowed[1] = true;
+        search.Step();
+        Check(search.Broken == 0 && search.Best(true) == 1, "both moves have successful samples");
+        allowed[0] = true;
+        int best = search.Best(true), other = 1 - best;
+        double win = search.Win;
+        failDeal = true;
+        search.Step(); // A previous successful path must not receive another sample.
+        failDeal = false;
+        allowed[best] = false;
+        Action<Sim> abort = _ => throw new InvalidOperationException("planted partial line failure");
+        Library.Quiet.Add(abort);
+        try { search.Step(); search.Step(); }
+        finally { Library.Quiet.Remove(abort); }
+        allowed[best] = true;
+        Check(search.Lines == 5 && search.Broken == 3 && search.Win == win && search.Best(true) == best,
+            "failed preparation and partial paths leave confidence and selection unchanged");
+        Check(seeds[3] != seeds[4], "failed attempts still advance the selected move’s sample seed");
+        allowed[best] = false;
+        search.Step();
+        allowed[best] = true;
+        Check(search.Broken == 3 && search.Best(true) == other, "a subsequent completed sample can change the best move");
+        Console.WriteLine("PASS mixed Standard rollouts keep failed attempts out of confidence and selection");
+    }
+
     private static void Check(bool test, string reason)
     {
         if (!test) throw new InvalidOperationException("Welcome Home!: " + reason);

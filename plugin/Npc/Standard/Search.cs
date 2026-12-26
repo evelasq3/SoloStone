@@ -22,6 +22,7 @@ namespace SoloStone.StandardAi
             public int[] act;
             public float[] prior;
             public int[] n;
+            public int[] attempts;
             public double[] w;
             public int[] kill;
             public int visits;
@@ -31,6 +32,7 @@ namespace SoloStone.StandardAi
         }
 
         private readonly Net net;
+        private readonly Action<Sim, Belief, int, int> prepareWorld;
         private readonly Net.Pad pad = new Net.Pad();
         private readonly Dictionary<ulong, Node> tree = new Dictionary<ulong, Node>();
         private readonly Sim world = new Sim();
@@ -44,7 +46,11 @@ namespace SoloStone.StandardAi
         private int[] successful;
         private int me, limit, dice, turn;
 
-        internal Search(Net net) { this.net = net; }
+        internal Search(Net net, Action<Sim, Belief, int, int> prepareWorld = null)
+        {
+            this.net = net;
+            this.prepareWorld = prepareWorld ?? ((world, belief, seat, seed) => belief.Deal(world, seat, seed));
+        }
         internal int Lines { get; private set; }
         internal int Broken { get; private set; }      // lines that a mistake in a card's rules ended
         internal bool IsDone { get; private set; }
@@ -82,20 +88,20 @@ namespace SoloStone.StandardAi
         {
             if (IsDone) return;
             // Every first move meets the same sequence of guessed worlds, so moves are compared on equal luck.
-            int move = Pick(top, true), z = unchecked(dice * 1000003 + top.n[move]);
+            int move = Pick(top, true), z = unchecked(dice * 1000003 + top.attempts[move]++);
+            path.Clear();
             Lines++;
-            // A rare mistake in a card's rules ends this line only; the move then counts as the position itself.
+            // Failed worlds spend an attempt without contributing to the search statistics.
             try
             {
                 world.CopyFrom(root);
-                belief.Deal(world, me, z);
+                prepareWorld(world, belief, me, z);
                 Line(move);
                 successful[move]++;
             }
             catch (Exception error) when (!(error is OutOfMemoryException))
             {
                 Broken++;
-                foreach (var (at, k) in path) { at.n[k]++; at.w[k] += top.value; at.visits++; at.sum += top.value; }
                 // Often is another matter: then the estimate is worth nothing, and the usual AI takes over.
                 if (Broken > 20 && Broken > Lines / 10) throw new InvalidOperationException(Broken + " of " + Lines + " lines broke: "
                     + error.Message, error);
@@ -148,6 +154,7 @@ namespace SoloStone.StandardAi
             Array.Copy(legal, node.act, n);
             node.prior = new float[n];
             node.n = new int[n];
+            node.attempts = new int[n];
             node.w = new double[n];
             node.kill = new int[n];
             if (n > 1) { net.Policy(s, legal, n, prior, pad); Array.Copy(prior, node.prior, n); } else node.prior[0] = 1;
@@ -156,13 +163,17 @@ namespace SoloStone.StandardAi
 
         private void Line(int first)
         {
-            path.Clear();
             Node node = top;
             double v;
             while (true)
             {
                 if (node.ended) { v = node.visits > 0 ? PlayOn() : node.value; node.visits++; node.sum += v; break; }
-                int k = path.Count == 0 ? first : Pick(node, false);
+                int k = first;
+                if (path.Count != 0)
+                {
+                    k = Pick(node, false);
+                    node.attempts[k]++;
+                }
                 path.Add((node, k));
                 world.Do(node.act[k]);
                 if (world.winner >= 0) { v = world.winner == me ? 1 : world.winner == 2 ? .5 : 0; break; }
@@ -222,7 +233,7 @@ namespace SoloStone.StandardAi
             for (int k = 0; k < node.act.Length; k++)
             {
                 if (atRoot && !usable[k]) continue;
-                double q = node.n[k] > 0 ? node.w[k] / node.n[k] : fresh, u = q + weight * node.prior[k] / (1 + node.n[k]);
+                double q = node.n[k] > 0 ? node.w[k] / node.n[k] : fresh, u = q + weight * node.prior[k] / (1 + node.attempts[k]);
                 if (u > high) { high = u; best = k; }
             }
             return best;

@@ -16,9 +16,10 @@ internal static class Program
             case null:
                 LocationTargetChecks.WelcomeHome();
                 LocationTargetChecks.BrokenRollout();
+                LocationTargetChecks.MixedRollouts();
                 bool worker = FairPlayTests.WorkerTwins(), fair = FairPlayTests.Run(), rules = RulesCheck.Run();
                 return worker && fair && rules ? 0 : 1;
-            case "rollout-failure": LocationTargetChecks.BrokenRollout(); return 0;
+            case "rollout-failure": LocationTargetChecks.BrokenRollout(); LocationTargetChecks.MixedRollouts(); return 0;
             case "welcome-home": LocationTargetChecks.WelcomeHome(); return 0;
             case "worker-twins": return FairPlayTests.WorkerTwins() ? 0 : 1;
             case "fair": return FairPlayTests.Run(int.Parse(rest[0]), int.Parse(rest[1])) ? 0 : 1;
