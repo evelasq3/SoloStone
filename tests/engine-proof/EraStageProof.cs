@@ -20,6 +20,9 @@ internal static class EraStageProof
     private const string Original = "EX1_289";
     private const string Token = "FP1_002t";
     private const string RewindCard = "TIME_003";
+    private const string LocalReprint = "ERA_PROOF_REPRINT";
+    private const int LocalReprintDbf = 2_000_000_001;
+    private const int AlternateBodyDbf = 2_000_000_000;
     private const EraCardPools Main = EraCardPools.Deck | EraCardPools.Generation;
     private static readonly DateTime Release = new(2014, 7, 22);
     private static readonly DateTime Closes = Release.AddDays(7);
@@ -38,15 +41,29 @@ internal static class EraStageProof
 
     private static int SetOf(string id) => (int)Cards.FromId(id).Set;
 
+    private static Card Reissue(Card printing, string id, int dbfId)
+    {
+        var tags = printing.Tags.Select(pair => new Tag(pair.Key, pair.Value))
+            .Append(new Tag(GameTag.CARDNAME, printing.Name)).ToArray();
+        return new Card(id, dbfId, tags, new Dictionary<PlayReq, int>(printing.PlayRequirements),
+            printing.Entourage.ToArray(), printing.RefTags.Select(pair => new Tag(pair.Key, pair.Value)).ToArray())
+        {
+            Implemented = true
+        };
+    }
+
     private static Card[] Definitions(int cost)
     {
-        // Use installed printings from distant sets and make only the repeated ID's cost synthetic.
+        // Use installed printings from distant sets alongside authored balance and printing facts.
         var sets = new[] { SetOf(Body), SetOf(DatedCard), SetOf(LaterCard), SetOf(FarCard) };
+        var body = Cards.FromId(Body);
         var definitions = Cards.All.Where(card => card.Collectible && card.Implemented &&
                 card.Type == CardType.MINION && card.Class == CardClass.NEUTRAL && sets.Contains((int)card.Set))
             .Concat(Dependencies.Concat(new[] { Body, DatedCard, Excluded, LaterCard, FarCard, ClassCard,
                 Original, Reprint, RewindCard }).Select(Cards.FromId))
-            .DistinctBy(card => card.Id).Select(card => card.CloneForStage(card.Identity)).ToArray();
+            .DistinctBy(card => card.Id).Select(card => card.Id == Body && cost == 4
+                ? Reissue(card, Body, AlternateBodyDbf) : card.CloneForStage(card.Identity))
+            .Append(Reissue(body, LocalReprint, LocalReprintDbf)).ToArray();
         definitions.Single(card => card.Id == Body).SetPrintedCost(cost);
         return definitions;
     }
@@ -157,9 +174,9 @@ internal static class EraStageProof
     private static List<Card> Deck(ResolvedEraStage stage, CardClass heroClass)
     {
         // Put a cheap tested printing and the Rewind actor in the opening hand. Fill with distinct neutral minions.
-        var opening = new[] { Body, RewindCard }.Select(Cards.FromId);
-        return opening.Concat(stage.DeckCardIds.Except(new[] { Body, RewindCard, ClassCard, Reprint, Original })
-            .Where(id => stage.IsDeckLegal(id, heroClass)).Select(Cards.FromId)
+        var opening = new[] { Body, RewindCard }.Select(stage.FindCard);
+        return opening.Concat(stage.DeckCardIds.Except(new[] { Body, RewindCard, ClassCard, Reprint, Original, LocalReprint })
+            .Where(id => stage.IsDeckLegal(id, heroClass)).Select(stage.FindCard)
             .Where(card => card.Class == CardClass.NEUTRAL && card.Type == CardType.MINION))
             .DistinctBy(card => card.Identity).Take(30).ToList();
     }
@@ -209,6 +226,12 @@ internal static class EraStageProof
         int available = hero.RemainingMana;
         Check(game.Process(PlayCardTask.Any(hero, original)) && available - hero.RemainingMana == cost,
             "stage cost is charged by a normal play");
+        var print = game.EraStage.FindCard(LocalReprint);
+        var printing = game.MatchCard(print);
+        var form = printing.WithBaseStats(7, 8);
+        var alternate = Generic.DrawCard(hero, form);
+        Check(print.AssetId == LocalReprintDbf && print.IsSameCardAs(original.Card) &&
+            game.Process(PlayCardTask.Any(hero, alternate)), "an authored reprint plays through the normal entry point");
         if (game.EraStage.IsDeckLegal(FarCard))
         {
             var fireFly = Generic.DrawCard(hero, Cards.FromId(FarCard));
@@ -224,16 +247,33 @@ internal static class EraStageProof
         Reject<SerializationException>(() => Game.LoadSnapshot(snapshot, different), "custom snapshot loaded with another stage");
         var clone = game.CloneExact(history: true);
         var loaded = Game.LoadSnapshot(snapshot, matching);
+        Check(snapshot.SequenceEqual(loaded.SaveSnapshot()), "active Rewind snapshot round-trips exactly");
         foreach (var branch in new[] { game, clone, loaded })
         {
+            var spell = branch.HistoryFacts.Query.Plays().Single(play => play.EntityId == rewind.Id).Definition.Materialize();
+            Check(spell.Power?.PowerTask != null, "installed fallback callback materializes in a staged play history");
             Check(branch.EraStage.GameplayFingerprint == matching.EraStage.GameplayFingerprint &&
                 branch.OfflinePools.Hash == matching.EraStage.GameplayFingerprint &&
-                branch.IdEntityDic[original.Id].Card.Cost == cost, "clone and replay restore stage and exact printing");
+                branch.IdEntityDic[original.Id].Card.Cost == cost &&
+                branch.IdEntityDic[original.Id].Card.AssetId == matching.EraStage.FindCard(Body).AssetId,
+                "clone and replay restore stage and exact printing");
             RewindTestHelpers.AnswerRewind(branch);
             Check(branch.EraStage.GameplayFingerprint == matching.EraStage.GameplayFingerprint &&
                 branch.HistoryFacts.Query.StartedInDeck(original.Id, branch.Player1.Id) &&
                 branch.HistoryFacts.Query.Plays().Any(play => play.StartedInDeck) &&
                 branch.IdEntityDic[original.Id].Card.Cost == cost, "Rewind preserves stage, exact printing and starting-deck provenance");
+            var played = branch.HistoryFacts.Query.Plays().Single(play => play.EntityId == alternate.Id).Definition;
+            var restoredForm = branch.IdEntityDic[alternate.Id].Card;
+            var materialized = played.Materialize();
+            Check(materialized.AssetId == LocalReprintDbf && materialized.Identity == restoredForm.Identity &&
+                materialized.IsSameCardAs(branch.IdEntityDic[original.Id].Card) &&
+                restoredForm.ATK == 7 && restoredForm.Health == 8 && materialized.ATK == 7 && materialized.Health == 8 &&
+                !ReferenceEquals(materialized, restoredForm) && ReferenceEquals(played.ReadDefinition().StageOwner, branch.EraStage) &&
+                ReferenceEquals(branch.MatchCard(restoredForm), restoredForm) &&
+                ReferenceEquals(branch.MatchCard(materialized), materialized),
+                "restored and historical forms keep authored stats, copy identity and match ownership");
+            materialized.SetPrintedCost(9);
+            Check(played.Materialize().Cost == printing.Cost, "history forms are detached from caller mutations");
         }
         Check(game.HistoryFacts.CanonicalText() == clone.HistoryFacts.CanonicalText() &&
             game.HistoryFacts.CanonicalText() == loaded.HistoryFacts.CanonicalText() &&

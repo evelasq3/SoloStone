@@ -656,6 +656,12 @@ namespace SabberStoneCore.Model
         [NonSerialized] private int? _stageCopyIdentity;
         [field: NonSerialized] internal Formats.ResolvedEraStage StageOwner { get; set; }
 
+        internal void BindStageForm(Card printing)
+        {
+            StageOwner = printing.StageOwner;
+            _stageCopyIdentity = printing.Identity;
+        }
+
         internal Card CloneForStage(int copyIdentity)
         {
             var clone = Clone();

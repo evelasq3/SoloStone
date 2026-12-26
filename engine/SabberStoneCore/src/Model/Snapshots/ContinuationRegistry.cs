@@ -169,7 +169,7 @@ namespace SabberStoneCore.Model.Snapshots
             throw new NotSupportedException("Unsupported snapshot continuation: " + callback.Method.DeclaringType?.FullName + "." + callback.Method.Name);
         }
 
-        internal bool IsDefinition(string key) => _definitions.ContainsKey(key);
+        internal bool IsDefinition(string key) => _definitions.ContainsKey(key) || _fallback?.IsDefinition(key) == true;
         internal bool IsDefinition(Delegate callback) => _keys.ContainsKey(callback) || _fallback?.IsDefinition(callback) == true;
 
         internal string TaskKey(Type type) => _recipeKeys.TryGetValue(type, out string key) ? key :

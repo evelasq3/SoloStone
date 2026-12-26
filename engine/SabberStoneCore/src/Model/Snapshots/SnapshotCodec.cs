@@ -39,7 +39,8 @@ namespace SabberStoneCore.Model.Snapshots
         private OfflinePoolManifest _manifest;
         private readonly Dictionary<Type, object> _runtimeServices;
         private readonly bool? _runtimeLogging;
-        private enum Kind : byte { Null, Scalar, Reference, Object, Collection, Callback, CardDefinition, TaskRecipe, Bytes, StageDefinition }
+        private bool _inlineStageDefinitions;
+        private enum Kind : byte { Null, Scalar, Reference, Object, Collection, Callback, CardDefinition, TaskRecipe, Bytes, StageDefinition, StageCardForm }
 
         internal SnapshotCodec(Game rewindRuntime = null)
         {
@@ -57,12 +58,15 @@ namespace SabberStoneCore.Model.Snapshots
             byte version = card.HasBoardHistoryDisplays ? (byte)3 : card.HealthCostCondition != null ? (byte)2 :
                 card.Dormant == null && card.Shatter == null && card.HandProgress == null
                 && !card.CopyHandTrigger && !card.ExpiresOnHandExit && card.Power?.LocationActivation?.TargetCondition == null ? (byte)0 : (byte)1;
-            return EncodeDefinition(detached ? card.Clone() : card, version);
+            var stage = card.StageOwner;
+            return EncodeDefinition(detached && stage == null ? card.Clone() : card, version, stage);
         }
 
-        private static string EncodeDefinition(Card card, byte version)
+        private static string EncodeDefinition(Card card, byte version, ResolvedEraStage stage)
         {
-            var codec = new SnapshotCodec { _definitionVersion = version };
+            // History data records actual definition fields, and materialization must return a detached graph.
+            var codec = new SnapshotCodec { _definitionVersion = version, _inlineStageDefinitions = true };
+            if (stage != null) codec.UseManifest(stage.Manifest);
             using (var stream = new MemoryStream())
             using (codec._writer = new BinaryWriter(stream, Encoding.UTF8, true))
             {
@@ -71,20 +75,21 @@ namespace SabberStoneCore.Model.Snapshots
                 if (codec._definitionVersion > 1) { codec._writer.Write((byte)255); codec._writer.Write(codec._definitionVersion); }
                 codec.Write(card, 0);
                 // Detect extensions throughout nested recipes; retain old bytes when all new fields are default.
-                if (codec._definitionNeedsAdventureUpgrade) return EncodeDefinition(card, (byte)9);
-                if (codec._definitionNeedsLocationUpgrade) return EncodeDefinition(card, (byte)8);
-                if (codec._definitionNeedsDiscoverUpgrade) return EncodeDefinition(card, (byte)7);
-                if (codec._definitionNeedsTriggerUpgrade) return EncodeDefinition(card, (byte)6);
-                if (codec._definitionNeedsTargetingUpgrade) return EncodeDefinition(card, (byte)5);
-                if (codec._definitionNeedsUpgrade) return EncodeDefinition(card, (byte)4);
+                if (codec._definitionNeedsAdventureUpgrade) return EncodeDefinition(card, 9, stage);
+                if (codec._definitionNeedsLocationUpgrade) return EncodeDefinition(card, 8, stage);
+                if (codec._definitionNeedsDiscoverUpgrade) return EncodeDefinition(card, 7, stage);
+                if (codec._definitionNeedsTriggerUpgrade) return EncodeDefinition(card, 6, stage);
+                if (codec._definitionNeedsTargetingUpgrade) return EncodeDefinition(card, 5, stage);
+                if (codec._definitionNeedsUpgrade) return EncodeDefinition(card, 4, stage);
                 return Convert.ToBase64String(stream.ToArray());
             }
         }
-        internal static Card DecodeDefinition(string data)
+        internal static Card DecodeDefinition(string data, ResolvedEraStage stage = null)
         {
             var bytes = Convert.FromBase64String(data);
             if (bytes.Length > MaxBytes) throw new SerializationException("History definition exceeds size limit.");
             var codec = new SnapshotCodec { _definitionVersion = bytes.Length > 0 && bytes[0] == 255 ? (byte)1 : (byte)0 };
+            if (stage != null) codec.UseManifest(stage.Manifest);
             using (var stream = new MemoryStream(bytes, false))
             using (codec._reader = new BinaryReader(stream, Encoding.UTF8, true))
             {
@@ -102,6 +107,12 @@ namespace SabberStoneCore.Model.Snapshots
                 if (card == null || stream.Position != stream.Length) throw new SerializationException("Invalid history definition.");
                 return card;
             }
+        }
+
+        private void UseManifest(OfflinePoolManifest manifest)
+        {
+            _manifest = manifest;
+            _continuations = ContinuationRegistry.For(manifest);
         }
 
         internal byte[] Save(Game game, bool includeTurnStart = true)
@@ -124,8 +135,7 @@ namespace SabberStoneCore.Model.Snapshots
                 _writer.Write(typeof(Game).Module.ModuleVersionId.ToString("N"));
                 if (hasRunState || hasReveals || game.EnableCorpses) _writer.Write(game.EnableCorpses);
                 var manifest = game.OfflinePools ?? throw new SerializationException("Missing snapshot offline pool manifest.");
-                _manifest = manifest;
-                _continuations = ContinuationRegistry.For(manifest);
+                UseManifest(manifest);
                 _writer.Write(manifest.PolicyVersion);
                 _writer.Write(manifest.Hash);
                 Write(game, 0);
@@ -168,8 +178,7 @@ namespace SabberStoneCore.Model.Snapshots
                         throw new SerializationException("Snapshot offline pool policy/hash missing or mismatched.");
                     if (manifest.EraStage != null && !ReferenceEquals(manifest, restoreRoot?.OfflinePools))
                         manifest = manifest.EraStage.BindForMatch().Manifest;
-                    _manifest = manifest;
-                    _continuations = ContinuationRegistry.For(manifest);
+                    UseManifest(manifest);
                     var game = Read(0) as Game ?? throw new SerializationException("Snapshot root must be a game.");
                     if (version == 4) {
                         var reveals = Read(0) as Dictionary<int, PowerHistoryEntity>
@@ -280,16 +289,18 @@ namespace SabberStoneCore.Model.Snapshots
             if (depth > 256 || _written.Count > MaxItems) throw new NotSupportedException("Snapshot state exceeds graph limits.");
             if (value == null) { _writer.Write((byte)Kind.Null); return; }
             Type type = value.GetType();
+            var card = value as Card;
+            var stage = _manifest?.EraStage;
+            bool stageForm = stage != null && ReferenceEquals(card?.StageOwner, stage);
             // Legacy card scripts use reference equality (notably Kazakus exclusion sampling).
             // Only generated cards are materialized; catalogue identities must stay canonical.
-            if (value is Card scoped && _manifest?.EraStage != null &&
-                ReferenceEquals(scoped, _manifest.EraStage.Definition(scoped.Id)))
+            if (stageForm && !_inlineStageDefinitions && ReferenceEquals(card, stage.Definition(card.Id)))
             {
                 _writer.Write((byte)Kind.StageDefinition);
-                _writer.Write(scoped.Id);
+                _writer.Write(card.Id);
                 return;
             }
-            if (value is Card card && (ReferenceEquals(card, Card.CardGame) || ReferenceEquals(card, Card.CardPlayer) ||
+            if (card != null && (ReferenceEquals(card, Card.CardGame) || ReferenceEquals(card, Card.CardPlayer) ||
                 Cards.TryFromId(card.Id, out var installed) && ReferenceEquals(card, installed)))
             {
                 _writer.Write((byte)Kind.CardDefinition);
@@ -337,9 +348,12 @@ namespace SabberStoneCore.Model.Snapshots
                 _writer.Write(bytes);
                 return;
             }
-            _writer.Write((byte)(value is ISimpleTask ? Kind.TaskRecipe : Collection(type) ? Kind.Collection : Kind.Object));
-            if (value is ISimpleTask) _writer.Write(_continuations.TaskKey(type));
-            else WriteType(type);
+            _writer.Write((byte)(stageForm ? Kind.StageCardForm : value is ISimpleTask ? Kind.TaskRecipe : Collection(type) ? Kind.Collection : Kind.Object));
+            if (!stageForm)
+            {
+                if (value is ISimpleTask) _writer.Write(_continuations.TaskKey(type));
+                else WriteType(type);
+            }
             if (Collection(type))
             {
                 object[] items = ((IEnumerable)value).Cast<object>().ToArray();
@@ -462,9 +476,10 @@ namespace SabberStoneCore.Model.Snapshots
                 }
                 return result;
             }
-            if (kind != Kind.Scalar && kind != Kind.Object && kind != Kind.Collection && kind != Kind.TaskRecipe)
+            if (kind != Kind.Scalar && kind != Kind.Object && kind != Kind.Collection && kind != Kind.TaskRecipe && kind != Kind.StageCardForm)
                 throw new SerializationException("Invalid snapshot record kind.");
-            Type type = kind == Kind.TaskRecipe ? _continuations.TaskType(_reader.ReadString()) : ReadType();
+            Type type = kind == Kind.StageCardForm ? typeof(Card) :
+                kind == Kind.TaskRecipe ? _continuations.TaskType(_reader.ReadString()) : ReadType();
             if (kind == Kind.Scalar)
             {
                 if (!Scalar(type)) throw new SerializationException("Invalid snapshot scalar.");
@@ -533,6 +548,15 @@ namespace SabberStoneCore.Model.Snapshots
                     if (instance is Game && field.FieldType == typeof(Queue<LogEntry>)) value = _runtimeServices[typeof(Queue<LogEntry>)];
                 }
                 field.SetValue(instance, value);
+            }
+            if (kind == Kind.StageCardForm)
+            {
+                var card = (Card)instance;
+                // Copy identity comes from the pinned printing. The serialized fields keep the generated form.
+                var printing = _manifest?.EraStage?.Definition(card.Id);
+                if (printing == null || printing.AssetId != card.AssetId)
+                    throw new SerializationException("Unknown stage snapshot card form: " + card.Id);
+                card.BindStageForm(printing);
             }
             if (instance is GameConfig config && _runtimeLogging.HasValue) config.Logging = _runtimeLogging.Value;
             return binding;
