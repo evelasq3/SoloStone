@@ -25,7 +25,7 @@ namespace SoloStone.StandardAi
             public int[] attempts;
             public double[] w;
             public int[] kill;
-            public int failedMove = -1;
+            public bool[] failed;
             public int visits;
             public double sum;
             public float value;
@@ -44,7 +44,9 @@ namespace SoloStone.StandardAi
         private Belief belief;
         private Node top;
         private bool[] usable;
-        private int[] successful;
+        private int[] successful, freshKills;
+        private int completed;
+        private double completedValue;
         private int me, limit, dice, turn;
 
         internal Search(Net net, Action<Sim, Belief, int, int> prepareWorld = null)
@@ -56,7 +58,7 @@ namespace SoloStone.StandardAi
         internal int Broken { get; private set; }      // lines that a mistake in a card's rules ended
         internal bool IsDone { get; private set; }
         /// The chance to win that the search sees.
-        internal double Win => Sure() >= 0 ? 1 : top.visits > 0 ? top.sum / top.visits : top.value;
+        internal double Win => Sure() >= 0 ? 1 : completed > 0 ? completedValue / completed : top.value;
         internal float Value(Sim s, int v) => net.Value(s, v, pad);
         internal void Forget() => tree.Clear();
 
@@ -72,6 +74,9 @@ namespace SoloStone.StandardAi
             dice = seed;
             Lines = Broken = 0;
             successful = new int[n];
+            freshKills = new int[n];
+            completed = 0;
+            completedValue = 0;
             if (tree.Count > MaxNodes) tree.Clear();
             ulong key = Key(root, me);
             if (!tree.TryGetValue(key, out top) || !Same(top.act, moves, n)) { top = Expand(root, out _); tree[key] = top; }
@@ -97,14 +102,16 @@ namespace SoloStone.StandardAi
             {
                 world.CopyFrom(root);
                 prepareWorld(world, belief, me, z);
-                Line(move);
+                completedValue += Line(move);
+                completed++;
                 successful[move]++;
+                freshKills[move] = SameTurnWin ? freshKills[move] + 1 : 0;
             }
             catch (Exception error) when (!(error is OutOfMemoryException))
             {
                 Broken++;
-                foreach (var (node, k) in path) node.failedMove = k;
-                top.failedMove = move;
+                foreach (var (node, k) in path) MarkFailed(node, k);
+                if (path.Count == 0) MarkFailed(top, move);
                 // Often is another matter: then the estimate is worth nothing, and the usual AI takes over.
                 if (Broken > 20 && Broken > Lines / 10) throw new InvalidOperationException(Broken + " of " + Lines + " lines broke: "
                     + error.Message, error);
@@ -119,19 +126,19 @@ namespace SoloStone.StandardAi
             if ((Lines & 7) == 7 && Sure() >= 0) return true;
             if (Lines <= 32 || (Lines & 15) != 0) return false;
             int a = 0, b = 0;
-            for (int k = 0; k < top.n.Length; k++) if (!usable[k]) continue; else if (top.n[k] > a)
+            for (int k = 0; k < successful.Length; k++) if (!usable[k]) continue; else if (successful[k] > a)
             {
                 b = a;
-                a = top.n[k];
+                a = successful[k];
             }
-            else if (top.n[k] > b) b = top.n[k];
-            return a - b > limit - Lines;
+            else if (successful[k] > b) b = successful[k];
+            return a - b > limit - Lines && successful[Best(evaluatedOnly: true)] == a;
         }
         private int Sure()
         {
             int take = -1;
             for (int k = 0; k < top.act.Length; k++)
-                if (usable[k] && top.kill[k] >= SureWin && (take < 0 || top.kill[k] > top.kill[take])) take = k;
+                if (usable[k] && freshKills[k] >= SureWin && (take < 0 || freshKills[k] > freshKills[take])) take = k;
             return take;
         }
 
@@ -164,7 +171,9 @@ namespace SoloStone.StandardAi
             return node;
         }
 
-        private void Line(int first)
+        private bool SameTurnWin => world.winner == me && world.turn == turn;
+
+        private double Line(int first)
         {
             Node node = top;
             double v;
@@ -188,8 +197,17 @@ namespace SoloStone.StandardAi
                 break;
             }
             // A win this very turn beats a very good position: a move whose last lines all won at once is followed up.
-            bool won = world.winner == me && world.turn == turn;
-            foreach (var (at, k) in path) { at.n[k]++; at.w[k] += v; at.visits++; at.sum += v; if (won) at.kill[k]++; else at.kill[k] = 0; }
+            bool won = SameTurnWin;
+            foreach (var (at, k) in path)
+            {
+                at.failed = null;
+                at.n[k]++;
+                at.w[k] += v;
+                at.visits++;
+                at.sum += v;
+                at.kill[k] = won ? at.kill[k] + 1 : 0;
+            }
+            return v;
         }
 
         // What becomes of an ended turn: both sides play on by the network's move scores, sampled but not from the long tail.
@@ -224,21 +242,32 @@ namespace SoloStone.StandardAi
             return world.winner >= 0 ? world.winner == me ? 1 : world.winner == 2 ? .5 : 0 : Value(world, me);
         }
 
+        private static void MarkFailed(Node node, int move)
+        {
+            if (node.failed == null) node.failed = new bool[node.act.Length];
+            node.failed[move] = true;
+        }
+
         private int Pick(Node node, bool atRoot)
         {
-            // Give another legal move a turn after a broken line without changing completed-sample confidence.
-            int deferred = node.failedMove;
-            node.failedMove = -1;
+            // Retry a failed edge only after every currently usable edge has failed in this sweep.
+            if (node.failed != null)
+            {
+                bool available = false;
+                for (int k = 0; k < node.act.Length; k++)
+                    if ((!atRoot || usable[k]) && !node.failed[k]) { available = true; break; }
+                if (!available) node.failed = null;
+            }
             int sure = -1;
             for (int k = 0; k < node.kill.Length; k++)
-                if (k != deferred && node.kill[k] > 0 && (!atRoot || usable[k]) && (sure < 0 || node.kill[k] > node.kill[sure])) sure = k;
+                if (node.failed?[k] != true && node.kill[k] > 0 && (!atRoot || usable[k]) && (sure < 0 || node.kill[k] > node.kill[sure])) sure = k;
             if (sure >= 0) return sure;
             double weight = Explore * Math.Sqrt(node.visits + 1), high = double.NegativeInfinity;
-            int best = deferred >= 0 && (!atRoot || usable[deferred]) ? deferred : 0;
+            int best = 0;
             double fresh = (node.visits > 0 ? node.sum / node.visits : node.value) - Untried;
             for (int k = 0; k < node.act.Length; k++)
             {
-                if (k == deferred || atRoot && !usable[k]) continue;
+                if (node.failed?[k] == true || atRoot && !usable[k]) continue;
                 double q = node.n[k] > 0 ? node.w[k] / node.n[k] : fresh, u = q + weight * node.prior[k] / (1 + node.attempts[k]);
                 if (u > high) { high = u; best = k; }
             }

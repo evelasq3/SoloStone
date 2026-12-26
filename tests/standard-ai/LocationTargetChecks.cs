@@ -141,12 +141,14 @@ internal static class LocationTargetChecks
         game.CurrentPlayer.UsedMana = 0;
         var wisp = Entity.FromCard(game.CurrentPlayer, Cards.FromId("CORE_CS2_231"), zone: game.CurrentPlayer.HandZone);
         var murloc = Entity.FromCard(game.CurrentPlayer, Cards.FromId("CORE_EX1_506"), zone: game.CurrentPlayer.HandZone);
+        var hunter = Entity.FromCard(game.CurrentPlayer, Cards.FromId("CORE_UNG_205"), zone: game.CurrentPlayer.HandZone);
         var sim = Bridge.Read(game, -1);
         var moves = new int[Sim.MaxActs];
         int count = sim.Legal(moves);
-        var alternatives = Enumerable.Range(0, count).Where(i =>
-            Sim.TypeOf(moves[i]) == Sim.PLAY
-            && sim.p[sim.cur].h[Sim.SrcOf(moves[i])].id is var source && (source == wisp.Id || source == murloc.Id)).ToArray();
+        int MoveFor(int id) => Enumerable.Range(0, count).Single(i =>
+            Sim.TypeOf(moves[i]) == Sim.PLAY && sim.p[sim.cur].h[Sim.SrcOf(moves[i])].id == id);
+        var alternatives = new[] { MoveFor(wisp.Id), MoveFor(murloc.Id) };
+        int third = MoveFor(hunter.Id);
         Check(alternatives.Length == 2, "lethal rollout fixture needs two legal plays");
         var allowed = new bool[count];
         foreach (int move in alternatives) allowed[move] = true;
@@ -186,6 +188,86 @@ internal static class LocationTargetChecks
             finally { Library.Quiet.Remove(simulate); }
         }
         Console.WriteLine("PASS failed Standard lethal continuations yield to a continuously usable alternative");
+
+        allowed[third] = true;
+        const int firstWorld = 3 * 1000003;
+        int freshWorlds = 0;
+        var sweep = new Search(net, (world, hidden, seat, seed) =>
+        {
+            if (seed != firstWorld) throw new InvalidOperationException("planted repeated continuation failure");
+            freshWorlds++;
+            hidden.Deal(world, seat, seed);
+        });
+        Action<Sim> winFirstTwo = world => { if (freshWorlds < 3) world.winner = sim.cur; };
+        Library.Quiet.Add(winFirstTwo);
+        try
+        {
+            sweep.Begin(sim, belief, moves, allowed, count, 16, 3);
+            for (int i = 0; i < 6; i++) sweep.Step();
+            Check(freshWorlds == 3 && sweep.Broken == 3 && sweep.Win < 1,
+                "two cached lethal edges cannot starve the third usable edge");
+        }
+        finally { Library.Quiet.Remove(winFirstTwo); }
+        Console.WriteLine("PASS two failing Standard lethal moves yield to a third usable move");
+
+        bool fail = false;
+        var reused = new Search(net, (world, hidden, seat, seed) =>
+        {
+            if (fail) throw new InvalidOperationException("planted failure after root reuse");
+            hidden.Deal(world, seat, seed);
+        });
+        int cachedLethal = -1;
+        Action<Sim> win = world => world.winner = sim.cur;
+        Library.Quiet.Add(win);
+        try
+        {
+            reused.Begin(sim, belief, moves, allowed, count, 64, 3);
+            for (int i = 0; i < 15; i++) reused.Step();
+            cachedLethal = reused.Best(true);
+            Check(cachedLethal >= 0 && reused.IsDone && reused.Win == 1, "completed same-turn wins establish a sure result");
+        }
+        finally { Library.Quiet.Remove(win); }
+        fail = true;
+        reused.Begin(sim, belief, moves, allowed, count, 64, 3);
+        for (int i = 0; i < 7; i++) reused.Step();
+        Check(!reused.IsDone && reused.Broken == 7 && reused.Best(true) < 0
+            && reused.Win == reused.Value(sim, sim.cur), "cached wins cannot claim a sure result after root reuse");
+        int healthy = alternatives.First(move => move != cachedLethal);
+        for (int i = 0; i < allowed.Length; i++) allowed[i] = i == healthy;
+        fail = false;
+        Action<Sim> draw = world => world.winner = 2;
+        Library.Quiet.Add(draw);
+        try
+        {
+            reused.Step();
+            Check(!reused.IsDone && reused.Best(true) == healthy && reused.Win == .5,
+                "a newly sampled alternative provides the current nonwinning result");
+        }
+        finally { Library.Quiet.Remove(draw); }
+
+        var margin = new Search(net);
+        Library.Quiet.Add(draw);
+        try
+        {
+            allowed[alternatives[0]] = true;
+            allowed[alternatives[1]] = allowed[third] = false;
+            margin.Begin(sim, belief, moves, allowed, count, 64, 3);
+            for (int i = 0; i < 48; i++) margin.Step();
+            Check(margin.IsDone && margin.Win == .5, "the first decision builds a completed visit lead");
+            margin.Begin(sim, belief, moves, allowed, count, 64, 3);
+            allowed[alternatives[0]] = false;
+            allowed[alternatives[1]] = true;
+            for (int i = 0; i < 24; i++) margin.Step();
+            allowed[alternatives[1]] = false;
+            allowed[third] = true;
+            for (int i = 24; i < 47; i++) margin.Step();
+            foreach (int move in alternatives) allowed[move] = true;
+            margin.Step();
+            Check(margin.Lines == 48 && !margin.IsDone && margin.Broken == 0,
+                "cached visits cannot establish a lead over fresh alternatives");
+        }
+        finally { Library.Quiet.Remove(draw); }
+        Console.WriteLine("PASS reused Standard root needs fresh completed evidence for sure results and visit margins");
     }
 
     private static void Check(bool test, string reason)
