@@ -12,7 +12,7 @@ The neural pilot receives the public board and play history, its own hand and de
 The simulator in [plugin/Npc/Classic](../plugin/Npc/Classic) evaluates candidate lines in sampled worlds. The play network estimates a position and scores moves. A separate opening-hand network compares choices from the seat's mulligan offer. When that network encounters an unfamiliar card, it keeps cards costing at most three.
 
 Both live neural pilots use the shared background NPC worker. The opening offer is evaluated during match staging.
-The usual opening policy handles any offer whose neural calculation has not finished by dispatch. A normal line or time budget can return a completed, legal evaluation. A hard timeout, a missing evaluation, or an unsupported position sends the current decision to the bounded heuristic. An interrupted or obsolete decision is discarded. Arena, Wild, and other match types use their existing opponents.
+The usual opening policy handles any offer whose neural calculation has not finished by dispatch. A normal line or time budget can return a completed, legal evaluation. A hard timeout sends the current decision to the bounded heuristic. After a missing evaluation or in an unsupported position, the ordinary opponent plays the rest of that turn. An interrupted or obsolete decision is discarded. Arena, Wild, and other match types use their existing opponents.
 
 ## Model provenance
 

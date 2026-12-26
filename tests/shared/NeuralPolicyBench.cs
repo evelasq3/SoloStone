@@ -85,6 +85,8 @@ internal static class NeuralPolicyBench
         private readonly List<double> think = new List<double>();
         private readonly Dictionary<string, int> fallback = new Dictionary<string, int>();
         private NpcTurnRunner runner;
+        private readonly int matchSeed;
+        private int outTurn = -1;
         private int index, moves, neuralMoves, weakened, softStops, mulliganFallback, turn = -1;
         private double thinkBeforeTurn;
 
@@ -95,6 +97,7 @@ internal static class NeuralPolicyBench
             this.deck = deck;
             this.skill = skill;
             this.brain = brain;
+            matchSeed = seed;
             style = NpcDeckLibrary.StyleFor(deck.Tags.Archetype);
             plan = AutoDeckPlan.Derive(deck);
             profile = new NpcProfile(deck.Id, 1, deck.Name, deck.Id, null, 0, NpcCatalog.All[0].Personality,
@@ -144,7 +147,7 @@ internal static class NeuralPolicyBench
                         index++;
                         return new GoldenContext(turn, index, Seed, profile);
                     },
-                    Begin, Fallback, Act, () => true);
+                    Begin, Fallback, Act, () => true, beginAgain: HandOff);
                 runner.Start();
             }
             runner.RunSynchronously();
@@ -168,13 +171,13 @@ internal static class NeuralPolicyBench
             }
             var view = View();
             IGoldenDecisionJob job;
-            if (neural == null)
+            if (neural == null || outTurn == game.Turn)
                 job = heuristic.Begin(view, new GoldenContext(context.Turn, context.DecisionIndex, context.ArtificialSeed,
                     context.NpcProfile, heuristic.PublicInputs));
             else
             {
                 var legal = tasks.Select(BotAction.From).ToArray();
-                if (NpcAiPolicy.Weaken(context.ArtificialSeed, tuning.WeakeningPercent))
+                if (NpcAiPolicy.Weaken(NpcAiPolicy.DecisionSeed(matchSeed, context.Turn, context.DecisionIndex), tuning.WeakeningPercent))
                     job = new NeuralWeakeningJob(view, legal);
                 else
                 {
@@ -183,6 +186,21 @@ internal static class NeuralPolicyBench
                 }
             }
             return BackgroundDecisionJob.WrapIfEligible(job, false, true, reporter => view.FaultReporter = reporter, null);
+        }
+
+        // As in NativeMatch: the ordinary pilot plays the rest of a turn whose position the neural pilot cannot play.
+        private bool HandOff(Exception error)
+        {
+            if (neural == null || outTurn == game.Turn) return false;
+            outTurn = game.Turn;
+            Count("handoff " + error.Message);
+            return true;
+        }
+
+        private void Count(string why)
+        {
+            fallback.TryGetValue(why, out int count);
+            fallback[why] = count + 1;
         }
 
         private GoldenDecision Fallback(string reason)
@@ -220,9 +238,7 @@ internal static class NeuralPolicyBench
                 else if (decision.FallbackReason == ClassicAiPilot.PolicyWeakening) weakened++;
                 else if (decision.FallbackReason != null)
                 {
-                    string why = decision.FallbackReason;
-                    fallback.TryGetValue(why, out int count);
-                    fallback[why] = count + 1;
+                    Count(decision.FallbackReason);
                     think.Add(latency);
                 }
             }

@@ -500,6 +500,9 @@ public sealed partial class NativeMatch
     private bool requestedNeural;
     private NeuralMatchEvidence neuralEvidence;
     private ClassicAiPilot neuralPilot;
+    // The turn whose remaining decisions the ordinary pilot plays, because the neural pilot could not play this position.
+    private int neuralOutTurn = -1;
+    private bool NeuralPlays => neuralPilot != null && neuralOutTurn != Game.Turn;
     private int neuralWeakening;
     private NeuralOpeningJob neuralOpening;
 #else
@@ -752,6 +755,7 @@ public sealed partial class NativeMatch
         NpcAi = null;
         requestedNeural = false;
         neuralPilot = null;
+        neuralOutTurn = -1;
         neuralWeakening = 0;
         neuralEvidence = null;
         npcPilot = pilot; npcProfile = profile;
@@ -1180,6 +1184,7 @@ public sealed partial class NativeMatch
     {
         requestedNeural = NpcAi?.UseNeural == true;
         neuralPilot = null;
+        neuralOutTurn = -1;
         neuralEvidence = null;
         if (!requestedNeural) return;
         bool allowed = true;
@@ -1206,6 +1211,17 @@ public sealed partial class NativeMatch
 #endif
 
 #if ENGINE_SOURCE
+    // A card without rules on the table fails every neural decision until it leaves. The emergency fallback has sixteen
+    // nodes a turn, so the ordinary pilot takes the rest of the turn. The neural pilot tries again on the next one.
+    private bool HandOffNeural(Exception error)
+    {
+        if (Game == null || !NeuralPlays) return false;
+        neuralOutTurn = Game.Turn;
+        neuralEvidence?.MarkRuntimeFallback();
+        BotTrace?.Invoke("neural-handoff=" + (error.GetType().Name + ":" + error.Message).Replace('\r', ' ').Replace('\n', ' '));
+        return true;
+    }
+
     internal NeuralOpeningOffer NpcNeuralOpening(Choice choice) =>
         NeuralOpeningOffer.FromGame(Game, Game.Player2, choice, opponentDeck.CardIds, opponentDeck.Sideboards);
 #endif
@@ -3013,7 +3029,7 @@ public sealed partial class NativeMatch
             // Nozdormu-style finite turn deadline (monotonic clock), so elite+ never searches into a timed-out turn.
             NpcTurnDeadlineLeft,
 #if ENGINE_SOURCE
-            OpposingChoiceHold);
+            OpposingChoiceHold, HandOffNeural);
 #else
             null);
 #endif
@@ -3046,7 +3062,7 @@ public sealed partial class NativeMatch
         var options = (npcPilot as IGoldenPilotHost)?.Options;
         FairOptions neuralFairOptions = null;
 #if ENGINE_SOURCE
-        if (neuralPilot != null)
+        if (NeuralPlays)
             neuralFairOptions = new FairOptions { RemoveOpponentSecrets = true, TrackOwnDeck = true, MaterializeOwnDeckTriggers = true };
 #endif
         var view = options?.FairViewFactory == null
@@ -3058,10 +3074,10 @@ public sealed partial class NativeMatch
             context.NpcProfile, (npcPilot as IGoldenPilotHost)?.PublicInputs);
         IGoldenDecisionJob job;
 #if ENGINE_SOURCE
-        if (neuralPilot != null)
+        if (NeuralPlays)
         {
             var legal = tasks.Select(BotAction.From).ToArray();
-            if (NpcAiPolicy.Weaken(context.ArtificialSeed, neuralWeakening))
+            if (NpcAiPolicy.Weaken(NpcAiPolicy.DecisionSeed(seed, context.Turn, context.DecisionIndex), neuralWeakening))
                 job = new NeuralWeakeningJob(view, legal);
             else
             {

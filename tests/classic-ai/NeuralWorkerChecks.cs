@@ -146,6 +146,11 @@ internal static class NeuralWorkerChecks
         WithRunner(view, end, new Search(end, () => throw new InvalidOperationException("planted-fault")), "planted-fault");
         WithRunner(view, end, new Search(BotAction.From(HeroPowerTask.Any(game.CurrentPlayer, game.CurrentPlayer.Hero))),
             "no evaluated legal action");
+        HandOff(view, end);
+        Check(!NpcAiPolicy.WantsNeural(NpcDifficultyIds.Hard, NpcAiPolicy.Heuristic) && NpcAiPolicy.WantsNeural(NpcDifficultyIds.Extreme, NpcAiPolicy.Heuristic)
+            && NpcAiPolicy.WantsNeural(NpcDifficultyIds.Medium, NpcAiPolicy.Neural), "only a save that uses a neural opponent loads the networks");
+        bool[] Pattern(int match) => Enumerable.Range(1, 40).Select(i => NpcAiPolicy.Weaken(NpcAiPolicy.DecisionSeed(match, 2, i), 50)).ToArray();
+        Check(Pattern(7).SequenceEqual(Pattern(7)) && !Pattern(7).SequenceEqual(Pattern(8)), "each match weakens its own decisions");
         var evidence = new NeuralMatchEvidence();
         Check(!evidence.PlayedNeuralPolicy, "a match without an applied decision does not count");
         evidence.Observe(new GoldenDecision(end, 0, 0, 0, "Forced", ClassicAiPilot.PolicyWeakening, null, "fallback"));
@@ -245,6 +250,13 @@ internal static class NeuralWorkerChecks
         while (runner.SpendFallbackNode()) reserve++;
         Check(reserve == 16, "deliberate weakness leaves all sixteen emergency fallback nodes");
 
+        var partial = FairBotState.Create(game, game.CurrentPlayer.PlayerId, 5, DeckStyle.Value,
+            new FairOptions { FallbackEvaluator = new PartlyPrivateEvaluator() });
+        var skipped = new NeuralWeakeningJob(partial, partial.Actions);
+        while (!skipped.IsDone) skipped.StepNode();
+        Check(!skipped.Result.Action.Equals(end) && skipped.Result.DriverKind == ClassicAiPilot.PolicyWeakening,
+            "one action hidden by private history does not discard the scored ones");
+
         var fault = FairBotState.Create(game, game.CurrentPlayer.PlayerId, 5, DeckStyle.Value,
             new FairOptions { FallbackEvaluator = new FailingEvaluator() });
         var work = (BackgroundDecisionJob)BackgroundDecisionJob.WrapIfEligible(
@@ -260,6 +272,14 @@ internal static class NeuralWorkerChecks
     private sealed class FailingEvaluator : IStateEvaluator
     {
         public double Evaluate(FairFacts facts) => throw new InvalidOperationException("planted weakening fault");
+    }
+
+    // Turn end scores 0, the first action needs private history, the others are good.
+    private sealed class PartlyPrivateEvaluator : IStateEvaluator
+    {
+        private int calls;
+        public double Evaluate(FairFacts facts) => ++calls == 1 ? 0
+            : calls == 2 ? throw new NotSupportedException("Private historical test entity") : 5;
     }
 
     private sealed class OpeningBrain : IClassicBrain
@@ -326,6 +346,29 @@ internal static class NeuralWorkerChecks
         runner.Start();
         runner.RunSynchronously();
         Check(acted, "runner takes the authorized heuristic fallback");
+    }
+
+    // A position the model cannot play goes to another pilot, not to the sixteen emergency nodes, once per turn.
+    private static void HandOff(FairBotState view, BotAction end)
+    {
+        foreach (bool secondFails in new[] { false, true })
+        {
+            var profile = NpcCatalog.All[0];
+            int begun = 0, handedOff = 0, fallbacks = 0, acted = 0;
+            NpcTurnRunner runner = null;
+            runner = new NpcTurnRunner(profile, "neural-handoff", Now, () => acted < 1,
+                () => new GoldenContext(1, 1, 12, profile),
+                _ => Wrap(view, end, ++begun == 1 || secondFails ? null : new Search(end)),
+                reason => { fallbacks++; return new GoldenDecision(end, 0, 0, 0, "Forced", reason, null, "fallback"); },
+                _ => acted++, () => true, beginAgain: error => error is NeuralDecisionFailure && handedOff++ == 0);
+            runner.Start();
+            runner.RunSynchronously();
+            Check(begun == 2 && acted == 1 && fallbacks == (secondFails ? 1 : 0) && runner.Decisions == 1,
+                "a failed neural decision begins again with the other pilot, and a second failure uses the fallback");
+            int reserve = 0;
+            while (runner.SpendFallbackNode()) reserve++;
+            Check(reserve == 16, "a handoff leaves the emergency nodes");
+        }
     }
 
     private static BackgroundDecisionJob Wrap(FairBotState view, BotAction end, Search search, int nodes = 4,

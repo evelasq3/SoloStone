@@ -33,6 +33,7 @@ public static class NpcAiPolicy
     public const int SuggestionMinimum = 5, SuggestionWindow = 24;
 
     public static bool SupportsNeural(string pool) => pool == Classic || pool == VioletHold;
+    public static bool WantsNeural(string difficulty, string casualMode) => difficulty == NpcDifficultyIds.Extreme || casualMode == Neural;
     public static bool ValidMode(string mode) => mode == Neural || mode == Heuristic;
     public static bool ValidStrength(int strength) => strength >= 0 && strength <= MaxStrength;
 
@@ -69,6 +70,10 @@ public static class NpcAiPolicy
         return new NpcAiTuning(64 + (int)Math.Round((maxLines - 64) * fraction * fraction),
             75 + 575 * fraction * fraction, Math.Max(0, 100 - (100 * strength / 65)));
     }
+
+    // A decision's own dice. The match seed keeps two matches from weakening the same decisions of the same turns.
+    public static int DecisionSeed(int matchSeed, int turn, int decisionIndex) =>
+        StableSeed.Derive(matchSeed, 0x5745414b /* WEAK */, turn, decisionIndex);
 
     public static bool Weaken(int seed, int weakeningPercent) => StableSeed.Index(seed, 100) < weakeningPercent;
 

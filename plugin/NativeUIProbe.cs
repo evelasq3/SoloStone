@@ -2901,15 +2901,14 @@ internal static partial class NativeUIProbe
         }
     }
 
-    internal static void CasualPickerFormat(DeckPickerTrayDisplay tray, out bool classic, out bool wild)
+    // known: classic and wild hold the picker's last format on entry.
+    internal static void CasualPickerFormat(DeckPickerTrayDisplay tray, bool known, ref bool classic, ref bool wild)
     {
         var selectedDeck = tray?.GetSelectedCollectionDeck();
-        if (selectedDeck != null && decks.TryGetValue(selectedDeck.ID, out var local))
-        {
-            classic = local.IsClassic; wild = local.IsWild;
-            return;
-        }
+        LocalDeck local = null;
+        bool selected = selectedDeck != null && decks.TryGetValue(selectedDeck.ID, out local);
         var format = Options.GetFormatType();
-        classic = format == FormatType.FT_CLASSIC; wild = format == FormatType.FT_WILD;
+        classic = OpponentDeckFilter.FormatOf(selected, known, local?.IsClassic == true, classic, format == FormatType.FT_CLASSIC);
+        wild = OpponentDeckFilter.FormatOf(selected, known, local?.IsWild == true, wild, format == FormatType.FT_WILD);
     }
 }

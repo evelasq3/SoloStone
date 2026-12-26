@@ -88,9 +88,12 @@ internal static class NpcWorldBoot
         neuralSourcesInstalled = true;
     }
 
+    // At login, and again when the player turns a neural opponent on. Other saves never load the networks.
     internal static void WarmNeuralModels()
     {
-        if (!neuralSourcesInstalled || LocalLadder.Profile == null || LocalLadder.CustomOpponentContext != null) return;
+        var profile = LocalLadder.Profile;
+        if (!neuralSourcesInstalled || profile == null || LocalLadder.CustomOpponentContext != null
+            || !NpcAiPolicy.WantsNeural(profile.NpcDifficulty, profile.CasualAiMode)) return;
         if (ClassicCompatibility.Enabled) SoloStone.ClassicAi.ClassicAiMatch.Warm();
         if (SabberStoneCore.Model.OfflinePoolPolicy.Load().ActiveMetaId == SoloStone.StandardAi.StandardAiMatch.TrainedPool)
             SoloStone.StandardAi.StandardAiMatch.Warm();

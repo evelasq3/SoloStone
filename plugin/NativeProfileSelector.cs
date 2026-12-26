@@ -715,6 +715,9 @@ internal sealed class NativeProfileMenu : ButtonListMenu
         DifficultyRows(kit, "save.difficulty.set:", () => LocalLadder.Profile?.NpcDifficulty ?? NpcDifficultyIds.Default, id => {
             if (LocalLadder.Profile == null) return;
             LocalLadder.Profile.SetNpcDifficulty(id);
+#if ENGINE_SOURCE
+            NpcWorldBoot.WarmNeuralModels();
+#endif
             NativeOptionsDifficulty.Sync();
         });
         Label("SoloStoneDifficultyNote", LocalUiText.Get("save.next-match", "Applies from your next match."), LabelColor, .7f);

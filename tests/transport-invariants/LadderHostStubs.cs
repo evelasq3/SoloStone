@@ -10,6 +10,8 @@ internal static class ClientBridge
 {
     internal static string DiagnosticRunId => "test";
     internal static System.Action<LocalMatchRecord> StageMatch;
+    // The opponent AI request that the staged native match would start with.
+    internal static NpcAiRequest StagedNpcAi;
     internal sealed class PreparedLocalMatch
     {
         internal NativeMatch Match { get; } = new NativeMatch((_, _) => { });
@@ -19,7 +21,10 @@ internal static class ClientBridge
         StageMatch != null ? new PreparedLocalMatch() : throw new System.NotSupportedException();
     internal static void StartLocalMatch(LocalMatchRecord match, PreparedLocalMatch prepared, PlaytestQueue playtest = null,
         bool nativeMatchmaking = false, DebugScenario scenario = null)
-        => (StageMatch ?? throw new System.NotSupportedException())(match);
+    {
+        StagedNpcAi = prepared.Match.NpcAi;
+        (StageMatch ?? throw new System.NotSupportedException())(match);
+    }
     // No native client defs here; debug scenarios are never armed in transport.
     internal static bool ClientKnowsCard(string cardId) => false;
     internal static void ConcedeLocal() => throw new System.NotSupportedException();

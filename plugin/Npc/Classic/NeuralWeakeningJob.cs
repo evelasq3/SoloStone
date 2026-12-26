@@ -35,9 +35,10 @@ namespace SoloStone.ClassicAi
                 search = new BoundedFallbackJob(view, legal);
             }
             if (!search.IsDone && search.Nodes < limit) search.StepNode();
-            if (search.HadSimulationFault)
-                throw new NeuralDecisionFailure("policy weakening simulation failed");
             if (!search.IsDone && search.Nodes < limit && Now - started < softMilliseconds) return;
+            // One action the engine cannot simulate does not discard the others that were scored.
+            if (search.HadSimulationFault && !search.ScoredAction)
+                throw new NeuralDecisionFailure("policy weakening simulation failed");
             var best = search.Result;
             if (!search.IsDone && best?.Type == PlayerTaskType.END_TURN)
                 best = FastFinish.Choose(view, legal, out _) ?? best;

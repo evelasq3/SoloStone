@@ -190,8 +190,9 @@ internal static class NpcTurnRunnerTests
                 SabberStoneCore.Model.Entities.Entity.FromCard(bot, Cards.FromId("CS2_231"), zone: bot.HandZone);
                 rig.EndHumanTurn(false);
                 rig.Match.NpcAi = heuristic; // the active decision must still use the request captured at match start
-                int seed = Enumerable.Range(0, 100).First(i => NpcAiPolicy.Weaken(i, 45));
-                var job = rig.Match.BeginNpcDecision(new GoldenContext(game.Turn, 1, seed, profile));
+                // The rig's match seed is 8427. The two decision indexes give a weakened and a neural decision at 45%.
+                int Index(bool weak) => Enumerable.Range(1, 100).First(i => NpcAiPolicy.Weaken(NpcAiPolicy.DecisionSeed(8427, game.Turn, i), 45) == weak);
+                var job = rig.Match.BeginNpcDecision(new GoldenContext(game.Turn, Index(true), 7, profile));
                 bool supported = request == high || request == ranked || request == zero || request == middle;
                 Check((job is IBoundedOffloadDecision) == supported,
                     "only the captured request matching the constructed Violet Hold pool may use neural");
@@ -199,8 +200,7 @@ internal static class NpcTurnRunnerTests
                     "low-rank Extreme uses neural search even on seeds that weaken the Casual pilot");
                 if (request == middle)
                 {
-                    int neuralSeed = Enumerable.Range(0, 100).First(i => !NpcAiPolicy.Weaken(i, 45));
-                    var neural = rig.Match.BeginNpcDecision(new GoldenContext(game.Turn, 2, neuralSeed, profile));
+                    var neural = rig.Match.BeginNpcDecision(new GoldenContext(game.Turn, Index(false), 7, profile));
                     Check(neural is IBoundedOffloadDecision && !(neural is SoloStone.ClassicAi.NeuralWeakeningJob),
                         "the middle Casual dial still selects neural search on the other seeds");
                 }
@@ -248,8 +248,32 @@ internal static class NpcTurnRunnerTests
             Check(PrivateField(stagedPool, "neuralPilot") == null, "Standard neural requires the installed game manifest");
         }
         finally { stagedPool.StopNpc(); }
+        UnsupportedCardOnTheTable();
         NativeOpeningComposition();
         Console.WriteLine("PASS NativeMatch captures the AI request and authorizes the active constructed card pool");
+    }
+
+    // Mayor Noggenfogger has no rules in the Standard simulator. While he stays in play every neural decision fails.
+    private static void UnsupportedCardOnTheTable()
+    {
+        const string mayor = "CORE_CFM_670";
+        var profile = NpcCatalog.All[0];
+        var rig = new NativeRig(profile.DeckId, false, ai: NpcAiPolicy.Ranked(NpcAiPolicy.VioletHold, NpcDifficultyIds.Extreme, 0, 100));
+        rig.Match.BackgroundNpc = true;
+        var game = rig.Match.Game;
+        SabberStoneCore.Model.Entities.Entity.FromCard(game.Player1, Cards.FromId(mayor), zone: game.Player1.BoardZone);
+        var ready = Enumerable.Range(0, 5).Select(_ => (SabberStoneCore.Model.Entities.Minion)SabberStoneCore.Model.Entities.Entity
+            .FromCard(game.Player2, Cards.FromId("CS2_182"), zone: game.Player2.BoardZone)).ToList();
+        foreach (var minion in ready) minion.IsExhausted = false;
+        int turn = game.Turn + 1;
+        rig.EndHumanTurn();
+        Check(rig.Log.Count(line => line.StartsWith("neural-handoff=NeuralDecisionFailure:a card without rules: " + mayor)) == 1,
+            "the ordinary pilot takes over once for the turn: " + string.Join(" | ", rig.Log.Where(line => line.StartsWith("neural-"))));
+        Check(!rig.Log.Any(line => line.StartsWith("neural-fallback=")), "the emergency fallback stays unused");
+        Check(ready.All(minion => minion.Zone != game.Player2.BoardZone || minion.NumAttacksThisTurn > 0),
+            "every ready minion attacked on turn " + turn);
+        Check(!rig.Match.PlayedRequestedNpcAi, "a turn played by the ordinary pilot excludes the match from the strength history");
+        rig.Match.StopNpc();
     }
 
     private static void NativeOpeningComposition()

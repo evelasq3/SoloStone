@@ -40,6 +40,7 @@ internal static class FailedRunStartProof
             InstallCasualWorld();
             CheckStart(engine, Casual, chosen, refuseRetry: false);
             CheckStart(engine, Casual, chosen, refuseRetry: true);
+            CheckOpponentAi(player);
         }
         finally
         {
@@ -121,6 +122,51 @@ internal static class FailedRunStartProof
             LocalLadder.RewardPresentationComplete();
             Directory.Delete(root, true);
         }
+    }
+
+    // The real start path hands the match its opponent AI. Without it every neural opponent silently becomes the ordinary one.
+    private static void CheckOpponentAi(LocalDeck player)
+    {
+        LocalMatchRecord Start(string what, bool casual, Action<LocalProfile> setup)
+        {
+            string root = Directory.CreateTempSubdirectory("opponent-ai-").FullName;
+            LocalMatchRecord staged = null;
+            try
+            {
+                using var profile = new LocalProfile(Path.Combine(root, "profile.xml"));
+                LadderBinding.Bind(profile);
+                LocalLadder.Ready();
+                setup(profile);
+                ClientBridge.StagedNpcAi = null;
+                ClientBridge.StageMatch = record => staged = record;
+                LocalLadder.StartSelected(player.Id, player, personal: false, nativeMatchmaking: true,
+                    rematch: false, casual: casual, arena: false, wild: false);
+                SelfChecks.Check(staged != null, what + " stages a match");
+                return staged;
+            }
+            finally
+            {
+                ClientBridge.StageMatch = null;
+                LocalLadder.RewardPresentationComplete();
+                Directory.Delete(root, true);
+            }
+        }
+
+        var hard = Start("Ranked Hard", false, profile => { profile.SetNpcDifficulty(NpcDifficultyIds.Hard); profile.SetCasualAi(NpcAiPolicy.Neural, 80); });
+        SelfChecks.Check(ClientBridge.StagedNpcAi == null && !hard.ExtremeNpcDifficulty && hard.CasualAi == null,
+            "Ranked Hard keeps the ordinary opponent, whatever the Casual setting");
+        var extreme = Start("Ranked Extreme", false, profile => profile.SetNpcDifficulty(NpcDifficultyIds.Extreme));
+        var request = ClientBridge.StagedNpcAi;
+        SelfChecks.Check(request?.UseNeural == true && request.Pool == NpcAiPolicy.VioletHold && request.RankStars.HasValue
+            && extreme.ExtremeNpcDifficulty && extreme.CasualAi == null, "Ranked Extreme starts the neural opponent at the save's rank");
+        var neural = Start("Casual Neural", true, profile => profile.SetCasualAi(NpcAiPolicy.Neural, 80));
+        request = ClientBridge.StagedNpcAi;
+        SelfChecks.Check(request?.UseNeural == true && request.Pool == NpcAiPolicy.VioletHold && request.Strength == 80
+            && !request.RankStars.HasValue && neural.CasualAi?.Mode == NpcAiPolicy.Neural && neural.CasualAi.Strength == 80
+            && !neural.ExtremeNpcDifficulty, "Casual Neural starts the neural opponent at the dial's strength and records it");
+        Start("Casual Heuristic", true, profile => profile.SetNpcDifficulty(NpcDifficultyIds.Extreme));
+        SelfChecks.Check(ClientBridge.StagedNpcAi?.UseNeural != true, "Extreme does not reach a Casual Heuristic match");
+        Console.WriteLine("PASS match start hands over the opponent AI for Ranked Extreme and Casual Neural only");
     }
 
     private static void InstallCasualWorld()

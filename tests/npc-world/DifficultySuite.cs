@@ -123,6 +123,10 @@ internal static class DifficultySuite
         Program.Require(filter.Active && filter.Matches(filtered) && choices.Length > 0
             && choices.All(deck => deck.Class == filtered.Class && deck.Tags.Archetype == filtered.Tags.Archetype),
             "picker class and archetype criteria both apply to the real Casual catalog");
+        Program.Require(OpponentDeckFilter.FormatOf(true, false, true, false, false), "a selected Wild deck sets the picker format");
+        Program.Require(OpponentDeckFilter.FormatOf(false, true, false, true, false), "a tray without a selection keeps the Wild opponent choice");
+        Program.Require(!OpponentDeckFilter.FormatOf(true, true, false, true, false), "a selected Standard deck changes the format");
+        Program.Require(OpponentDeckFilter.FormatOf(false, false, false, false, true), "the first frame without a selection uses the client's format");
         var cleared = new OpponentDeckFilter();
         Program.Require(!cleared.Active && cleared.Matches(filtered), "clearing the picker filter admits the catalog again");
         Program.Require(CasualOpponent.PreferredDeck(null, world.Catalogs.Decks, _ => false, request, false, false, encounter.MatchSeed) == null,

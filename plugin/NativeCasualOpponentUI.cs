@@ -156,7 +156,11 @@ internal static class NativeCasualOpponentUI
 
         var context = LocalLadder.CustomOpponentContext;
         bool nextClassic = false, nextWild = context?.IsWild == true;
-        if (context == null) NativeUIProbe.CasualPickerFormat(picker, out nextClassic, out nextWild);
+        if (context == null)
+        {
+            nextClassic = classic; nextWild = wild;
+            NativeUIProbe.CasualPickerFormat(picker, pool != null && poolIdentity == null, ref nextClassic, ref nextWild);
+        }
         string identity = context?.Identity;
         if (pool == null || nextClassic != classic || nextWild != wild || identity != poolIdentity)
         {

@@ -155,6 +155,9 @@ internal sealed class NativeOpponentFilterUI : ButtonListMenu
             Row("ai-mode", LocalUiText.Format("picker.opponent-ai-mode", "AI mode · {0}", mode), () =>
             {
                 profile.SetCasualAi(neural ? NpcAiPolicy.Heuristic : NpcAiPolicy.Neural, profile.CasualAiStrength);
+#if ENGINE_SOURCE
+                NpcWorldBoot.WarmNeuralModels();
+#endif
                 Main();
             }, !NativeCasualOpponentUI.UsesCustomContext);
             if (!NativeCasualOpponentUI.UsesCustomContext && !NativeCasualOpponentUI.SupportsNeural)

@@ -5,14 +5,14 @@ Constructed Standard uses this model when the active pool is **Violet Hold** and
 The neural pilot receives a fair view of its own hand, deck composition, the public board and play history, and counts for opposing hidden zones. The seat memory also tracks public hand entry events, such as draws or minions returned from play. An opening-deal event identifies the second seat's original Coin. The simulator samples hidden cards using class deck lists and public observations.
 
 The simulator and network are in [plugin/Npc/Standard](../plugin/Npc/Standard). The network scores positions, moves, and opening-hand choices. Opening-hand evaluation uses a copied offer during
-match staging, with the usual opening policy available immediately when needed. The background worker evaluates candidate lines within the current line and time budget. A normal budget can return a completed, legal evaluation. If the current decision is unsupported or an inference step fails or misses its watchdog, the bounded heuristic resolves that decision. Cancelled or obsolete jobs cannot submit a move.
+match staging, with the usual opening policy available immediately when needed. The background worker evaluates candidate lines within the current line and time budget. A normal budget can return a completed, legal evaluation. If the network cannot play the current position, for example with a card it has no rules for on the table, the ordinary opponent plays the rest of that turn. If an inference step misses its watchdog, the bounded heuristic resolves that decision. Cancelled or obsolete jobs cannot submit a move.
 
 Ranked Extreme uses neural search throughout the climb, with larger search budgets at higher ranks.
 The safety fallback remains available for unsupported positions and failed or late inference.
 
 ## Save compatibility
 
-An older build that supports the save's schema opens an Extreme save as Hard and can read its match history. Standalone Neural AI saves use schema V30, which the earlier Rewards Track preview also used. Regular Rewards Track builds use V31 and require a V31-capable reader. The Extreme selection and historical match labels are optional fields. An older reader can drop them and newer Casual opponent metadata when it rewrites the save. Portable wizard options store Hard.
+An older build that supports the save's schema opens an Extreme save as Hard and can read its match history. The save version does not change. The Extreme selection and historical match labels are optional fields. An older reader can drop them and newer Casual opponent metadata when it rewrites the save. Portable wizard options store Hard.
 
 ## Model provenance
 
