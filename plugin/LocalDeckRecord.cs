@@ -73,7 +73,8 @@ public sealed partial class LocalProfile
             try { opponent = LocalDecks.Get(match.NpcDeckId ?? match.Opponent); } catch (Exception) { }
         string opponentClass = null;
         try { if (opponent?.Hero != null) opponentClass = LocalDecks.HeroClass(opponent.Hero).ToString(); } catch (Exception) { }
-        return new DeckStats.Game { Result = match.Result, Cards = match.CardStats, OpponentClass = match.ChosenOpponent?.Class ?? (string.IsNullOrEmpty(match.CardStats?.OpponentClass) ? opponentClass : match.CardStats.OpponentClass),
+        return new DeckStats.Game { Result = match.Result, Cards = match.CardStats, OpponentClass = opponentClass,
+            ChosenOpponentClass = match.ChosenOpponent?.Class,
             Casual = CasualRules.IsCasual(match.Mode), Opponent = match.ChosenOpponent?.Name ?? opponent?.Name, Settled = match.SettledUtc, Turns = match.Turns };
     }
 

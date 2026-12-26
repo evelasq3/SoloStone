@@ -294,7 +294,7 @@ internal static class NativeStatsScreen
                 rate.normal.textColor = won ? new Color(.55f, .9f, .55f) : new Color(1f, .5f, .45f);
                 Text(new Rect(0, y, line * 3f, line), DeckStatsText.Result(game.Result), rate, Align.Left);
                 rate.normal.textColor = Color.white;
-                string against = game.OpponentClass ?? game.Cards?.OpponentClass;
+                string against = game.EffectiveOpponentClass;
                 // The installed client exposes a read-only rich-text style. Keep deck names literal in this label.
                 string opponent = game.Opponent?.Replace('<', '＜').Replace('>', '＞');
                 string text = (string.IsNullOrEmpty(against) ? "" : "vs " + DeckStatsText.ClassName(against))
