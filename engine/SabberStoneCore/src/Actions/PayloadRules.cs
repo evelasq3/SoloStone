@@ -50,10 +50,17 @@ namespace SabberStoneCore.Actions
         private const int GeneratedDecision = 18018;
         internal static void CaptureGeneratedDecision(Controller c, Card definition)
         {
-            if (definition.Id == "CATA_470t1" || definition.Id == "JAIL_EVENT_100t") StoreCard(c, GeneratedDecision, definition, 0);
+            if (definition.Id == "CATA_470t1" || definition.Id == "JAIL_EVENT_100t" ||
+                c.Game.HasCustomEraStage && !ReferenceEquals(definition, c.Game.TryMatchCardById(definition.Id)))
+                StoreCard(c, GeneratedDecision, definition, 0);
         }
-        internal static Card DecisionDefinition(Controller c, int dbfId) => dbfId == 127644 || dbfId == 133446
-            ? Entries(c, GeneratedDecision).LastOrDefault()?.Card : Cards.FromAssetId(dbfId);
+        internal static Card DecisionDefinition(Controller c, int dbfId)
+        {
+            if (c.Game.HasCustomEraStage)
+                return Entries(c, GeneratedDecision).LastOrDefault()?.Card ?? c.Game.EraStage.Definition(dbfId);
+            return dbfId == 127644 || dbfId == 133446
+                ? Entries(c, GeneratedDecision).LastOrDefault()?.Card : Cards.FromAssetId(dbfId);
+        }
         internal static void ClearGeneratedDecision(Controller c)
         {
             foreach (var entry in Entries(c, GeneratedDecision)) Remove(entry);
@@ -67,10 +74,10 @@ namespace SabberStoneCore.Actions
         }
         internal static Card CoinDefinition(Controller controller, Card definition)
         {
-            if (definition.Id != "GAME_005") return definition;
+            if (definition?.Id != "GAME_005") return definition;
             int replacement = controller[CoinReplacement];
             return replacement == 127152 || replacement == 127153 || replacement == 127154
-                ? Cards.FromAssetId(replacement) : definition;
+                ? controller.Game.MatchCardByAssetId(replacement) : definition;
         }
         public static bool CopiedFromOpponent(IPlayable card) => card[CopySourceController] == card.Controller.Opponent.PlayerId;
         private const int PlayEligibilityTagBase = 0x60000000;

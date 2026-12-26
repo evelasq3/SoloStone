@@ -539,6 +539,7 @@ To run the stage proofs individually from the repository root:
 dotnet run -c Release --project tests/engine-proof/EngineProof.csproj -- --era-stage-resolution-only
 dotnet run -c Release --project tests/engine-proof/EngineProof.csproj -- --era-stage-matches-only
 dotnet run -c Release --project tests/engine-proof/EngineProof.csproj -- --era-stage-effects-only
+dotnet run -c Release --project tests/engine-proof/EngineProof.csproj -- --era-stage-bindings-only
 dotnet run -c Release --project tests/engine-proof/EngineProof.csproj -- --era-stage-compatibility-only
 python3 tests/run.py --suite classic-cards
 ```

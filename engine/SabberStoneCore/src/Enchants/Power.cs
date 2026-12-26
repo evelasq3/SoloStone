@@ -12,7 +12,12 @@
 // GNU Affero General Public License for more details.
 #endregion
 
+using System;
+using System.Collections;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Reflection;
+using SabberStoneCore.Model.Snapshots;
 using SabberStoneCore.Auras;
 using SabberStoneCore.Enums;
 using SabberStoneCore.Tasks;
@@ -25,12 +30,43 @@ namespace SabberStoneCore.Enchants
 	{
         internal Power CloneForStage()
         {
-            var clone = (Power)MemberwiseClone();
-            clone.LocationActivation = LocationActivation?.CloneForStage();
-            clone.Trigger = Trigger?.CloneForStage();
-            clone.Enchant = Enchant?.CloneForStage();
-            if (Aura is Aura aura) clone.Aura = aura.CloneForStage();
-            return clone;
+            var copied = new Dictionary<object, object>(ReferenceEquality.Instance);
+            return (Power)Copy(this);
+
+            object Copy(object value)
+            {
+                if (value == null) return null;
+                if (copied.TryGetValue(value, out var existing)) return existing;
+                if (value is Array array && array.Rank == 1)
+                {
+                    var clone = (Array)array.Clone();
+                    copied.Add(value, clone);
+                    for (int i = 0; i < clone.Length; i++)
+                        clone.SetValue(Copy(clone.GetValue(i)), i);
+                    return clone;
+                }
+
+                var type = value.GetType();
+                if (value is IList list && type.IsGenericType && type.GetGenericTypeDefinition() == typeof(List<>))
+                {
+                    var clone = (IList)Activator.CreateInstance(type);
+                    copied.Add(value, clone);
+                    foreach (var item in list) clone.Add(Copy(item));
+                    return clone;
+                }
+                // Delegates, card references and immutable effect descriptors retain their registered identities.
+                if (!(value is Power || value is ISimpleTask || value is Trigger || value is IAura ||
+                      value is Enchant || value is LocationActivation)) return value;
+
+                var recipe = value is Trigger trigger ? trigger.CloneForStage() :
+                    typeof(object).GetMethod("MemberwiseClone", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(value, null);
+                copied.Add(value, recipe);
+                if (value is DiscoverThenContinueTask discover) discover.CopyDiscoverMarker((DiscoverThenContinueTask)recipe);
+                for (var owner = type; owner != typeof(object); owner = owner.BaseType)
+                    foreach (var field in owner.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+                        if (!field.IsDefined(typeof(NonSerializedAttribute))) field.SetValue(recipe, Copy(field.GetValue(value)));
+                return recipe;
+            }
         }
 
 		public string InfoCardId { get; set; } = null;

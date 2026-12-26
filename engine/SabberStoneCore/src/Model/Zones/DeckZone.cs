@@ -137,7 +137,7 @@ namespace SabberStoneCore.Model.Zones
                 FillStageDeck(excludeIds);
                 return;
             }
-			IReadOnlyList<Card> cards = Cards.RandomPool(Game, PoolDestination.Deck, null, Controller).ClassAndNeutral(Controller.HeroClass);
+			IReadOnlyList<Card> cards = Cards.RandomPoolForMatch(Game, PoolDestination.Deck, null, Controller).ClassAndNeutral(Controller.HeroClass);
 			int cardsToAdd = StartingCards - _count;
 
 			Game.Log(LogLevel.INFO, BlockType.PLAY, "Deck", !Game.Logging ? "" :
@@ -168,7 +168,10 @@ namespace SabberStoneCore.Model.Zones
         private void FillStageDeck(IReadOnlyCollection<string> excludeIds)
         {
             var stage = Game.EraStage;
+            var reserved = Actions.DeckbuildingRules.Remaining(Controller, Actions.DeckbuildingRules.Beatrix)
+                .Select(entry => entry.Card.Id).ToHashSet(StringComparer.Ordinal);
             var candidates = stage.DeckCardIds.Where(id => (excludeIds == null || !excludeIds.Contains(id)) &&
+                !reserved.Contains(id) && !Actions.DeckbuildingRules.HasSideboard(id) &&
                 stage.IsDeckLegal(id, Controller.HeroClass)).Select(stage.Definition).ToList();
             int Copies(Card card) => this.Count(entity => entity.Card.IsSameCardAs(card));
             int capacity = candidates.GroupBy(card => card.Identity)

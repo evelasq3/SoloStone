@@ -50,7 +50,7 @@ namespace SabberStoneCore.Actions
 
         public static void AddPlayerEffect(Controller controller, IPlayable source, string enchantmentId)
         {
-            var card = Cards.FromId(enchantmentId);
+            var card = controller.Game.MatchCardById(enchantmentId);
             if (DamageListeners.ContainsKey(card.AssetId)) controller.MayHaveModernDamageListeners = true;
             var effect = controller.AppliedEnchantments?.FirstOrDefault(e => e.Card.Id == card.Id);
             if (effect != null) effect[GameTag.TAG_SCRIPT_DATA_NUM_1]++;
@@ -176,7 +176,7 @@ namespace SabberStoneCore.Actions
                         int position = Math.Min(first.ZonePosition, second.ZonePosition);
                         RetireHiddenHandCard(first);
                         RetireHiddenHandCard(second);
-                        var result = Entity.FromCard(controller, Cards.FromId(pair.Result), new EntityData {
+                        var result = Entity.FromCard(controller, controller.Game.MatchCardById(pair.Result), new EntityData {
                             [GameTag.ZONE] = (int)Zone.HAND, [GameTag.DISPLAYED_CREATOR] = first.Id
                         });
                         hand.Add(result, position);
@@ -220,7 +220,7 @@ namespace SabberStoneCore.Actions
                 spell.Controller.GraveyardZone.Add(spell);
                 foreach (string id in components)
                 {
-                    var component = (Spell)Entity.FromCard(spell.Controller, Cards.FromId(id), new EntityData {
+                    var component = (Spell)Entity.FromCard(spell.Controller, spell.Game.MatchCardById(id), new EntityData {
                         [GameTag.ZONE] = (int)Zone.SECRET, [GameTag.DISPLAYED_CREATOR] = spell.Id
                     });
                     if (!Install(component)) throw new InvalidOperationException("Invalid quest group recipe.");
@@ -383,7 +383,7 @@ namespace SabberStoneCore.Actions
             {
                 var pending = controller.PendingQuestRewards.Dequeue();
                 // Publish destination before FULL_ENTITY/SHOW so opponent rewards stay hidden.
-                var reward = Entity.FromCard(controller, Cards.FromId(pending.CardId), new EntityData {
+                var reward = Entity.FromCard(controller, controller.Game.MatchCardById(pending.CardId), new EntityData {
                     [GameTag.ZONE] = (int)Zone.HAND,
                     [GameTag.DISPLAYED_CREATOR] = pending.CreatorId
                 });
@@ -396,7 +396,7 @@ namespace SabberStoneCore.Actions
             var controller = spell.Controller;
             if (spell.Card.Id == "TLC_EVENT_400") { CardSets.Client.BuildABeast.BeginStorm(spell); return; }
             if (CustomRewards.TryGetValue(spell.Card.AssetId, out var customReward)) { customReward(spell); return; }
-            var card = Cards.FromId(definition.RewardCardId);
+            var card = controller.Game.MatchCardById(definition.RewardCardId);
             switch (definition.RewardKind)
             {
                 case QuestRewardKind.CardToHand:

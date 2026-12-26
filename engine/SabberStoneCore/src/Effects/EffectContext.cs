@@ -72,7 +72,7 @@ namespace SabberStoneCore.EffectSystem
         {
             var stack = new TaskStack { Playables = new List<IPlayable>(), Number = position + 1 };
             var task = new SummonTask(position < 0 ? SummonSide.DEFAULT : SummonSide.NUMBER,
-                Cards.FromId(cardId), addToStack: true);
+                _game.MatchCardById(cardId), addToStack: true);
             task.Process(_game, Controller, Source, null, stack);
             return stack.Playables.FirstOrDefault()?.Id ?? 0;
         }
@@ -93,7 +93,7 @@ namespace SabberStoneCore.EffectSystem
         public void AddPlayerEffect(string enchantmentId) => QuestRules.AddPlayerEffect(Controller, (IPlayable)Source, enchantmentId);
 
         public void GiveBuff(int targetId, string enchantmentId, int amount) =>
-            Generic.AddEnchantmentBlock(_game, Cards.FromId(enchantmentId), (IPlayable)Source, Target(targetId), amount, amount);
+            Generic.AddEnchantmentBlock(_game, _game.MatchCardById(enchantmentId), (IPlayable)Source, Target(targetId), amount, amount);
         // Owner ruling 2026-11-21 from retail video: right of a living location, in its slot on the final charge; creation order in both cases.
         public int SummonAtLocation(string cardId)
         {
@@ -229,7 +229,7 @@ namespace SabberStoneCore.EffectSystem
         {
             filter = ResolvePoolFilter(filter, costBinding, recipeDbfId, out var destination);
             if (action == ChoiceAction.STACK && _stack != null) _stack.Playables = new List<IPlayable>();
-            var offers = OfflineCardPools.SampleDistinct(_game, filter, Controller.HeroClass, Source.Card.AssetId, action == ChoiceAction.SUMMON ? PoolDestination.Summon :
+            var offers = OfflineCardPools.SampleDefinitions(_game, filter, Controller.HeroClass, Source.Card.AssetId, action == ChoiceAction.SUMMON ? PoolDestination.Summon :
                 action == ChoiceAction.HAND || action == ChoiceAction.STACK ? destination : PoolDestination.Other, OfflineCardPools.PrintedClassMask(Source.Card), Controller);
             if (offers.Length == 0 || !Discover(offers, action, afterChoose)) return false;
             var choice = Controller.Choice;
@@ -249,15 +249,21 @@ namespace SabberStoneCore.EffectSystem
         public Card PickRandomCard(OfflinePoolFilter filter, Func<Card, bool> exclude, int? recipeDbfId = null)
         {
             filter = ResolvePoolFilter(filter, PoolCostBinding.None, recipeDbfId, out var destination);
-            return OfflineCardPools.Pick(_game, filter, Controller.HeroClass, Source.Card.AssetId, destination, exclude, Controller);
+            if (!_game.HasCustomEraStage)
+                return OfflineCardPools.Pick(_game, filter, Controller.HeroClass, Source.Card.AssetId, destination, exclude, Controller);
+            var card = OfflineCardPools.Pick(_game, filter, Controller.HeroClass, Source.Card.AssetId, destination,
+                candidate => exclude(candidate.CloneForStage(candidate.Identity)), Controller);
+            return card?.CloneForStage(card.Identity);
         }
 
         public Card PickAffordableSpell(OfflinePoolFilter filter, int? recipeDbfId = null)
         {
             filter = ResolvePoolFilter(filter, PoolCostBinding.None, recipeDbfId, out var destination);
             var candidates = SabberStoneCore.Actions.CostRules.AffordableSpells(Controller,
-                OfflineCardPools.Candidates(_game, Controller.HeroClass, filter, Source.Card.AssetId, destination, controller: Controller));
-            return candidates.Length == 0 ? null : candidates[_game.Random.Next(candidates.Length)];
+                OfflineCardPools.CandidateDefinitions(_game, Controller.HeroClass, filter, Source.Card.AssetId, destination, controller: Controller));
+            if (candidates.Length == 0) return null;
+            var card = candidates[_game.Random.Next(candidates.Length)];
+            return _game.HasCustomEraStage ? card.CloneForStage(card.Identity) : card;
         }
 
         public bool DiscoverWithDarkGift(OfflinePoolFilter filter, ChoiceAction action = ChoiceAction.HAND,
@@ -265,7 +271,7 @@ namespace SabberStoneCore.EffectSystem
         {
             filter = ResolvePoolFilter(filter, costBinding, recipeDbfId, out var destination);
             if (action == ChoiceAction.STACK && _stack != null) _stack.Playables = new List<IPlayable>();
-            return DiscoverWithDarkGift(OfflineCardPools.SampleDistinct(_game, filter, Controller.HeroClass, Source.Card.AssetId, action == ChoiceAction.SUMMON ? PoolDestination.Summon :
+            return DiscoverWithDarkGift(OfflineCardPools.SampleDefinitions(_game, filter, Controller.HeroClass, Source.Card.AssetId, action == ChoiceAction.SUMMON ? PoolDestination.Summon :
                 action == ChoiceAction.HAND || action == ChoiceAction.STACK ? destination : PoolDestination.Other, OfflineCardPools.PrintedClassMask(Source.Card), Controller), action, afterChoose);
         }
 
@@ -333,7 +339,7 @@ namespace SabberStoneCore.EffectSystem
         public T[] SampleDistinct<T>(IReadOnlyList<T> pool, int count)
         {
             // Two printings of one card are one pick (#225). Pools without a reprint pass through unchanged.
-            if (pool is IReadOnlyList<Card> cards && !Cards.RandomPool(_game).Legacy)
+            if (pool is IReadOnlyList<Card> cards && !Cards.RandomPoolForMatch(_game).Legacy)
             {
                 Card[] distinct = CardIdentity.Distinct(cards as Card[] ?? cards.ToArray());
                 if (distinct.Length != cards.Count) pool = (IReadOnlyList<T>)(object)distinct;

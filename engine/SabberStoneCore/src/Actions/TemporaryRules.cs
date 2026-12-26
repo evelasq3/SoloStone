@@ -92,7 +92,7 @@ namespace SabberStoneCore.Actions
         public static void SwapStartingHand(IPlayable source)
         {
             var owner=source.Controller;
-            var actor=Enchantment.GetInstance(owner,source,owner,Cards.FromId("TIME_706e3"));
+            var actor=Enchantment.GetInstance(owner,source,owner,owner.Game.MatchCardById("TIME_706e3"));
             using (owner.HandZone.BeginCardStateMutation())
             {
                 int order=0;

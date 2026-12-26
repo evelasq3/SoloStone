@@ -8,6 +8,7 @@ using SabberStoneCore.Model;
 using SabberStoneCore.Model.Entities;
 using SabberStoneCore.Model.Decisions;
 using SabberStoneCore.Enchants;
+using SabberStoneCore.EffectSystem;
 using SabberStoneCore.Tasks.SimpleTasks;
 using SabberStoneCore.Tasks.PlayerTasks;
 using SabberStoneCore.Tasks;
@@ -358,11 +359,13 @@ internal static class EraStageProof
         GameConfig Version(int index, string rule = null)
         {
             const string template = "CATA_470t1";
-            var definitions = Definitions(1);
-            definitions.Single(card => card.Id == FarCard).Power = new Power { PowerTask = VersionedBattlecries.Value[index] };
+            const int templateDbf = 2_000_000_002;
+            var component = Reissue(Cards.FromId(FarCard), FarCard, 2_000_000_003);
+            component.Power = new Power { PowerTask = VersionedBattlecries.Value[index] };
+            var definitions = Definitions(1).Where(card => card.Id != FarCard).Append(component);
             var spec = Spec(later: true, rule: rule ?? "rules-" + (index + 1),
                 overrides: Overrides().Append(new EraCardOverride(template, EraCardPools.Dependency)).ToArray());
-            return Config(EraStageResolver.Resolve(spec, definitions.Append(Cards.FromId(template))));
+            return Config(EraStageResolver.Resolve(spec, definitions.Append(Reissue(Cards.FromId(template), template, templateDbf))));
         }
 
         var first = Version(0);
@@ -380,29 +383,153 @@ internal static class EraStageProof
             "a second registration of the same immutable recipe key");
 
         foreach (var (config, matching, mismatching, armor) in new[] { (first, resolvedAgain, second, 2), (second, second, first, 5) })
+        foreach (var compose in new[] { true, false })
         {
             var game = Start(config);
             var owner = game.Player1;
+            owner.ExtraBattlecry = true;
             owner.BaseMana = 10;
             var body = game.MatchCardById(Body);
             var component = game.MatchCardById(FarCard);
-            var composed = GeneratedDefinitionRules.Creation(component, body);
-            var actor = Generic.DrawCard(owner, composed);
-            Check(ReferenceEquals(actor.Card, composed) && actor.Card[GameTag.MODULAR_ENTITY_PART_1] == component.AssetId,
-                "the staged template keeps both generated parts");
+            var definition = compose ? GeneratedDefinitionRules.Creation(component, body) : component;
+            var actor = Generic.DrawCard(owner, definition);
+            Check(ReferenceEquals(actor.Card, definition) && (!compose || actor.Card[GameTag.MODULAR_ENTITY_PART_1] == component.AssetId),
+                "the stage keeps both the direct and generated definitions");
             Check(game.Process(PlayCardTask.Any(owner, actor)), "play the composed stage version");
             byte[] snapshot = game.SaveSnapshot();
             Reject<SerializationException>(() => Game.LoadSnapshot(snapshot, mismatching), "restore using another version's recipe");
             var restored = Game.LoadSnapshot(snapshot, matching);
             foreach (var branch in new[] { game, restored })
             {
-                var decision = branch.GetPendingDecisions().Single();
-                var answer = new DecisionAnswer(decision.Id, decision.ControllerId, new[] { decision.Options[0].OptionId });
-                Check(branch.TryAnswer(answer, out var error) && branch.Player1.Hero.Armor == armor,
-                    "resume the selected recipe version: " + error);
+                for (int activation = 1; activation <= 2; activation++)
+                {
+                    var decision = branch.GetPendingDecisions().Single();
+                    var answer = new DecisionAnswer(decision.Id, decision.ControllerId, new[] { decision.Options[0].OptionId });
+                    Check(branch.TryAnswer(answer, out var error) && branch.Player1.Hero.Armor == armor * activation,
+                        "resume both activations of the selected recipe version: " + error);
+                }
             }
         }
         Console.WriteLine("PASS era stage effects: versioned recipes, staged generated components and suspended restore");
+    }
+
+    [GroupProof("era-stage-bindings")]
+    internal static void Bindings()
+    {
+        const string malacrass = "TRL_318", fins = "TIME_706", escrow = "TIME_706e3";
+        const string summonId = "ERA_PROOF_TOKEN", enchantmentId = "ERA_PROOF_BUFF";
+        var token = Reissue(Cards.FromId(Token), summonId, 2_000_000_004);
+        var enchant = Reissue(Cards.FromId("TIME_003e"), enchantmentId, 2_000_000_005);
+        enchant.Power = Cards.FromId("TIME_003e").Power;
+        var coin = Reissue(Cards.FromId("GAME_005"), "GAME_005", 2_000_000_006);
+        coin.Power = Cards.FromId("GAME_005").Power;
+        var fin = Cards.FromId(fins).CloneForStage(Cards.FromId(fins).Identity);
+        fin.SetPrintedClass(CardClass.NEUTRAL);
+        fin.SetPrintedCost(1);
+        var definitions = Definitions(4).Where(card => card.Id != "GAME_005").ToArray();
+        var body = definitions.Single(card => card.Id == Body);
+        var summon = new SummonTask(SummonSide.DEFAULT, token, addToStack: true);
+        body.Power = new Power { PowerTask = summon };
+        var used = new[] { token, enchant, coin, fin, Cards.FromId(malacrass), Cards.FromId(escrow) };
+        var spec = Spec(later: true, overrides: Overrides().Concat(new[] {
+            new EraCardOverride(fins, EraCardPools.Deck),
+            new EraCardOverride(malacrass, EraCardPools.Generation),
+            new EraCardOverride(escrow, EraCardPools.Dependency),
+            new EraCardOverride(summonId, EraCardPools.Dependency),
+            new EraCardOverride(enchantmentId, EraCardPools.Dependency)
+        }).ToArray());
+        var stage = EraStageResolver.Resolve(spec, definitions.Concat(used));
+        var config = Config(stage);
+        config.Player1Deck[1] = stage.FindCard(fins);
+        var game = Start(config);
+        summon.RemoveFromStack = true;
+        var preview = stage.FindCard(Body);
+        ((SummonTask)preview.Power.PowerTask).RemoveFromStack = true;
+        var another = Start(config);
+        foreach (var match in new[] { game, another })
+        {
+            var owner = match.Player1;
+            var canonical = match.MatchCardById(Body);
+            Check(!((SummonTask)canonical.Power.PowerTask).RemoveFromStack &&
+                !ReferenceEquals(canonical.Power.PowerTask, preview.Power.PowerTask) &&
+                !ReferenceEquals(game.MatchCardById(Body).Power.PowerTask, another.MatchCardById(Body).Power.PowerTask),
+                "source and preview mutation cannot change either match recipe");
+            var filter = new OfflinePoolFilter(cardIds: new[] { Body });
+            var pool = Cards.RandomPool(match);
+            Check(pool.TryMinionsOfCost(canonical.Cost, out var bucket), "stage cost bucket exists");
+            foreach (var exposed in new[] {
+                OfflineCardPools.Candidates(match, CardClass.MAGE, filter, 0).Single(),
+                OfflineCardPools.Pick(match, filter, CardClass.MAGE, 0),
+                OfflineCardPools.SampleDistinct(match, filter, CardClass.MAGE, 0).Single(),
+                pool.All.Single(card => card.Id == Body),
+                pool.ClassAndNeutral(CardClass.MAGE).Single(card => card.Id == Body),
+                pool.NonClass(CardClass.MAGE).Single(card => card.Id == Body),
+                bucket.Single(card => card.Id == Body),
+                pool.MinionsOfCost(canonical.Cost).Single(card => card.Id == Body)
+            })
+            {
+                exposed.Tags[GameTag.MULTIPLE_CLASSES] = 1;
+                ((SummonTask)exposed.Power.PowerTask).RemoveFromStack = true;
+                Check(exposed.StageOwner == null, "pool views return detached definitions");
+            }
+            var classCard = pool.ClassOnly(CardClass.MAGE).First();
+            var secret = pool.Secrets(CardClass.MAGE).First();
+            classCard.Tags[GameTag.MULTIPLE_CLASSES] = 1;
+            secret.Tags[GameTag.MULTIPLE_CLASSES] = 1;
+            Check(canonical[GameTag.MULTIPLE_CLASSES] == 0 && match.EraStage.IsDeckLegal(Body, CardClass.MAGE) &&
+                !((SummonTask)canonical.Power.PowerTask).RemoveFromStack &&
+                classCard.StageOwner == null && secret.StageOwner == null,
+                "public list, pick and cost views cannot edit a match definition or its recipe");
+            Check(match.Player2.HandZone.Any(card => card.Card.AssetId == coin.AssetId) &&
+                match.Player2.OpeningHand.Count == 4 && match.Player2.OpeningHand.All(card => card.Id != "GAME_005") &&
+                owner.OpeningHand.Any(card => card.AssetId == body.AssetId),
+                "generation-only Malacrass captures authored opening DBFs without the stage Coin");
+
+            var finsCard = owner.HandZone.Single(card => card.Card.Id == fins);
+            owner.BaseMana = 10;
+            var generated = OfflineCardPools.Pick(match,
+                new OfflinePoolFilter(cardIds: new[] { malacrass }), CardClass.MAGE, 0);
+            var malacrassActor = Generic.DrawCard(owner, generated);
+            int openingBodyCount = owner.HandZone.Count(card => card.Card.AssetId == body.AssetId);
+            Check(match.Process(PlayCardTask.Any(owner, malacrassActor)) &&
+                owner.HandZone.Count(card => card.Card.AssetId == body.AssetId) > openingBodyCount,
+                "generation-only Malacrass plays and copies the staged opening");
+            Check(match.Process(PlayCardTask.Any(owner, finsCard)) &&
+                owner.HandZone.Any(card => card.Card.AssetId == body.AssetId), "Fins plays with the recorded stage opening hand");
+            var bodyEntity = owner.HandZone.First(card => card.Card.Id == Body);
+            var ctx = new EffectContext(match, owner.Id, bodyEntity.Id);
+            var minion = (Minion)match.IdEntityDic[ctx.Summon(summonId)];
+            int before = minion.AttackDamage;
+            ctx.GiveBuff(minion.Id, enchantmentId, 2);
+            ctx.AddPlayerEffect(enchantmentId);
+            Check(minion.Card.AssetId == token.AssetId && minion.AttackDamage > before &&
+                owner.AppliedEnchantments.Any(effect => effect.Card.AssetId == enchant.AssetId),
+                "effects summon or apply stage-only token and enchantment definitions");
+        }
+
+        var beatrix = Cards.FromId(DeckbuildingRules.Beatrix).Clone();
+        beatrix.SetPrintedClass(CardClass.NEUTRAL);
+        var smallSpec = Spec(sets: new[] { SetOf(Body) }, overrides: Dependencies
+            .Select(id => new EraCardOverride(id, EraCardPools.Dependency))
+            .Append(new EraCardOverride(beatrix.Id, EraCardPools.Deck))
+            .Append(new EraCardOverride(DatedCard, EraCardPools.Deck)).ToArray(),
+            later: true);
+        var bodyInstalled = Cards.FromId(Body);
+        var small = EraStageResolver.Resolve(smallSpec, Dependencies.Select(Cards.FromId)
+            .Concat(new[] { bodyInstalled, Cards.FromId(DatedCard), beatrix }));
+        var fill = Config(stage);
+        fill.EraStage = small;
+        fill.DraftedDecks = true;
+        fill.FillDecks = true;
+        fill.FillDecksPredictably = true;
+        fill.Player1Deck = Enumerable.Repeat(bodyInstalled, 29).ToList();
+        fill.Player2Deck = fill.Player1Deck.ToList();
+        var filled = Start(fill);
+        Check(filled.Player1.DeckCards.Count == 30 && filled.Player1.DeckCards[^1].Id == DatedCard &&
+            filled.Player1.DeckCards.All(card => card.Id != beatrix.Id), "fill uses only candidates with no missing sideboard choice");
+        fill.Player1Deck[0] = beatrix;
+        Reject<InvalidOperationException>(() => Start(fill), "manual submission missing the required sideboard");
+        Console.WriteLine("PASS era stage bindings: opening hands, effect dependencies, recipe and pool isolation, sideboard-safe fill");
     }
 
     [GroupProof("era-stage-compatibility")]

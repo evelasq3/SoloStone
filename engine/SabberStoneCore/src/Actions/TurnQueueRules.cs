@@ -53,21 +53,23 @@ namespace SabberStoneCore.Actions
             const string malacrass = "TRL_318";
             var players = new[] { game.Player1, game.Player2 };
             // Do not change archived replay state for matches that cannot produce Malacrass.
-            var malacrassCard = Cards.FromId(malacrass);
+            var malacrassCard = game.TryMatchCardById(malacrass);
             bool hasDirect = malacrassCard != null && players.Any(p => p.DeckCards.Any(card => card.IsSameCardAs(malacrassCard)) || p.HandZone.Any(card => card.Card.IsSameCardAs(malacrassCard)));
             bool hasGenerator = players.Any(p => p.DeckCards.Any(card => card.Power != null));
             if (!hasDirect
                 && (game.LegacyPoolReplay
                     || game.UnversionedRandomPoolReplay
                     || !hasGenerator
-                    || !(game.PoolFormat == Config.GenerationFormat.Wild
-                        && Loader.WildCatalog.PoolMembers(game.OfflinePools).Any(member => member.CardId == malacrass))))
+                    || !(game.HasCustomEraStage
+                        ? game.EraStage.GenerationCardIds.Contains(malacrass) || game.EraStage.PastCardIds.Contains(malacrass)
+                        : game.PoolFormat == Config.GenerationFormat.Wild
+                            && Loader.WildCatalog.PoolMembers(game.OfflinePools).Any(member => member.CardId == malacrass))))
                 return;
 
             foreach (var owner in players)
             {
                 // The engine adds a generated Coin before the mulligan. Even a short deck must exclude it.
-                var coin = PayloadRules.CoinDefinition(owner, Cards.FromId("GAME_005"));
+                var coin = PayloadRules.CoinDefinition(owner, game.TryMatchCardById("GAME_005"));
                 var hand = owner.HandZone.Where(card => card.Card != coin || card[GameTag.CREATOR] != owner.PlayerId).ToArray();
                 owner.NativeTags[MulliganHandCount] = hand.Length;
                 for (int i = 0; i < hand.Length; i++)
@@ -79,7 +81,7 @@ namespace SabberStoneCore.Actions
         {
             var result = new Card[owner[MulliganHandCount]];
             for (int i = 0; i < result.Length; i++)
-                result[i] = Cards.FromAssetId(owner[(GameTag)(MulliganHandStart + i)]);
+                result[i] = owner.Game.MatchCardByAssetId(owner[(GameTag)(MulliganHandStart + i)]);
             return result;
         }
         private static GameTag OpeningSlot(int index) => (GameTag)(60000 + index);
@@ -95,7 +97,7 @@ namespace SabberStoneCore.Actions
         public static Card[] StartingHand(Controller owner)
         {
             var cards = new Card[owner[OpeningCount]];
-            for (int i = 0; i < cards.Length; i++) cards[i] = Cards.FromAssetId(owner[OpeningSlot(i)]);
+            for (int i = 0; i < cards.Length; i++) cards[i] = owner.Game.MatchCardByAssetId(owner[OpeningSlot(i)]);
             return cards;
         }
         public static void RedactOpening(Controller owner)
