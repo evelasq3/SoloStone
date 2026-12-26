@@ -110,6 +110,9 @@ namespace SabberStoneCore.Model
 		internal HistoryCardFact(long s, int t, int c, int a, int entity, HistoryDefinition definition, Card card, bool? original)
 			: base(s,t,c,a)
 		{ EntityId=entity; _definition=definition; CardType=card?.Type??CardType.SPELL; SpellSchool=card?[GameTag.SPELL_SCHOOL]??0; _races=card?.Races.ToArray()??Array.Empty<Race>(); _startedInDeck=original??false; _originKnown=original.HasValue; }
+		internal HistoryCardFact(HistoryCardFact source, int entity)
+			: base(source.Sequence, source.Turn, source.ControllerId, source.ActiveControllerId)
+		{ EntityId=entity; _definition=source._definition; CardType=source.CardType; SpellSchool=source.SpellSchool; _races=source._races; _startedInDeck=source._startedInDeck; _originKnown=source._originKnown; }
 		internal string CardText() => FormattableString.Invariant($"{EntityId},{(DefinitionKnown ? Definition.Data : "?")},{(int)CardType},{SpellSchool},{string.Join("/", _races.Select(r => ((int)r).ToString(CultureInfo.InvariantCulture)))},{(_originKnown ? (_startedInDeck ? 1 : 0) : -1)}");
 	}
 	public sealed class CardPlayedFact : HistoryCardFact
@@ -119,6 +122,7 @@ namespace SabberStoneCore.Model
         public int HandPosition { get; }
         public int HandCount { get; }
 		internal CardPlayedFact(long s,int t,int c,int a,int e,HistoryDefinition d,Card card,bool? o,long playId,int paidCost,int handPosition=-1,int handCount=0) : base(s,t,c,a,e,d,card,o) { PlayId=playId; PaidCost=paidCost; HandPosition=handPosition; HandCount=handCount; }
+		internal CardPlayedFact(CardPlayedFact source, int entity) : base(source, entity) { PlayId=source.PlayId; PaidCost=source.PaidCost; HandPosition=source.HandPosition; HandCount=source.HandCount; }
 		internal override string Payload() => CardText()+","+PlayId.ToString(CultureInfo.InvariantCulture)+","+PaidCost.ToString(CultureInfo.InvariantCulture)+FormattableString.Invariant($",{HandPosition},{HandCount}");
 	}
 	public sealed class SpellCastFact : HistoryCardFact
@@ -128,6 +132,8 @@ namespace SabberStoneCore.Model
 		public HistoryCastOutcome Outcome { get; }
 		internal SpellCastFact(long s,int t,int c,int a,int e,HistoryDefinition d,Card card,bool? o,long id,HistoryCastKind kind,HistoryCastOutcome outcome)
 			: base(s,t,c,a,e,d,card,o) { CastId=id; CasterKind=kind; Outcome=outcome; }
+		internal SpellCastFact(SpellCastFact source, int entity)
+			: base(source, entity) { CastId=source.CastId; CasterKind=source.CasterKind; Outcome=source.Outcome; }
 		internal override string Payload() => FormattableString.Invariant($"{CardText()},{CastId},{(int)CasterKind},{(int)Outcome}");
 	}
 	public sealed class MinionSummonedFact : HistoryCardFact
@@ -136,6 +142,8 @@ namespace SabberStoneCore.Model
 		public long FromPlayId { get; }
 		internal MinionSummonedFact(long s,int t,int c,int a,int e,HistoryDefinition d,Card card,bool? o,long incarnation,long play)
 			: base(s,t,c,a,e,d,card,o) { Incarnation=incarnation; FromPlayId=play; }
+		internal MinionSummonedFact(MinionSummonedFact source, int entity)
+			: base(source, entity) { Incarnation=source.Incarnation; FromPlayId=source.FromPlayId; }
 		internal override string Payload() => FormattableString.Invariant($"{CardText()},{Incarnation},{FromPlayId}");
 	}
 	public sealed class MinionDiedFact : HistoryCardFact
@@ -153,6 +161,9 @@ namespace SabberStoneCore.Model
 			int source,int sourceController,HistoryDeathCause cause,long cast,long resolution,long damageSequence)
 			: base(s,t,c,a,e,d,card,o) { Incarnation=incarnation;FromPlayId=play;PlayedTurn=playedTurn;IsTreant=treant;CostAtDeath=costAtDeath;HadDeathrattle=hadDeathrattle;HeraldFactor=heraldFactor;
 				SourceId=source;SourceControllerId=sourceController;Cause=cause;CastId=cast;ResolutionId=resolution;FatalDamageSequence=damageSequence; }
+		internal MinionDiedFact(MinionDiedFact orig, int entity, int source)
+			: base(orig, entity) { Incarnation=orig.Incarnation;FromPlayId=orig.FromPlayId;PlayedTurn=orig.PlayedTurn;IsTreant=orig.IsTreant;CostAtDeath=orig.CostAtDeath;HadDeathrattle=orig.HadDeathrattle;HeraldFactor=orig.HeraldFactor;
+				SourceId=source;SourceControllerId=orig.SourceControllerId;Cause=orig.Cause;CastId=orig.CastId;ResolutionId=orig.ResolutionId;FatalDamageSequence=orig.FatalDamageSequence; }
 		// Printed Tier 0 needs no suffix in the historical payload.
 		internal override string Payload() => FormattableString.Invariant($"{CardText()},{Incarnation},{FromPlayId},{PlayedTurn},{(IsTreant?1:0)},{CostAtDeath},{SourceId},{SourceControllerId},{(int)Cause},{CastId},{ResolutionId},{FatalDamageSequence}")
 			+ (HeraldFactor > 1 ? FormattableString.Invariant($",herald={HeraldFactor}") : "");

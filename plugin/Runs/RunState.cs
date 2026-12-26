@@ -79,6 +79,7 @@ public sealed class RunState
     public RunOffer Offer;
     public bool RunEndSeen;
     public bool DebugRun;
+    public bool HadTie;
 
     public int Round => BossesDefeated + 1;
     internal bool OnDisplay => Status == RunStatus.Active || (Status != RunStatus.Retired && !RunEndSeen);
@@ -98,6 +99,6 @@ public sealed class RunState
         BossesFought = BossesFought.ToList(), Defeated = Defeated.ToList(),
         ChosenBuckets = ChosenBuckets.ToList(),
         BossesDefeated = BossesDefeated, NextBoss = NextBoss, LostTo = LostTo, PendingRewards = PendingRewards.ToList(),
-        Offer = Offer?.Clone(), RunEndSeen = RunEndSeen, DebugRun = DebugRun,
+        Offer = Offer?.Clone(), RunEndSeen = RunEndSeen, DebugRun = DebugRun, HadTie = HadTie,
     };
 }

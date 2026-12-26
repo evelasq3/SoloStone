@@ -479,6 +479,10 @@ internal static class NativeAchievements
         if (reward.StandardPacks > 0)
             AddReward(list, new RewardItemDataModel { ItemType = RewardItemType.BOOSTER, Quantity = reward.StandardPacks,
                 ItemId = FairPackRules.NativeBoosterId(FairPackRules.Standard) }, feat);
+        if (reward.ExpansionPacks > 0 && !string.IsNullOrEmpty(reward.ExpansionPackType)
+            && FairPackRules.IsKnown(reward.ExpansionPackType))
+            AddReward(list, new RewardItemDataModel { ItemType = RewardItemType.BOOSTER, Quantity = reward.ExpansionPacks,
+                ItemId = FairPackRules.NativeBoosterId(reward.ExpansionPackType) }, feat);
         if (reward.CardBackId > 0) AddReward(list, new RewardItemDataModel { ItemType = RewardItemType.CARD_BACK, ItemId = reward.CardBackId, Quantity = 1 }, feat);
         if (reward.HeroSkinId != null)
             AddReward(list, new RewardItemDataModel { ItemType = RewardItemType.HERO_SKIN, Quantity = 1,

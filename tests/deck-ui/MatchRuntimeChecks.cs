@@ -58,12 +58,50 @@ internal static partial class MatchRuntimeChecks
         coop.LocalSeat = 1;
         NativeMatchTracker.Tick();
         check(NativeMatchTracker.Perspective == "Player 1|Fireball|3|Player 2|PRIEST|5|6", "Co-op tracker swaps back to seat one");
+
+        // Co-op victory settlement guard: null profile, transient throw, debug flag, and duplicate callbacks.
+        var rewardProfile = new CoopRewardProfile();
+        NativeUIProbe.RewardProfile = rewardProfile;
+        NativeCrafting.DustRefreshes = 0;
+        NativeUIProbe.CosmeticRefreshes = 0;
+        NativeCoopMode.ResetSettlement("nefarian-rises");
+
+        var defeat = new NativeMatch { MatchId = "coop-1" };
+        ClientBridge.Stage(defeat);
+        check(!NativeCoopMode.Settle(victory: false) && rewardProfile.Calls.Count == 0,
+            "Co-op defeat does not record a win");
+
+        NativeUIProbe.RewardProfile = null;
+        check(!NativeCoopMode.Settle(victory: true) && rewardProfile.Calls.Count == 0 && !NativeCoopMode.IsSettled("coop-1"),
+            "Co-op settlement with null profile returns false without marking settled");
+        NativeUIProbe.RewardProfile = rewardProfile;
+        check(NativeCoopMode.Settle(victory: true) && rewardProfile.Calls.Count == 1
+            && rewardProfile.Calls[0] == ("nefarian-rises", false)
+            && NativeCrafting.DustRefreshes == 1 && NativeUIProbe.CosmeticRefreshes == 1,
+            "Co-op settlement retries cleanly after null profile and refreshes dust/cosmetics");
+        check(!NativeCoopMode.Settle(victory: true) && rewardProfile.Calls.Count == 1,
+            "Duplicate co-op settlement callback for the same match is ignored");
+
+        var flaky = new NativeMatch { MatchId = "coop-2", DebugScenario = "test" };
+        ClientBridge.Stage(flaky);
+        rewardProfile.ThrowNext = true;
+        int warningsBefore = NativeCoopMode.WarningCount;
+        check(!NativeCoopMode.Settle(victory: true) && NativeCoopMode.WarningCount == warningsBefore + 1
+            && !NativeCoopMode.IsSettled("coop-2") && rewardProfile.Calls.Count == 1,
+            "Transient co-op write failure logs warning and leaves match unsettled for retry");
+        check(NativeCoopMode.Settle(victory: true) && rewardProfile.Calls.Count == 2
+            && rewardProfile.Calls[1] == ("nefarian-rises", true)
+            && NativeCrafting.DustRefreshes == 2 && NativeUIProbe.CosmeticRefreshes == 2,
+            "Co-op settlement retry on Continue succeeds with debug flag preserved");
+        check(!NativeCoopMode.Settle(victory: true) && rewardProfile.Calls.Count == 2,
+            "Duplicate retry after successful co-op settlement is a no-op");
     }
 
     private sealed class NativeMatch
     {
         internal bool HotSeat, NpcStopped, HandoverCancelled;
         internal int LocalSeat = 1;
+        internal string MatchId = "match", DebugScenario;
         internal MatchGame Game;
         internal Seat LocalSeatController => LocalSeat == 1 ? Game.Player1 : Game.Player2;
         internal Seat OtherSeatController => LocalSeat == 1 ? Game.Player2 : Game.Player1;
@@ -128,20 +166,53 @@ internal static partial class MatchRuntimeChecks
     }
     private static partial class NativeCoopMode
     {
+        private sealed record CoopDef(string Id);
+        private static CoopDef Current;
+        private static string settledCoopMatchId;
         private static NativeMatch owner;
         private static object resultScreen, seats;
         private static bool returnToModes;
         private static readonly Logger log = new();
+        internal static int WarningCount => log.Warnings;
         internal static bool HasOwner => owner != null || resultScreen != null || seats != null;
         internal static bool ReturnPending => returnToModes;
+        internal static bool IsSettled(string matchId) => settledCoopMatchId == matchId;
+        internal static void ResetSettlement(string coopId) { Current = new CoopDef(coopId); settledCoopMatchId = null; }
+        internal static bool Settle(bool victory) => TrySettleCoopWin(victory);
         internal static void Stage(NativeMatch match) { owner = match; seats = new object(); }
         internal static string SeatName(int seat) => "Player " + seat;
         private static void RestoreAudio() { }
     }
-    private sealed class Logger { internal void LogError(string message) { } }
+    private sealed class CoopRewardProfile
+    {
+        internal bool ThrowNext;
+        internal readonly List<(string Id, bool Debug)> Calls = new();
+        internal void RecordCoopWin(string id, bool debug)
+        {
+            if (ThrowNext) { ThrowNext = false; throw new IOException("simulated write failure"); }
+            Calls.Add((id, debug));
+        }
+    }
+    private sealed class Logger
+    {
+        internal int Warnings;
+        internal void LogError(string message) { }
+        internal void LogWarning(string message) => Warnings++;
+    }
     private static class LocalLadder { internal static void RewardPresentationComplete() { } }
     private static class NativeModesMenu { internal static int Requests; internal static void Open() => Requests++; }
-    private static class NativeUIProbe { internal static bool SceneSettled => !SceneMgr.Get().IsTransitionNowOrPending(); }
+    private static class NativeCrafting
+    {
+        internal static int DustRefreshes;
+        internal static void RefreshProfileDust(CoopRewardProfile profile) => DustRefreshes++;
+    }
+    private static class NativeUIProbe
+    {
+        internal static CoopRewardProfile RewardProfile;
+        internal static int CosmeticRefreshes;
+        internal static void RefreshCosmetics(bool notifyPetXp) => CosmeticRefreshes++;
+        internal static bool SceneSettled => !SceneMgr.Get().IsTransitionNowOrPending();
+    }
     private sealed class SceneMgr
     {
         internal enum Mode { GAMEPLAY, GAME_MODE }

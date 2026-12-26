@@ -31,21 +31,25 @@ internal sealed class LocalAchievementReward
     internal int Gold { get; }
     internal int Dust { get; }
     internal int StandardPacks { get; }
+    internal int ExpansionPacks { get; }
+    internal string ExpansionPackType { get; }
     internal int CardBackId { get; }
     internal string HeroSkinId { get; }
     internal string LinkedMilestoneId { get; }
     internal int GrantKindCount => (Gold != 0 ? 1 : 0) + (Dust != 0 ? 1 : 0) + (StandardPacks != 0 ? 1 : 0)
-        + (CardBackId != 0 ? 1 : 0) + (HeroSkinId != null ? 1 : 0) + (LinkedMilestoneId != null ? 1 : 0);
+        + (ExpansionPacks != 0 ? 1 : 0) + (CardBackId != 0 ? 1 : 0) + (HeroSkinId != null ? 1 : 0)
+        + (LinkedMilestoneId != null ? 1 : 0);
 
     internal LocalAchievementReward(int gold = 0, int dust = 0, int standardPacks = 0, int cardBackId = 0,
-        string heroSkinId = null, string linkedMilestoneId = null)
+        string heroSkinId = null, string linkedMilestoneId = null, int expansionPacks = 0, string expansionPackType = null)
     {
         Gold = gold; Dust = dust; StandardPacks = standardPacks; CardBackId = cardBackId;
         HeroSkinId = heroSkinId; LinkedMilestoneId = linkedMilestoneId;
+        ExpansionPacks = expansionPacks; ExpansionPackType = expansionPackType;
     }
 
     internal LocalAchievementReward Copy() => new LocalAchievementReward(Gold, Dust, StandardPacks, CardBackId,
-        HeroSkinId, LinkedMilestoneId);
+        HeroSkinId, LinkedMilestoneId, ExpansionPacks, ExpansionPackType);
 }
 
 internal static class DungeonRunAchievements
@@ -59,17 +63,33 @@ internal static class DungeonRunAchievements
     internal static readonly string[] Classes = new[] {
         "DRUID", "HUNTER", "MAGE", "PALADIN", "PRIEST", "ROGUE", "SHAMAN", "WARLOCK", "WARRIOR"
     }.Select(classId => CultureInfo.InvariantCulture.TextInfo.ToTitleCase(classId.ToLowerInvariant())).ToArray();
-    internal static readonly (string Id, string Name)[] Bosses = {
-        ("azari-the-devourer", "Azari, the Devourer"),
-        ("king-togwaggle", "King Togwaggle"),
-        ("the-darkness", "The Darkness"),
-        ("vustrasz-the-ancient", "Vustrasz the Ancient"),
-        ("xol-the-unscathed", "Xol the Unscathed")
+    internal static readonly (string Id, string Name, string HeroSkin)[] Bosses = {
+        ("azari-the-devourer", "Azari, the Devourer", "LOOTA_BOSS_34h"),
+        ("king-togwaggle", "King Togwaggle", "TB_EVILBRM_TogwaggleH"),
+        ("the-darkness", "The Darkness", "LOOTA_BOSS_49h"),
+        ("vustrasz-the-ancient", "Vustrasz the Ancient", "LOOTA_BOSS_25h"),
+        ("xol-the-unscathed", "Xol the Unscathed", "LOOTA_BOSS_26h")
     };
 
     internal static string ClassFeat(string name) => "dungeon-run-clear-" + name.ToLowerInvariant();
     internal static string BossFeat(string id) => "dungeon-run-boss-" + id;
+    internal static string HeroSkinForFeat(string featId) =>
+        Bosses.FirstOrDefault(boss => string.Equals(BossFeat(boss.Id), featId, StringComparison.Ordinal)).HeroSkin;
+    internal static bool IsHeroSkin(string cardId) =>
+        cardId != null && Bosses.Any(boss => string.Equals(boss.HeroSkin, cardId, StringComparison.Ordinal));
     internal static bool IsFeat(string id) => id != null && id.StartsWith("dungeon-run-", StringComparison.Ordinal);
+
+    internal static LocalAchievementReward RewardFor(string featId)
+    {
+        const string Pack = "LOOTAPALOOZA";
+        if (featId == AllClasses) return new LocalAchievementReward(dust: 400, expansionPacks: 5, expansionPackType: Pack);
+        if (featId == AllBosses) return new LocalAchievementReward(gold: 400, expansionPacks: 4, expansionPackType: Pack);
+        if (featId == AfterTie) return new LocalAchievementReward(dust: 200, expansionPacks: 1, expansionPackType: Pack);
+        if (featId == ThreeClears) return new LocalAchievementReward(gold: 250, expansionPacks: 2, expansionPackType: Pack);
+        string bossSkin = HeroSkinForFeat(featId);
+        if (bossSkin != null) return new LocalAchievementReward(heroSkinId: bossSkin, expansionPacks: 1, expansionPackType: Pack);
+        return new LocalAchievementReward(gold: 100, expansionPacks: 1, expansionPackType: Pack);
+    }
 
     internal static IEnumerable<(string Id, string Name, string Condition, int Points)> Feats()
     {
@@ -124,6 +144,15 @@ internal static class MonsterHuntAchievements
         yield return (ThreeClears, "Monster Hunt: Back for More", "Clear Monster Hunt three times with the same hunter.", 25);
     }
 
+    internal static LocalAchievementReward RewardFor(string featId)
+    {
+        const string Pack = "GILNEAS";
+        if (featId == AllHeroes) return new LocalAchievementReward(dust: 400, expansionPacks: 4, expansionPackType: Pack);
+        if (featId == AfterTie) return new LocalAchievementReward(dust: 200, expansionPacks: 1, expansionPackType: Pack);
+        if (featId == ThreeClears) return new LocalAchievementReward(gold: 250, expansionPacks: 2, expansionPackType: Pack);
+        return new LocalAchievementReward(heroSkinId: HunterHeroSkin(featId));
+    }
+
     internal static int Clears(LocalRunSlot slot, string cls) => DungeonRunAchievements.Clears(slot, cls);
 }
 
@@ -144,6 +173,14 @@ internal static class SoloBrawlAchievements
         cardId != null && Brawls.Any(brawl => string.Equals(brawl.HeroSkin, cardId, StringComparison.Ordinal));
     internal static bool IsFeat(string id) => id != null && id.StartsWith("solo-brawls-", StringComparison.Ordinal);
 
+    internal static LocalAchievementReward RewardFor(string featId)
+    {
+        const string Pack = "WILD";
+        if (featId == AfterTie) return new LocalAchievementReward(dust: 200, expansionPacks: 1, expansionPackType: Pack);
+        if (featId == ThreeClears) return new LocalAchievementReward(gold: 250, expansionPacks: 2, expansionPackType: Pack);
+        return new LocalAchievementReward(heroSkinId: BrawlHeroSkin(featId));
+    }
+
     internal static IEnumerable<(string Id, string Name, string Condition, int Points)> Feats()
     {
         foreach (var brawl in Brawls)
@@ -152,7 +189,186 @@ internal static class SoloBrawlAchievements
         yield return (ThreeClears, "Solo Brawls: Back for More", "Clear the same Solo Brawl run three times.", 25);
     }
 
-    internal static int Clears(LocalRunSlot slot) => slot?.Wins.Sum(wins => wins.Runs - wins.DebugRuns) ?? 0;
+    internal static int Clears(LocalRunSlot slot) =>
+        (int)Math.Min(int.MaxValue, slot?.Wins?.Sum(wins => wins == null ? 0L : Math.Max(0L, (long)wins.Runs - Math.Max(0L, wins.DebugRuns))) ?? 0L);
+}
+
+internal static class DalaranHeistAchievements
+{
+    internal const string Mode = "dalaran-heist";
+    internal const string AllChapters = "dalaran-heist-all-chapters";
+    internal const string AllHeroes = "dalaran-heist-all-heroes";
+    internal const string HeroicChapter = "dalaran-heist-heroic-chapter";
+    internal const string HeroicAllChapters = "dalaran-heist-heroic-all-chapters";
+    internal const string AfterTie = "dalaran-heist-after-tie";
+    internal const string ThreeClears = "dalaran-heist-three-clears";
+    internal const int NormalCardBack = 168;
+    internal const int HeroicCardBack = 169;
+
+    internal static readonly (string Class, string Name, string HeroSkin)[] Heroes = {
+        ("DRUID", "Squeamlish", "DALA_Squeamlish"),
+        ("HUNTER", "Ol' Barkeye", "DALA_Barkeye"),
+        ("MAGE", "Rakanishu", "DALA_Rakanishu"),
+        ("PALADIN", "George the Fallen", "DALA_George"),
+        ("PRIEST", "Kriziki", "DALA_Kriziki"),
+        ("ROGUE", "Captain Eudora", "DALA_Eudora"),
+        ("SHAMAN", "Vessina", "DALA_Vessina"),
+        ("WARLOCK", "Tekahn", "DALA_Tekahn"),
+        ("WARRIOR", "Mr. Chu", "DALA_Chu")
+    };
+
+    internal static readonly (string Id, string Title, string Condition, int Points, string HeroSkin)[] Chapters = {
+        ("dalaran-bank", "Dalaran Bank", "Clear Chapter 1: Dalaran Bank.", 10, null),
+        ("violet-hold", "The Violet Hold", "Clear Chapter 2: The Violet Hold.", 25, "TB_EVILBRM_LazulH"),
+        ("streets-of-dalaran", "Streets of Dalaran", "Clear Chapter 3: Streets of Dalaran.", 25, "TB_EVILBRM_BoomH"),
+        ("underbelly", "The Underbelly", "Clear Chapter 4: The Underbelly.", 25, "TB_EVILBRM_RafaamH"),
+        ("kirin-tor-citadel", "Archmage Khadgar", "Defeat Archmage Khadgar and clear Kirin Tor Citadel.", 50, "DALA_BOSS_60h")
+    };
+
+    internal static string HeroFeat(string cls) => "dalaran-heist-clear-" + cls.ToLowerInvariant();
+    internal static string ChapterFeat(string chapterId) => "dalaran-heist-chapter-" + chapterId;
+    internal static bool IsFeat(string id) => id != null && id.StartsWith("dalaran-heist-", StringComparison.Ordinal);
+
+    internal static bool IsHeroSkin(string cardId) =>
+        cardId != null && (Heroes.Any(hero => string.Equals(hero.HeroSkin, cardId, StringComparison.Ordinal))
+            || Chapters.Any(chapter => string.Equals(chapter.HeroSkin, cardId, StringComparison.Ordinal)));
+
+    internal static LocalAchievementReward RewardFor(string featId)
+    {
+        const string Pack = "DALARAN";
+        if (featId == AllChapters) return new LocalAchievementReward(cardBackId: NormalCardBack, expansionPacks: 3, expansionPackType: Pack);
+        if (featId == AllHeroes) return new LocalAchievementReward(dust: 400, expansionPacks: 5, expansionPackType: Pack);
+        if (featId == HeroicChapter) return new LocalAchievementReward(gold: 250, expansionPacks: 2, expansionPackType: Pack);
+        if (featId == HeroicAllChapters) return new LocalAchievementReward(gold: 500, cardBackId: HeroicCardBack);
+        if (featId == AfterTie) return new LocalAchievementReward(dust: 200, expansionPacks: 1, expansionPackType: Pack);
+        if (featId == ThreeClears) return new LocalAchievementReward(gold: 250, expansionPacks: 2, expansionPackType: Pack);
+        foreach (var hero in Heroes)
+            if (featId == HeroFeat(hero.Class))
+                return new LocalAchievementReward(heroSkinId: hero.HeroSkin, expansionPacks: 1, expansionPackType: Pack);
+        foreach (var chapter in Chapters)
+            if (featId == ChapterFeat(chapter.Id))
+                return chapter.HeroSkin != null
+                    ? new LocalAchievementReward(heroSkinId: chapter.HeroSkin, expansionPacks: chapter.Id == "kirin-tor-citadel" ? 2 : 1, expansionPackType: Pack)
+                    : new LocalAchievementReward(gold: 150, expansionPacks: 2, expansionPackType: Pack);
+        return new LocalAchievementReward();
+    }
+
+    internal static IEnumerable<(string Id, string Name, string Condition, int Points)> Feats()
+    {
+        foreach (var hero in Heroes)
+            yield return (HeroFeat(hero.Class), "Dalaran Heist: " + hero.Name, "Clear any chapter of The Dalaran Heist as " + hero.Name + ".", 10);
+        foreach (var chapter in Chapters)
+            yield return (ChapterFeat(chapter.Id), "Dalaran Heist: " + chapter.Title, chapter.Condition, chapter.Points);
+        yield return (AllChapters, "Dalaran Heist: Mastermind", "Clear all five chapters of The Dalaran Heist.", 50);
+        yield return (AllHeroes, "Dalaran Heist: League of E.V.I.L.", "Clear a Dalaran Heist chapter with all nine heroes.", 50);
+        yield return (HeroicChapter, "Dalaran Heist: Heroic Heist", "Clear any chapter of The Dalaran Heist on Heroic difficulty.", 25);
+        yield return (HeroicAllChapters, "Dalaran Heist: Grand Heist", "Clear all five chapters of The Dalaran Heist on Heroic difficulty.", 50);
+        yield return (AfterTie, "Dalaran Heist: Second Chance", "Clear a Dalaran Heist chapter after tying a boss fight in that run.", 25);
+        yield return (ThreeClears, "Dalaran Heist: Repeat Offender", "Clear three Dalaran Heist chapters with the same hero.", 25);
+    }
+
+    internal static int Clears(LocalRunSlot normal, LocalRunSlot heroic, string cls) =>
+        (int)Math.Min(int.MaxValue,
+            Math.Max(0L, (long)DungeonRunAchievements.Clears(normal, cls))
+            + Math.Max(0L, (long)DungeonRunAchievements.Clears(heroic, cls)));
+}
+
+internal static class TombsOfTerrorAchievements
+{
+    internal const string Mode = "tombs-of-terror";
+    internal const string FinaleChapter = "sanctum-of-the-sun";
+    internal const string AllChapters = "tombs-of-terror-all-chapters";
+    internal const string AllHeroes = "tombs-of-terror-all-heroes";
+    internal const string HeroicChapter = "tombs-of-terror-heroic-chapter";
+    internal const string HeroicFinale = "tombs-of-terror-heroic-finale";
+    internal const string HeroicAllChapters = "tombs-of-terror-heroic-all-chapters";
+    internal const string AfterTie = "tombs-of-terror-after-tie";
+    internal const string ThreeClears = "tombs-of-terror-three-clears";
+    internal const int NormalCardBack = 178;
+    internal const int HeroicCardBack = 179;
+
+    internal static readonly (string Class, string HeroId, string Name)[] Explorers = {
+        ("MAGE", "ULDA_Reno", "Reno Jackson"),
+        ("PALADIN", "ULDA_Finley", "Sir Finley"),
+        ("DRUID", "ULDA_Elise", "Elise Starseeker"),
+        ("HUNTER", "ULDA_Brann", "Brann Bronzebeard")
+    };
+
+    internal static readonly (string ChapterId, string FeatId, string Title, string Condition, int Points, string HeroSkin)[] PlagueLords = {
+        ("lost-city", "tombs-of-terror-lord-vesh", "Vesh, Plague Lord of Murlocs", "Defeat Vesh, Plague Lord of Murlocs in The Lost City.", 25, "ULDA_BOSS_39h"),
+        ("scorching-dunes", "tombs-of-terror-lord-kzrath", "K'zrath, Plague Lord of Madness", "Defeat K'zrath, Plague Lord of Madness in Scorching Dunes.", 25, "ULDA_BOSS_38h"),
+        ("tomb-of-the-watcher", "tombs-of-terror-lord-xatma", "Xatma, Plague Lord of Death", "Defeat Xatma, Plague Lord of Death in Tomb of the Watcher.", 25, "ULDA_BOSS_37h"),
+        ("halls-of-origination", "tombs-of-terror-lord-icarax", "Icarax, Plague Lord of Wrath", "Defeat Icarax, Plague Lord of Wrath in Halls of Origination.", 25, "ULDA_BOSS_40h"),
+        (FinaleChapter, "tombs-of-terror-finale-tekahn", "Tekahn, Plague Lord of Flame", "Defeat Tekahn, Plague Lord of Flame in Sanctum of the Sun.", 50, "ULDA_BOSS_67h")
+    };
+
+    internal static string ExplorerFeat(string cls) => "tombs-of-terror-clear-" + cls.ToLowerInvariant();
+    internal static bool IsFeat(string id) => id != null && id.StartsWith("tombs-of-terror-", StringComparison.Ordinal);
+
+    internal static bool IsHeroSkin(string cardId) =>
+        cardId != null && (Explorers.Any(explorer => string.Equals(explorer.HeroId, cardId, StringComparison.Ordinal))
+            || PlagueLords.Any(lord => string.Equals(lord.HeroSkin, cardId, StringComparison.Ordinal)));
+
+    internal static LocalAchievementReward RewardFor(string featId)
+    {
+        const string Pack = "ULDUM";
+        if (featId == AllChapters) return new LocalAchievementReward(cardBackId: NormalCardBack, expansionPacks: 3, expansionPackType: Pack);
+        if (featId == AllHeroes) return new LocalAchievementReward(dust: 400, expansionPacks: 4, expansionPackType: Pack);
+        if (featId == HeroicChapter) return new LocalAchievementReward(gold: 250, expansionPacks: 2, expansionPackType: Pack);
+        if (featId == HeroicFinale) return new LocalAchievementReward(dust: 400, expansionPacks: 3, expansionPackType: Pack);
+        if (featId == HeroicAllChapters) return new LocalAchievementReward(gold: 500, cardBackId: HeroicCardBack);
+        if (featId == AfterTie) return new LocalAchievementReward(dust: 200, expansionPacks: 1, expansionPackType: Pack);
+        if (featId == ThreeClears) return new LocalAchievementReward(gold: 250, expansionPacks: 2, expansionPackType: Pack);
+        foreach (var explorer in Explorers)
+            if (featId == ExplorerFeat(explorer.Class))
+                return new LocalAchievementReward(heroSkinId: explorer.HeroId, expansionPacks: 1, expansionPackType: Pack);
+        foreach (var lord in PlagueLords)
+            if (featId == lord.FeatId)
+                return new LocalAchievementReward(heroSkinId: lord.HeroSkin, expansionPacks: lord.ChapterId == FinaleChapter ? 3 : 1, expansionPackType: Pack);
+        return new LocalAchievementReward();
+    }
+
+    internal static IEnumerable<(string Id, string Name, string Condition, int Points)> Feats()
+    {
+        foreach (var explorer in Explorers)
+            yield return (ExplorerFeat(explorer.Class), "Tombs of Terror: " + explorer.Name, "Clear any Tombs of Terror chapter as " + explorer.Name + ".", 10);
+        foreach (var lord in PlagueLords)
+            yield return (lord.FeatId, "Tombs of Terror: " + lord.Title, lord.Condition, lord.Points);
+        yield return (AllChapters, "Tombs of Terror: Saviors of Uldum", "Clear all five chapters of Tombs of Terror.", 50);
+        yield return (AllHeroes, "Tombs of Terror: Full Expedition", "Clear a Tombs of Terror chapter with all four Explorers.", 50);
+        yield return (HeroicChapter, "Tombs of Terror: Heroic Delver", "Clear any chapter of Tombs of Terror on Heroic difficulty.", 25);
+        yield return (HeroicFinale, "Tombs of Terror: Heroic Sanctum", "Defeat Tekahn, Plague Lord of Flame on Heroic difficulty.", 50);
+        yield return (HeroicAllChapters, "Tombs of Terror: Heroic Saviors", "Clear all five chapters of Tombs of Terror on Heroic difficulty.", 50);
+        yield return (AfterTie, "Tombs of Terror: Second Chance", "Clear a Tombs of Terror chapter after tying a boss fight in that run.", 25);
+        yield return (ThreeClears, "Tombs of Terror: Veteran Explorer", "Clear three Tombs of Terror chapters with the same Explorer.", 25);
+    }
+}
+
+internal static class CoopAchievements
+{
+    internal const string NefarianMode = "nefarian-rises";
+    internal const string NefarianRises = "coop-nefarian-rises";
+    internal const string NefarianHeroSkin = "TB_EVILBRM_Nefarian";
+
+    internal static bool IsFeat(string id) => id != null && id.StartsWith("coop-", StringComparison.Ordinal);
+    internal static bool IsHeroSkin(string cardId) => string.Equals(cardId, NefarianHeroSkin, StringComparison.Ordinal);
+
+    internal static LocalAchievementReward RewardFor(string featId)
+    {
+        if (featId == NefarianRises) return new LocalAchievementReward(heroSkinId: NefarianHeroSkin, expansionPacks: 2, expansionPackType: "WILD");
+        return new LocalAchievementReward();
+    }
+
+    internal static IEnumerable<(string Id, string Name, string Condition, int Points)> Feats()
+    {
+        yield return (NefarianRises, "Couch Co-op: Nefarian Rises!", "Defeat Nefarian together in Nefarian Rises!", 25);
+    }
+
+    internal static int Wins(LocalProfileData profile, string mode)
+    {
+        var row = profile?.CoopStats?.FirstOrDefault(item => string.Equals(item.Id, mode, StringComparison.Ordinal));
+        return row == null ? 0 : Math.Max(0, row.Wins - row.DebugWins);
+    }
 }
 
 internal static class LocalAchievementCatalog
@@ -223,9 +439,8 @@ internal static class LocalAchievementCatalog
         A("first-diamond-mastery", "Diamond Standard", "Unlock your first Diamond card through card mastery."),
         A("fifty-golden-masteries", "Golden Library", "Unlock 50 Golden cards through card mastery."),
         A("all-premium-deck", "All That Glitters", "Win an eligible match of at least four turns with a personal deck whose every card is premium.")
-    }.Concat(DungeonRunAchievements.Feats().Select(feat => A(feat.Id, feat.Name, feat.Condition)))
-        .Concat(MonsterHuntAchievements.Feats().Select(feat => A(feat.Id, feat.Name, feat.Condition,
-            heroSkinId: MonsterHuntAchievements.HunterHeroSkin(feat.Id)))).Concat(new[] {
+    }.Concat(DungeonRunAchievements.Feats().Select(feat => A(feat.Id, feat.Name, feat.Condition, DungeonRunAchievements.RewardFor(feat.Id))))
+        .Concat(MonsterHuntAchievements.Feats().Select(feat => A(feat.Id, feat.Name, feat.Condition, MonsterHuntAchievements.RewardFor(feat.Id)))).Concat(new[] {
         A("arena-regular-three-of-a-kind", "Three of a Kind", "Reach 3 wins in Regular Arena with three copies of the same card.", standardPacks: 1),
         A("arena-regular-house-money", "House Money", "Win a Regular Arena run.", gold: 150),
         A("arena-regular-big-game-hunter", "Big Game Hunter", "Finish a Regular Arena run at 5–0.", heroSkinId: "HERO_05k"),
@@ -235,12 +450,21 @@ internal static class LocalAchievementCatalog
         A("arena-underground-second-wind", "Second Wind", "Win an Underground game with a card from a redraft in your deck.", gold: 100),
         A("arena-underground-into-the-deep", "Into the Deep", "Win an Underground Arena run.", heroSkinId: "HERO_10cb"),
         A("arena-underground-out-of-reach", "Out of Reach", "Finish an Underground Arena run at 12–0.", gold: 600),
-    }).Concat(SoloBrawlAchievements.Feats().Select(feat => A(feat.Id, feat.Name, feat.Condition,
-        heroSkinId: SoloBrawlAchievements.BrawlHeroSkin(feat.Id)))).ToArray();
+    }).Concat(SoloBrawlAchievements.Feats().Select(feat => A(feat.Id, feat.Name, feat.Condition, SoloBrawlAchievements.RewardFor(feat.Id))))
+        .Concat(DalaranHeistAchievements.Feats().Select(feat => A(feat.Id, feat.Name, feat.Condition, DalaranHeistAchievements.RewardFor(feat.Id))))
+        .Concat(TombsOfTerrorAchievements.Feats().Select(feat => A(feat.Id, feat.Name, feat.Condition, TombsOfTerrorAchievements.RewardFor(feat.Id))))
+        .Concat(CoopAchievements.Feats().Select(feat => A(feat.Id, feat.Name, feat.Condition, CoopAchievements.RewardFor(feat.Id)))).ToArray();
 
     internal static bool IsArenaFeat(string id) => id != null && id.StartsWith("arena-", StringComparison.Ordinal);
 
-    internal static bool IsRunFeat(string id) => DungeonRunAchievements.IsFeat(id) || MonsterHuntAchievements.IsFeat(id) || SoloBrawlAchievements.IsFeat(id);
+    internal static bool IsRunFeat(string id) => DungeonRunAchievements.IsFeat(id) || MonsterHuntAchievements.IsFeat(id)
+        || SoloBrawlAchievements.IsFeat(id) || DalaranHeistAchievements.IsFeat(id)
+        || TombsOfTerrorAchievements.IsFeat(id) || CoopAchievements.IsFeat(id);
+
+    internal static bool IsSyntheticHeroSkin(string cardId) =>
+        MonsterHuntAchievements.IsHeroSkin(cardId) || SoloBrawlAchievements.IsHeroSkin(cardId)
+        || DalaranHeistAchievements.IsHeroSkin(cardId) || TombsOfTerrorAchievements.IsHeroSkin(cardId)
+        || DungeonRunAchievements.IsHeroSkin(cardId) || CoopAchievements.IsHeroSkin(cardId);
 
     internal static IReadOnlyList<LocalAchievementDefinition> All => Definitions.Select(x => x.Copy()).ToArray();
 
@@ -250,10 +474,14 @@ internal static class LocalAchievementCatalog
         return definition?.Copy();
     }
 
+    private static LocalAchievementDefinition A(string id, string name, string condition, LocalAchievementReward reward)
+        => new LocalAchievementDefinition(id, name, condition, reward);
+
     private static LocalAchievementDefinition A(string id, string name, string condition, int gold = 0, int dust = 0,
-        int standardPacks = 0, int cardBackId = 0, string heroSkinId = null, string linkedMilestoneId = null)
+        int standardPacks = 0, int cardBackId = 0, string heroSkinId = null, string linkedMilestoneId = null,
+        int expansionPacks = 0, string expansionPackType = null)
         => new LocalAchievementDefinition(id, name, condition,
-            new LocalAchievementReward(gold, dust, standardPacks, cardBackId, heroSkinId, linkedMilestoneId));
+            new LocalAchievementReward(gold, dust, standardPacks, cardBackId, heroSkinId, linkedMilestoneId, expansionPacks, expansionPackType));
 }
 
 public sealed class LocalDungeonRunFeatUnlock
@@ -284,6 +512,40 @@ public sealed class LocalSoloBrawlFeatUnlock
     public bool Unclaimed;
     public bool ShouldSerializeUnclaimed() => Unclaimed;
     public bool Shown;
+}
+
+public sealed class LocalDalaranHeistFeatUnlock
+{
+    public string Id;
+    public string UnlockedUtc;
+    public bool Unclaimed;
+    public bool ShouldSerializeUnclaimed() => Unclaimed;
+    public bool Shown;
+}
+
+public sealed class LocalTombsOfTerrorFeatUnlock
+{
+    public string Id;
+    public string UnlockedUtc;
+    public bool Unclaimed;
+    public bool ShouldSerializeUnclaimed() => Unclaimed;
+    public bool Shown;
+}
+
+public sealed class LocalCoopFeatUnlock
+{
+    public string Id;
+    public string UnlockedUtc;
+    public bool Unclaimed;
+    public bool ShouldSerializeUnclaimed() => Unclaimed;
+    public bool Shown;
+}
+
+public sealed class LocalCoopStats
+{
+    public string Id;
+    public int Wins;
+    public int DebugWins;
 }
 
 public sealed class LocalAchievementState
@@ -332,6 +594,10 @@ public sealed class LocalAchievementGrantReceipt
     public int Gold;
     public int Dust;
     public int StandardPacks;
+    public int ExpansionPacks;
+    public bool ShouldSerializeExpansionPacks() => ExpansionPacks > 0;
+    public string ExpansionPackType;
+    public bool ShouldSerializeExpansionPackType() => ExpansionPackType != null;
     public int CardBackId;
     public string HeroSkinId;
     public string LinkedMilestoneId;
@@ -346,6 +612,8 @@ public sealed class LocalAchievementGrantReceipt
             Gold = definition.Reward.Gold,
             Dust = definition.Reward.Dust,
             StandardPacks = definition.Reward.StandardPacks,
+            ExpansionPacks = definition.Reward.ExpansionPacks,
+            ExpansionPackType = definition.Reward.ExpansionPackType,
             CardBackId = definition.Reward.CardBackId,
             HeroSkinId = definition.Reward.HeroSkinId,
             LinkedMilestoneId = definition.Reward.LinkedMilestoneId

@@ -29,21 +29,25 @@ internal static class AchievementCatalogChecks
         var catalog = LocalAchievementCatalog.All;
         var milestones = catalog.Skip(60).Take(4).ToArray();
         var arena = catalog.Skip(90).Take(9).ToArray();
-        Check(catalog.Count == 102 && arena.Length == 9 && arena.All(row => LocalAchievementCatalog.IsArenaFeat(row.Id)
+        Check(catalog.Count == 139 && arena.Length == 9 && arena.All(row => LocalAchievementCatalog.IsArenaFeat(row.Id)
             && row.Reward.GrantKindCount == 1), "Arena feat rewards");
         var soloBrawlFeats = catalog.Skip(99).Take(3).ToArray();
         Check(soloBrawlFeats.Length == 3 && soloBrawlFeats.All(row => SoloBrawlAchievements.IsFeat(row.Id)
             && row.Reward.HeroSkinId == SoloBrawlAchievements.BrawlHeroSkin(row.Id)
-            && row.Reward.GrantKindCount == (SoloBrawlAchievements.BrawlHeroSkin(row.Id) != null ? 1 : 0)),
-            "Solo Brawls catalog must append League Revived hero skin feat and two points-only feats");
+            && row.Reward.GrantKindCount >= 1),
+            "Solo Brawls catalog must append League Revived hero skin feat and rewarded feats");
         var dungeonFeats = catalog.Skip(64).Take(18).ToArray();
         Check(dungeonFeats.Length == 18 && dungeonFeats.All(row => DungeonRunAchievements.IsFeat(row.Id)
-            && row.Reward.GrantKindCount == 0), "Dungeon Run catalog must append 18 points-only feats");
+            && row.Reward.ExpansionPackType == "LOOTAPALOOZA" && row.Reward.ExpansionPacks > 0),
+            "Dungeon Run catalog must append 18 Kobolds & Catacombs rewarded feats");
+        Check(DungeonRunAchievements.Bosses.All(boss => catalog.Any(row =>
+            row.Id == DungeonRunAchievements.BossFeat(boss.Id) && row.Reward.HeroSkinId == boss.HeroSkin)),
+            "Dungeon Run final bosses must unlock their hero skins");
         var huntFeats = catalog.Skip(82).Take(8).ToArray();
         Check(huntFeats.Length == 8 && huntFeats.All(row => MonsterHuntAchievements.IsFeat(row.Id)
             && row.Reward.HeroSkinId == MonsterHuntAchievements.HunterHeroSkin(row.Id)
-            && row.Reward.GrantKindCount == (MonsterHuntAchievements.HunterHeroSkin(row.Id) != null ? 1 : 0)),
-            "Monster Hunt catalog must append five hunter-skin feats and three points-only feats");
+            && row.Reward.GrantKindCount >= 1),
+            "Monster Hunt catalog must append five hunter-skin feats and three rewarded feats");
         var huntSkinPairs = new (string Feat, string Skin)[] {
             ("monster-hunt-clear-hunter", "GILA_400h"), ("monster-hunt-clear-rogue", "GILA_500h3"),
             ("monster-hunt-clear-warrior", "GILA_600h"), ("monster-hunt-clear-mage", "GILA_900h"),
@@ -51,9 +55,27 @@ internal static class AchievementCatalogChecks
         Check(huntSkinPairs.All(pair => catalog.Any(row => row.Id == pair.Feat && row.Reward.HeroSkinId == pair.Skin
                 && row.Reward.GrantKindCount == 1)),
             "Monster Hunt feat-to-skin pairs changed");
-        var huntPointsOnly = new[] { "monster-hunt-all-heroes", "monster-hunt-after-tie", "monster-hunt-three-clears" };
-        Check(huntPointsOnly.All(id => catalog.Any(row => row.Id == id && row.Reward.HeroSkinId == null && row.Reward.GrantKindCount == 0)),
-            "Monster Hunt points-only feats changed");
+        var huntPackFeats = new[] { "monster-hunt-all-heroes", "monster-hunt-after-tie", "monster-hunt-three-clears" };
+        Check(huntPackFeats.All(id => catalog.Any(row => row.Id == id && row.Reward.HeroSkinId == null
+                && row.Reward.ExpansionPackType == "GILNEAS" && row.Reward.ExpansionPacks > 0)),
+            "Monster Hunt expansion-pack feats changed");
+        var dalaranFeats = catalog.Skip(102).Take(20).ToArray();
+        Check(dalaranFeats.Length == 20 && dalaranFeats.All(row => DalaranHeistAchievements.IsFeat(row.Id)
+            && row.Reward.GrantKindCount >= 1), "Dalaran Heist catalog must append 20 rewarded feats");
+        Check(dalaranFeats.Single(row => row.Id == DalaranHeistAchievements.AllChapters).Reward.CardBackId == 168
+            && dalaranFeats.Single(row => row.Id == DalaranHeistAchievements.HeroicAllChapters).Reward.CardBackId == 169,
+            "Dalaran Heist card backs must be 168 and 169");
+        var tombsFeats = catalog.Skip(122).Take(16).ToArray();
+        Check(tombsFeats.Length == 16 && tombsFeats.All(row => TombsOfTerrorAchievements.IsFeat(row.Id)
+            && row.Reward.GrantKindCount >= 1), "Tombs of Terror catalog must append 16 rewarded feats");
+        Check(tombsFeats.Single(row => row.Id == TombsOfTerrorAchievements.AllChapters).Reward.CardBackId == 178
+            && tombsFeats.Single(row => row.Id == TombsOfTerrorAchievements.HeroicAllChapters).Reward.CardBackId == 179,
+            "Tombs of Terror card backs must be 178 and 179");
+        var coopFeats = catalog.Skip(138).Take(1).ToArray();
+        Check(coopFeats.Length == 1 && coopFeats.All(row => CoopAchievements.IsFeat(row.Id)
+            && row.Reward.ExpansionPackType == "WILD" && row.Reward.ExpansionPacks == 2)
+            && coopFeats[0].Reward.HeroSkinId == CoopAchievements.NefarianHeroSkin,
+            "Couch Co-op catalog must append one Nefarian Rises feat");
         Check(catalog.Select(row => row.Id).Distinct().Count() == catalog.Count
             && milestones.Select(row => row.Id).SequenceEqual(new[] { "first-signature-mastery", "first-diamond-mastery", "fifty-golden-masteries", "all-premium-deck" })
             && milestones.All(row => row.Reward.GrantKindCount == 0), "mastery milestone catalog changed");

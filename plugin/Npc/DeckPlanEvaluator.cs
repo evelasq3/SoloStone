@@ -57,9 +57,11 @@ public sealed partial class DeckPlanEvaluator : IStateEvaluator
     internal void SetOpponentEvidence(CardClass startingClass, IEnumerable<string> plays)
     { inferredClass = startingClass; inferredPlays = GoldenData.Copy(plays); inferredTable = null; }
     internal double ReplyValue(FairFacts reply, FairFacts leaf, IReadOnlyList<FairCard> hand, bool terminal = true)
+        => ReplyValue(reply, leaf, hand, leaf.Own.Secrets.Where(c => reply.Opponent.SecretEntityIds.Contains(c.EntityId)), terminal);
+    internal double ReplyValue(FairFacts reply, FairFacts leaf, IReadOnlyList<FairCard> hand, IEnumerable<FairCard> survivingSecrets, bool terminal = true)
     {
         double value = Score(reply.Opponent, reply.Own, reply.Turn, 0, leaf.OwnDeckKnowledge, hand,
-            leaf.Own.Secrets.Where(c => reply.Opponent.SecretEntityIds.Contains(c.EntityId)), reply, true, terminal);
+            survivingSecrets, reply, true, terminal);
         if (GoldenAblation.ReplyHandCost && Math.Abs(value) < 999000) value -= Hand(reply.Own.Hand);
         return value;
     }
@@ -281,8 +283,13 @@ public sealed partial class DeckPlanEvaluator : IStateEvaluator
             + 2 * k.Taunt * d.Taunt + W.DivineShield * k.DivineShield * d.Shield)
             + (cards - opponentCards) * 5.5 * k.Hand * k.UnknownCard;
     }
-    private double Life(long life) => Brain != null && Brain.SqrtLife ? 2 * Math.Sqrt(15.0 * Math.Max(0, life))
-        : life - Math.Max(0, 12 - life) * (2 * k.LowLife);
+    private double Life(long life)
+    {
+        if (Brain != null && Brain.SqrtLife) return 2 * Math.Sqrt(15.0 * Math.Max(0, life));
+        // Join the ordinary health scale at 30 with the same value and slope.
+        if (life > 30) return 30.0 + 30.0 * Math.Log(1.0 + (life - 30) / 30.0);
+        return life - Math.Max(0, 12 - life) * (2 * k.LowLife);
+    }
     private double Aggression(int turn, int ownLife, int enemyLife)
     {
         double face = 1;

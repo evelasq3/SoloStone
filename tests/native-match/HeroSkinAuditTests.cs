@@ -119,6 +119,28 @@ internal static partial class Program
             }
             finally { hagathaMatch.StopNpc(); }
 
+            foreach (var sample in new[] {
+                (Deck: "player-core-mage", BaseHero: "HERO_08", Skin: "DALA_Rakanishu", Power: "HERO_08bp"),
+                (Deck: "player-core-mage", BaseHero: "HERO_08", Skin: "ULDA_Reno", Power: "HERO_08bp"),
+                (Deck: "player-core-shaman", BaseHero: "HERO_02", Skin: "ULDA_BOSS_39h", Power: "HERO_02bp"),
+                (Deck: "player-core-warlock", BaseHero: "HERO_07", Skin: "LOOTA_BOSS_34h", Power: "HERO_07bp"),
+                (Deck: "player-core-warlock", BaseHero: "HERO_07", Skin: "TB_EVILBRM_Nefarian", Power: "HERO_07bp")
+            })
+            {
+                profile.SetFavoriteHeroSkin(sample.BaseHero, sample.Skin);
+                var sampleCapture = new Capture();
+                var sampleMatch = new NativeMatch(sampleCapture.Send, sample.Deck, "warrior", 4242);
+                try
+                {
+                    sampleMatch.Start();
+                    sampleMatch.SendChoices(sampleCapture.Last<PegasusGame.EntityChoices>(17).Id, new List<int>());
+                    CheckSkinAuditIdentity(sampleMatch, sampleCapture, sampleMatch.Game.Player1.Hero, sample.Skin, sample.Skin + " skin hero");
+                    CheckSkinAuditIdentity(sampleMatch, sampleCapture, sampleMatch.Game.Player1.Hero.HeroPower, sample.Power, sample.Skin + " keeps standard power");
+                    Check(sampleMatch.IsCosmeticHeroSkin(sampleMatch.Game.Player1.Hero.Id, sample.Skin), sample.Skin + " flagged as cosmetic override");
+                }
+                finally { sampleMatch.StopNpc(); }
+            }
+
             // The health postfix must not rewrite the defence of a hero whose real card already is the skin card,
             // nor of a skin card presented for another seat's hero (e.g. a mid-match replacement).
             Check(!mhMatch.IsCosmeticHeroSkin(mhMatch.Game.Player1.Hero.Id, mhMatch.Game.Player1.Hero.Card.Id),

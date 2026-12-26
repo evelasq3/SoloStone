@@ -46,7 +46,39 @@ internal static partial class NativeUIProbe
         (1890000003, "GILA_600h", "HERO_01", "Darius Crowley commands the Gilnean artillery against the Witchwood's horrors."),
         (1890000004, "GILA_900h", "HERO_08", "Toki, Time-Tinker bends the timelines to outwit the Witchwood's curse."),
         (1890000005, "TB_EVILBRM_HagathaH", "HERO_02", "Hagatha wove the curse that twisted the Witchwood."),
-        (1890000101, "TB_LEAGUE_REVIVAL_Elise", null, "Elise the Enlightened leads the League of Explorers across the sands of Uldum.")
+        (1890000101, "TB_LEAGUE_REVIVAL_Elise", null, "Elise the Enlightened leads the League of Explorers across the sands of Uldum."),
+        // Dalaran Heist (1890000201..213)
+        (1890000201, "DALA_Squeamlish", "HERO_06", "Squeamlish swaps forms and steals everything shiny in Dalaran."),
+        (1890000202, "DALA_Barkeye", "HERO_05", "Ol' Barkeye knows every blind spot on the streets of Dalaran."),
+        (1890000203, "DALA_Rakanishu", "HERO_08", "Rakanishu burns through Dalaran's vaults with gleeful abandon."),
+        (1890000204, "DALA_George", "HERO_04", "George the Fallen fights on, carrying the memory of Karl the Lost."),
+        (1890000205, "DALA_Kriziki", "HERO_09", "Kriziki soars above the Violet Hold, light and shadow at her command."),
+        (1890000206, "DALA_Eudora", "HERO_03", "Captain Eudora always has a getaway ship waiting off the edge of Dalaran."),
+        (1890000207, "DALA_Vessina", "HERO_02", "Vessina brings a storm of overload straight into the heart of the city."),
+        (1890000208, "DALA_Tekahn", "HERO_07", "Tekahn strikes dark bargains in the shadows beneath Dalaran."),
+        (1890000209, "DALA_Chu", "HERO_01", "Mr. Chu prefers a heavy fist over a clever lockpick."),
+        (1890000210, "TB_EVILBRM_LazulH", "HERO_09", "Madame Lazul foresaw the fall of Dalaran long before the first spell flew."),
+        (1890000211, "TB_EVILBRM_BoomH", "HERO_01", "Dr. Boom brought enough explosives to make Dalaran float even higher."),
+        (1890000212, "TB_EVILBRM_RafaamH", "HERO_07", "Arch-Thief Rafaam never met a city he didn't want to claim."),
+        (1890000213, "DALA_BOSS_60h", "HERO_08", "Archmage Khadgar stands guard over the Kirin Tor Citadel."),
+        // Tombs of Terror (1890000301..309)
+        (1890000301, "ULDA_Reno", "HERO_08", "Reno Jackson brings a magic gatling wand and an unmatched mustache to Uldum."),
+        (1890000302, "ULDA_Finley", "HERO_04", "Sir Finley rides into the scorching dunes with honor and tea."),
+        (1890000303, "ULDA_Elise", "HERO_06", "Elise Starseeker charts a path through Uldum's cursed tombs."),
+        (1890000304, "ULDA_Brann", "HERO_05", "Brann Bronzebeard charges into danger atop a trusty dinosaur."),
+        (1890000305, "ULDA_BOSS_39h", "HERO_02", "Vesh, Plague Lord of Murlocs, commands the finny horde of the Lost City."),
+        (1890000306, "ULDA_BOSS_38h", "HERO_03", "K'zrath, Plague Lord of Madness, whispers across the Scorching Dunes."),
+        (1890000307, "ULDA_BOSS_37h", "HERO_09", "Xatma, Plague Lord of Death, awaits in the Tomb of the Watcher."),
+        (1890000308, "ULDA_BOSS_40h", "HERO_01", "Icarax, Plague Lord of Wrath, turns every blow into ruin."),
+        (1890000309, "ULDA_BOSS_67h", "HERO_07", "Tekahn, Plague Lord of Flame, burns bright in the Sanctum of the Sun."),
+        // Dungeon Run (1890000401..405)
+        (1890000401, "LOOTA_BOSS_34h", "HERO_07", "Azari, the Devourer, hungers for every last card in the depths."),
+        (1890000402, "TB_EVILBRM_TogwaggleH", "HERO_03", "King Togwaggle rules the kobold hoard—candle and all."),
+        (1890000403, "LOOTA_BOSS_49h", "HERO_09", "The Darkness waits wherever the last candle flickers out."),
+        (1890000404, "LOOTA_BOSS_25h", "HERO_09", "Vustrasz the Ancient guards his treasure chests beneath the earth."),
+        (1890000405, "LOOTA_BOSS_26h", "HERO_07", "Xol the Unscathed watches the catacombs with every single eye."),
+        // Couch Co-op (1890000501)
+        (1890000501, "TB_EVILBRM_Nefarian", "HERO_07", "Nefarian delights in testing mortals at the peak of Blackrock Mountain.")
     };
     private static readonly Dictionary<string, (int Id, string CardId, string BaseHero, string Flavor)> SyntheticHeroSkinById =
         SyntheticHeroSkins.ToDictionary(row => row.CardId, StringComparer.Ordinal);

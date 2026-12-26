@@ -82,6 +82,9 @@ internal static class DungeonRunFeatChecks
             Reject(() => profile.ResolveRunFight(engine, fight, RunFightResult.Won));
             Check(Earned(profile).SequenceEqual(new[] { mage, firstBoss, tie }) && profile.Achievements.Unlocks.Count == 0
                 && profile.History.Count == 0, "One clear must credit class, final boss and tie once without touching the old ledger.");
+            Check(profile.OwnsHeroSkin("LOOTA_BOSS_49h"), "Defeating The Darkness unlocks its hero skin.");
+            Check(profile.PackInventory.Where(p => p.PackType == "LOOTAPALOOZA").Sum(p => p.Count) == 3,
+                "First Dungeon Run clear grants 3 Kobolds & Catacombs packs from feats (class, boss, tie).");
             var feats = Feats(profile);
             Check(feats.Find(mage).Earned && feats.Find(mage).SubcategoryId == "dungeon-run"
                 && feats.Find(allClasses).Progress == 1 && feats.Find(allBosses).Progress == 1 && feats.Find(third).Progress == 1,
@@ -154,12 +157,16 @@ internal static class DungeonRunFeatChecks
             }
             Check(Earned(profile).Count(id => id == firstBoss) == 1 && Earned(profile).Contains(allBosses)
                 && !Earned(profile).Contains(allClasses), "Five distinct final bosses must unlock their aggregate once.");
+            Check(DungeonRunAchievements.Bosses.All(boss => profile.OwnsHeroSkin(boss.HeroSkin)),
+                "Defeating all five Dungeon Run final bosses unlocks all five boss hero skins.");
         }
 
         string legacyPath = Path.Combine(root, "dungeon-feats-legacy.xml");
         legacy.Runs.Single().Wins = DungeonRunAchievements.Classes.Select(name => new LocalRunClassWins {
             Class = name.ToUpperInvariant(), Runs = name == "Mage" ? 3 : 1, Bosses = name == "Mage" ? 24 : 8
         }).ToList();
+        legacy.OwnedHeroSkins.RemoveAll(DungeonRunAchievements.IsHeroSkin);
+        legacy.FavoriteHeroSkins.RemoveAll(row => DungeonRunAchievements.IsHeroSkin(row.HeroCardId));
         var serializer = new XmlSerializer(typeof(LocalProfileData));
         using (var file = File.Create(legacyPath)) serializer.Serialize(file, legacy);
         Check(!File.ReadAllText(legacyPath).Contains("<DungeonRunFeatUnlocks"), "Old-format fixture must omit optional feats.");
@@ -172,6 +179,7 @@ internal static class DungeonRunFeatChecks
             Check(Earned(profile).Length == 13 && feats.Find(allClasses).Earned && feats.Find(third).Earned
                 && feats.Find(firstBoss).Earned && feats.Find(tie).Earned && feats.Find(allBosses).Progress == 1,
                 "Legacy tallies must backfill class feats, and only the retained win can prove a final boss or tie.");
+            Check(profile.OwnsHeroSkin("LOOTA_BOSS_49h"), "Legacy backfill grants the retained boss hero skin.");
         }
 
         PausedChecks(root, legacy, serializer);

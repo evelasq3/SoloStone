@@ -344,6 +344,36 @@ internal static class DungeonRunBossAiProof
         var shipped = RunBossPilot.Create(encounter, 5, "medium", null, out var shippedProfile);
         Check(world is SkilledPilot && shipped is SkilledPilot && worldProfile.Budget.PlanNodes == shippedProfile.Budget.PlanNodes,
             "without an opponent world the boss keeps its round and difficulty skill");
+        // Keep shipped progression through round 7 and cap round 8 at master.
+        var skills = ReadSkills();
+        var expected = new[] { "novice", "novice", "casual", "regular", "skilled", "expert", "master", "master" };
+        foreach (string difficulty in new[] { "hard", "medium" })
+            for (int round = 1; round <= 8; round++)
+            {
+                var pilot = RunBossPilot.Create(new EncounterSpec { NpcHero = "LOOTA_BOSS_45h", NpcDeck = new[] { "CS2_182" },
+                    PlayerBossesDefeated = round - 1 }, 5, difficulty, skills, out var profile);
+                var skill = ((SkilledPilot)pilot).Skill;
+                Check(skill.Id.Split('+')[0] == expected[round - 1]
+                    && profile.Budget.PlanNodes <= 7000 && profile.Budget.TurnNodes <= 28000 && profile.Budget.LethalNodes <= 500,
+                    "round " + round + " on " + difficulty + " uses " + expected[round - 1] + " and a standard budget");
+            }
+
+        var novice = skills.Find("novice");
+        var master = skills.Find("master");
+        var elite = skills.Find("elite");
+        var middleElite = new SkillProfile(elite.Id, novice.Tier + 1, elite.RatingMin, elite.RatingMax,
+            elite.Budget, 0, 1, 1, elite.Mistakes);
+        var custom = new SkillCatalog(skills.Version, new[] { novice, middleElite, master });
+        for (int round = 1; round <= 8; round++)
+        {
+            var customEncounter = new EncounterSpec { NpcHero = "LOOTA_BOSS_45h", NpcDeck = new[] { "CS2_182" },
+                PlayerBossesDefeated = round - 1 };
+            var pilot = RunBossPilot.Create(customEncounter, 5, "hard", custom, out _);
+            Check(((SkilledPilot)pilot).Skill == (round == 8 ? master : novice),
+                "custom round " + round + " skips an intermediate elite tier");
+            var plain = RunBossPilot.Create(customEncounter, 5, "hard", new SkillCatalog(skills.Version, new[] { elite }), out var profile);
+            Check(plain is GoldenPilot && profile.Budget == NpcCatalog.All[0].Budget, "elite-only catalog uses standard Golden budget");
+        }
     }
 
     // The proof run: the special bosses, a few games each.

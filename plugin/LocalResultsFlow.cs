@@ -43,7 +43,7 @@ internal sealed class LocalResultsReceipt
     public IReadOnlyList<LocalAchievementGrantReceipt> AchievementGrants = Array.Empty<LocalAchievementGrantReceipt>();
     public bool HasAchievements => AchievementGrants.Count > 0;
     public bool HasItems => Gold > 0 || PackReward || Dust > 0
-        || AchievementGrants.Any(row => row.Gold > 0 || row.Dust > 0 || row.StandardPacks > 0);
+        || AchievementGrants.Any(row => row.Gold > 0 || row.Dust > 0 || row.StandardPacks > 0 || row.ExpansionPacks > 0);
     public bool HasRank => Ladder != null;
     // A zero-gain pet (cap, concede, short match) has nothing to present.
     public bool HasPetXp => Pet != null && PetXpBefore.HasValue && PetXpAfter.HasValue && PetXpAfter.Value > PetXpBefore.Value;
@@ -174,7 +174,8 @@ internal sealed class LocalResultsReceipt
                 ?? Array.Empty<LocalPortraitGrant>(),
             AchievementGrants = match.AchievementGrants?.Select(row => new LocalAchievementGrantReceipt {
                 AchievementId = row.AchievementId, CatalogVersion = row.CatalogVersion, Gold = row.Gold, Dust = row.Dust,
-                StandardPacks = row.StandardPacks, CardBackId = row.CardBackId, HeroSkinId = row.HeroSkinId,
+                StandardPacks = row.StandardPacks, ExpansionPacks = row.ExpansionPacks, ExpansionPackType = row.ExpansionPackType,
+                CardBackId = row.CardBackId, HeroSkinId = row.HeroSkinId,
                 LinkedMilestoneId = row.LinkedMilestoneId
             }).ToArray() ?? Array.Empty<LocalAchievementGrantReceipt>(),
             TierRewards = match.TierRewards?.Select(LocalProfile.Clone).ToArray() ?? Array.Empty<LocalTierReward>() };

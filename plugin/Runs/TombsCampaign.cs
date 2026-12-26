@@ -197,7 +197,7 @@ internal sealed class TombsCampaign
                 foreach (var row in progress.Where(row => row.Cleared
                     && definition.Chapter(row.ChapterId)?.ExcludeFromHeroChapterClears == false))
                     if (!row.ClearLoadouts.Any(clear => clear.HeroId == explorer.Hero))
-                        row.ClearLoadouts.Add(new LocalRunClearLoadout { HeroId = explorer.Hero });
+                        row.ClearLoadouts.Add(new LocalRunClearLoadout { HeroId = explorer.Hero, DebugClear = true });
             }
         };
 #endif

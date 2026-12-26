@@ -742,6 +742,16 @@ static class Program
         Check(Saves.Scan(saves).MaxVersion == 30 && MacInstaller.SyncBundledPayloadIfNeeded(r.Root, beforeArenaGroups, saves) == null
             && File.ReadAllText(profile) == arenaGroups && File.ReadAllText(Path.Combine(r.Client, plugin)) == "payload-0.7",
             "a V29 bundle cannot replace the payload over a V30 Arena legendary groups save");
+
+        string advFeats = arenaGroups.Replace("<Version>30</Version>", "<Version>31</Version>")
+            .Replace("</OwnedHeroSkins>", "<string>DALA_Rakanishu</string><string>GILA_400h</string></OwnedHeroSkins>")
+            .Replace("</LocalProfileData>", "<DalaranHeistFeatUnlocks><LocalDalaranHeistFeatUnlock><Id>dalaran-heist-clear-mage</Id>"
+                + "<UnlockedUtc>2026-12-23T00:00:00.0000000Z</UnlockedUtc><Shown>true</Shown></LocalDalaranHeistFeatUnlock></DalaranHeistFeatUnlocks></LocalProfileData>");
+        File.WriteAllText(profile, advFeats);
+        string beforeAdvFeats = BundleDir(Path.Combine(temp, "bundle-v30"), "1.4.0", "payload-v30", 30);
+        Check(Saves.Scan(saves).MaxVersion == 31 && MacInstaller.SyncBundledPayloadIfNeeded(r.Root, beforeAdvFeats, saves) == null
+            && File.ReadAllText(profile) == advFeats && File.ReadAllText(Path.Combine(r.Client, plugin)) == "payload-0.7",
+            "a V30 bundle cannot replace the payload over a V31 adventure feats save");
     }
 
     // #9: a cancelled or space-refused upgrade never costs the existing rollback backup.

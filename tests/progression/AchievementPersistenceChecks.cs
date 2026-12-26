@@ -176,8 +176,8 @@ internal static class AchievementPersistenceChecks
     // Arena and run cosmetics are exercised by actual Arena/run settlements, not the constructed match fixture.
     private static bool Constructed(AchievementExclusiveCosmetic item)
     {
-        if (item.HeroSkinId == null) return true;
-        string id = LocalAchievementCatalog.All.Single(row => row.Reward.HeroSkinId == item.HeroSkinId).Id;
+        string id = LocalAchievementCatalog.All.Single(row =>
+            item.HeroSkinId != null ? row.Reward.HeroSkinId == item.HeroSkinId : row.Reward.CardBackId == item.CardBackId).Id;
         return !LocalAchievementCatalog.IsArenaFeat(id) && !LocalAchievementCatalog.IsRunFeat(id);
     }
 
