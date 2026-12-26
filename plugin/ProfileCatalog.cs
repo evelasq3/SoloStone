@@ -190,7 +190,10 @@ public static class ProfileCatalog
             string staging = Path.Combine(profiles, ".creating-" + id), final = SlotRoot(legacy, id);
             OfflineGuard.RejectReparsePoints(profiles); Directory.CreateDirectory(profiles);
             if (Directory.Exists(staging) || Directory.Exists(final)) throw new IOException("Save staging path already exists.");
-            Directory.CreateDirectory(staging); WriteNew(OptionsXml, Path.Combine(staging, "profile-options.xml"), options);
+            var storedOptions = options.Clone();
+            if (storedOptions.NpcDifficulty == NpcDifficultyIds.Extreme) storedOptions.NpcDifficulty = NpcDifficultyIds.Hard;
+            Directory.CreateDirectory(staging);
+            WriteNew(OptionsXml, Path.Combine(staging, "profile-options.xml"), storedOptions);
             string path = Path.Combine(staging, "profile.xml");
             using (var profile = new LocalProfile(path, options)) profile.PersistNewProfile(options);
             using (var profile = new LocalProfile(path, options)) { }
@@ -905,7 +908,7 @@ public static class ProfileCatalog
         }
     }
     private static void WriteNew(XmlSerializer serializer, string path, object value) { using (var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None)) { serializer.Serialize(stream, value); stream.Flush(true); } }
-    private static ProfileOptions ReadOptions(string path) { OfflineGuard.RejectReparsePoints(path); if (!File.Exists(path)) throw new InvalidOperationException("Save options are missing."); var value = Read<ProfileOptions>(OptionsXml, path, 8192); ValidateOptions(value); return value; }
+    private static ProfileOptions ReadOptions(string path) { OfflineGuard.RejectReparsePoints(path); if (!File.Exists(path)) throw new InvalidOperationException("Save options are missing."); var value = Read<ProfileOptions>(OptionsXml, path, 8192); ValidateOptions(value); NpcDifficultyIds.ResolveStored(value.NpcDifficulty, false); return value; }
     private static T Read<T>(XmlSerializer serializer, string path, long maximum)
     {
         if (new FileInfo(path).Length > maximum) throw new InvalidOperationException("Save metadata is too large.");

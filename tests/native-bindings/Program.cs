@@ -70,6 +70,47 @@ foreach (string pair in nativeAlternatives)
 }
 Console.WriteLine("PASS " + clientLine + " exact alternatives (" + nativeAlternatives.Length + ")");
 
+// Casual's drag uses the actual picker deck, including the template id on native loaner boxes.
+MethodSignature(gameMetadata, "CollectionDeckBoxVisual", "GetCollectionDeck", Array.Empty<string>(), "CollectionDeck", signatures);
+MethodSignature(gameMetadata, "CollectionDeckBoxVisual", "GetDeckTemplateId", Array.Empty<string>(), "Int32", signatures);
+MethodSignature(gameMetadata, "PegUI", "RemoveAsMouseDownElement", new[] { "PegUIElement" }, "Void", signatures);
+var casualStart = Calls(plugin, pluginMetadata, Method(pluginMetadata, "NativeUIProbe", "StartPicked")).ToList();
+int opponentPreference = casualStart.IndexOf(("NativeCasualOpponentUI", "Request"));
+int opponentValidation = casualStart.IndexOf(("NativeCasualOpponentUI", "CheckChosen"));
+if (opponentPreference < 0 || opponentValidation <= opponentPreference
+    || casualStart.IndexOf(("LocalLadder", "StartSelected")) <= opponentValidation)
+    throw new Exception("Casual picker must revalidate the chosen deck before passing its preference to the queue.");
+var opponentChoose = Calls(plugin, pluginMetadata, Method(pluginMetadata, "NativeCasualOpponentUI", "Choose")).ToList();
+int resolveOpponent = opponentChoose.IndexOf(("LocalLadder", "ResolveCasualOpponent"));
+if (resolveOpponent < 0 || opponentChoose.IndexOf(("NativeCasualOpponentUI", "ClearDeck")) <= resolveOpponent)
+    throw new Exception("An unavailable dragged deck must not replace an existing valid choice.");
+var casualDrag = Method(pluginMetadata, "NativeCasualOpponentUI", "UpdateInput");
+if (!IlCalls.Calls(plugin.GetMethodBody(casualDrag.RelativeVirtualAddress).GetILBytes(), pluginMetadata)
+    .Contains("PegUI.RemoveAsMouseDownElement"))
+    throw new Exception("Casual deck dragging must release the native deck's mouse-down ownership.");
+Console.WriteLine("PASS Casual picker drag bindings and validated match-start path");
+
+// Registering model sources at boot must leave the actual warm-up to a bound, supported save.
+var registerModels = Calls(plugin, pluginMetadata, Method(pluginMetadata, "NpcWorldBoot", "InstallNeuralModels"));
+if (registerModels.Any(call => call.Method == "Warm"))
+    throw new Exception("Model source installation must not warm a network before the save is bound.");
+var readyUpdate = Calls(plugin, pluginMetadata, Method(pluginMetadata, "ClientBridge", "Update")).ToList();
+int ladderReady = readyUpdate.IndexOf(("LocalLadder", "Ready"));
+if (ladderReady < 0 || readyUpdate.IndexOf(("NpcWorldBoot", "WarmNeuralModels")) <= ladderReady)
+    throw new Exception("Warm ordinary models once the client and attached save are ready.");
+var warmModels = Calls(plugin, pluginMetadata, Method(pluginMetadata, "NpcWorldBoot", "WarmNeuralModels")).ToList();
+int boundProfile = warmModels.IndexOf(("LocalLadder", "get_Profile"));
+int opponentContext = warmModels.IndexOf(("LocalLadder", "get_CustomOpponentContext"));
+if (boundProfile < 0 || opponentContext <= boundProfile
+    || warmModels.IndexOf(("ClassicAiMatch", "Warm")) <= opponentContext
+    || warmModels.IndexOf(("StandardAiMatch", "Warm")) <= opponentContext)
+    throw new Exception("Check the attached save and its opponent context before either network is warmed.");
+foreach (string entryPoint in new[] { "CasualPool", "CasualFilterCount", "ResolveCasualOpponent" })
+    if (!Calls(plugin, pluginMetadata, Method(pluginMetadata, "LocalLadder", entryPoint))
+        .Contains(("LocalLadder", "get_CustomOpponentContext")))
+        throw new Exception(entryPoint + " must use the same active opponent context as the picker.");
+Console.WriteLine("PASS Casual opponent context and model warm-up bindings");
+
 var pickerCollection = MethodSignature(gameMetadata, "DeckPickerTrayDisplay", "NavigateToCollectionManager",
     Array.Empty<string>(), "Void", signatures);
 var pickerCollectionCalls = Calls(game, gameMetadata, pickerCollection).ToList();
@@ -1381,7 +1422,7 @@ foreach (var premium in new[] { ("NORMAL", 0), ("GOLDEN", 1), ("DIAMOND", 2), ("
 if (Field(gameMetadata, "CraftingPendingTransaction", "Premium").DecodeSignature(signatures, (object)null) != "TAG_PREMIUM")
     failures.Add("CraftingPendingTransaction premium field changed");
 MethodSignature(pluginMetadata, "NativeCrafting", "CloseFailed", new[] { "CraftingManager", "Exception" }, "Exception", signatures);
-MethodSignature(pluginMetadata, "LocalProfile", "Settle", new[] { "String", "String", "Int32", "Boolean", "LocalRewardFacts", "Nullable`1<Double>", "Nullable`1<Boolean>", "LocalAchievementMatchEvidence", "LocalPetXpCounts", "LocalMatchCardStats" }, "LocalMatchRecord", signatures);
+MethodSignature(pluginMetadata, "LocalProfile", "Settle", new[] { "String", "String", "Int32", "Boolean", "LocalRewardFacts", "Nullable`1<Double>", "Nullable`1<Boolean>", "LocalAchievementMatchEvidence", "LocalPetXpCounts", "LocalMatchCardStats", "Nullable`1<Boolean>" }, "LocalMatchRecord", signatures);
 MethodSignature(pluginMetadata, "NativeCrafting", "SettlementDust", new[] { "LocalProfile" }, "Void", signatures);
 MethodSignature(pluginMetadata, "NativeCrafting", "CraftingLogin", new[] { "IEnumerable`1<CodeInstruction>", "MethodBase" },
     "IEnumerable`1<CodeInstruction>", signatures);
@@ -2151,7 +2192,7 @@ try
             failures.Add("Dungeon Run: refresh crafting dust after a successful " + commit + " payout");
     }
     // A run fight marker the save refused to roll back refuses every match start: each start and each scene change rolls it back first.
-    if (!Body(MethodSignature(pluginMetadata, "LocalLadder", "StartSelected", new[] { "String", "LocalDeck", "Boolean", "Boolean", "Boolean", "Boolean", "Boolean", "Boolean" }, "Void", signatures))
+    if (!Body(MethodSignature(pluginMetadata, "LocalLadder", "StartSelected", new[] { "String", "LocalDeck", "Boolean", "Boolean", "Boolean", "Boolean", "Boolean", "Boolean", "CasualOpponentPreference" }, "Void", signatures))
             .Contains("NativeRunModes.FlushFailedStart")
         || !Body(Method(pluginMetadata, "NativeUIProbe", "Navigate")).Contains("NativeRunModes.FlushFailedStart"))
         failures.Add("Dungeon Run: every match start and every scene change must roll back a refused run fight marker first (FlushFailedStart)");

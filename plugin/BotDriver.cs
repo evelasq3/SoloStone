@@ -287,6 +287,9 @@ internal sealed class BoundedFallbackJob : INodeJob
     internal IReadOnlyList<KeyValuePair<BotAction, double>> Compared => compared;
     internal BotAction Result { get; private set; }
     internal int Nodes => index;
+    // An action that was not scored because the engine failed on it, or because it depends on history this seat cannot see.
+    internal bool SkippedAction { get; private set; }
+    internal bool ScoredAction { get; private set; }
     public bool IsDone => index == actions.Length;
     private readonly bool zeroDoomed;
     internal BoundedFallbackJob(FairBotState state, IEnumerable<BotAction> legal, bool zeroDoomed = false)
@@ -311,9 +314,10 @@ internal sealed class BoundedFallbackJob : INodeJob
             if (TurnManaSetup.IsSetup(card) && !TurnManaSetup.ImmediatePayoff(state.Facts, next.Facts, card)) return;
             double score = next.FallbackValue(zeroDoomed);
             compared.Add(new KeyValuePair<BotAction, double>(action, score));
+            ScoredAction = true;
             if (score > value) { Result = action; value = score; }
         }
-        catch (Exception error) when (FairHistory.IsPrivate(error)) { }
-        catch (SimulationFailureException error) { state.ReportFault(error); }
+        catch (Exception error) when (FairHistory.IsPrivate(error)) { SkippedAction = true; }
+        catch (SimulationFailureException error) { SkippedAction = true; state.ReportFault(error); }
     }
 }

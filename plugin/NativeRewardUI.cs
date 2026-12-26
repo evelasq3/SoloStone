@@ -164,6 +164,12 @@ internal static class NativeRewardUI
     private static bool BeforeRewardEscape(ref bool __result, bool __runOriginal)
     {
         if (!__runOriginal) return false;
+        if (NativeOpponentFilterUI.IsOpen)
+        {
+            NativeOpponentFilterUI.Close();
+            __result = true;
+            return false;
+        }
         if (NativeAchievementToast.Active || NativeResultsUI.BlocksEscape) { __result = true; return false; }
         // In the picker Escape normally opens the game menu. Give an open season reveal
         // the same priority as match rewards, and let its own Done/Next handle the click.

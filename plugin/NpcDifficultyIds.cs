@@ -8,13 +8,13 @@ using System.Linq;
 public static class NpcDifficultyIds
 {
     public const string Easy = "easy", Medium = "medium", Hard = "hard", Extreme = "extreme";
-    // Display order. Extreme is shown, locked ("coming later").
+    // Display order in save creation and Ranked options.
     public static readonly IReadOnlyList<string> All = Array.AsReadOnly(new[] { Easy, Medium, Hard, Extreme });
     public const string Default = Hard;          // saves without the field
     public const string NewSaveDefault = Medium;  // the Create save form's starting choice
 
     public static bool IsKnown(string id) => id != null && All.Contains(id);
-    public static bool IsLocked(string id) => id == Extreme;
+    public static bool IsLocked(string id) => false;
     public static bool IsSelectable(string id) => IsKnown(id) && !IsLocked(id);
     // null = Default; an unknown id throws (a save naming one is refused, never silently changed).
     public static string Resolve(string id)
@@ -22,6 +22,13 @@ public static class NpcDifficultyIds
         if (id == null) return Default;
         if (!IsKnown(id)) throw new InvalidOperationException("Unknown NPC difficulty: " + id);
         return id;
+    }
+
+    internal static string ResolveStored(string id, bool extreme)
+    {
+        if (id == Extreme || (extreme && id != Hard))
+            throw new InvalidOperationException("Invalid stored NPC difficulty.");
+        return extreme ? Extreme : Resolve(id);
     }
 
     public static string Name(string id)
@@ -43,7 +50,7 @@ public static class NpcDifficultyIds
             case Easy: return "Relaxed: softer decks and beginner NPCs";
             case Medium: return "Balanced: a step below the full ladder";
             case Hard: return "The full ladder: strong decks, sharp NPCs";
-            default: return "Coming later";
+            default: return "Neural on supported Ranked pools, stronger as you climb";
         }
     }
 }

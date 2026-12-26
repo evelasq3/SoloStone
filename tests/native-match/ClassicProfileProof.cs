@@ -17,6 +17,7 @@ internal static partial class Program
             ClassicMirroredOwnership(Path.Combine(temp.FullName, "mirrored.xml"));
         }
         finally { temp.Delete(true); }
+        NpcTurnRunnerTests.ClassicNeuralAuthorization();
     }
 
     private static void VerifyClassicTrackResume(string path)

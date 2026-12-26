@@ -139,7 +139,7 @@ internal static class NpcWorldIntegrationTests
         finally { LocalDecks.ConfigureClassicLoaners(false); temp.Delete(true); }
     }
 
-    private static NpcWorld Generate()
+    internal static NpcWorld Generate()
     {
         NpcWorldJson.Parser = EmbeddedJson.Parse;
         return NpcWorld.Generate(new NpcWorldCatalogs(NpcDeckLibrary.Parse(Data("decks-v1.json")), SkillCatalog.Parse(Data("skills-v1.json")),

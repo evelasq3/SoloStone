@@ -11,6 +11,7 @@ using SabberStoneCore.Model;
 using SabberStoneCore.Config;
 using SabberStoneCore.Tasks.PlayerTasks;
 using SabberStoneCore.Tasks.SimpleTasks;
+using SoloStone.ClassicAi;
 using EngineEntity = SabberStoneCore.Model.Entities.Entity;
 using EngineZone = SabberStoneCore.Enums.Zone;
 using TransportFixtures::TransportInvariants;
@@ -164,6 +165,277 @@ internal static class NpcTurnRunnerTests
         }
         finally { NpcPilots.Factory = previous; }
     }
+
+    internal static void NeuralAuthorization()
+    {
+        var profile = NpcCatalog.All[0];
+        var high = NpcAiPolicy.Casual(NpcAiPolicy.VioletHold, NpcAiPolicy.Neural, 100);
+        var heuristic = NpcAiPolicy.Casual(NpcAiPolicy.VioletHold, NpcAiPolicy.Heuristic, 100);
+        var previous = NpcPilots.Factory;
+        try
+        {
+            NpcPilots.Factory = null;
+            string[] baselineHand = null;
+            var ranked = NpcAiPolicy.Ranked(NpcAiPolicy.VioletHold, NpcDifficultyIds.Extreme, 0, 100);
+            var zero = NpcAiPolicy.Casual(NpcAiPolicy.VioletHold, NpcAiPolicy.Neural, 0);
+            var middle = NpcAiPolicy.Casual(NpcAiPolicy.VioletHold, NpcAiPolicy.Neural, 36);
+            foreach (var request in new[] { heuristic, ranked, zero, middle, high, NpcAiPolicy.Casual(NpcAiPolicy.Classic, NpcAiPolicy.Neural, 100) })
+            {
+                var rig = new NativeRig(profile.DeckId, false, ai: request, prepareEarly: request == high);
+                var game = rig.Match.Game;
+                var hand = game.Player1.HandZone.Select(c => c.Card.Id).ToArray();
+                if (baselineHand == null) baselineHand = hand;
+                Check(baselineHand.SequenceEqual(hand), "eager neural staging preserves the player's normal opening");
+                var bot = game.Player2;
+                SabberStoneCore.Model.Entities.Entity.FromCard(bot, Cards.FromId("CS2_231"), zone: bot.HandZone);
+                rig.EndHumanTurn(false);
+                rig.Match.NpcAi = heuristic; // the active decision must still use the request captured at match start
+                // The rig's match seed is 8427. The two decision indexes give a weakened and a neural decision at 45%.
+                int Index(bool weak) => Enumerable.Range(1, 100).First(i => NpcAiPolicy.Weaken(NpcAiPolicy.DecisionSeed(8427, game.Turn, i), 45) == weak);
+                var job = rig.Match.BeginNpcDecision(new GoldenContext(game.Turn, Index(true), 7, profile));
+                bool supported = request == high || request == ranked || request == zero || request == middle;
+                Check((job is IBoundedOffloadDecision) == supported,
+                    "only the captured request matching the constructed Violet Hold pool may use neural");
+                Check((job is SoloStone.ClassicAi.NeuralWeakeningJob) == (request == zero || request == middle),
+                    "low-rank Extreme uses neural search even on seeds that weaken the Casual pilot");
+                if (request == middle)
+                {
+                    var neural = rig.Match.BeginNpcDecision(new GoldenContext(game.Turn, Index(false), 7, profile));
+                    Check(neural is IBoundedOffloadDecision && !(neural is SoloStone.ClassicAi.NeuralWeakeningJob),
+                        "the middle Casual dial still selects neural search on the other seeds");
+                }
+#if !SOLOSTONE_RELEASE
+                if (request == high)
+                {
+                    rig.Match.SandboxStage(DebugScenario.Parse("humanMana=6"), () => { });
+                    Check(rig.Match.NpcAi == null && rig.Match.DebugScenario != null,
+                        "a staged sandbox must discard the prior match AI request");
+                    var staged = rig.Match.Game;
+                    staged.CurrentPlayer = staged.Player2;
+                    SabberStoneCore.Model.Entities.Entity.FromCard(staged.Player2, Cards.FromId("CS2_231"), zone: staged.Player2.HandZone);
+                    Check(!(rig.Match.BeginNpcDecision(new GoldenContext(staged.Turn, 1, 7, profile)) is IBoundedOffloadDecision),
+                        "a staged sandbox uses the ordinary pilot");
+                }
+#endif
+                rig.Match.StopNpc();
+            }
+        }
+        finally { NpcPilots.Factory = previous; }
+        var stagedPool = new NativeMatch((_, __) => { }, "mage", profile.DeckId, 8427);
+        try
+        {
+            stagedPool.PrepareStart();
+            Check(stagedPool.Game.OfflinePools.IsInstalled, "ordinary Standard starts with the installed manifest");
+            var alternate = OfflinePoolPolicy.Load().BuildManifest();
+            Check(!alternate.IsInstalled && alternate.Hash == stagedPool.Game.OfflinePools.Hash,
+                "a private manifest with the same phase and metadata must not authorize Standard neural play");
+            var configured = stagedPool.Game;
+            var replayConfig = new GameConfig
+            {
+                FormatType = FormatType.FT_WILD, PoolFormat = GenerationFormat.Standard,
+                Player1HeroClass = configured.Player1.HeroClass, Player2HeroClass = configured.Player2.HeroClass,
+                Player1Deck = configured.Player1.DeckCards.ToList(), Player2Deck = configured.Player2.DeckCards.ToList(),
+                RandomSeed = 8427, StartPlayer = 1
+            };
+            typeof(GameConfig).GetProperty("ReplayPools", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(replayConfig, alternate);
+            var replay = new SabberStoneCore.Model.Game(replayConfig);
+            replay.StartGame();
+            Check(ReferenceEquals(replay.OfflinePools, alternate), "replay setup bound the alternate manifest");
+            typeof(NativeMatch).GetProperty(nameof(NativeMatch.Game)).SetValue(stagedPool, replay);
+            stagedPool.NpcAi = high;
+            Invoke(stagedPool, "ConfigureNeuralPilot");
+            Check(PrivateField(stagedPool, "neuralPilot") == null, "Standard neural requires the installed game manifest");
+        }
+        finally { stagedPool.StopNpc(); }
+        UnsupportedCardOnTheTable();
+        NativeOpeningComposition();
+        Console.WriteLine("PASS NativeMatch captures the AI request and authorizes the active constructed card pool");
+    }
+
+    // Mayor Noggenfogger has no rules in the Standard simulator. While he stays in play every neural decision fails.
+    private static void UnsupportedCardOnTheTable()
+    {
+        const string mayor = "CORE_CFM_670";
+        var profile = NpcCatalog.All[0];
+        var rig = new NativeRig(profile.DeckId, false, ai: NpcAiPolicy.Ranked(NpcAiPolicy.VioletHold, NpcDifficultyIds.Extreme, 0, 100));
+        // The model's own answer to such a position, without loading the model.
+        typeof(NativeMatch).GetField("neuralPilot", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(rig.Match,
+            new SoloStone.ClassicAi.ClassicAiPilot((out string reason) => { reason = "a card without rules: " + mayor; return null; }, 10, 100));
+        var game = rig.Match.Game;
+        SabberStoneCore.Model.Entities.Entity.FromCard(game.Player1, Cards.FromId(mayor), zone: game.Player1.BoardZone);
+        var ready = Enumerable.Range(0, 5).Select(_ => (SabberStoneCore.Model.Entities.Minion)SabberStoneCore.Model.Entities.Entity
+            .FromCard(game.Player2, Cards.FromId("CS2_182"), zone: game.Player2.BoardZone)).ToList();
+        foreach (var minion in ready) minion.IsExhausted = false;
+        rig.EndHumanTurn();
+        Check(rig.Log.Count(line => line.StartsWith("neural-handoff=NeuralDecisionFailure:a card without rules: " + mayor)) == 1,
+            "the ordinary pilot takes over once for the turn: " + string.Join(" | ", rig.Log.Where(line => line.StartsWith("neural-"))));
+        Check(!rig.Log.Any(line => line.StartsWith("neural-fallback=")), "the emergency fallback stays unused");
+        // The log line of each decision names its action.
+        var attacks = ready.Count(minion => rig.Log.Any(line => line.StartsWith("npc=") && line.Contains("MINION_ATTACK") && line.Contains(minion.Id.ToString())));
+        Check(attacks == ready.Count, "every ready minion attacked, not " + attacks + ": " + string.Join(" | ", rig.Log.Where(line => line.Contains("action="))));
+        Check(!rig.Match.PlayedRequestedNpcAi, "a turn played by the ordinary pilot excludes the match from the strength history");
+        rig.Match.StopNpc();
+    }
+
+    private static void NativeOpeningComposition()
+    {
+        const string paladin = "npc-pure-paladin";
+        var deck = LocalDecks.Get(paladin);
+        var expected = deck.CardIds.Concat(Enumerable.Repeat("JAIL_328", 10)).OrderBy(id => id, StringComparer.Ordinal).ToArray();
+        int copiesOffered = 0, mainOffered = 0;
+        for (int seed = 1; seed <= 4; seed++)
+        foreach (int startingPlayer in new[] { 1, 2 })
+        {
+            var match = new NativeMatch((_, __) => { }, "mage", paladin, seed) { StartingPlayer = startingPlayer };
+            try
+            {
+                match.PrepareStart();
+                var npc = match.Game.Player2;
+                var opening = match.NpcNeuralOpening(npc.Choice);
+                var offered = opening.Offered.Where(c => c.CardId != "GAME_005").Select(c => c.CardId).ToArray();
+                var remaining = opening.RemainingDeckIds;
+                Check(opening.OwnDeckIds.SequenceEqual(expected) && opening.UnresolvedOpeningCards == 0
+                    && offered.Length == (startingPlayer == 1 ? 4 : 3)
+                    && remaining.Count == 40 - offered.Length, "Beatrix opening counts include the selected sideboard and every offer once");
+                Check(opening.HasCoin == (startingPlayer == 1) && opening.OpponentHandCount == (startingPlayer == 1 ? 3 : 4)
+                    && opening.OpponentRemainingCount == match.Game.Player1.DeckZone.Count,
+                    "the opponent's public draw count excludes the actual opening Coin on either seat");
+                Check(remaining.SequenceEqual(npc.DeckZone.Select(c => c.Card.Id).OrderBy(id => id, StringComparer.Ordinal)),
+                    "known residual Beatrix copies match the deal as a multiset");
+                Check(remaining.Concat(offered).OrderBy(id => id, StringComparer.Ordinal).SequenceEqual(expected),
+                    "offered cards are removed one copy at a time");
+                if (startingPlayer == 2)
+                {
+                    typeof(NativeMatch).GetField("cosmeticCoinCardId", BindingFlags.Instance | BindingFlags.NonPublic)
+                        .SetValue(match, "BAR_COIN3");
+                    Check(match.TransportCardId(match.Game.OpeningCoinEntityId, "GAME_005") == "BAR_COIN3",
+                        "the human's Coin uses its cosmetic identity in transport");
+                    Check(opening.Matches(match.NpcNeuralOpening(npc.Choice)),
+                        "the cosmetic Coin leaves the exact opening snapshot unchanged");
+                }
+                Check(match.Game.Process(ChooseTask.Mulligan(match.Game.Player1, new List<int>()))
+                    && opening.Matches(match.NpcNeuralOpening(npc.Choice)),
+                    "a complete human redraw preserves the public snapshot used to accept the NPC worker result");
+                copiesOffered += offered.Count(id => id == "JAIL_328");
+                mainOffered += offered.Count(id => id != "JAIL_328");
+            }
+            finally { match.StopNpc(); }
+        }
+        Check(copiesOffered > 0 && mainOffered > 0, "Beatrix fixture deals both selected and main-list cards");
+
+        var world = NpcWorldIntegrationTests.Generate();
+        try
+        {
+            NpcWorldRuntime.Install(world, new LadderMatchmaker(world));
+            NpcWorldRuntime.InstallClientSeams(null);
+            var basePick = NpcWorldRuntime.Matchmaker.Next(new MatchRequest(123, 0, 120, 1500, null, null));
+            var priest = world.Catalogs.Decks.Find("npc-priest-thief");
+            var priestProfile = NpcEncounterProfiles.Build(basePick.Npc, priest, basePick.Personality, basePick.Skill);
+            NpcWorldRuntime.Begin(new NpcEncounter(basePick.Npc, priest, basePick.Skill, basePick.Personality,
+                priestProfile, basePick.Rating, basePick.MatchSeed, basePick.Reason));
+            try
+            {
+                var logs = new List<string>();
+                var match = new NativeMatch((_, __) => { }, "mage", priest.Id, 42)
+                {
+                    NpcAi = NpcAiPolicy.Casual(NpcAiPolicy.VioletHold, NpcAiPolicy.Neural, 100),
+                    BotTrace = logs.Add
+                };
+                try
+                {
+                    match.PrepareStart();
+                    var opening = match.NpcNeuralOpening(match.Game.Player2.Choice);
+                    Check(opening.OwnHealth == 40 && opening.UnresolvedOpeningCards == 20
+                        && opening.RemainingDeckIds == null && opening.OwnDeckIds.SequenceEqual(
+                            priest.ExpandedCardIds().OrderBy(id => id, StringComparer.Ordinal)),
+                        "Azalina reveals only the known list plus visible offer, health and aggregate counts");
+                    match.Start();
+                    Check(logs.Contains("neural-mulligan-fallback") && match.Game.Player2.Choice == null,
+                        "Azalina falls back to the native heuristic and completes the mulligan");
+                }
+                finally { match.StopNpc(); }
+            }
+            finally { NpcWorldRuntime.End(); }
+        }
+        finally { NpcWorldRuntime.Uninstall(); }
+        Console.WriteLine("PASS native Beatrix and Azalina opening composition");
+    }
+
+    internal static void ClassicNeuralAuthorization()
+    {
+        string Data(string name) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", "npc", name));
+        var world = NpcWorldIntegrationTests.Generate();
+        var previous = NpcPilots.Factory;
+        try
+        {
+            NpcPilots.Factory = null;
+            NpcWorldRuntime.Install(world, new LadderMatchmaker(world));
+            NpcWorldRuntime.InstallClientSeams(null);
+            string classicDecks = Data("classic-decks-v1.json");
+            NpcWorldRuntime.InstallClassic(NpcDeckLibrary.Parse(classicDecks));
+            ClassicPlayer.ReadDecks = () => classicDecks;
+            ClassicPlayer.OpenNetwork = () => new StringReader(Data("classic-ai-net.txt"));
+            ClassicPlayer.OpenMulligan = () => new StringReader(Data("classic-ai-mulligan.txt"));
+            _ = ClassicAiMatch.Brain(out _);
+
+            var ranked = NpcAiPolicy.Ranked(NpcAiPolicy.Classic, NpcDifficultyIds.Extreme, 0, 150);
+            var casual = NpcAiPolicy.Casual(NpcAiPolicy.Classic, NpcAiPolicy.Neural, 100);
+            var mismatch = NpcAiPolicy.Casual(NpcAiPolicy.VioletHold, NpcAiPolicy.Neural, 100);
+            var rankedOpponent = NpcWorldRuntime.ClassicRanked.Next(new MatchRequest(123, 0, 0, 800, null, null));
+            var casualOpponent = NpcWorldRuntime.ClassicCasual.Next(new CasualRequest(123, 0, 0, 800, null));
+            foreach (var request in new[] { ranked, casual, mismatch })
+            {
+                var encounter = request == ranked ? rankedOpponent : casualOpponent;
+                NpcWorldRuntime.Begin(encounter);
+                try
+                {
+                    var rig = new NativeRig(encounter.Deck.Id, false, ai: request, prepareEarly: true,
+                        humanDeck: LocalDecks.ClassicProofId, first: 1);
+                    try
+                    {
+                        var match = rig.Match;
+                        var game = match.Game;
+                        Check(match.IsClassic && game.PoolFormat == GenerationFormat.Classic
+                            && Cards.RandomPool(game).All.Count == 382
+                            && game.Player2.DeckCards.Count == 30
+                            && game.Player2.DeckCards.All(c => c.Id.StartsWith("VAN_", StringComparison.Ordinal)),
+                            "native Classic uses an authentic 30-card list and the Classic card catalog");
+                        rig.EndHumanTurn(false);
+                        Check(game.CurrentPlayer == game.Player2, "the native human turn hands off to the Classic NPC");
+                        var job = match.BeginNpcDecision(new GoldenContext(game.Turn, 1, 7, encounter.Profile));
+                        if (request == mismatch)
+                        {
+                            Check(PrivateField(match, "neuralPilot") == null && !(job is IBoundedOffloadDecision),
+                                "Violet Hold neural cannot activate against a Classic deck");
+                            continue;
+                        }
+
+                        var pilot = PrivateField(match, "neuralPilot");
+                        var source = (ClassicBrainSource)typeof(ClassicAiPilot).GetField("source", BindingFlags.Instance | BindingFlags.NonPublic)
+                            .GetValue(pilot);
+                        Check(source == ClassicAiMatch.Brain && job is IBoundedOffloadDecision,
+                            "Ranked Extreme and Casual Neural reach the Classic brain");
+                        for (int i = 0; i < 5000 && !job.IsDone; i++) job.StepNode();
+                        Check(job.IsDone && job.Result.DriverKind == ClassicAiPilot.DriverKind
+                            && game.Player2.Options().Any(task => job.Result.Action.Equals(BotAction.From(task))),
+                            "the first native Classic decision is evaluated by the Classic neural brain and remains legal");
+                    }
+                    finally { rig.Match.StopNpc(); }
+                }
+                finally { NpcWorldRuntime.End(); }
+            }
+        }
+        finally
+        {
+            NpcWorldRuntime.Uninstall();
+            NpcPilots.Factory = previous;
+        }
+        Console.WriteLine("PASS native Classic neural authorization, ranked Extreme and Casual Neural");
+    }
+
+    private static object PrivateField(NativeMatch match, string name) =>
+        typeof(NativeMatch).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(match);
 
     private static void ThinkingHoverFrames()
     {
@@ -501,20 +773,30 @@ internal static class NpcTurnRunnerTests
         internal EntityChoices choices;
         internal bool FailHistory;
         private AllOptions options;
-        internal NativeRig(string deck, bool synchronous, bool record = true, double clockStep = 0, int? turnNodes = null, bool presentation = false)
+        internal NativeRig(string deck, bool synchronous, bool record = true, double clockStep = 0, int? turnNodes = null, bool presentation = false,
+            NpcAiRequest ai = null, bool prepareEarly = false, string humanDeck = "mage", int? first = null)
         {
             Match = new NativeMatch((id, packet) => {
                 if (id == 19 && FailHistory) throw new IOException("history send failed");
                 if (id == 17) choices = (EntityChoices)packet;
                 if (id == 14) options = (AllOptions)packet;
                 using (var bytes = new MemoryStream()) { packet.Serialize(bytes); if (id == 19) History.Add(Convert.ToBase64String(bytes.ToArray())); }
-            }, "mage", deck, 8427) { NpcTurnNodes = turnNodes, SynchronousNpc = synchronous, MatchId = "fixed-match", NpcClock = () => { Now += clockStep; return Now; }, NativeNpcIdle = () => true };
+            }, humanDeck, deck, 8427) { StartingPlayer = first, NpcTurnNodes = turnNodes, SynchronousNpc = synchronous, MatchId = "fixed-match", NpcClock = () => { Now += clockStep; return Now; }, NativeNpcIdle = () => true };
             Match.PresentationSettings = new NpcPresentationSettings { Emotes = presentation, Hover = presentation,
                 Skin = presentation, CardBack = presentation };
             Match.NativeNpcStartingTaunt = () => false;
             Match.NativeNpcUserUI = packet => { UserUi.Add(new KeyValuePair<double, UserUI>(Now, packet)); return true; };
             if (record) Match.Recorder = Record;
             Match.BotTrace = Log.Add;
+            Match.NpcAi = ai;
+            if (prepareEarly)
+            {
+                Match.PrepareStart();
+                var prepared = Match.Game;
+                Match.PrepareStart();
+                Check(prepared != null && prepared == Match.Game && History.Count == 0 && choices == null,
+                    "eager stage preparation is idempotent and silent until Start");
+            }
             Match.Start(); Match.SendChoices(choices.Id, new List<int>());
         }
         internal void EndHumanTurn(bool pump = true)

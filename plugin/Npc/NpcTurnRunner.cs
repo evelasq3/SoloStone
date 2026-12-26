@@ -128,6 +128,8 @@ public sealed class NpcTurnRunner
     private readonly Func<GoldenContext, IGoldenDecisionJob> begin;
     private readonly Func<string, GoldenDecision> fallback;
     private readonly Action<GoldenDecision> act;
+    // A failed job may hand its decision to another pilot: true begins the same decision again instead of the emergency fallback.
+    private readonly Func<Exception, bool> beginAgain;
     private readonly Action<string> log;
     private readonly IMatchRecorder recorder;
     private readonly Func<int> publicEventIndex;
@@ -226,8 +228,9 @@ public sealed class NpcTurnRunner
         Func<string, GoldenDecision> fallback, Action<GoldenDecision> act, Func<bool> idle,
         Action<string> log = null, IMatchRecorder recorder = null, Func<int> publicEventIndex = null, int? turnNodes = null,
         Func<BotAction, double> actedCardDwell = null, Func<string> busyReason = null, Func<double> turnDeadlineLeft = null,
-        Func<BotAction, double> actHold = null)
+        Func<BotAction, double> actHold = null, Func<Exception, bool> beginAgain = null)
     {
+        this.beginAgain = beginAgain;
         this.busyReason = busyReason; this.turnDeadlineLeft = turnDeadlineLeft; this.actHold = actHold;
         this.profile = profile ?? throw new ArgumentNullException(nameof(profile));
         this.turnNodes = turnNodes ?? profile.Budget.TurnNodes;
@@ -617,7 +620,23 @@ public sealed class NpcTurnRunner
             else if (job is INpcBackgroundSearch background && background.BackgroundClock) lethalNodes = background.BackgroundNodes + (lethalScheduler?.Nodes ?? 0);
             else if (lethalScheduler != null) lethalNodes = lethalScheduler.Nodes;
             var original = error is SimulationFailureException wrapped ? wrapped.InnerException : error;
-            decision = chooseFallback(original.GetType().Name + ":" + original.Message);
+            if (original is BoundedOffloadTimeout)
+            {
+                MarkClockCut();
+                decision = chooseFallback("clock-cut");
+            }
+            else if (beginAgain?.Invoke(original) == true)
+            {
+                // The next tick begins this decision again. What the failed job spent stays charged to the turn.
+                int spent = Math.Max(0, scheduler.Nodes - decisionNodes) + validationReserveNodes;
+                TurnSearchNodes += spent + lethalNodes; ownerNodes += spent;
+                ChargeLatePool();
+                decisionExtended = false;
+                ThinkWallMilliseconds += Math.Max(0, clock() - thinkStarted);
+                Decisions--;
+                job = null;
+            }
+            else decision = chooseFallback(original.GetType().Name + ":" + original.Message);
             // Do not revisit a failed continuation on the next decision.
             scheduler.DiscardJobs();
         }
@@ -657,7 +676,8 @@ public sealed class NpcTurnRunner
             decisionWall = Math.Max(0, clock() - thinkStarted); ThinkWallMilliseconds += decisionWall;
             matchSearch += decisionSearch; matchThinkWall += decisionWall;
             // Plan-dominated decisions only: reused continuations and tiny searches say nothing about the node rate.
-            if (decisionSearch >= 50 && searched >= 50)
+            // A neural line costs far more than a simulated play, so it must not size an ordinary plan after a handoff.
+            if (decisionSearch >= 50 && searched >= 50 && (job as BackgroundDecisionJob)?.IsBounded != true)
             {
                 double rate = searched / decisionSearch;
                 nodeRate = nodeRate > 0 ? (nodeRate + rate) / 2 : rate;

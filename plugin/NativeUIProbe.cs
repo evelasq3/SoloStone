@@ -164,6 +164,7 @@ internal static partial class NativeUIProbe
         NativeHelpUI.Initialize(harmony, logger);
         NativeRematchUI.Initialize(logger);
         NativeDeckPickerGuide.Initialize(logger);
+        NativeCasualOpponentUI.Initialize(logger);
         NativeGuideCards.Install(harmony, Reports);
         NativeDeckRecord.Initialize(logger);
         NativePackFlip.Initialize(logger);
@@ -447,6 +448,7 @@ internal static partial class NativeUIProbe
             NativeRematchUI.Update(pickerTray);
             NativeDeckPickerGuide.Update(pickerTray);
             NativeDeckRecord.Update(pickerTray);
+            NativeCasualOpponentUI.Update(pickerTray);
             NativeRewardUI.Update();
             // Flip All only between the durable commit and the Done acknowledgement of that exact director.
             NativePackFlip.Update(replayRunning && !doneAcknowledged && receiptPacks == 1 ? revealDirector : null);
@@ -1558,7 +1560,7 @@ internal static partial class NativeUIProbe
     {
         try
         {
-            if (!PickerCanStart) return;
+            if (!PickerCanStart || NativeCasualOpponentUI.ConsumesPlay) return;
             var tray = UnityEngine.Object.FindFirstObjectByType<DeckPickerTrayDisplay>();
             var native = tray?.GetSelectedCollectionDeck();
             selected = "";
@@ -1630,9 +1632,15 @@ internal static partial class NativeUIProbe
             lastSelectedId = native.ID;
             bool casual = NativeUIProjection.CasualPlayMode;
             bool wildQueue = !local.IsClassic && (local.IsWild || (!casual && selectedFormat == FormatType.FT_WILD));
+            CasualOpponentPreference opponent = casual && !rematch ? NativeCasualOpponentUI.Request(local.IsClassic, wildQueue) : null;
+            if (opponent != null && !NativeCasualOpponentUI.CheckChosen(out string refusal))
+            {
+                NativeCasualOpponentUI.Notice(refusal);
+                return;
+            }
             log.LogInfo((rematch ? "NATIVE_PICKER_REMATCH " : "NATIVE_PICKER_START ") + selected + (casual ? " mode=Casual" : wildQueue ? " mode=Wild" : ""));
             LocalLadder.StartSelected(LocalDeckRecord.KeyFor(custom != null, native.ID, local.Id), local, custom != null,
-                nativeMatchmaking: true, rematch: rematch, casual: casual, wild: wildQueue);
+                nativeMatchmaking: true, rematch: rematch, casual: casual, arena: false, wild: wildQueue, casualOpponent: opponent);
         }
         catch (Exception error) { Fail(error); }
     }
@@ -2908,5 +2916,16 @@ internal static partial class NativeUIProbe
                     + " reason=" + error.Message);
             return null;
         }
+    }
+
+    // known: classic and wild hold the picker's last format on entry.
+    internal static void CasualPickerFormat(DeckPickerTrayDisplay tray, bool known, ref bool classic, ref bool wild)
+    {
+        var selectedDeck = tray?.GetSelectedCollectionDeck();
+        LocalDeck local = null;
+        bool selected = selectedDeck != null && decks.TryGetValue(selectedDeck.ID, out local);
+        var format = Options.GetFormatType();
+        classic = OpponentDeckFilter.FormatOf(selected, known, local?.IsClassic == true, classic, format == FormatType.FT_CLASSIC);
+        wild = OpponentDeckFilter.FormatOf(selected, known, local?.IsWild == true, wild, format == FormatType.FT_WILD);
     }
 }

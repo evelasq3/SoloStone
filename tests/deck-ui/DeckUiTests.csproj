@@ -28,4 +28,5 @@
   <Target Name="ExtractDeckRuntime" BeforeTargets="CoreCompile">
     <Exec Command="&quot;$(SoloStonePython)&quot; -X utf8 &quot;$(MSBuildProjectDirectory)/extract_runtime.py&quot; &quot;$(IntermediateOutputPath)DeckRuntime.Generated.cs&quot;" />
   </Target>
+  <ItemGroup><Compile Include="../../plugin/CasualArt.cs" Link="CasualArt.cs" /></ItemGroup>
 </Project>

@@ -116,6 +116,10 @@ static partial class Program
         Check(screen.RankedWins==1 && screen.RankedLosses==0 && screen.CasualWins==1 && screen.CasualLosses==1,"ranked and casual records");
         Check(screen.Against("PRIEST").SequenceEqual(new[]{1,1}) && screen.Against("MAGE").SequenceEqual(new[]{1,0}) && screen.Against("ROGUE").SequenceEqual(new[]{0,0}),
             "older matches take the opponent deck's class; card stats' class wins when both are known");
+        var chosenGame = new DeckStats.Game { Result="Won", Casual=true, Cards=win, ChosenOpponentClass="ROGUE" };
+        var chosen = DeckStats.Of(new[]{chosenGame});
+        Check(chosenGame.EffectiveOpponentClass=="ROGUE" && chosen.Against("ROGUE").SequenceEqual(new[]{1,0})
+            && chosen.Against("MAGE").SequenceEqual(new[]{0,0}), "a chosen deck uses its starting class in recent games and class records");
         Check(screen.Recent.Select(g=>g.Settled.Substring(8,2)).SequenceEqual(new[]{"03","02","01"}),"recent games newest first, ties excluded");
         Check(DeckStatsText.Result("Abandoned")=="Lost" && DeckStatsText.Day("not a date")=="","result words and dates");
 

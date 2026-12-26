@@ -391,6 +391,18 @@ internal static class NativeLoanerPicker
         return false;
     }
 
+    internal static CollectionDeck NativeForTemplate(int templateId) =>
+        projected && decks.TryGetValue(templateId, out var deck) ? deck : null;
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    internal static CollectionDeck SelectedNative()
+    {
+        if (!projected) return null;
+        var display = UnityEngine.Object.FindFirstObjectByType<LoanerDeckDisplay>();
+        if (display == null || SelectedStarter(display) == null) return null;
+        return selectedField.GetValue(display) is DeckTemplateDbfRecord template ? NativeForTemplate(template.ID) : null;
+    }
+
     private static LocalDeck SelectedStarter(LoanerDeckDisplay display)
     {
         if (!projected || display == null || !NativeUIProbe.IsPlayLoanerContext(true)

@@ -15,6 +15,14 @@ using SabberStoneCore.Model.Entities;
 using EitherSideRules = SabberStoneCore.Actions.EitherSideRules;
 using NativeTailRules = SabberStoneCore.Actions.NativeTailRules;
 using SabberStoneCore.Model.Rewind;
+using ClassicAiMatch = SoloStone.ClassicAi.ClassicAiMatch;
+using ClassicAiPilot = SoloStone.ClassicAi.ClassicAiPilot;
+using ClassicBrainSource = SoloStone.ClassicAi.ClassicBrainSource;
+using NeuralMatchEvidence = SoloStone.ClassicAi.NeuralMatchEvidence;
+using NeuralOpeningOffer = SoloStone.ClassicAi.NeuralOpeningOffer;
+using NeuralOpeningJob = SoloStone.ClassicAi.NeuralOpeningJob;
+using NeuralWeakeningJob = SoloStone.ClassicAi.NeuralWeakeningJob;
+using StandardAiMatch = SoloStone.StandardAi.StandardAiMatch;
 #endif
 using SabberStoneCore.Tasks.PlayerTasks;
 using NativeEntity = PegasusGame.Entity;
@@ -29,7 +37,7 @@ using EngineCards = SabberStoneCore.Model.Cards;
 using EngineZone = SabberStoneCore.Enums.Zone;
 using NativeOption = PegasusGame.Option;
 
-public sealed class NativeMatch
+public sealed partial class NativeMatch
 {
     // The seat this client controls: 1 in every ordinary match. A hot-seat match (two people at one client, the Nefarian Rises!
     // co-op brawl) hands the client the other seat whenever the other player owes the next input (SwapSeat); everything the
@@ -486,6 +494,20 @@ public sealed class NativeMatch
 #endif
     private NpcProfile npcProfile;
     private IGoldenPilot npcPilot;
+    internal NpcAiRequest NpcAi { get; set; }
+#if ENGINE_SOURCE
+    internal bool PlayedRequestedNpcAi => !requestedNeural || neuralEvidence?.PlayedNeuralPolicy == true;
+    private bool requestedNeural;
+    private NeuralMatchEvidence neuralEvidence;
+    private ClassicAiPilot neuralPilot;
+    // The turn whose remaining decisions the ordinary pilot plays, because the neural pilot could not play this position.
+    private int neuralOutTurn = -1;
+    private bool NeuralPlays => neuralPilot != null && neuralOutTurn != Game.Turn;
+    private int neuralWeakening;
+    private NeuralOpeningJob neuralOpening;
+#else
+    internal bool PlayedRequestedNpcAi => NpcAi?.UseNeural != true;
+#endif
     // A run boss's search options (BotDriver.ForBoss), kept for the match.
     private DriverOptions bossDriverOptions;
     private NpcTurnRunner npcRunner;
@@ -558,6 +580,10 @@ public sealed class NativeMatch
         npcBigTurnSeen = false;
         npcRunner?.Cancel();
         npcPresentation?.Cancel();
+#if ENGINE_SOURCE
+        neuralOpening?.Discard();
+        neuralOpening = null;
+#endif
     }
 
     public int BotNodes { get; private set; }
@@ -638,7 +664,7 @@ public sealed class NativeMatch
     internal EncounterSpec ActiveEncounter => Game != null ? activeEncounter : Encounter ?? DebugScenario?.Encounter;
     // The NPC plays an encounter's own deck (a boss), not the ladder opponent's.
     private bool BossDeck => activeEncounter != null && activeEncounter.ReplacesNpcDeck;
-    // The NPC's deck list as dealt: the encounter's deck when it replaced one, else the ladder deck.
+    // The NPC's registered main list: the replacement encounter deck or the registered ladder deck.
     private List<string> BotDeckIds => activeEncounter != null && activeEncounter.ReplacesNpcDeck ? activeEncounter.NpcDeck.ToList() : opponentDeck.CardIds;
     internal Action<string> DebugScenarioLog { get; set; }
     internal string DebugScenarioApplied { get; private set; }
@@ -726,6 +752,12 @@ public sealed class NativeMatch
         DebugScenario = scenario; DebugScenarioApplied = applied;
         committed?.Invoke(applied);
         StopNpc();
+        NpcAi = null;
+        requestedNeural = false;
+        neuralPilot = null;
+        neuralOutTurn = -1;
+        neuralWeakening = 0;
+        neuralEvidence = null;
         npcPilot = pilot; npcProfile = profile;
         // Per-game state a fresh game must not inherit. The transport caches (client view, privacy, proxies, premiums) are
         // deliberately NOT cleared here: AppendRewindReset consumes them while converting the reset block, retiring the old
@@ -1112,6 +1144,9 @@ public sealed class NativeMatch
         sandboxNpcDifficulty = npcDifficulty;
 #endif
 #endif
+#if ENGINE_SOURCE
+        ConfigureNeuralPilot();
+#endif
         IdentifyStartingCoin();
         ResetNpcPresentation();
         CaptureCosmeticPowerCards();
@@ -1140,6 +1175,82 @@ public sealed class NativeMatch
 #endif
         profile = BossDeck ? null : NpcCatalog.ForDeck(opponentDeck?.Id);
         return profile == null ? null : NpcPilots.Create(profile, line => BotTrace?.Invoke(line));
+    }
+
+#if ENGINE_SOURCE
+    partial void LimitNeuralPilot(ref bool allowed);
+
+    private void ConfigureNeuralPilot()
+    {
+        requestedNeural = NpcAi?.UseNeural == true;
+        neuralPilot = null;
+        neuralOutTurn = -1;
+        neuralEvidence = null;
+        if (!requestedNeural) return;
+        bool allowed = true;
+        LimitNeuralPilot(ref allowed);
+        if (!allowed || npcPilot == null || hotSeat || BossDeck || activeEncounter != null || DebugScenario != null
+            || WildMatch || opponentDeck?.IsWild == true || playerDeck?.Drafted == true || opponentDeck?.Drafted == true
+            || NpcWorldRuntime.Active?.Reason == NpcWorldRuntime.ArenaReason)
+            return;
+        bool classicNeural = Game.PoolFormat == GenerationFormat.Classic && IsClassic && NpcAi.Pool == "classic";
+        bool standard = Game.PoolFormat == GenerationFormat.Standard && Game.OfflinePools?.IsInstalled == true
+            && NpcAi.Pool == StandardAiMatch.TrainedPool
+            && OfflinePoolPolicy.Load().ActiveMetaId == StandardAiMatch.TrainedPool;
+        if (!classicNeural && !standard)
+        {
+            BotTrace?.Invoke("neural=off pool=" + NpcAi.Pool);
+            return;
+        }
+
+        var tuning = NpcAiPolicy.Tune(NpcAi);
+        neuralWeakening = tuning.WeakeningPercent;
+        ClassicBrainSource source = classicNeural ? (ClassicBrainSource)ClassicAiMatch.Brain : StandardAiMatch.Brain;
+        neuralPilot = new ClassicAiPilot(source, tuning.Lines, tuning.SoftMilliseconds);
+        neuralEvidence = new NeuralMatchEvidence();
+        BotTrace?.Invoke("neural=on pool=" + NpcAi.Pool + " strength=" + NpcAi.Strength + " lines=" + tuning.Lines
+            + " softMs=" + (int)tuning.SoftMilliseconds + " weakening=" + neuralWeakening);
+        if (Game.Player2.Choice?.ChoiceType == ChoiceType.MULLIGAN
+            && !NpcAiPolicy.Weaken(StableSeed.Derive(seed, 0x4d554c4c), neuralWeakening))
+            neuralOpening = new NeuralOpeningJob(NpcNeuralOpening(Game.Player2.Choice), Game.Player2.HeroClass, source);
+    }
+#endif
+
+#if ENGINE_SOURCE
+    // A card without rules on the table fails every neural decision until it leaves. The emergency fallback has sixteen
+    // nodes a turn, so the ordinary pilot takes the rest of the turn. The neural pilot tries again on the next one.
+    private bool HandOffNeural(Exception error)
+    {
+        if (Game == null || !NeuralPlays) return false;
+        neuralOutTurn = Game.Turn;
+        neuralEvidence?.MarkRuntimeFallback();
+        BotTrace?.Invoke("neural-handoff=" + (error.GetType().Name + ":" + error.Message).Replace('\r', ' ').Replace('\n', ' '));
+        return true;
+    }
+
+    internal NeuralOpeningOffer NpcNeuralOpening(Choice choice) =>
+        NeuralOpeningOffer.FromGame(Game, Game.Player2, choice, opponentDeck.CardIds, opponentDeck.Sideboards);
+#endif
+
+    private MulliganView NpcMulliganView(Choice choice) => new MulliganView(choice.Choices.Select(id => new MulliganCard(id,
+        Game.IdEntityDic[id].Card.Id, Game.IdEntityDic[id].Card.Cost)), Game.FirstPlayer == Game.Player1,
+        BotDeckIds, Game.Player1.Hero.Card.Class);
+
+    private IReadOnlyList<int> NpcMulliganKeeps(NpcProfile npc, Choice choice)
+    {
+        var view = NpcMulliganView(choice);
+#if ENGINE_SOURCE
+        var opening = neuralOpening;
+        neuralOpening = null;
+        if (opening != null)
+        {
+            var keeps = opening.Take(NpcNeuralOpening(choice));
+            if (keeps != null) return keeps;
+            neuralEvidence?.MarkRuntimeFallback();
+            BotTrace?.Invoke("neural-mulligan-fallback");
+        }
+#endif
+        return BotDriver.Mulligan(view, BotMulliganPolicy(npc));
     }
 
     private void ResetNpcPresentation()
@@ -1224,10 +1335,7 @@ public sealed class NativeMatch
         // Hot-seat: Player 2 keeps its opening hand. The client's mulligan screen is a one-time sequence at game start and does
         // not open again for a second friendly player after a seat swap (live 2026-11-22: "Opponent Still Choosing..." stays up).
         var botKeeps = BossDeck || hotSeat ? Game.Player2.Choice.Choices.ToList()
-            : npc == null || DeckPlans.ForId(npc.PlanId) == null ? new List<int>() : new List<int>(BotDriver.Mulligan(
-            new MulliganView(Game.Player2.Choice.Choices.Select(id => new MulliganCard(id,
-                Game.IdEntityDic[id].Card.Id, Game.IdEntityDic[id].Card.Cost)), Game.FirstPlayer == Game.Player1,
-                BotDeckIds, Game.Player1.Hero.Card.Class), BotMulliganPolicy(npc)));
+            : npc == null || DeckPlans.ForId(npc.PlanId) == null ? new List<int>() : NpcMulliganKeeps(npc, Game.Player2.Choice).ToList();
         send(17, ToNativeChoice(botChoices));
 #if ENGINE_SOURCE
         AnswerDecision(botDecision.Id, botDecision.ControllerId, botKeeps);
@@ -2841,10 +2949,7 @@ public sealed class NativeMatch
                     mulliganChoice = PowerChoicesBuilder.EntityChoices(Game, choice);
                     var npc = BossDeck ? null : NpcCatalog.ForDeck(opponentDeck?.Id);
                     var keeps = BossDeck ? choice.Choices.ToList()
-                        : npc == null || DeckPlans.ForId(npc.PlanId) == null ? new List<int>() : new List<int>(BotDriver.Mulligan(
-                        new MulliganView(choice.Choices.Select(id => new MulliganCard(id,
-                            Game.IdEntityDic[id].Card.Id, Game.IdEntityDic[id].Card.Cost)), Game.FirstPlayer == Game.Player1,
-                            BotDeckIds, Game.Player1.Hero.Card.Class), BotMulliganPolicy(npc)));
+                        : npc == null || DeckPlans.ForId(npc.PlanId) == null ? new List<int>() : NpcMulliganKeeps(npc, choice).ToList();
                     send(17, ToNativeChoice(mulliganChoice));
                     task = ChooseTask.Mulligan(Game.Player2, keeps);
                 }
@@ -2874,6 +2979,9 @@ public sealed class NativeMatch
     private void RecordNpcTimeout(PlayerTask task)
     {
         if (npcProfile == null) return;
+#if ENGINE_SOURCE
+        neuralEvidence?.MarkRuntimeFallback();
+#endif
         var context = new GoldenContext(Game.Turn, ++decisionIndex,
             unchecked(997 * Game.Turn + decisionIndex * 31), npcProfile);
         var decision = new ReadyNpcDecision(DriverTrace.Forced("timeout", task)).Result;
@@ -2927,7 +3035,7 @@ public sealed class NativeMatch
             // Nozdormu-style finite turn deadline (monotonic clock), so elite+ never searches into a timed-out turn.
             NpcTurnDeadlineLeft,
 #if ENGINE_SOURCE
-            OpposingChoiceHold);
+            OpposingChoiceHold, HandOffNeural);
 #else
             null);
 #endif
@@ -2958,14 +3066,34 @@ public sealed class NativeMatch
         var forced = BotDriver.Forced(Game, tasks, out var trace, (npcPilot as IGoldenPilotHost)?.Options);
         if (forced != null) return new ReadyNpcDecision(trace);
         var options = (npcPilot as IGoldenPilotHost)?.Options;
+        FairOptions neuralFairOptions = null;
+#if ENGINE_SOURCE
+        if (NeuralPlays)
+            neuralFairOptions = new FairOptions { RemoveOpponentSecrets = true, TrackOwnDeck = true, MaterializeOwnDeckTriggers = true };
+#endif
         var view = options?.FairViewFactory == null
-            ? FairBotState.Create(Game, BotPlayerId, context.ArtificialSeed, opponentDeck.Style)
+            ? FairBotState.Create(Game, BotPlayerId, context.ArtificialSeed, opponentDeck.Style, neuralFairOptions)
             : options.FairViewFactory(Game, BotPlayerId, context.ArtificialSeed, BossDeck ? DeckStyle.Value : opponentDeck.Style);
         Action<string> faultReporter = line => BotTrace?.Invoke(line);
         view.FaultReporter = faultReporter;
         var publicContext = new GoldenContext(context.Turn, context.DecisionIndex, context.ArtificialSeed,
             context.NpcProfile, (npcPilot as IGoldenPilotHost)?.PublicInputs);
-        var job = ((IFrameSlicedGoldenPilot)npcPilot).Begin(view, publicContext);
+        IGoldenDecisionJob job;
+#if ENGINE_SOURCE
+        if (NeuralPlays)
+        {
+            var legal = tasks.Select(BotAction.From).ToArray();
+            if (NpcAiPolicy.Weaken(NpcAiPolicy.DecisionSeed(seed, context.Turn, context.DecisionIndex), neuralWeakening))
+                job = new NeuralWeakeningJob(view, legal);
+            else
+            {
+                SeatMemory.AddTo(view, Game);
+                job = neuralPilot.Begin(view, legal);
+            }
+        }
+        else
+#endif
+            job = ((IFrameSlicedGoldenPilot)npcPilot).Begin(view, publicContext);
         return job is ReadyNpcDecision ? job
             : BackgroundDecisionJob.WrapIfEligible(job, SynchronousNpc, BackgroundNpc, r => view.FaultReporter = r, faultReporter);
     }
@@ -2991,7 +3119,7 @@ public sealed class NativeMatch
                 // Turn budget exhausted (clock cut, no planner line): never pass with free useful actions left because the
                 // one-ply fallback had no time to look at them (FastFinish.Fallback; other reasons keep the bounded fallback).
                 task = FastFinish.Fallback(view, tasks.Select(BotAction.From).ToArray(), reason,
-                    () => npcRunner.SpendFallbackNode(), out fastFinish, out compared).Resolve(tasks);
+                    () => npcRunner?.SpendFallbackNode() == true, out fastFinish, out compared).Resolve(tasks);
                 view.ReportAllDiscarded();
             }
             catch (Exception error) when (!(error is OutOfMemoryException)) {
@@ -3000,6 +3128,10 @@ public sealed class NativeMatch
                 task = tasks.FirstOrDefault(t => t.PlayerTaskType == PlayerTaskType.END_TURN) ?? LocalBot.Choose(tasks);
             }
         }
+#if ENGINE_SOURCE
+        if (neuralPilot != null)
+            BotTrace?.Invoke("neural-fallback=" + reason.Replace('\r', ' ').Replace('\n', ' '));
+#endif
         var decision = new GoldenDecision(BotAction.From(task), 0, 0, 0, "Forced", reason, compared,
             fastFinish != null ? FastFinish.DriverKind : trace?.Kind ?? "fallback");
         if (fastFinish != null) decision.SearchInfo.FastFinish = fastFinish;
@@ -3018,7 +3150,11 @@ public sealed class NativeMatch
             matchRecorder.Write(r => (r as PlaytestRecord)?.CorrectDecision(decision));
             BotTrace?.Invoke("npc=" + npcProfile.Id + " resolve-fallback=" + decision.FallbackReason);
         }
-        if (!BossDeck && task.PlayerTaskType == PlayerTaskType.END_TURN && decision.DriverKind == "search"
+        bool searched = decision.DriverKind == "search";
+#if ENGINE_SOURCE
+        searched |= decision.DriverKind == ClassicAiPilot.DriverKind;
+#endif
+        if (!BossDeck && task.PlayerTaskType == PlayerTaskType.END_TURN && searched
             && string.IsNullOrEmpty(decision.FallbackReason)
             && string.IsNullOrEmpty(decision.SearchInfo?.FallbackWhy)
             && decision.SearchInfo?.ValidationFallback != true
@@ -3054,6 +3190,9 @@ public sealed class NativeMatch
         try { Process(task); }
         finally { npcDiagnosticDecision = null; }
 #if ENGINE_SOURCE
+        neuralEvidence?.Observe(decision);
+        if (decision.DriverKind != ClassicAiPilot.DriverKind && task.PlayerTaskType != PlayerTaskType.END_TURN)
+            neuralPilot?.ObserveExternalAction();
         DebugScenario?.NpcPlayProcessed(task, DebugScenarioLog);
 #endif
 #if ENGINE_SOURCE

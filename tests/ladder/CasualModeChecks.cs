@@ -27,8 +27,66 @@ internal static class CasualModeChecks
         && a.Multiplier == b.Multiplier && a.StreakWins == b.StreakWins && a.PlacementGames == b.PlacementGames && a.Rating == b.Rating
         && a.LegendReached == b.LegendReached;
 
+    private static void OpponentPreferences(string root)
+    {
+        string path = Path.Combine(root, "casual-ai.xml");
+        using (var profile = new LocalProfile(path))
+        {
+            profile.PersistNewProfile(new ProfileOptions());
+            var before = File.ReadAllBytes(path);
+            Check(profile.CasualAiMode == NpcAiPolicy.Heuristic && profile.CasualAiStrength == NpcAiPolicy.DefaultStrength,
+                "previous save defaults to heuristic and has an independent starting dial");
+            Check(!profile.SetCasualAi(NpcAiPolicy.Heuristic, NpcAiPolicy.DefaultStrength) && File.ReadAllBytes(path).SequenceEqual(before),
+                "unchanged settings do not write to disk");
+            Reject(() => profile.SetCasualAi(NpcAiPolicy.Neural, 101), "dial is bounded");
+            Reject(() => profile.SetCasualAi("unknown", 0), "mode is known");
+            Check(profile.SetCasualAi(NpcAiPolicy.Neural, 0) && profile.SetNpcDifficulty(NpcDifficultyIds.Extreme)
+                && profile.CasualAiMode == NpcAiPolicy.Neural && profile.CasualAiStrength == 0, "Ranked settings leave the Casual dial intact");
+            var ai = NpcAiPolicy.Casual(NpcAiPolicy.VioletHold, profile.CasualAiMode, profile.CasualAiStrength);
+            foreach (bool heuristic in new[] { false, true })
+            {
+                profile.ArmCasualAi(heuristic ? NpcAiPolicy.Casual(NpcAiPolicy.VioletHold, NpcAiPolicy.Heuristic, 0) : ai);
+                var other = profile.Begin("mage", "priest", 99, null, null, null, CasualRules.Mode);
+                var settled = profile.Settle(other.Id, "Won", 9, false, playedRequestedNpcAi: heuristic ? true : (bool?)null);
+                Check(!settled.CasualAi.PlayedAsRequested, "no decision and unrelated heuristic play do not count");
+                profile.AcknowledgeRewardPresentation(other.Id);
+            }
+            for (int i = 0; i <= NpcAiPolicy.SuggestionMinimum; i++)
+            {
+                profile.ArmCasualAi(ai);
+                var match = profile.Begin("mage", "priest", 100 + i, "npc.g.0001", "priest", 1450, CasualRules.Mode);
+                Check(match.CasualAi.Mode == NpcAiPolicy.Neural && match.CasualAi.Strength == 0
+                    && !match.CasualAi.PlayedAsRequested && match.NpcDifficulty == null, "match starts with its own policy snapshot");
+                if (i == 0) profile.SetCasualAi(NpcAiPolicy.Neural, 10);
+                bool playedNeural = i != 0;
+                var settled = profile.Settle(match.Id, "Won", 9, false, playedRequestedNpcAi: playedNeural);
+                Check(settled.CasualAi.Strength == 0 && settled.CasualAi.PlayedAsRequested == playedNeural
+                    && settled.Ladder == null, "settlement preserves the snapshot and marks eligible results");
+                var repeated = profile.Settle(match.Id, "Won", 9, false, playedRequestedNpcAi: playedNeural);
+                Check(repeated.CasualAi.PlayedAsRequested == playedNeural, "a repeated result retains its original evidence");
+                Reject(() => profile.Settle(match.Id, "Won", 9, false, playedRequestedNpcAi: !playedNeural), "conflicting policy evidence");
+                profile.AcknowledgeRewardPresentation(match.Id);
+                Check(profile.SuggestedCasualStrength(NpcAiPolicy.VioletHold) == (i < NpcAiPolicy.SuggestionMinimum ? (int?)null : 8),
+                    "estimate requires enough completed games using the requested neural policy");
+            }
+            Check(profile.SuggestedCasualStrength(NpcAiPolicy.Classic) == null && profile.SuggestedCasualStrength(NpcAiPolicy.Wild) == null,
+                "the estimate does not mix pools");
+            profile.SetCasualAi(NpcAiPolicy.Heuristic, profile.CasualAiStrength);
+            Check(profile.SuggestedCasualStrength(NpcAiPolicy.VioletHold) == null, "heuristic does not display a neural estimate");
+        }
+        using (var profile = new LocalProfile(path))
+        {
+            Check(profile.CasualAiMode == NpcAiPolicy.Heuristic && profile.CasualAiStrength == 10 && profile.NpcDifficulty == NpcDifficultyIds.Extreme,
+                "mode and strength survive reopen independently of Ranked");
+            profile.SetCasualAi(NpcAiPolicy.Neural, profile.CasualAiStrength);
+            Check(profile.SuggestedCasualStrength(NpcAiPolicy.VioletHold) == 8 && profile.History.Count(m => m.CasualAi.PlayedAsRequested) == NpcAiPolicy.SuggestionMinimum,
+                "neural estimate and dial restore across mode changes and reopen");
+        }
+    }
+
     internal static void Run(string root)
     {
+        OpponentPreferences(root);
         // Rules: Elo on the Casual rating only; ties change nothing; the seed is the ranked hidden rating.
         Check(CasualRules.Apply(1400, "Won", 1400) == 1416 && CasualRules.Apply(1400, "Lost", 1400) == 1384
             && CasualRules.Apply(1400, "Tied", 1400) == 1400 && CasualRules.Apply(1400, "Abandoned", 1400) == 1384,
