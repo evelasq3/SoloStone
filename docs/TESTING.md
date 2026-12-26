@@ -525,3 +525,21 @@ The existing `launcher` suite explicitly uses Windows-layout fixtures and Window
 inputs on every host; the macOS suite embeds `tested-client.macos.json`.
 Run both suites on macOS as well. These fixtures do not replace a real macOS setup, APFS/cross-volume
 copy, sandbox, signing and in-game save-switch smoke test.
+
+## Engine era stages
+
+The client-free `engine-proof` suite runs the stage resolver, custom match
+and installed Violet Hold compatibility proofs. The `classic-cards` suite
+also checks that a custom stage preview leaves the implicit Classic match
+catalog and snapshot binding intact.
+
+To run the stage proofs individually from the repository root:
+
+```sh
+dotnet run -c Release --project tests/engine-proof/EngineProof.csproj -- --era-stage-resolution-only
+dotnet run -c Release --project tests/engine-proof/EngineProof.csproj -- --era-stage-matches-only
+dotnet run -c Release --project tests/engine-proof/EngineProof.csproj -- --era-stage-compatibility-only
+python3 tests/run.py --suite classic-cards
+```
+
+See the [engine era stages guide](ERA-STAGES.md) for the stage API.

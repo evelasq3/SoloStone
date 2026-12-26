@@ -1,11 +1,12 @@
 using SabberStoneCore.Identity;
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using SabberStoneCore.Actions;
 using SabberStoneCore.Enums;
 using SabberStoneCore.Model.Entities;
+using SabberStoneCore.Formats;
 
 namespace SabberStoneCore.Model
 {
@@ -15,8 +16,9 @@ namespace SabberStoneCore.Model
         private static readonly int PlayableClassMask = PlayableClasses.Aggregate(0, (mask, c) => mask | 1 << ((int)c - 1));
         // The key carries both the pool format (a Wild match adds the Wild extras to Standard and Wild scopes) and the
         // unlocked conditional ban groups, so a Wild pick and a Standard pick of one filter never share a cache entry.
-        private static readonly ConcurrentDictionary<(string, Config.GenerationFormat, CardClass, OfflinePoolFilter, int, PoolDestination, bool, int, GenerationBans.Groups), IReadOnlyList<Card>> Cache =
-            new ConcurrentDictionary<(string, Config.GenerationFormat, CardClass, OfflinePoolFilter, int, PoolDestination, bool, int, GenerationBans.Groups), IReadOnlyList<Card>>();
+        private static readonly PoolCache Cache = new PoolCache();
+        private static readonly ConditionalWeakTable<OfflinePoolManifest, PoolCache> StageCaches =
+            new ConditionalWeakTable<OfflinePoolManifest, PoolCache>();
 
         public static int PrintedClassMask(Card source)
         {
@@ -32,8 +34,13 @@ namespace SabberStoneCore.Model
         // callers without a controller keep the default: no conditional group unlocked.
         public static IReadOnlyList<Card> Candidates(OfflinePoolManifest manifest, CardClass heroClass,
             OfflinePoolFilter filter, int sourceDbfId, PoolDestination destination = PoolDestination.Hand, int? sourceClassMask = null,
-            GenerationBans.Groups unlocked = GenerationBans.Groups.None) =>
-            Candidates(manifest, Config.GenerationFormat.Standard, heroClass, filter, sourceDbfId, destination, true, sourceClassMask, unlocked);
+            GenerationBans.Groups unlocked = GenerationBans.Groups.None)
+        {
+            var cards = Candidates(manifest, Config.GenerationFormat.Standard, heroClass, filter, sourceDbfId,
+                destination, true, sourceClassMask, unlocked);
+            return manifest.EraStage == null ? cards :
+                Array.AsReadOnly(cards.Select(card => card.CloneForStage(card.Identity)).ToArray());
+        }
 
         private static IReadOnlyList<Card> Candidates(OfflinePoolManifest manifest, Config.GenerationFormat poolFormat, CardClass heroClass,
             OfflinePoolFilter filter, int sourceDbfId, PoolDestination destination, bool allowDiscoverFallback,
@@ -43,9 +50,10 @@ namespace SabberStoneCore.Model
             if (!Enum.IsDefined(typeof(PoolDestination), destination)) throw new ArgumentOutOfRangeException(nameof(destination));
             // Runtime definitions may keep another card's class under a neutral generated-token ID.
             int classes = allowDiscoverFallback && filter.DiscoverFallback && filter.ClassMode == PoolClassMode.ControllerAndNeutral
-                ? (sourceClassMask ?? PrintedClassMask(Cards.FromAssetId(sourceDbfId))) & PlayableClassMask : 0;
-            return Cache.GetOrAdd((manifest.Hash, poolFormat, heroClass, filter, sourceDbfId, destination, allowDiscoverFallback, classes, unlocked), _ => {
-                int sourceIdentity = Cards.FromAssetId(sourceDbfId)?.Identity ?? sourceDbfId;
+                ? (sourceClassMask ?? PrintedClassMask(manifest.Definition(sourceDbfId))) & PlayableClassMask : 0;
+            var cache = manifest.EraStage == null ? Cache : StageCaches.GetValue(manifest, _ => new PoolCache());
+            return cache.GetOrAdd((manifest.Hash, poolFormat, heroClass, filter, sourceDbfId, destination, allowDiscoverFallback, classes, unlocked), _ => {
+                int sourceIdentity = manifest.Definition(sourceDbfId)?.Identity ?? sourceDbfId;
                 IEnumerable<OfflinePoolPolicy.Member> scopeMembers;
                 if (filter.Scope == PoolScope.Wild)
                 {
@@ -66,19 +74,19 @@ namespace SabberStoneCore.Model
                 }
                 var eligible = scopeMembers
                 // The source's reprints are the source too (#225).
-                .Where(m => !IsSource(m.DbfId, sourceDbfId, sourceIdentity) &&
+                .Where(m => !IsSource(manifest, m.DbfId, sourceDbfId, sourceIdentity) &&
                     // Colossal bodies may be generated off-board, never selected for a direct summon/transform.
                     // Tag 2247 marks a Colossal body; a Herald Colossal is conditionally banned with every other Herald card.
                     (!m.Tags.TryGetValue(2247, out int colossal) || colossal <= 0 ||
                         destination == PoolDestination.Hand || destination == PoolDestination.Deck)).ToArray();
-                var selected = eligible.Where(m => Matches(m, heroClass, filter, unlocked)).ToArray();
+                var selected = eligible.Where(m => Matches(manifest, m, heroClass, filter, unlocked)).ToArray();
                 if (selected.Length == 0 && allowDiscoverFallback && filter.DiscoverFallback &&
                     filter.ClassMode == PoolClassMode.ControllerAndNeutral)
                 {
                     // Unpinned empty-pool fallback; never fill a nonempty hero pool with source-class cards.
-                    selected = eligible.Where(m => PlayableClasses.Any(c => (classes & 1 << ((int)c - 1)) != 0 && Matches(m, c, filter, unlocked))).ToArray();
+                    selected = eligible.Where(m => PlayableClasses.Any(c => (classes & 1 << ((int)c - 1)) != 0 && Matches(manifest, m, c, filter, unlocked))).ToArray();
                 }
-                return Array.AsReadOnly(selected.Select(OfflinePoolManifest.Definition).ToArray());
+                return Array.AsReadOnly(selected.Select(manifest.PoolDefinition).ToArray());
             });
         }
 
@@ -89,8 +97,8 @@ namespace SabberStoneCore.Model
             return game.OfflinePools ?? throw new InvalidOperationException("Offline pools require StartGame.");
         }
 
-        private static bool IsSource(int dbfId, int sourceDbfId, int sourceIdentity) =>
-            dbfId == sourceDbfId || sourceDbfId != 0 && Cards.FromAssetId(dbfId)?.Identity == sourceIdentity;
+        private static bool IsSource(OfflinePoolManifest manifest, int dbfId, int sourceDbfId, int sourceIdentity) =>
+            dbfId == sourceDbfId || sourceDbfId != 0 && manifest.Definition(dbfId)?.Identity == sourceIdentity;
 
         // The acting controller unlocks their starting deck's conditional ban groups for the pool (#481); omitted means none.
         public static IReadOnlyList<Card> Candidates(Game game, CardClass heroClass,
@@ -106,7 +114,7 @@ namespace SabberStoneCore.Model
             PoolDestination destination = PoolDestination.Hand, Controller controller = null) =>
             Pick(Manifest(game), game.PoolFormat, game.Random, filter, heroClass, sourceDbfId, destination, GenerationBans.Unlocked(controller));
 
-        private static bool Matches(OfflinePoolPolicy.Member m, CardClass heroClass, OfflinePoolFilter f,
+        private static bool Matches(OfflinePoolManifest manifest, OfflinePoolPolicy.Member m, CardClass heroClass, OfflinePoolFilter f,
             GenerationBans.Groups unlocked, bool admitted = false)
         {
             string hero = ClassName(heroClass);
@@ -124,17 +132,17 @@ namespace SabberStoneCore.Model
                 (!f.MultipleMinionTypes || m.Races.Count > 1 || m.Races.Contains("ALL")) &&
                 (!f.SpellSchool.HasValue || School(m.SpellSchool) == f.SpellSchool.Value) &&
                 (!f.Rarity.HasValue || m.Rarity == f.Rarity.Value.ToString()) &&
-                (!f.Keyword.HasValue || HasKeyword(m, f.Keyword.Value));
+                (!f.Keyword.HasValue || HasKeyword(manifest, m, f.Keyword.Value));
             if (!matches) return false;
             // A union branch may bypass a generation ban only if the card matches that branch.
-            admitted = admitted || GenerationBans.Allowed(f, m, unlocked);
-            return f.AnyOf.Count == 0 ? admitted : f.AnyOf.Any(branch => Matches(m, heroClass, branch, unlocked, admitted));
+            admitted = admitted || GenerationBans.Allowed(f, m, unlocked, manifest);
+            return f.AnyOf.Count == 0 ? admitted : f.AnyOf.Any(branch => Matches(manifest, m, heroClass, branch, unlocked, admitted));
         }
 
-        private static bool HasKeyword(OfflinePoolPolicy.Member member, GameTag keyword)
+        private static bool HasKeyword(OfflinePoolManifest manifest, OfflinePoolPolicy.Member member, GameTag keyword)
         {
             if (member.Tags.TryGetValue((int)keyword, out int value) && value > 0) return true;
-            if (keyword == GameTag.IMBUE) return ImbueRules.IsConsumer(Cards.FromId(member.CardId));
+            if (keyword == GameTag.IMBUE) return ImbueRules.IsConsumer(manifest.EraStage == null ? Cards.FromId(member.CardId) : manifest.ResolveDefinition(member));
             return false;
         }
 

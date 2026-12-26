@@ -132,6 +132,11 @@ namespace SabberStoneCore.Model.Zones
 
 		public void Fill(IReadOnlyCollection<string> excludeIds = null)
 		{
+            if (Game.HasCustomEraStage)
+            {
+                FillStageDeck(excludeIds);
+                return;
+            }
 			IReadOnlyList<Card> cards = Cards.RandomPool(Game, PoolDestination.Deck, null, Controller).ClassAndNeutral(Controller.HeroClass);
 			int cardsToAdd = StartingCards - _count;
 
@@ -159,6 +164,25 @@ namespace SabberStoneCore.Model.Zones
 				cardsToAdd--;
 			}
 		}
+
+        private void FillStageDeck(IReadOnlyCollection<string> excludeIds)
+        {
+            var stage = Game.EraStage;
+            var candidates = stage.DeckCardIds.Where(id => (excludeIds == null || !excludeIds.Contains(id)) &&
+                stage.IsDeckLegal(id, Controller.HeroClass)).Select(stage.Definition).ToList();
+            int Copies(Card card) => this.Count(entity => entity.Card.IsSameCardAs(card));
+            int capacity = candidates.GroupBy(card => card.Identity)
+                .Sum(group => Math.Max(0, group.Max(card => card.MaxAllowedInDeck) - Copies(group.First())));
+            if (capacity < StartingCards - _count)
+                throw new InvalidOperationException("The selected stage has too few legal cards to fill this deck.");
+            while (_count < StartingCards)
+            {
+                candidates.RemoveAll(card => Copies(card) >= card.MaxAllowedInDeck);
+                var card = candidates.Choose(Game.Random);
+                Controller.DeckCards.Add(card);
+                Add(Entity.FromCard(Controller, card), 0);
+            }
+        }
 
         /// <summary>Erase private order on an already projected simulation root; this is not a zone move.</summary>
         public void MaskOrderForFairView()

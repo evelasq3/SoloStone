@@ -7,6 +7,7 @@ using System.Reflection;
 using System.Runtime.Serialization;
 using System.Text;
 using SabberStoneCore.Config;
+using SabberStoneCore.Formats;
 using SabberStoneCore.Kettle;
 using SabberStoneCore.Model.Entities;
 using SabberStoneCore.Tasks;
@@ -22,7 +23,7 @@ namespace SabberStoneCore.Model.Snapshots
         internal const int MaxBytes = 64 * 1024 * 1024;
         private readonly Dictionary<object, int> _written = new Dictionary<object, int>(ReferenceEquality.Instance);
         private readonly List<object> _read = new List<object>();
-        private readonly ContinuationRegistry _continuations = ContinuationRegistry.Instance.Value;
+        private ContinuationRegistry _continuations = ContinuationRegistry.Instance.Value;
         // 0: historical; 1: batch-13; 2: Health cost; 3: displays; 4: held forms/pools; 5: targeting; 6: listener trigger predicates; 7: Discover fallback.
         // 8: final-charge location slot clearing; 9: adventure power flags.
         private byte _definitionVersion = 9;
@@ -35,9 +36,10 @@ namespace SabberStoneCore.Model.Snapshots
         private BinaryWriter _writer;
         private BinaryReader _reader;
         private Game _restoreRoot;
+        private OfflinePoolManifest _manifest;
         private readonly Dictionary<Type, object> _runtimeServices;
         private readonly bool? _runtimeLogging;
-        private enum Kind : byte { Null, Scalar, Reference, Object, Collection, Callback, CardDefinition, TaskRecipe, Bytes }
+        private enum Kind : byte { Null, Scalar, Reference, Object, Collection, Callback, CardDefinition, TaskRecipe, Bytes, StageDefinition }
 
         internal SnapshotCodec(Game rewindRuntime = null)
         {
@@ -114,13 +116,16 @@ namespace SabberStoneCore.Model.Snapshots
                 var additions = Actions.RunDeckRules.SnapshotAdditions(game);
                 var removals = Actions.RunDeckRules.SnapshotRemovals(game);
                 var setup = game.SnapshotRunSetup;
-                bool hasRunSetup = setup.HasRunSetup;
+                bool explicitInstalledStage = game.EraStage?.UsesInstalledDefinitions == true;
+                bool hasRunSetup = explicitInstalledStage || setup.HasRunSetup;
                 bool hasRunState = hasRunSetup || turnStart != null || additions != null || removals != null;
-                _writer.Write(hasRunSetup ? 6 : hasRunState ? 5 : hasReveals ? 4 : game.EnableCorpses ? 3 : 2);
+                _writer.Write(explicitInstalledStage ? 7 : hasRunSetup ? 6 : hasRunState ? 5 : hasReveals ? 4 : game.EnableCorpses ? 3 : 2);
                 _writer.Write(SnapshotSchema.Fingerprint);
                 _writer.Write(typeof(Game).Module.ModuleVersionId.ToString("N"));
                 if (hasRunState || hasReveals || game.EnableCorpses) _writer.Write(game.EnableCorpses);
                 var manifest = game.OfflinePools ?? throw new SerializationException("Missing snapshot offline pool manifest.");
+                _manifest = manifest;
+                _continuations = ContinuationRegistry.For(manifest);
                 _writer.Write(manifest.PolicyVersion);
                 _writer.Write(manifest.Hash);
                 Write(game, 0);
@@ -151,7 +156,7 @@ namespace SabberStoneCore.Model.Snapshots
                     if (_reader.ReadString() != "SabberStone/decision-snapshot")
                         throw new SerializationException("Unsupported snapshot format.");
                     int version = _reader.ReadInt32();
-                    if ((version < 2 || version > 6) || _reader.ReadString() != SnapshotSchema.Fingerprint ||
+                    if ((version < 2 || version > 7) || _reader.ReadString() != SnapshotSchema.Fingerprint ||
                         _reader.ReadString() != typeof(Game).Module.ModuleVersionId.ToString("N"))
                         throw new SerializationException("Unsupported snapshot format or engine schema.");
                     byte corpseFlag = version >= 3 ? _reader.ReadByte() : (byte)0;
@@ -161,6 +166,10 @@ namespace SabberStoneCore.Model.Snapshots
                     var manifest = pools ?? restoreRoot?.OfflinePools ?? OfflinePoolManifest.ValidateInstalled(policyVersion, manifestHash);
                     if (manifest.PolicyVersion != policyVersion || manifest.Hash != manifestHash)
                         throw new SerializationException("Snapshot offline pool policy/hash missing or mismatched.");
+                    if (manifest.EraStage != null && !ReferenceEquals(manifest, restoreRoot?.OfflinePools))
+                        manifest = manifest.EraStage.BindForMatch().Manifest;
+                    _manifest = manifest;
+                    _continuations = ContinuationRegistry.For(manifest);
                     var game = Read(0) as Game ?? throw new SerializationException("Snapshot root must be a game.");
                     if (version == 4) {
                         var reveals = Read(0) as Dictionary<int, PowerHistoryEntity>
@@ -185,10 +194,14 @@ namespace SabberStoneCore.Model.Snapshots
                         removals = (Dictionary<int, List<string>>)Read(0);
                         if (reveals != null && _runtimeServices == null) game.PowerHistory.RestoreHandReveals(reveals);
                     }
-                    if (version == 6) ReadRunSetup(game.SnapshotRunSetup);
+                    if (version >= 6) ReadRunSetup(game.SnapshotRunSetup);
+                    var installedStage = version == 7 ? ResolvedEraStage.VioletHold : null;
+                    if (installedStage != null && (manifest.Hash != installedStage.GameplayFingerprint ||
+                        game.FormatType != Enums.FormatType.FT_STANDARD || game.PoolFormat != GenerationFormat.Standard))
+                        throw new SerializationException("Invalid explicit installed stage in snapshot.");
                     if (stream.Position != stream.Length) throw new SerializationException("Trailing snapshot data.");
                     game.RestoreSnapshotCorpses(corpseFlag == 1);
-                    game.RestoreOfflinePools(manifest);
+                    game.RestoreOfflinePools(manifest, installedStage);
                     Rewind.TimeResetRules.RestoreTurnStart(game, turnStart);
                     Actions.RunDeckRules.RestoreAdditions(game, additions);
                     Actions.RunDeckRules.RestoreRemovals(game, removals);
@@ -269,8 +282,15 @@ namespace SabberStoneCore.Model.Snapshots
             Type type = value.GetType();
             // Legacy card scripts use reference equality (notably Kazakus exclusion sampling).
             // Only generated cards are materialized; catalogue identities must stay canonical.
+            if (value is Card scoped && _manifest?.EraStage != null &&
+                ReferenceEquals(scoped, _manifest.EraStage.Definition(scoped.Id)))
+            {
+                _writer.Write((byte)Kind.StageDefinition);
+                _writer.Write(scoped.Id);
+                return;
+            }
             if (value is Card card && (ReferenceEquals(card, Card.CardGame) || ReferenceEquals(card, Card.CardPlayer) ||
-                ReferenceEquals(card, Cards.FromId(card.Id))))
+                Cards.TryFromId(card.Id, out var installed) && ReferenceEquals(card, installed)))
             {
                 _writer.Write((byte)Kind.CardDefinition);
                 _writer.Write(ReferenceEquals(card, Card.CardGame) ? "$game" : ReferenceEquals(card, Card.CardPlayer) ? "$player" : card.Id);
@@ -403,6 +423,12 @@ namespace SabberStoneCore.Model.Snapshots
             if (depth > 256 || _read.Count > MaxItems) throw new SerializationException("Snapshot graph limit.");
             Kind kind = (Kind)_reader.ReadByte();
             if (kind == Kind.Null) return null;
+            if (kind == Kind.StageDefinition)
+            {
+                string id = _reader.ReadString();
+                return _manifest?.EraStage?.Definition(id) ??
+                    throw new SerializationException("Unknown stage snapshot card definition: " + id);
+            }
             if (kind == Kind.CardDefinition)
             {
                 string id = _reader.ReadString();

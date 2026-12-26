@@ -29,7 +29,7 @@ namespace SabberStoneCore.Actions
             var allowed = Components(Tier(body));
             if (first == null || second == null || first.Id == second.Id || !allowed.Contains(first.Id) || !allowed.Contains(second.Id))
                 throw new ArgumentException("Composite location requires two distinct matching components.");
-            var result = body.Clone();
+            var result = body.CloneGameplayForm();
             result.Tags[GameTag.MODULAR_ENTITY_PART_1] = first.AssetId;
             result.Tags[GameTag.MODULAR_ENTITY_PART_2] = second.AssetId;
             result.Tags[GameTag.DEATHRATTLE] = Kind(first) == 1 || Kind(second) == 1 ? 1 : 0;

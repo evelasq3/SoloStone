@@ -7,6 +7,7 @@ using System.Security.Cryptography;
 using System.Runtime.Serialization;
 using System.Text;
 using SabberStoneCore.Enums;
+using SabberStoneCore.Formats;
 
 namespace SabberStoneCore.Model
 {
@@ -29,6 +30,20 @@ namespace SabberStoneCore.Model
         public IReadOnlyList<OfflinePoolPolicy.Member> Past { get; }
         public string CatalogDigest { get; }
         public string Hash { get; }
+
+        [field: NonSerialized] internal ResolvedEraStage EraStage { get; }
+
+        internal Card ResolveDefinition(OfflinePoolPolicy.Member member) =>
+            EraStage == null ? Definition(member) : EraStage.Definition(member.CardId);
+
+        internal Card PoolDefinition(OfflinePoolPolicy.Member member)
+        {
+            var definition = ResolveDefinition(member);
+            return EraStage == null || definition.StageOwner != null ? definition : definition.CloneForStage(definition.Identity);
+        }
+
+        internal Card Definition(int assetId) =>
+            EraStage == null ? Cards.FromAssetId(assetId) : EraStage.Definition(assetId);
 
         internal static Card Definition(OfflinePoolPolicy.Member member)
         {
@@ -101,6 +116,65 @@ namespace SabberStoneCore.Model
             CatalogDigest = Sha256(metadata.ToString());
             Hash = Sha256(CanonicalText());
         }
+
+        internal OfflinePoolManifest(OfflinePoolManifest source, ResolvedEraStage stage)
+        {
+            EraStage = stage;
+            PolicyVersion = source.PolicyVersion;
+            SamplingVersion = source.SamplingVersion;
+            Sets = source.Sets;
+            NewestSetId = source.NewestSetId;
+            Standard = source.Standard;
+            Past = source.Past;
+            CatalogDigest = source.CatalogDigest;
+            Hash = source.Hash;
+        }
+
+        internal OfflinePoolManifest(ResolvedEraStage stage, IEnumerable<Card> definitions,
+            OfflinePoolPolicy.Member[] generation, OfflinePoolPolicy.Member[] past, string[] dependencies)
+        {
+            const string Version = "era-stage/1";
+            EraStage = stage;
+            PolicyVersion = Version;
+            SamplingVersion = CurrentSamplingVersion;
+            var spec = stage.Spec;
+            Sets = Array.AsReadOnly(spec.GenerationSets.Select(id => ((CardSet)id).ToString()).ToArray());
+            NewestSetId = spec.NewestSet ?? (int)CardSet.INVALID;
+            Standard = Array.AsReadOnly(generation);
+            Past = Array.AsReadOnly(past);
+            var metadata = new StringBuilder("offline-era-stage\n");
+            Record(metadata, "stage", spec.FormatId, spec.StageId, spec.Revision, spec.Kind.ToString());
+            Record(metadata, "versions", spec.BalanceVersion, spec.RuleVersion);
+            Record(metadata, "availability", Date(spec.AvailabilityDate));
+            Record(metadata, "deck-sets", spec.DeckSets.Select(Number).ToArray());
+            Record(metadata, "generation-sets", spec.GenerationSets.Select(Number).ToArray());
+            Record(metadata, "past-sets", spec.PastSets.Select(Number).ToArray());
+            Record(metadata, "newest-set", Number(NewestSetId));
+            foreach (var row in spec.CardOverrides)
+                Record(metadata, "override", row.CardId, row.Pools.HasValue ? Number((int)row.Pools.Value) : "",
+                    Date(row.AvailableFrom), Date(row.AvailableUntil));
+            Record(metadata, "deck", stage.DeckCardIds.ToArray());
+            Record(metadata, "dependencies", dependencies);
+            foreach (var card in definitions.OrderBy(card => card.AssetId))
+            {
+                Record(metadata, "card", card.Id, Number(card.AssetId), Number(card.Identity), Number((int)card.Set),
+                    Number(card.Cost), Number(card.ATK), Number(card.Health), Number((int)card.Class),
+                    Number((int)card.Type), Number((int)card.Rarity), card.Implemented ? "implemented" : "unimplemented");
+                Record(metadata, "text", card.Name ?? "", card.Text ?? "");
+                Record(metadata, "races", card.Races.Select(race => Number((int)race)).ToArray());
+                Record(metadata, "entourage", card.Entourage);
+                foreach (var tag in card.Tags.OrderBy(row => row.Key))
+                    Record(metadata, "tag", Number((int)tag.Key), Number(tag.Value));
+                foreach (var tag in card.RefTags.OrderBy(row => row.Key))
+                    Record(metadata, "ref-tag", Number((int)tag.Key), Number(tag.Value));
+                foreach (var req in card.PlayRequirements.OrderBy(row => row.Key))
+                    Record(metadata, "requirement", Number((int)req.Key), Number(req.Value));
+            }
+            CatalogDigest = Sha256(metadata.ToString());
+            Hash = Sha256(CanonicalText());
+        }
+
+        private static string Date(DateTime? value) => value?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "";
 
         // UTF-8 without BOM, LF records, explicit labels, invariant numbers. Each field is
         // byte-length-prefixed (length:value), so even embedded separators cannot alias.

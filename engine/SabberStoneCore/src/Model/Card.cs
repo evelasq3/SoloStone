@@ -651,7 +651,21 @@ namespace SabberStoneCore.Model
 		/// A key shared by a card and its reprints (the dbf of the original they all link to; the card's own dbf when it has none).
 		/// Compare this, not <see cref="Id"/> or <see cref="AssetId"/>, in every rule that asks "the same card?" (#225, see <see cref="CardIdentity"/>).
 		/// </summary>
-		public int Identity => CardIdentity.Of(AssetId);
+		public int Identity => _stageCopyIdentity ?? CardIdentity.Of(AssetId);
+
+        [NonSerialized] private int? _stageCopyIdentity;
+        [field: NonSerialized] internal Formats.ResolvedEraStage StageOwner { get; set; }
+
+        internal Card CloneForStage(int copyIdentity)
+        {
+            var clone = Clone();
+            clone._stageCopyIdentity = copyIdentity;
+            clone.StageOwner = null;
+            clone.Power = Power?.CloneForStage();
+            clone.PlayRequirements = new Dictionary<PlayReq, int>(PlayRequirements);
+            clone.Entourage = (string[])Entourage.Clone();
+            return clone;
+        }
 
 		/// <summary>True when this card and <paramref name="other"/> are one card: the same printing or a reprint of each other.</summary>
 		public bool IsSameCardAs(Card other) => CardIdentity.Same(this, other);
@@ -1204,8 +1218,15 @@ namespace SabberStoneCore.Model
 			ApplyHistoryDisplays(owner,_historyDisplays);
 		}
 
-		public Card Clone()
-		{
+        public Card Clone()
+        {
+            var clone = CloneGameplayForm();
+            clone.StageOwner = null;
+            return clone;
+        }
+
+        internal Card CloneGameplayForm()
+        {
 			var clone = (Card)MemberwiseClone();
 			clone.Tags = new Dictionary<GameTag, int>(Tags);
 			clone.RefTags = new Dictionary<GameTag, int>(RefTags);
@@ -1214,7 +1235,7 @@ namespace SabberStoneCore.Model
 
         internal Card WithBaseStats(int attack, int health, GameTag? extraTag = null, int extraValue = 0)
         {
-            var result = Clone();
+            var result = CloneGameplayForm();
             result.ATK = attack;
             result.Health = health;
             result.Tags[GameTag.ATK] = attack;
@@ -1226,7 +1247,7 @@ namespace SabberStoneCore.Model
         internal Card WithVisibleBase(Card visible, Dictionary<GameTag, int> tags)
         {
             // Keep the visible definition's recipe metadata; allocation must not reveal how it was generated.
-            var result = Clone();
+            var result = CloneGameplayForm();
             result.Tags = tags.OrderBy(pair => (int)pair.Key).ToDictionary(pair => pair.Key, pair => pair.Value);
             result.Name = visible.Name;
             result.Text = visible.Text;
@@ -1244,7 +1265,7 @@ namespace SabberStoneCore.Model
             if (!Loader.AssembleCatalog.Supports(body) || !Loader.AssembleCatalog.Supports(top)
                 || !Loader.AssembleCatalog.Supports(bottom))
                 throw new ArgumentException("Assemble requires audited split recipes.");
-            var result = body.Clone();
+            var result = body.CloneGameplayForm();
             result.Power = Loader.AssembleCatalog.ComposePower(top, bottom);
             result.Text = Loader.AssembleCatalog.Half(top, true) + Loader.AssembleCatalog.Half(bottom, false);
             foreach (var tag in new[] { GameTag.TAUNT, GameTag.CHARGE, GameTag.RUSH, GameTag.STEALTH,
@@ -1268,7 +1289,7 @@ namespace SabberStoneCore.Model
 		public static Card CreateKazakusPotion(in Card firstCard, in Card secondCard, in Card thirdCard, bool modifyTags)
 		{
 			// TODO: Use placeholders
-			Card potion = firstCard.Clone();
+			Card potion = firstCard.CloneGameplayForm();
 			potion.PlayRequirements = new Dictionary<PlayReq, int>(firstCard.PlayRequirements);
 			potion.ConsumesHistory = firstCard.ConsumesHistory || secondCard.ConsumesHistory || thirdCard.ConsumesHistory;
 

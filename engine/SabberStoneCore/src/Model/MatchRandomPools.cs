@@ -28,7 +28,7 @@ namespace SabberStoneCore.Model.RandomPools
         // Hook for the Wild pool: admitted Wild cards that Wild adds on top of Standard.
         // Never Cards.AllWild or the frozen legacy lists: those hold stub cards from unimplemented sets.
         internal static IReadOnlyList<OfflinePoolPolicy.Member> WildExtra(OfflinePoolManifest manifest) =>
-            Loader.WildCatalog.PoolMembers(manifest);
+            manifest.EraStage == null ? Loader.WildCatalog.PoolMembers(manifest) : Array.Empty<OfflinePoolPolicy.Member>();
 
         private sealed class Slot { public readonly ConcurrentDictionary<(GenerationFormat, PoolDestination, GenerationBans.Groups), MatchRandomPool> Pools =
             new ConcurrentDictionary<(GenerationFormat, PoolDestination, GenerationBans.Groups), MatchRandomPool>(); }
@@ -81,7 +81,7 @@ namespace SabberStoneCore.Model.RandomPools
                 // (same destination rule as OfflineCardPools.Candidates).
                 if (m.Tags.TryGetValue(2247, out int colossal) && colossal > 0 &&
                     destination != PoolDestination.Hand && destination != PoolDestination.Deck) continue;
-                var card = OfflinePoolManifest.Definition(m);
+                var card = manifest.PoolDefinition(m);
                 if (card == null || !card.Implemented) continue;
                 // Retail-banned groups (#481): always-banned groups (Old Gods, quests, Fabled, three-rune, ...) never
                 // roll; conditional groups (Herald, Imbue, C'Thun, Galakrond/Invoke) roll only for a controller whose
@@ -111,7 +111,7 @@ namespace SabberStoneCore.Model.RandomPools
             bool legacy = game.FormatType != FormatType.FT_CLASSIC && (game.LegacyPoolReplay || game.UnversionedRandomPoolReplay);
             Census?.Invoke(source?.Card?.Id, legacy);
             if (legacy) return game.FormatType == FormatType.FT_STANDARD ? LegacyStandard : LegacyWild;
-            var manifest = game.OfflinePools ?? (game.FormatType == FormatType.FT_CLASSIC ? OfflinePoolManifest.Classic : OfflinePoolManifest.Installed);
+            var manifest = game.OfflinePools ?? game.EraStage?.Manifest ?? (game.FormatType == FormatType.FT_CLASSIC ? OfflinePoolManifest.Classic : OfflinePoolManifest.Installed);
             var slot = PerManifest.GetValue(manifest, _ => new Slot());
             var unlocked = GenerationBans.Unlocked(controller ?? source?.Controller);
             return slot.Pools.GetOrAdd((game.PoolFormat, destination, unlocked), key => new MatchRandomPool(manifest, key.Item1, key.Item2, key.Item3));

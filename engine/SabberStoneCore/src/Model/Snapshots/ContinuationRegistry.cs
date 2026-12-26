@@ -9,6 +9,7 @@ using SabberStoneCore.Auras;
 using SabberStoneCore.Conditions;
 using GameTag = SabberStoneCore.Enums.GameTag;
 using SabberStoneCore.Identity;
+using SabberStoneCore.Formats;
 using SabberStoneCore.Kettle;
 using SabberStoneCore.Model.Entities;
 using SabberStoneCore.Triggers;
@@ -22,6 +23,13 @@ namespace SabberStoneCore.Model.Snapshots
     internal sealed class ContinuationRegistry
     {
         internal static readonly Lazy<ContinuationRegistry> Instance = new Lazy<ContinuationRegistry>(() => new ContinuationRegistry());
+        private static readonly ConditionalWeakTable<ResolvedEraStage, ContinuationRegistry> StageRegistries =
+            new ConditionalWeakTable<ResolvedEraStage, ContinuationRegistry>();
+        private readonly ContinuationRegistry _fallback;
+
+        internal static ContinuationRegistry For(OfflinePoolManifest manifest) => manifest.EraStage == null
+            ? Instance.Value : StageRegistries.GetValue(manifest.EraStage, stage => new ContinuationRegistry(stage));
+
         private readonly Dictionary<Delegate, string> _keys = new Dictionary<Delegate, string>();
         private readonly Dictionary<string, Delegate> _definitions = new Dictionary<string, Delegate>(StringComparer.Ordinal);
         private readonly Dictionary<string, (Type type, MethodInfo method)> _handlers = new Dictionary<string, (Type, MethodInfo)>();
@@ -69,6 +77,14 @@ namespace SabberStoneCore.Model.Snapshots
             Handler<EntityChangedEventHandler>("game/step/v1", typeof(GameEventManager), "EntityChangedEvent");
         }
 
+        private ContinuationRegistry(ResolvedEraStage stage)
+        {
+            _fallback = Instance.Value;
+            var seen = new HashSet<object>(ReferenceEquality.Instance);
+            foreach (var card in stage.Definitions.OrderBy(card => card.Id, StringComparer.Ordinal))
+                Visit(card, "stage-card/" + card.Id + "/v1", seen);
+        }
+
         private void RegisterLegacyDeathCallbacks(HashSet<object> seen)
         {
             const string power = "/<Power>k__BackingField/<PowerTask>k__BackingField";
@@ -109,7 +125,7 @@ namespace SabberStoneCore.Model.Snapshots
             if (value == null || value is string || value.GetType().IsPrimitive || value.GetType().IsEnum || !seen.Add(value)) return;
             if (value is Delegate callback)
             {
-                if (!_keys.ContainsKey(callback))
+                if (!IsDefinition(callback))
                 {
                     _keys.Add(callback, path);
                     _definitions.Add(path, callback);
@@ -133,7 +149,8 @@ namespace SabberStoneCore.Model.Snapshots
                 return;
             }
             if (!SnapshotSchema.DefinitionObject(value.GetType())) return;
-            if (value is ISimpleTask && !_recipeKeys.ContainsKey(value.GetType()))
+            if (value is ISimpleTask && !_recipeKeys.ContainsKey(value.GetType()) &&
+                _fallback?._recipeKeys.ContainsKey(value.GetType()) != true)
             {
                 _recipeKeys.Add(value.GetType(), path);
                 _recipes.Add(path, value.GetType());
@@ -145,6 +162,7 @@ namespace SabberStoneCore.Model.Snapshots
         internal string Key(Delegate callback)
         {
             if (_keys.TryGetValue(callback, out string key)) return key;
+            if (_fallback != null) return _fallback.Key(callback);
             foreach (var pair in _handlers)
                 if (callback.GetType() == pair.Value.type && callback.Method == pair.Value.method)
                     return pair.Key;
@@ -152,13 +170,13 @@ namespace SabberStoneCore.Model.Snapshots
         }
 
         internal bool IsDefinition(string key) => _definitions.ContainsKey(key);
-        internal bool IsDefinition(Delegate callback) => _keys.ContainsKey(callback);
+        internal bool IsDefinition(Delegate callback) => _keys.ContainsKey(callback) || _fallback?.IsDefinition(callback) == true;
 
         internal string TaskKey(Type type) => _recipeKeys.TryGetValue(type, out string key) ? key :
-            throw new NotSupportedException("Unregistered snapshot task recipe: " + type.FullName);
+            _fallback?.TaskKey(type) ?? throw new NotSupportedException("Unregistered snapshot task recipe: " + type.FullName);
 
         internal Type TaskType(string key) => _recipes.TryGetValue(key, out Type type) ? type :
-            throw new System.Runtime.Serialization.SerializationException("Unknown snapshot task recipe: " + key);
+            _fallback?.TaskType(key) ?? throw new System.Runtime.Serialization.SerializationException("Unknown snapshot task recipe: " + key);
 
         internal Delegate Resolve(string key, object owner)
         {
@@ -167,6 +185,7 @@ namespace SabberStoneCore.Model.Snapshots
                 if (owner != null) throw new System.Runtime.Serialization.SerializationException("Definition recipe cannot have a runtime owner.");
                 return definition;
             }
+            if (_fallback != null) return _fallback.Resolve(key, owner);
             if (!_handlers.TryGetValue(key, out var handler) || owner == null || !handler.method.DeclaringType.IsInstanceOfType(owner))
                 throw new System.Runtime.Serialization.SerializationException("Unknown snapshot continuation or invalid owner: " + key);
             return Delegate.CreateDelegate(handler.type, owner, handler.method);

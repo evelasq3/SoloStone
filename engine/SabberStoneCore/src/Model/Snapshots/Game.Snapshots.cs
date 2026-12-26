@@ -44,9 +44,12 @@ namespace SabberStoneCore.Model
 
         internal static Game LoadSnapshotWithPools(byte[] data, OfflinePoolManifest pools, GameConfig config = null)
         {
-            Game game = new SnapshotCodec().Load(data, pools: pools);
+            if (pools != null && config?.EraStage != null && config.EraStage.GameplayFingerprint != pools.Hash)
+                throw new SerializationException("Snapshot stage and manifest mismatch.");
+            Game game = new SnapshotCodec().Load(data, pools: pools ?? config?.EraStage?.Manifest);
             if (config != null && (config.FormatType != game.FormatType || config.History != game.History || config.Logging != game.Logging || config.EnableCorpses != game.EnableCorpses || config.EffectivePoolFormat != game.PoolFormat))
                 throw new SerializationException("Snapshot configuration mismatch (format/history/logging/corpses).");
+            if (config?.EraStage?.UsesInstalledDefinitions == true) game._gameConfig.EraStage = config.EraStage;
             game.ValidateLoadedSnapshot();
             return game;
         }

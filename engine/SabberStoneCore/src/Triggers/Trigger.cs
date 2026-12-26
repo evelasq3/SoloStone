@@ -72,8 +72,16 @@ namespace SabberStoneCore.Triggers
             PreserveControllerOnCopyTriggers.Add(trigger);
             return trigger;
         }
+        [NonSerialized] private bool _stagePreservesController;
         internal static bool PreservesControllerOnCopy(Trigger trigger) =>
-            trigger != null && PreserveControllerOnCopyTriggers.Contains(trigger);
+            trigger != null && (trigger._stagePreservesController || PreserveControllerOnCopyTriggers.Contains(trigger));
+
+        internal Trigger CloneForStage()
+        {
+            var clone = (Trigger)MemberwiseClone();
+            clone._stagePreservesController = PreservesControllerOnCopy(this);
+            return clone;
+        }
 
 		public TriggerType Type => _triggerType;
         internal bool IsActive => !_removed;

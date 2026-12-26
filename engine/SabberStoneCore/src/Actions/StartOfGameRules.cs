@@ -78,7 +78,7 @@ namespace SabberStoneCore.Actions
             for (int index = 0; index < cardIds.Count; index++)
             {
                 string id = cardIds[index];
-                Card card = Cards.FromId(id);
+                Card card = owner.Game.MatchCardById(id);
                 if (!Definitions.TryGetValue(card.AssetId, out var definition))
                     throw new InvalidOperationException("Loadout card " + id + " declares no Start of Game effect.");
                 IPlayable source = Entity.FromCard(owner, card, new EntityData { [GameTag.ZONE] = (int)Zone.SETASIDE }, owner.SetasideZone);

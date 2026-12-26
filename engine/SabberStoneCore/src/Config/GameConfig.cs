@@ -12,10 +12,12 @@
 // GNU Affero General Public License for more details.
 #endregion
 using SabberStoneCore.Enums;
+using SabberStoneCore.Formats;
 using SabberStoneCore.Model;
 using SabberStoneCore.Model.Entities;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace SabberStoneCore.Config
 {
@@ -215,7 +217,9 @@ namespace SabberStoneCore.Config
 		/// of the client format. Wild is Standard plus an empty extension hook until Wild pools exist.
 		/// </summary>
 		public GenerationFormat PoolFormat { get; set; } = GenerationFormat.Standard;
-		internal GenerationFormat EffectivePoolFormat => FormatType == FormatType.FT_CLASSIC ? GenerationFormat.Classic : PoolFormat;
+		internal GenerationFormat EffectivePoolFormat => EraStage != null && !EraStage.UsesInstalledDefinitions
+            ? (EraStage.Spec.Kind == EraStageKind.Wild ? GenerationFormat.Wild : GenerationFormat.Standard)
+            : FormatType == FormatType.FT_CLASSIC ? GenerationFormat.Classic : PoolFormat;
 
 		// Replay hosts set this for records written before the random pool policy was recorded: they keep the
 		// frozen legacy lists, like UnversionedDarkGiftReplay does for gifts. MemberwiseClone preserves it.
@@ -233,6 +237,10 @@ namespace SabberStoneCore.Config
 
 		// Set by Game.MarkSearchCopy on an NPC's search copy; MemberwiseClone carries it to every clone of that copy.
 		internal bool SearchCopy { get; set; }
+
+        /// <summary>An explicitly resolved stage for this match, including its pinned card definitions.</summary>
+        [field: NonSerialized]
+        public ResolvedEraStage EraStage { get; set; }
 
 		// Replay hosts supply verified historical membership; ordinary games use the installed catalog.
 		[field: NonSerialized]
@@ -345,6 +353,28 @@ namespace SabberStoneCore.Config
 		{
 			return (GameConfig)MemberwiseClone();
 		}
+
+        internal GameConfig CopyForStageMatch()
+        {
+            static IReadOnlyDictionary<string, string[]> CopySideboards(IReadOnlyDictionary<string, string[]> source) =>
+                source?.ToDictionary(entry => entry.Key, entry => entry.Value?.ToArray(), StringComparer.Ordinal);
+
+            var copy = Clone();
+            copy.Player1Deck = Player1Deck?.ToList();
+            copy.Player2Deck = Player2Deck?.ToList();
+            copy.Player1Sideboards = CopySideboards(Player1Sideboards);
+            copy.Player2Sideboards = CopySideboards(Player2Sideboards);
+            copy.Player1RunSlotIds = Player1RunSlotIds?.ToArray();
+            copy.Player1RunPassiveSlotIds = Player1RunPassiveSlotIds?.ToArray();
+            copy.Player1RunEnchantments = Player1RunEnchantments?.Select(row => row?.ToArray()).ToArray();
+            copy.Player1Loadout = Player1Loadout?.ToArray();
+            copy.Player2Loadout = Player2Loadout?.ToArray();
+            copy.Player1StartingBoard = Player1StartingBoard?.ToArray();
+            copy.Player2StartingBoard = Player2StartingBoard?.ToArray();
+            copy.Player1StartingHand = Player1StartingHand?.ToArray();
+            copy.Player2StartingHand = Player2StartingHand?.ToArray();
+            return copy;
+        }
 
 	}
 

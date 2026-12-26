@@ -359,6 +359,17 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 					// One basic Hero Power per class, taken from the class's base hero (never a skin's variant), and not
 					// the class of the Hero Power I hold now.
 					CardClass heldClass = controller.Hero.HeroPower?.Card.Class ?? controller.Hero.Card.Class;
+                    if (controller.Game.HasCustomEraStage)
+                    {
+                        var stage = controller.Game.EraStage;
+                        var powers = stage.DependencyCardIds.Select(stage.Definition)
+                            .Where(card => card.Type == CardType.HERO && card.Id.StartsWith("HERO_", StringComparison.Ordinal))
+                            .GroupBy(card => card.Class).Select(group => group.First())
+                            .Select(hero => stage.Definition(hero[GameTag.HERO_POWER]))
+                            .Where(power => power != null && power.Type == CardType.HERO_POWER && power.Class != heldClass)
+                            .ToArray();
+                        return new[] { powers };
+                    }
 					Card[][] cardSets =
 					{
 						// Retail also offers the Demon Hunter (Demon Claws) and Death Knight (Ghoul Charge) basic powers

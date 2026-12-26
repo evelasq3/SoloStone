@@ -23,6 +23,16 @@ namespace SabberStoneCore.Enchants
 {
 	public class Power
 	{
+        internal Power CloneForStage()
+        {
+            var clone = (Power)MemberwiseClone();
+            clone.LocationActivation = LocationActivation?.CloneForStage();
+            clone.Trigger = Trigger?.CloneForStage();
+            clone.Enchant = Enchant?.CloneForStage();
+            if (Aura is Aura aura) clone.Aura = aura.CloneForStage();
+            return clone;
+        }
+
 		public string InfoCardId { get; set; } = null;
 
 		public IAura Aura { get; set; }

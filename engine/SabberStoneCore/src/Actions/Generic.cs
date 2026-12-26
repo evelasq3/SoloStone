@@ -417,7 +417,7 @@ namespace SabberStoneCore.Actions
         internal static void AddEnchantment(in Game g, in Card definition, in IPlayable creator, IEntity target, bool showHandBuff,
             int num1 = -1, int num2 = -1, int entityId = 0, Card capturedCard = null)
 		{
-			var enchantmentCard = Loader.ClassicMatchCatalog.Resolve(g, definition);
+			var enchantmentCard = g.HasCustomEraStage ? g.MatchCard(definition) : Loader.ClassicMatchCatalog.Resolve(g, definition);
 			Power power = enchantmentCard.Power;
             using var statGain = StatGainRules.Begin(target, creator, enchantmentCard);
             // A fair-view simulation cannot see a hidden card, so its buff is unknowable (e.g. draw-then-buff).

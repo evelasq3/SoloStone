@@ -16,6 +16,7 @@ using SabberStoneCore.CardSets.Client.Adventures.SharedAdventure;
 using SabberStoneCore.Config;
 using SabberStoneCore.Enchants;
 using SabberStoneCore.Enums;
+using SabberStoneCore.Formats;
 using SabberStoneCore.Kettle;
 using SabberStoneCore.Model.Entities;
 using SabberStoneCore.Model.Rewind;
@@ -125,7 +126,15 @@ namespace SabberStoneCore.Model
 		[field: NonSerialized]
 		public OfflinePoolManifest OfflinePools { get; private set; }
 
-		internal void RestoreOfflinePools(OfflinePoolManifest manifest) => OfflinePools = manifest;
+        /// <summary>The explicitly selected stage, when a match was opened with one.</summary>
+        public ResolvedEraStage EraStage => _gameConfig.EraStage;
+        internal bool HasCustomEraStage => EraStage != null && !EraStage.UsesInstalledDefinitions;
+
+        internal void RestoreOfflinePools(OfflinePoolManifest manifest, ResolvedEraStage installedStage = null)
+        {
+            OfflinePools = manifest;
+            _gameConfig.EraStage = manifest.EraStage ?? installedStage;
+        }
 		internal bool LegacyPoolReplay => _gameConfig.LegacyPoolReplay;
 		internal bool UnversionedRandomPoolReplay => _gameConfig.UnversionedRandomPoolReplay;
 		internal bool LegacyChoiceResolution => _gameConfig.LegacyChoiceResolution;
@@ -136,9 +145,63 @@ namespace SabberStoneCore.Model
 
         private static bool IsMonsterHuntHero(Card card) => card?.Id.StartsWith("GILA_", StringComparison.Ordinal) == true;
 
-        public Card MatchCard(Card card) =>
-            _gameConfig.Coop ? CardSets.Client.Adventures.NefarianRises.NefarianBoss.Printing(card)
+        public Card MatchCard(Card card)
+        {
+            if (card != null && HasCustomEraStage)
+            {
+                if (ReferenceEquals(card.StageOwner, EraStage)) return card;
+                var matchCard = EraStage.Definition(card.Id);
+                if (matchCard == null || matchCard.AssetId != card.AssetId)
+                    throw new InvalidOperationException("Printing is unavailable in this stage: " + card.Id);
+                return matchCard;
+            }
+            return _gameConfig.Coop ? CardSets.Client.Adventures.NefarianRises.NefarianBoss.Printing(card)
                 : Loader.ClassicMatchCatalog.Resolve(this, card);
+        }
+
+        internal Card TryMatchCardById(string id) => HasCustomEraStage ? EraStage.Definition(id)
+            : Cards.TryFromId(id, out var card) ? card : null;
+
+        internal Card MatchCardById(string id) => HasCustomEraStage
+            ? EraStage.Definition(id) ?? throw new InvalidOperationException("Printing is unavailable in this stage: " + id)
+            : Cards.FromId(id);
+
+        internal Card MatchCardByAssetId(int assetId) => HasCustomEraStage
+            ? EraStage.Definition(assetId) ?? throw new InvalidOperationException("Asset is unavailable in this stage: " + assetId)
+            : Cards.FromAssetId(assetId);
+
+        private void ValidateEraStage()
+        {
+            var stage = EraStage;
+            if (stage == null) return;
+            if (HistoricalCardReplay || _gameConfig.Coop ||
+                _gameConfig.ReplayPools != null && _gameConfig.ReplayPools.Hash != stage.GameplayFingerprint)
+                throw new InvalidOperationException("Match settings conflict with the selected stage.");
+            if (stage.UsesInstalledDefinitions)
+            {
+                if (FormatType != FormatType.FT_STANDARD || PoolFormat != GenerationFormat.Standard)
+                    throw new InvalidOperationException("Violet Hold requires the installed Standard generation policy.");
+                return;
+            }
+            var required = stage.Spec.Kind == EraStageKind.Standard ? FormatType.FT_STANDARD : FormatType.FT_WILD;
+            if (FormatType != required)
+                throw new InvalidOperationException("Match format does not match the selected stage.");
+        }
+
+        private Card StartingDeckCard(Controller player, Card submitted)
+        {
+            if (EraStage == null) return submitted;
+            var canonical = MatchCard(submitted);
+            var heroClass = player.BaseClass == CardClass.INVALID
+                ? player == Player1 ? _gameConfig.Player1HeroClass : _gameConfig.Player2HeroClass : player.BaseClass;
+            var admission = EraStage.DeckAdmission(canonical?.Id, heroClass);
+            if (admission != EraDeckAdmission.Allowed)
+                throw new InvalidOperationException("Invalid stage deck entry " + canonical?.Id + " (" + admission + ").");
+            if (!_gameConfig.DraftedDecks &&
+                player.DeckCards.Count(card => card.IsSameCardAs(canonical)) >= canonical.MaxAllowedInDeck)
+                throw new InvalidOperationException("Stage deck exceeds the copy limit for " + canonical.Id + ".");
+            return canonical;
+        }
 
         internal Card CardForHistoricalReplay(Card card)
         {
@@ -351,10 +414,17 @@ namespace SabberStoneCore.Model
 				[GameTag.CARDTYPE] = (int)CardType.GAME
 			})
 		{
+            if (gameConfig.EraStage != null || gameConfig.ReplayPools?.EraStage != null)
+            {
+                gameConfig = gameConfig.CopyForStageMatch();
+                gameConfig.EraStage = (gameConfig.EraStage ?? gameConfig.ReplayPools.EraStage).BindForMatch();
+            }
 			Seed = gameConfig.RandomSeed ?? CreateSeed();
 			Random = new Util.DeepCloneableRandom(Seed);
 			IdEntityDic = new EntityList(75);
 			_gameConfig = gameConfig;
+            ValidateEraStage();
+            if (HasCustomEraStage && gameConfig.ReplayPools != null) gameConfig.ReplayPools = EraStage.Manifest;
 			EnableCorpses = gameConfig.EnableCorpses;
 			Game = this;
 			Auras = new List<IAura>();
@@ -436,20 +506,37 @@ namespace SabberStoneCore.Model
 			OneTurnEffectEnchantments = new List<Enchantment>();
 
             bool reverseDecks = !gameConfig.Shuffle && !gameConfig.DrawWithRandom;
-            if (reverseDecks) gameConfig.Player2Deck?.Reverse();
+            if (reverseDecks && EraStage == null) gameConfig.Player2Deck?.Reverse();
 
             // Keep the configured player deck aligned with its slots across restarts.
             if (gameConfig.Player1Deck != null)
                 foreach (var card in reverseDecks ? gameConfig.Player1Deck.AsEnumerable().Reverse() : gameConfig.Player1Deck)
                 {
-                    Player1.DeckCards.Add(card);
-                    FromCard(Player1, card, null, Player1.DeckZone);
+                    var starting = StartingDeckCard(Player1, card);
+                    Player1.DeckCards.Add(starting);
+                    FromCard(Player1, starting, null, Player1.DeckZone);
                 }
-			gameConfig.Player2Deck?.ForEach(p =>
-			{
-				Player2.DeckCards.Add(p);
-				FromCard(Player2, p, null, Player2.DeckZone);
-			});
+            if (gameConfig.Player2Deck != null)
+                foreach (var card in reverseDecks && EraStage != null ? gameConfig.Player2Deck.AsEnumerable().Reverse() : gameConfig.Player2Deck)
+                {
+                    var starting = StartingDeckCard(Player2, card);
+                    Player2.DeckCards.Add(starting);
+                    FromCard(Player2, starting, null, Player2.DeckZone);
+                }
+            if (EraStage != null)
+            {
+                if (gameConfig.Player1Deck != null)
+                    gameConfig.Player1Deck = (reverseDecks ? Player1.DeckCards.AsEnumerable().Reverse() : Player1.DeckCards).ToList();
+                if (gameConfig.Player2Deck != null)
+                    gameConfig.Player2Deck = (reverseDecks ? Player2.DeckCards.AsEnumerable().Reverse() : Player2.DeckCards).ToList();
+                if (setupHeroes)
+                {
+                    gameConfig.Player1HeroCard = Player1.Hero.Card;
+                    gameConfig.Player1HeroPower = Player1.Hero.HeroPower.Card;
+                    gameConfig.Player2HeroCard = Player2.Hero.Card;
+                    gameConfig.Player2HeroPower = Player2.Hero.HeroPower.Card;
+                }
+            }
             DeckbuildingRules.Bind(Player1, gameConfig.Player1Sideboards, gameConfig.FormatType, gameConfig.DraftedDecks);
             DeckbuildingRules.Bind(Player2, gameConfig.Player2Sideboards, gameConfig.FormatType, gameConfig.DraftedDecks);
 			if (gameConfig.DrawWithRandom)
@@ -888,7 +975,7 @@ namespace SabberStoneCore.Model
             }
 			if (OfflinePools == null)
 			{
-				OfflinePools = _gameConfig.ReplayPools ?? (FormatType == FormatType.FT_CLASSIC ? OfflinePoolManifest.Classic : OfflinePoolManifest.Installed);
+				OfflinePools = _gameConfig.ReplayPools ?? EraStage?.Manifest ?? (FormatType == FormatType.FT_CLASSIC ? OfflinePoolManifest.Classic : OfflinePoolManifest.Installed);
 				// Filling consumes RNG; pin first, preserving player 1/player 2/start draw order.
 				if (_gameConfig.FillDecks)
 				{
@@ -943,7 +1030,7 @@ namespace SabberStoneCore.Model
                 for (int index = 0; index < slotIds.Length; index++)
                     foreach (string id in _gameConfig.Player1RunEnchantments[index])
                         AdventureTavernRules.ApplyUpgrade(Player1, Player1.Hero, slottedCards[index].Card,
-                            Cards.FromId(id), fromSetup: true);
+                            MatchCardById(id), fromSetup: true);
             }
 			_gameConfig.PreOpeningSetup?.Invoke(this);
 			// A starting Passive Hero Power (a boss's trigger or aura) is live from the start of the game.
@@ -980,7 +1067,7 @@ namespace SabberStoneCore.Model
 			if (cardIds.Count > player.BoardZone.MaxSize) throw new ArgumentException("A starting board holds at most " + player.BoardZone.MaxSize + " minions.");
 			foreach (string id in cardIds)
 			{
-				Card card = Cards.FromId(id);
+				Card card = player.Game.MatchCardById(id);
 				if (card?.Type != CardType.MINION) throw new ArgumentException("Starting board card " + id + " is not a minion.");
 				var minion = (Minion)Entity.FromCard(player, card, new EntityData { [GameTag.ZONE] = (int)Enums.Zone.PLAY });
 				player.BoardZone.Add(minion);
@@ -991,7 +1078,7 @@ namespace SabberStoneCore.Model
 		private static void AddStartingWeapon(Controller player, string cardId)
 		{
 			if (string.IsNullOrEmpty(cardId)) return;
-			Card card = Cards.FromId(cardId);
+			Card card = player.Game.MatchCardById(cardId);
 			if (card?.Type != CardType.WEAPON) throw new ArgumentException("Starting weapon card " + cardId + " is not a weapon.");
 			var weapon = (Weapon)Entity.FromCard(player, card, new EntityData { [GameTag.ZONE] = (int)Enums.Zone.PLAY });
 			weapon.Card.Power?.Aura?.Activate(weapon);
@@ -1005,7 +1092,7 @@ namespace SabberStoneCore.Model
 			if (cardIds == null) return;
 			foreach (string id in cardIds)
 			{
-				Card card = Cards.FromId(id) ?? throw new ArgumentException("Starting hand card " + id + " is unknown.");
+				Card card = player.Game.MatchCardById(id) ?? throw new ArgumentException("Starting hand card " + id + " is unknown.");
 				Entity.FromCard(player, card, new EntityData {
 					[GameTag.ZONE] = (int)Enums.Zone.SETASIDE, [StartOfGameRules.StartingHand] = 1
 				}, player.SetasideZone);
@@ -1112,7 +1199,7 @@ namespace SabberStoneCore.Model
 					// Run modes can withhold the Coin (Dungeon Run's bosses get none); the fourth card stays.
 					if (!_gameConfig.SkipCoin)
 					{
-						IPlayable coin = FromCard(FirstPlayer.Opponent, Cards.FromId("GAME_005"), new EntityData
+						IPlayable coin = FromCard(FirstPlayer.Opponent, MatchCardById("GAME_005"), new EntityData
 						{
 							[GameTag.ZONE] = (int)Enums.Zone.HAND,
 							[GameTag.CARDTYPE] = (int)CardType.SPELL,

@@ -120,10 +120,11 @@ namespace SabberStoneCore.Model
 
         /// <summary>May this filter or union branch pick this member? An id list or the group's keyword explicitly
         /// asks for its cards. An unlocked group needs no explicit request.</summary>
-        internal static bool Allowed(OfflinePoolFilter filter, OfflinePoolPolicy.Member member, Groups unlocked)
+        internal static bool Allowed(OfflinePoolFilter filter, OfflinePoolPolicy.Member member, Groups unlocked,
+            OfflinePoolManifest manifest = null)
         {
             if (filter.CardIds?.Contains(member.CardId) == true) return true;
-            var card = Cards.FromId(member.CardId);
+            var card = manifest?.EraStage == null ? Cards.FromId(member.CardId) : manifest.ResolveDefinition(member);
             if (AlwaysBanned(card) || MemberAlwaysBanned(member))
                 return filter.Keyword.HasValue && filter.Keyword == AlwaysMarker(card, member);
             return ((Group(card) | MemberGroups(member)) & ~(unlocked | KeywordGroup(filter.Keyword))) == Groups.None;

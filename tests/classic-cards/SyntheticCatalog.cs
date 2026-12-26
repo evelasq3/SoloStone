@@ -2,6 +2,7 @@ using System.Xml.Linq;
 using SabberStoneCore.Actions;
 using SabberStoneCore.Config;
 using SabberStoneCore.Enums;
+using SabberStoneCore.Formats;
 using SabberStoneCore.Loader;
 using SabberStoneCore.Model;
 using SabberStoneCore.Model.Entities;
@@ -75,7 +76,15 @@ internal static class SyntheticCatalog
                 throw new InvalidDataException("Synthetic Classic identity, admission or pool isolation failed.");
             Console.WriteLine("PASS synthetic Classic identity, legality and pools");
             classic.StartGame();
+            var modernSet = new[] { (int)original.Set };
+            var preview = EraStageResolver.Resolve(new EraStageSpec("proof", "preview", "1", "1", "1",
+                EraStageKind.PreStandard, modernSet, modernSet), new[] { original });
             var restored = Game.LoadSnapshot(classic.SaveSnapshot(), config);
+            if (!preview.IsDeckLegal(original.Id) || preview.IsDeckLegal(variant.Id) ||
+                classic.EraStage != null || restored.EraStage != null ||
+                !ReferenceEquals(classic.OfflinePools, restored.OfflinePools) ||
+                restored.MatchCard(original) != variant)
+                throw new InvalidDataException("A stage preview changed the implicit Classic printing or manifest.");
             if (restored.PoolFormat != GenerationFormat.Classic || !Cards.RandomPool(restored).All.Contains(variant))
                 throw new InvalidDataException("Restoring with the original Classic configuration changed the pool.");
             Console.WriteLine("PASS Classic snapshot with the original configuration");

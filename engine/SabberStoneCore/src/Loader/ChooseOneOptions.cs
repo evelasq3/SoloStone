@@ -15,7 +15,7 @@ namespace SabberStoneCore.Loader
         {
             var data = new EntityData { [GameTag.CREATOR] = parentId, [GameTag.PARENT_CARD] = parentId };
             if (parent.Id == "JAIL_EVENT_100t" && parent[GameTag.MODULAR_ENTITY_PART_1] != 0)
-                parent = Cards.FromAssetId(parent[GameTag.MODULAR_ENTITY_PART_1]);
+                parent = controller.Game.MatchCardByAssetId(parent[GameTag.MODULAR_ENTITY_PART_1]);
             if (EitherSideRules.Supports(parent)) data[Generic.PrivateDecisionOfferTag] = controller.PlayerId;
             switch (parent.Id)
             {
@@ -29,7 +29,7 @@ namespace SabberStoneCore.Loader
 
         internal static IPlayable[] Create(Controller controller, IPlayable parent, bool linkParent, bool legacySharedTags = false)
         {
-            var definitions = Resolve(parent.Card);
+            var definitions = Resolve(parent.Card, controller.Game);
             var branches = new IPlayable[definitions.Length];
             var sharedTags = linkParent && legacySharedTags ? OptionData(controller, parent.Id, parent.Card) : null;
             for (int i = 0; i < definitions.Length; i++)
@@ -38,29 +38,32 @@ namespace SabberStoneCore.Loader
             return branches;
         }
 
-        internal static Card[] Resolve(Card parent)
+        internal static Card[] Resolve(Card parent, Game game = null)
         {
+            Card FromId(string id) => game == null ? Cards.FromId(id) : game.MatchCardById(id);
+            Card TryFromId(string id) => game == null ? TryCard(id) : game.TryMatchCardById(id);
             if (parent.Id == "JAIL_EVENT_100t" && parent[GameTag.MODULAR_ENTITY_PART_1] != 0)
-                parent = Cards.FromAssetId(parent[GameTag.MODULAR_ENTITY_PART_1]);
+                parent = game == null ? Cards.FromAssetId(parent[GameTag.MODULAR_ENTITY_PART_1])
+                    : game.MatchCardByAssetId(parent[GameTag.MODULAR_ENTITY_PART_1]);
             if (Overrides.TryGetValue(parent.Id, out var custom))
-                return custom.Select(Cards.FromId).ToArray();
+                return custom.Select(FromId).ToArray();
             switch (parent.Id)
             {
-                case "TRL_343": return new[] { Cards.FromId("TRL_343at1"), Cards.FromId("TRL_343ct1"), Cards.FromId("TRL_343dt1"), Cards.FromId("TRL_343bt1") };
-                case "CORE_AT_037": return new[] { Cards.FromId("AT_037a"), Cards.FromId("AT_037b") };
-                case "CORE_EX1_154": return new[] { Cards.FromId("EX1_154a"), Cards.FromId("EX1_154b") };
-                case "CORE_EX1_160": return new[] { Cards.FromId("EX1_160a"), Cards.FromId("EX1_160b") };
-                case "CORE_OG_047": return new[] { Cards.FromId("OG_047a"), Cards.FromId("OG_047b") };
-                case "CORE_ONY_018": return new[] { Cards.FromId("ONY_018t"), Cards.FromId("ONY_018t2") };
-                case "CORE_TSC_650": return new[] { Cards.FromId("TSC_650a"), Cards.FromId("TSC_650d") };
-                case "Core_LOE_115": return new[] { Cards.FromId("LOE_115a"), Cards.FromId("LOE_115b") };
-                case "EDR_525": return new[] { Cards.FromId("EDR_525A"), Cards.FromId("EDR_525B") };
-                case "EDR_570": return new[] { Cards.FromId("EDR_570A"), Cards.FromId("EDR_570B") };
-                case "EDR_872": return new[] { Cards.FromId("EDR_872A"), Cards.FromId("EDR_872B") };
+                case "TRL_343": return new[] { FromId("TRL_343at1"), FromId("TRL_343ct1"), FromId("TRL_343dt1"), FromId("TRL_343bt1") };
+                case "CORE_AT_037": return new[] { FromId("AT_037a"), FromId("AT_037b") };
+                case "CORE_EX1_154": return new[] { FromId("EX1_154a"), FromId("EX1_154b") };
+                case "CORE_EX1_160": return new[] { FromId("EX1_160a"), FromId("EX1_160b") };
+                case "CORE_OG_047": return new[] { FromId("OG_047a"), FromId("OG_047b") };
+                case "CORE_ONY_018": return new[] { FromId("ONY_018t"), FromId("ONY_018t2") };
+                case "CORE_TSC_650": return new[] { FromId("TSC_650a"), FromId("TSC_650d") };
+                case "Core_LOE_115": return new[] { FromId("LOE_115a"), FromId("LOE_115b") };
+                case "EDR_525": return new[] { FromId("EDR_525A"), FromId("EDR_525B") };
+                case "EDR_570": return new[] { FromId("EDR_570A"), FromId("EDR_570B") };
+                case "EDR_872": return new[] { FromId("EDR_872A"), FromId("EDR_872B") };
                 default:
                 {
-                    Card first = TryCard(parent.Id + "a");
-                    Card second = TryCard(parent.Id + "b");
+                    Card first = TryFromId(parent.Id + "a");
+                    Card second = TryFromId(parent.Id + "b");
                     if (first != null && second != null)
                         return new[] { first, second };
                     // A reprint parent (CORE_EX1_164) has no option prints of its own; its Choose One options were
@@ -70,13 +73,13 @@ namespace SabberStoneCore.Loader
                     foreach (string prefix in ReprintPrefixes)
                     {
                         if (!parent.Id.StartsWith(prefix, StringComparison.Ordinal)) continue;
-                        Card baseCard = TryCard(parent.Id[prefix.Length..]);
+                        Card baseCard = TryFromId(parent.Id[prefix.Length..]);
                         if (baseCard != null)
-                            return Resolve(baseCard);
+                            return Resolve(baseCard, game);
                         break;
                     }
                     // No reprint fallback found: keep the historical throw for genuinely unknown parents.
-                    return new[] { Cards.FromId(parent.Id + "a"), Cards.FromId(parent.Id + "b") };
+                    return new[] { FromId(parent.Id + "a"), FromId(parent.Id + "b") };
                 }
             }
         }

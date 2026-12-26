@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using SabberStoneCore.CardSets.Client;
 using SabberStoneCore.Enums;
+using SabberStoneCore.Formats;
 using SabberStoneCore.Model;
 using SabberStoneCore.Model.Entities;
 
@@ -15,9 +16,13 @@ namespace SabberStoneCore.Actions
         public static bool HasSideboard(string source) => source == Beatrix || source == Underbelly;
         public static int SlotCount(string source) => source == Beatrix ? 1 : source == Underbelly ? 3 : 0;
         public static bool Eligible(string source, Card card, FormatType format)
+            => Eligible(source, card, format, null);
+
+        private static bool Eligible(string source, Card card, FormatType format, ResolvedEraStage stage)
         {
             if (card == null || !card.Collectible || !card.Implemented || card.Type != CardType.MINION) return false;
-            if (format != FormatType.FT_WILD && (format != FormatType.FT_STANDARD || !StandardSets.CollectibleIds.Contains(card.Id))) return false;
+            if (stage != null ? !stage.IsDeckLegal(card.Id) :
+                format != FormatType.FT_WILD && (format != FormatType.FT_STANDARD || !StandardSets.CollectibleIds.Contains(card.Id))) return false;
             if (source == Beatrix) return card.Cost == 2 && CardClassRules.IsAllowedInDeck(card, CardClass.PALADIN);
             int mask = card[GameTag.MULTIPLE_CLASSES];
             return source == Underbelly && (card.Races.Contains(Race.BEAST) || card.Races.Contains(Race.ALL))
@@ -26,7 +31,12 @@ namespace SabberStoneCore.Actions
         }
         public static void Validate(IEnumerable<string> main, IReadOnlyDictionary<string, string[]> sideboards,
             FormatType format, bool complete = true, bool drafted = false)
+            => Validate(main, sideboards, format, complete, drafted, null);
+
+        private static void Validate(IEnumerable<string> main, IReadOnlyDictionary<string, string[]> sideboards,
+            FormatType format, bool complete, bool drafted, ResolvedEraStage stage)
         {
+            Card Definition(string id) => stage != null ? stage.Definition(id) : Cards.FromId(id);
             var ids = main.ToArray();
             if (format == FormatType.FT_CLASSIC)
             {
@@ -47,9 +57,10 @@ namespace SabberStoneCore.Actions
             foreach (var row in sideboards ?? new Dictionary<string, string[]>())
             {
                 if (!HasSideboard(row.Key) || !ids.Contains(row.Key) || row.Value == null || row.Value.Length > SlotCount(row.Key)
-                    || row.Value.Any(id => id == null || !Eligible(row.Key, Cards.FromId(id), format)))
+                    || row.Value.Any(id => id == null || !Eligible(row.Key, Definition(id), format, stage)))
                     throw new InvalidOperationException("Invalid deckbuilding sideboard.");
-                if (row.Value.GroupBy(id => id).Any(g => g.Count() > (Cards.FromId(g.Key).Rarity == Rarity.LEGENDARY ? 1 : 2)))
+                if (row.Value.Select(Definition).GroupBy(card => stage == null ? card.AssetId : card.Identity)
+                    .Any(copies => copies.Count() > (copies.First().Rarity == Rarity.LEGENDARY ? 1 : 2)))
                     throw new InvalidOperationException("Sideboard exceeds copy limit.");
                 if (row.Key == Beatrix && row.Value.Any(ids.Contains))
                     throw new InvalidOperationException("Beatrix selection cannot also appear in the main deck.");
@@ -61,7 +72,7 @@ namespace SabberStoneCore.Actions
         }
         internal static void Bind(Controller owner, IReadOnlyDictionary<string, string[]> sideboards, FormatType format, bool drafted)
         {
-            Validate(owner.DeckCards.Select(c => c.Id), sideboards, format, drafted: drafted);
+            Validate(owner.DeckCards.Select(c => c.Id), sideboards, format, complete: true, drafted, owner.Game.EraStage);
             if (format == FormatType.FT_CLASSIC &&
                 (!Cards.HeroClasses.Contains(owner.BaseClass) ||
                  owner.DeckCards.Any(card => !CardClassRules.IsAllowedInDeck(card, owner.BaseClass))))
@@ -69,9 +80,14 @@ namespace SabberStoneCore.Actions
             if (sideboards == null) return;
             foreach (var row in sideboards.OrderBy(row => row.Key, StringComparer.Ordinal))
                 foreach (string id in row.Value)
-                    PayloadRules.StoreCard(owner, Cards.FromId(row.Key).AssetId, Cards.FromId(id), 0);
+                    PayloadRules.StoreCard(owner, owner.Game.MatchCardById(row.Key).AssetId, owner.Game.MatchCardById(id), 0);
         }
-        public static IPlayable[] Remaining(Controller owner, string source) => PayloadRules.Entries(owner, Cards.FromId(source).AssetId);
+        public static IPlayable[] Remaining(Controller owner, string source)
+        {
+            if (!owner.Game.HasCustomEraStage) return PayloadRules.Entries(owner, Cards.FromId(source).AssetId);
+            var card = owner.Game.TryMatchCardById(source);
+            return card == null ? Array.Empty<IPlayable>() : PayloadRules.Entries(owner, card.AssetId);
+        }
         internal static void Prepare(Game game)
         {
             foreach (var owner in new[] { game.Player1, game.Player2 })

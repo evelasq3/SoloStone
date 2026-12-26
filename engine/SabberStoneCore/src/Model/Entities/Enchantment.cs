@@ -216,8 +216,9 @@ namespace SabberStoneCore.Model.Entities
             => GetInstance(controller, creator, target, card, num1, num2, reference, invisible: false);
 
         private static Enchantment GetInstance(in Controller controller, in IPlayable creator, in IEntity target,
-            in Card card, int num1, int num2, int reference, bool invisible)
+            in Card definition, int num1, int num2, int reference, bool invisible)
 		{
+            var card = controller.Game.HasCustomEraStage ? controller.Game.MatchCard(definition) : definition;
 			int id = controller.Game.NextId;
 
 			var tags = new EntityData(4);

@@ -108,13 +108,21 @@ namespace SabberStoneCore.Auras
 			EnchantmentCard = Cards.FromId(enchantmentId);
 		}
 
+        internal Aura CloneForStage()
+        {
+            var clone = (Aura)MemberwiseClone();
+            clone.Effects = Effects?.ToArray();
+            return clone;
+        }
+
 		protected Aura(Aura prototype, IPlayable owner)
 		{
 			Type = prototype.Type;
 			Effects = prototype.Effects;
 			Condition = prototype.Condition;
 			RemoveTrigger = prototype.RemoveTrigger;
-			EnchantmentCard = Loader.ClassicMatchCatalog.Resolve(owner.Game, prototype.EnchantmentCard);
+			EnchantmentCard = owner.Game.HasCustomEraStage ? owner.Game.MatchCard(prototype.EnchantmentCard)
+                : Loader.ClassicMatchCatalog.Resolve(owner.Game, prototype.EnchantmentCard);
 			Restless = prototype.Restless;
 			On = prototype.On;
 

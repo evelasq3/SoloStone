@@ -62,6 +62,16 @@ namespace SabberStoneCore.Enchants
 			UseScriptTag = true;
 		}
 
+        internal Enchant CloneForStage()
+        {
+            var effects = (IEffect[])Effects.Clone();
+            var clone = this is OngoingEnchant ? new OngoingEnchant(effects) : new Enchant(effects);
+            clone.UseScriptTag = UseScriptTag;
+            clone.IsOneTurnEffect = IsOneTurnEffect;
+            clone.RemoveWhenPlayed = RemoveWhenPlayed;
+            return clone;
+        }
+
 		/// <summary>
 		/// Apply this Enchant's <see cref="Effect"/>s to the given entity.
 		/// </summary>

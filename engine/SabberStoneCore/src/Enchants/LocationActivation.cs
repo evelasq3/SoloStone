@@ -4,6 +4,7 @@ namespace SabberStoneCore.Enchants
     public enum LocationTargetKind { None, Minion, EnemyLocation, Character, Location }
     public sealed class LocationActivation
     {
+        internal LocationActivation CloneForStage() => (LocationActivation)MemberwiseClone();
         public ISimpleTask Task;
         public LocationTargetKind Target;
         public bool RequiresFreeSlot;
