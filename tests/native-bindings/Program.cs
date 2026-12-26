@@ -418,6 +418,9 @@ var hooks = new[] {
     ("Gameplay", "OnBoardLoaded", "ClientBridge", "RetryBoardLoad"),
     ("ThinkEmoteManager", "Update", "ClientBridge", "AllowIdleThinkEmotes"),
     ("Actor", "UpdatePortraitTexture", "NativeCreationPortrait", "UseFirstDragonPortrait"),
+    ("ChoiceCardMgr", "DisplaySubOptions", "NativeChooseOneLayout", "UseCentredSlot"),
+    ("HistoryCard", "LoadTile", "NativeChoiceHistoryTile", "RestoreOptionPortrait"),
+    ("HistoryCard", "LoadTile", "NativeChoiceHistoryTile", "UsePlayedCardTile"),
     ("GameEntity", "NotifyOfMulliganInitialized", "NativeNpcPresence", "LoadEnemyEmoteHandler"),
     ("RemoteActionHandler", "CanReceiveEnemyEmote", "NativeNpcPresence", "CanReceiveEnemyEmote"),
     ("Player", "UpdateName", "NativeNpcPresence", "UpdateOpponentName"),
@@ -772,7 +775,7 @@ foreach (var (typeName, methodName, patchType, patchName) in hooks)
         }
         else if (name == "__state")
         {
-            expected = patchName == "BeforeOpen" ? "Int32&"
+            expected = patchName == "BeforeOpen" || patchName == "UseCentredSlot" ? "Int32&"
                 : patchName == "StandardMode" ? "ValueTuple`2<Boolean,Boolean>&" : "Boolean&";
             if ((parameter.Attributes & ParameterAttributes.Out) == 0)
                 failures.Add(patchName + ": __state must be an out parameter owned by this invocation");

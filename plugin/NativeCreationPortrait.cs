@@ -147,7 +147,7 @@ internal static class NativeCreationPortrait
         }
     }
 
-    private static Texture PortraitOf(int dbfId, TAG_PREMIUM premium)
+    internal static Texture PortraitOf(int dbfId, TAG_PREMIUM premium)
     {
         var key = (dbfId, premium);
         // A texture Unity has destroyed (Unity null check) is dropped and loaded again.
@@ -165,7 +165,7 @@ internal static class NativeCreationPortrait
             var texture = handle?.GetType().GetProperty("Asset", BindingFlags.Public | BindingFlags.Instance)?.GetValue(handle, null) as Texture;
             if (texture == null) { Fail(dbfId, premium, new InvalidOperationException("part has no portrait texture")); return null; }
             Textures[(dbfId, premium)] = texture;
-            log?.LogInfo("creation portrait: part " + dbfId + " " + premium);
+            log?.LogInfo("card portrait: card " + dbfId + " " + premium);
             return texture;
         }
         catch (Exception error) { Fail(dbfId, premium, error); return null; }
@@ -175,6 +175,6 @@ internal static class NativeCreationPortrait
     {
         if (dbfId != 0) Failed.Add((dbfId, premium));
         if (!Warned.Add(dbfId * 8 + (int)premium)) return;
-        log?.LogWarning("creation portrait unavailable" + (dbfId == 0 ? "" : " for part " + dbfId) + ": " + error.Message);
+        log?.LogWarning("card portrait unavailable" + (dbfId == 0 ? "" : " for card " + dbfId) + ": " + error.Message);
     }
 }

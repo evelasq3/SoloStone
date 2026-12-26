@@ -8,7 +8,7 @@ internal static partial class MonsterHuntHeroesProof
     {
         foreach (var (cardId, first, second) in new[] {
             ("EX1_164", "EX1_164a", "EX1_164b"), ("EX1_154", "EX1_154a", "EX1_154b"),
-            ("EX1_160", "EX1_160a", "EX1_160b"), ("EX1_178", "EX1_178a", "EX1_178b") })
+            ("EX1_160", "EX1_160b", "EX1_160a"), ("EX1_178", "EX1_178b", "EX1_178a") })
         {
             foreach (int branch in new[] { 1, 2 })
             {
@@ -41,14 +41,14 @@ internal static partial class MonsterHuntHeroesProof
                             "Wrath either deals three or deals one and draws a card");
                         break;
                     case "EX1_160":
-                        Check(branch == 1 ? player.BoardZone.Any(m => m.Card.Id == "EX1_160t" && m.AttackDamage == 3 && m.Health == 2) && friendly.AttackDamage == 4
+                        Check(branch == 2 ? player.BoardZone.Any(m => m.Card.Id == "EX1_160t" && m.AttackDamage == 3 && m.Health == 2) && friendly.AttackDamage == 4
                             : player.BoardZone.Count == 1 && friendly.AttackDamage == 5 && friendly.Health == 6 &&
                               HasAttachment(friendly, "EX1_160be"),
                             "Power of the Wild either summons the 3/2 Panther or gives friendly minions +1/+1");
                         break;
                     case "EX1_178":
                         var ancient = (Minion)card;
-                        Check(branch == 1 ? ancient.Health == 10 && ancient.AttackDamage == 5 && ancient.HasTaunt &&
+                        Check(branch == 2 ? ancient.Health == 10 && ancient.AttackDamage == 5 && ancient.HasTaunt &&
                                 ancient.AppliedEnchantments?.Any(e => e.Card.Id == "EX1_178ae") == true
                             : ancient.Health == 5 && ancient.AttackDamage == 10 && !ancient.HasTaunt &&
                               ancient.AppliedEnchantments?.Any(e => e.Card.Id == "EX1_178be") == true,

@@ -98,6 +98,7 @@ public sealed class DraftRules
     private readonly Lazy<EngineCard[]> pool;
     private readonly Lazy<IReadOnlyDictionary<string, LegendaryGroup>> staticGroups;
     private IReadOnlyDictionary<string, string[]> previousPackages;
+    private IReadOnlyDictionary<string, string[][]> retiredPackages;
     private readonly Lazy<IReadOnlyDictionary<string, LegendaryGroup>> legendaryGroups;
 
     // Tests only: the same rules over a fixed card list (a tiny pool exercises the offer fallback). synergyNudge: false
@@ -179,6 +180,12 @@ public sealed class DraftRules
 
         previousPackages = EmbeddedJson.Object(root["previousPackages"]).ToDictionary(
             pair => pair.Key, pair => EmbeddedJson.Array(pair.Value).Cast<string>().ToArray(), StringComparer.Ordinal);
+        retiredPackages = root.TryGetValue("retiredPackages", out var retiredObj) && retiredObj != null
+            ? EmbeddedJson.Object(retiredObj).ToDictionary(
+                pair => pair.Key,
+                pair => EmbeddedJson.Array(pair.Value).Select(pkg => EmbeddedJson.Array(pkg).Cast<string>().ToArray()).ToArray(),
+                StringComparer.Ordinal)
+            : new Dictionary<string, string[][]>(StringComparer.Ordinal);
         var groups = new Dictionary<string, LegendaryGroup>(StringComparer.Ordinal);
         var v2Replacements = Version == 2 ? EmbeddedJson.Object(root["v2Replacements"]) : null;
         foreach (var value in EmbeddedJson.Array(root["groups"]))
@@ -244,7 +251,8 @@ public sealed class DraftRules
         cards != null && staticGroups.Value.TryGetValue(legendary, out var group)
         && (group.Hero == null || group.Hero == hero)
         && (cards.SequenceEqual(group.Cards, StringComparer.Ordinal)
-            || previousPackages.TryGetValue(legendary, out var previous) && cards.SequenceEqual(previous, StringComparer.Ordinal));
+            || previousPackages.TryGetValue(legendary, out var previous) && cards.SequenceEqual(previous, StringComparer.Ordinal)
+            || retiredPackages.TryGetValue(legendary, out var retired) && retired.Any(pkg => cards.SequenceEqual(pkg, StringComparer.Ordinal)));
 
     private static int Required(JsonNode row, string key) =>
         EmbeddedJson.Integer(row, key) ?? throw new InvalidOperationException("Missing Arena rule: " + key);

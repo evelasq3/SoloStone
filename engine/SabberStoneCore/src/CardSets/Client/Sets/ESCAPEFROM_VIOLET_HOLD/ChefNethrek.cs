@@ -31,6 +31,7 @@ namespace SabberStoneCore.CardSets.Client.Sets
                 SingleTask=new CustomTask((g,c,s,t,stack)=>{
                     if(!TurnQueueRules.Tick(s,atEnd:true)) return;
                     int oldMaximum=c.BaseMana;c.BaseMana=10;g.Facts.BaseManaChanged(c,oldMaximum,s);c.UsedMana=0;c.TemporaryMana=0;c.OverloadLocked=0;
+                    if (c.BaseMana > oldMaximum) Actions.RankedSpellRules.OnMaxManaChanged(c);
                     ((Enchantment)s).Remove();
                 }) } };
         }

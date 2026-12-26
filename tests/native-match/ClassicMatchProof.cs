@@ -5,9 +5,45 @@ using System.Linq;
 using SabberStoneCore.Enums;
 using SabberStoneCore.Model;
 using SabberStoneCore.Tasks.PlayerTasks;
+using EngineEntity = SabberStoneCore.Model.Entities.Entity;
 
 internal static partial class Program
 {
+    // PLAY names the option by its place in the choice (the history tile), POWER by the client's effect list: Starfall's and
+    // Power of the Wild's lists follow the card text, Ancient of War's runs health first. Druid of the Claw changes form as it is played.
+    // A Classic match would turn the Wild cards into Classic ones, so those use another deck.
+    private static void ClassicSubOptionHistory(string classicDeck)
+    {
+        foreach (bool bot in new[] { false, true })
+        foreach (int branch in new[] { 1, 2 })
+        foreach (var (id, effect) in new[] { ("VAN_NEW1_007", branch - 1), ("VAN_EX1_160", branch - 1), ("VAN_EX1_178", 2 - branch),
+            ("NEW1_007", branch - 1), ("EX1_160", branch - 1), ("EX1_178", 2 - branch),
+            ("VAN_EX1_165", branch - 1), ("EX1_165", branch - 1),
+            ("CORE_EX1_160", branch - 1) })
+        {
+            var (match, capture) = AnimationMatch(bot, id.StartsWith("VAN_", StringComparison.Ordinal) ? classicDeck : "mage");
+            var owner = match.Game.CurrentPlayer;
+            EngineEntity.FromCard(owner.Opponent, Cards.FromId("CS2_182"), zone: owner.Opponent.BoardZone);
+            var source = EngineEntity.FromCard(owner, Cards.FromId(id), zone: owner.HandZone);
+            Check(source.Card.Id == id, id + " is played as itself");
+            FlushFieldHistory(match); int cursor = capture.Packets.Count;
+            InvokeProcess(match, owner.Options().First(t => t.PlayerTaskType == PlayerTaskType.PLAY_CARD
+                && t.Source?.Id == source.Id && t.ChooseOne == branch));
+            FlushFieldHistory(match);
+            int SubOption(int block) => History(capture, cursor).Single(e => e.HasPowerStart && e.PowerStart.Source == source.Id
+                && (int)e.PowerStart.Type == block).PowerStart.SubOption;
+            Check(SubOption(7) == branch - 1, id + " PLAY names the chosen option");
+            Check(SubOption(3) == effect, id + " POWER selects the option's native effect");
+            var body = History(capture, cursor).SkipWhile(e => !e.HasPowerStart).ToList();
+            int shown = body.FindIndex(e => e.HasShowEntity && e.ShowEntity.Entity == source.Id);
+            int removed = body.FindIndex(e => e.HasMetaData && e.MetaData.Type == PegasusGame.HistoryMeta.Type.HISTORY_REMOVE_ENTITIES);
+            Check(bot || shown >= 0, id + " reveals the human's card inside PLAY");
+            Check(shown < 0 ? removed < 0 : removed == shown + 1 && body[removed].MetaData.Info.SequenceEqual(new[] { source.Id }),
+                id + " leaves the played card out of its own tile's affected cards");
+            Check(body.FindLastIndex(e => e.HasShowEntity && e.ShowEntity.Entity == source.Id) == shown, id + " is revealed once");
+        }
+    }
+
     private static void ClassicMatchProof()
     {
         const int seed = 4242;
@@ -22,6 +58,7 @@ internal static partial class Program
             "installed Classic definitions stay out of Standard generation");
         var first = Play();
         Check(first.SequenceEqual(Play()), "repeat seed reproduces action trace and result");
+        ClassicSubOptionHistory(key);
         Console.WriteLine("Classic seed=" + seed + " " + string.Join(" ", first));
 
         List<string> Play()

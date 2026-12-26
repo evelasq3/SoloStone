@@ -4306,6 +4306,15 @@ public sealed class NativeMatch
                 AppendHandFullEntityPosition(packet, native, entries, index);
 #endif
                 TrackVisibility(native);
+#if ENGINE_SOURCE
+                // The client files a Choose One play under the chosen option, so this reveal would list the played card itself among
+                // the cards it affected.
+                if (native.HasShowEntity && IsPublicExitReveal(entries, index) && visualBlockSources.Count > 0
+                    && visualBlockSources.Peek() == native.ShowEntity.Entity && LookupCard(native.ShowEntity.Name)?.ChooseOne == true)
+                    packet.List.Add(new PowerHistoryData { MetaData = new PegasusGame.PowerHistoryMetaData {
+                        Type = HistoryMeta.Type.HISTORY_REMOVE_ENTITIES, Data = 0, Info = new List<int> { native.ShowEntity.Entity }
+                    } });
+#endif
                 if (firstPowerTransfer && native.HasTagChange)
                     AppendTransferredPowerIdentity(packet, native.TagChange.Entity);
                 if (native.CreateGame != null || native.ResetGame != null) {
@@ -7003,10 +7012,10 @@ public sealed class NativeMatch
                 }
             };
 #if ENGINE_SOURCE
-            // Dark Wispers' native FX slots are in the opposite order from its choices.
+            // The native FX slots of Dark Wispers and of Classic and Wild Ancient of War are in the opposite order from their choices.
             // PLAY still names the selected choice in the client's history.
             if (start.BlockType == BlockType.POWER && start.Index is 0 or 1
-                && IdentityAt(identityPosition, start.Source, true, true, definitionOnly: true)?.Name == "GVG_041")
+                && IdentityAt(identityPosition, start.Source, true, true, definitionOnly: true)?.Name is "GVG_041" or "EX1_178" or "VAN_EX1_178")
                 native.PowerStart.SubOption = 1 - start.Index;
             if (start.EffectIndex.HasValue) native.PowerStart.EffectIndex = start.EffectIndex.Value;
             if (start.TriggerKeyword.HasValue) native.PowerStart.TriggerKeyword = start.TriggerKeyword.Value;

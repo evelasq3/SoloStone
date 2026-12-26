@@ -127,19 +127,20 @@ internal static class ClassHeroesProof
         var legacyMinions = Offer(legacyMage, legacyMage.Player1, new DiscoverTask(DiscoverType.MINION));
         long legacyMinionRng = legacyMage.Random.NextLong();
         Offer(legacyMage, legacyMage.Player1, new DiscoverTask(DiscoverType.OP_HERO));
-        // NewGame uses unversioned replay. Independently exclude post-legacy Wild waves (Wave 7 + Scholomance) from the pre-wave roster.
+        // NewGame uses unversioned replay. Independently exclude post-legacy Wild waves (Wave 7 + DH Basic Legacy + Scholomance) from the pre-wave roster.
         var outland = new HashSet<string>();
         SabberStoneCore.CardSets.Client.Sets.Wild.BlackTemple.BtDemonHunterCards.Apply(
             (_, id, _) => { if (Cards.FromId(id).Collectible) outland.Add(id); });
-        Check(outland.Count == 24, "Wave 7 adds 24 Demon Hunter collectibles");
+        Check(outland.Count == 34, "Wave 7 + DH Basic Legacy adds 34 Demon Hunter collectibles");
         SabberStoneCore.CardSets.Client.Sets.Wild.ScholomanceDemonHunterCards.Apply(
             (_, id, _) => { if (Cards.FromId(id).Collectible) outland.Add(id); });
-        Check(outland.Count == 37, "Wave 7 + Scholomance add 37 Demon Hunter collectibles");
+        Check(outland.Count == 47, "Wave 7 + DH Basic Legacy + Scholomance add 47 Demon Hunter collectibles");
+        var postFreeze = new HashSet<string> { "BAR_891", "TID_703" };
         foreach (var format in new[] { FormatType.FT_WILD, FormatType.FT_STANDARD, FormatType.FT_WILD })
         foreach (int seed in new[] { 7, 123 })
         {
             var expectedClass = Cards.All.Where(c => c.Collectible && c.Implemented && c.Type != CardType.HERO
-                && c.Class == CardClass.DEMONHUNTER && !outland.Contains(c.Id)
+                && c.Class == CardClass.DEMONHUNTER && !outland.Contains(c.Id) && !postFreeze.Contains(c.Id)
                 && (format != FormatType.FT_STANDARD || Cards.StandardSets.Contains(c.Set))).ToArray();
             string deckCard = expectedClass.FirstOrDefault()?.Id ?? "CS2_179";
             var game = NewGame(CardClass.DEMONHUNTER, format: format, seed: seed, deckCard: deckCard);

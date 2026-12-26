@@ -324,7 +324,7 @@ if (args.SequenceEqual(new[] { "--extended" }))
             && LocalCoreProgression.Unlocks.Where(card => available.All(x => x.Id != card.Id))
                 .All(card => !NativeUIProjection.ForcesCorePlayability(true, card.Id)), "Core playability bypass must cover exactly supported Core unlocks");
         Check(new[] { "REV_018", "BT_175", "RLK_051", "GIL_826" }.All(id => NativeUIProjection.ForcesWildPlayability(true, id) && !NativeUIProjection.ForcesWildPlayability(false, id))
-            && !NativeUIProjection.ForcesWildPlayability(true, "SCH_120")
+            && !NativeUIProjection.ForcesWildPlayability(true, "BOT_914")
             && !NativeUIProjection.ForcesWildPlayability(true, null), "Wild playability bypass must cover admitted Wild cards only");
         path = Path.Combine(root, "ownership.xml");
         using (var profile = new LocalProfile(path))

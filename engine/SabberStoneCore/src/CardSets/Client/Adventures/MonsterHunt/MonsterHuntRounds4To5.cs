@@ -43,6 +43,7 @@ namespace SabberStoneCore.CardSets.Client.Adventures.MonsterHunt
                 }
             })));
             register(48598, "GILA_BOSS_41t", card => Targeted(card, new CustomTask((g, c, s, t, stack) => {
+                if (t == null) return;
                 var hit = new DamageTask(1, EntityType.TARGET, spellDmg: true);
                 for (int strike = 0; strike < 5 && !t.ToBeDestroyed && t.Zone.Type == Zone.PLAY; strike++)
                     hit.Process(g, c, s, t);

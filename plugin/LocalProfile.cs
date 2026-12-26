@@ -797,9 +797,12 @@ public sealed partial class LocalProfile : IDisposable
     // every V27 save upgrades with a .v27.bak backup.
     // V29: Monster Hunt clear/Final Challenge feats persist hunter/Hagatha hero skin ownership and favourites, which
     // a V28 build rejects during purchase/favourite validation; every V28 save upgrades with a .v28.bak backup.
-    // V30: rewards track, version 8 match receipts and deferred feat grants.
-    private const int CurrentVersion = 30;
-    private const int TrackProfileVersion = 30;
+    // V30 (#721): updates 20 Arena legendary packages which a V29 build's ArenaRun.Validate() rejects on load;
+    // every V29 save upgrades with a .v29.bak backup.
+    private const int ArenaPackageVersion = 30;
+    // V31: Rewards Track, version 8 match receipts and deferred feat grants.
+    private const int CurrentVersion = 31;
+    private const int TrackProfileVersion = 31;
     internal const int SaveVersion = CurrentVersion;
     internal const string ClassicFormat = "Classic";
     internal const string StandardFormat = "Standard";
@@ -1013,7 +1016,7 @@ public sealed partial class LocalProfile : IDisposable
 
     // Versions the constructor loads (older ones are upgraded in place). The startup preflight shares this so the two cannot drift.
     internal static bool IsSupportedVersion(int version) =>
-        version == 13 || version == 14 || version == 15 || version == ClassicMigrationVersion || version == 17 || version == 18 || version == 19 || version == 20 || version == 21 || version == 22 || version == 23 || version == 24 || version == 25 || version == 26 || version == 27 || version == 28 || version == 29 || version == CurrentVersion;
+        version == 13 || version == 14 || version == 15 || version == ClassicMigrationVersion || version == 17 || version == 18 || version == 19 || version == 20 || version == 21 || version == 22 || version == 23 || version == 24 || version == 25 || version == 26 || version == 27 || version == 28 || version == 29 || version == ArenaPackageVersion || version == CurrentVersion;
 
     public LocalProfile(string path) : this(path, false) { }
 
@@ -1074,7 +1077,7 @@ public sealed partial class LocalProfile : IDisposable
                     bool IsTrackMatch(LocalMatchRecord match) => match != null
                         && (match.RewardVersion == LocalEconomy.TrackRewardVersion || match.Track != null);
                     if (loaded.Matches.Any(IsTrackMatch) || IsTrackMatch(loaded.Pending))
-                        throw new InvalidOperationException("A rewards track match requires a V30 profile.");
+                        throw new InvalidOperationException("A rewards track match requires a V" + TrackProfileVersion + " profile.");
                     // Feats on this lineage were paid when unlocked, including pending presentations.
                     foreach (var unlock in loaded.Achievements?.Unlocks ?? Enumerable.Empty<LocalAchievementUnlock>())
                         if (unlock != null) unlock.Unpaid = false;

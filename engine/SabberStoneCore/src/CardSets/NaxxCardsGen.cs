@@ -233,6 +233,7 @@ namespace SabberStoneCore.CardSets
 			{
 				PowerTask = new CustomTask((g, c, s, t, stack) =>
 				{
+					if (t == null) return;
 					var owner = t.Controller;
 					// Cheat Death can move the original to hand and clear its tier during death processing.
 					int heraldFactor = HeraldRules.SoldierFactor(t as Minion);

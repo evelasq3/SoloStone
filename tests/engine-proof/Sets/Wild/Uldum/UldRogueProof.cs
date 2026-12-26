@@ -81,12 +81,16 @@ internal static class UldRogueProof
             Play(g, p, id);
             Expect(egg.AttackDamage == 1 && egg.Health == 1 && egg.Cost == 1, "change Deathrattle");
         });
+        Expect(!CardClassRules.IsFromAnotherClass(Cards.FromId("CS2_182"), CardClass.ROGUE)
+            && !CardClassRules.IsFromAnotherClass(Cards.FromId("SCH_352"), CardClass.ROGUE)
+            && CardClassRules.IsFromAnotherClass(Cards.FromId("SCH_235"), CardClass.ROGUE),
+            "other-class excludes neutral and Rogue-playable dual-class cards");
         foreach (var key in new[] { "ULD_327", "ULD_328" })
             UldumProof.Case(key, (g, p, id) =>
             {
                 Play(g, p, id);
                 Expect(p.HandZone.Count == (id == "ULD_327" ? 1 : 2) &&
-                    p.HandZone.All(x => x.Card.Class != CardClass.NEUTRAL && !CardClassRules.IsClassCard(x.Card, p.HeroClass)), "off class");
+                    p.HandZone.All(x => CardClassRules.IsFromAnotherClass(x.Card, p.HeroClass)), "off class");
             });
         UldumProof.Case("ULD_715", (g, p, id) =>
         {

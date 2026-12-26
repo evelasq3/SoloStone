@@ -666,11 +666,12 @@ internal static class ScholomanceNeutralAProof
             "both summoned minions wear the same public take-damage enchantment");
         Check(summoned.All(m => !m.AppliedEnchantments.Any(e => e.Card.Id == "SCH_351a" || e.Card.Id == "SCH_351b")),
             "no distinct choice marker enchantment leaks the pick");
-        var pickedId = p1.Choice.Choices.First();
-        DiscoverRealProof.Answer(game, pickedId, p1);
-        var picked = (Minion)g(p1).IdEntityDic[pickedId];
+        var choices = p1.Choice.Choices.Select(id => (Minion)g(p1).IdEntityDic[id]).ToArray();
+        var picked = choices.FirstOrDefault(minion => !minion.Card.Stealth);
+        Check(picked != null, "one summoned minion can be attacked: " + string.Join(", ", choices.Select(minion => minion.Card.Id)));
+        DiscoverRealProof.Answer(game, picked.Id, p1);
         Check(IsIllusion(picked), "the picked minion carries the private Illusion state");
-        var real = summoned.Single(m => m.Id != pickedId);
+        var real = summoned.Single(m => m.Id != picked.Id);
         Check(!IsIllusion(real), "the other minion is real");
 
         // One damage kills the Illusion; the real minion survives.

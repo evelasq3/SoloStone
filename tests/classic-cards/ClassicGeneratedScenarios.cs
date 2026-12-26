@@ -11,6 +11,7 @@ internal static partial class ClassicScenarios
             var p = Match().Player1;
             var cenarius = Play(p, "EX1_573", choice: 2);
             var treants = p.BoardZone.Where(m => m != cenarius).ToArray();
+            Check(p.BoardZone.Count == 3 && p.BoardZone[1] == cenarius, "one Treant on each side");
             Check(treants.Length == 2 && treants.All(m => m.Card.Id.EndsWith("EX1_573t", StringComparison.Ordinal) &&
                 m.AttackDamage == 2 && m.Health == 2 && m.HasTaunt), "two 2/2 Taunt Treants");
         });

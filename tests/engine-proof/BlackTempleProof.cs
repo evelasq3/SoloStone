@@ -15,6 +15,7 @@ internal static class BlackTempleProof
         CounteredBuff();
         LurkerDormantGap();
         BtDhPaladinProof.Run();
+        BtDhBasicProof.Run();
         BtDruidProof.Run();
         BtHunterProof.Run();
         BtMageProof.Run();

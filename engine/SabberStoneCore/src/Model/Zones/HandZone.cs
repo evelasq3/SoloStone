@@ -133,6 +133,7 @@ namespace SabberStoneCore.Model.Zones
             LifecycleRules.AdmitRecruit(entity);
             bool restoring = TemporaryRules.IsReturningSavedHand(entity);
             if (!restoring) entity.Power?.HandEntryTask?.Process(Game, Controller, entity, null);
+            RankedSpellRules.OnZoneEntered(entity);
             if (CardStateBoundary.HasPrivateAttachments(entity)) CardStateBoundary.EnrollAttachments(entity);
             if (entity.Card.HandProgress != null) HandProgressRules.OnHandEntry(entity, !restoring);
             if (entity.Card.Shatter != null)

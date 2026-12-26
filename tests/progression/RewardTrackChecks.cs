@@ -551,7 +551,7 @@ internal static class RewardTrackChecks
         }
     }
 
-    // V29 includes the starter claim markers and ledgers, and can still have a match in flight.
+    // V29 and V30 include the starter claim markers and ledgers, and can still have a match in flight.
     private static void Upgrade(string root)
     {
         const string standardStarter = "player-core-mage";
@@ -586,48 +586,54 @@ internal static class RewardTrackChecks
             "Collection", "PremiumCollection", "CustomDecks", "NextCustomDeckId", "PackCounters", "Purchases", "Pending"
         };
         Check(oldXml.Root.Element("CoreGrants").Elements().Any(), "the V29 fixture has a permanent Core grant");
-        oldXml.Root.Element("Version").Value = "29";
-        Check(oldXml.Root.Element("RewardTrack") == null && !oldXml.Descendants("Track").Any(), "the V29 fixture predates the track");
-        oldXml.Save(path);
-        byte[] old = File.ReadAllBytes(path);
-        using (var profile = new LocalProfile(path))
+        foreach (int version in new[] { 29, 30 })
         {
-            var migrated = System.Xml.Linq.XDocument.Load(path);
-            Check(LocalProfile.SaveVersion == 30 && (int)migrated.Root.Element("Version") == 30, "upgrades to public save schema V30");
-            foreach (string field in retainedFields)
-                Check(System.Xml.Linq.XNode.DeepEquals(oldXml.Root.Element(field), migrated.Root.Element(field)), "V29 migration preserves " + field);
-            Check(profile.StoredGoldBalance == gold && profile.DustBalance == dust && profile.UnopenedPacks == packs
-                && profile.History.Count == 1 && profile.History[0].Track == null
-                && profile.Achievements.Unlocks.Select(row => row.Id + row.Unclaimed).SequenceEqual(feats), "the old save keeps its balances, feats and receipt");
-            Check(profile.StarterGroupClaimed(false) && profile.StarterGroupClaimed(true) && profile.IsLoanerHidden("player-core-priest")
-                && profile.IsLoanerHidden("classic-priest") && profile.GetDraft(draft) != null && profile.NextCustomDeckId == nextDeckId
-                && profile.Acquired[lifetimeOnly] == 2 && profile.OwnedCount(lifetimeOnly, 0) == 0, "the old choices, draft, and lifetime ledger remain effective");
-            Check(profile.RewardTrackView().Level == 1 && profile.RewardTrackView().Xp == 0
-                && QuestChecks.Six(profile).All(quest => quest.Progress == 0), "the track starts at level 1");
-            string id = profile.Pending.Id;
-            var pending = profile.Settle(id, "Won", 12, false, FullGame);
-            int after = profile.StoredGoldBalance;
-            Check(pending.Track == null && pending.RewardVersion == 7 && pending.Gold > 0
-                && after == gold + pending.Gold + pending.RivalGold && profile.RewardTrackView().Xp == 0, "a V29 pending match settles under V7");
-            Check(profile.Settle(id, "Won", 12, false, FullGame).Gold == pending.Gold && profile.StoredGoldBalance == after,
-                "retrying the V29 pending match preserves its original payment");
-            profile.AcknowledgeRewardPresentation(id);
-            Check(Play(profile, "mage", "Won").Track.XpGained >= 75, "the next match pays XP");
-        }
-        Check(old.SequenceEqual(File.ReadAllBytes(path + ".v29.bak")), "the V29 backup preserves the exact input bytes");
-        new LocalProfile(path).Dispose();
+            oldXml.Root.Element("Version").Value = version.ToString();
+            string label = "V" + version;
+            string backup = ".v" + version + ".bak";
+            path = Path.Combine(Path.GetDirectoryName(path), "legacy-v" + version + ".xml");
+            Check(oldXml.Root.Element("RewardTrack") == null && !oldXml.Descendants("Track").Any(), label + " predates the track");
+            oldXml.Save(path);
+            byte[] old = File.ReadAllBytes(path);
+            using (var profile = new LocalProfile(path))
+            {
+                var migrated = System.Xml.Linq.XDocument.Load(path);
+                Check(LocalProfile.SaveVersion == 31 && (int)migrated.Root.Element("Version") == 31, "upgrades to save schema V31");
+                foreach (string field in retainedFields)
+                    Check(System.Xml.Linq.XNode.DeepEquals(oldXml.Root.Element(field), migrated.Root.Element(field)), label + " migration preserves " + field);
+                Check(profile.StoredGoldBalance == gold && profile.DustBalance == dust && profile.UnopenedPacks == packs
+                    && profile.History.Count == 1 && profile.History[0].Track == null
+                    && profile.Achievements.Unlocks.Select(row => row.Id + row.Unclaimed).SequenceEqual(feats), "the old save keeps its balances, feats and receipt");
+                Check(profile.StarterGroupClaimed(false) && profile.StarterGroupClaimed(true) && profile.IsLoanerHidden("player-core-priest")
+                    && profile.IsLoanerHidden("classic-priest") && profile.GetDraft(draft) != null && profile.NextCustomDeckId == nextDeckId
+                    && profile.Acquired[lifetimeOnly] == 2 && profile.OwnedCount(lifetimeOnly, 0) == 0, "the old choices, draft, and lifetime ledger remain effective");
+                Check(profile.RewardTrackView().Level == 1 && profile.RewardTrackView().Xp == 0
+                    && QuestChecks.Six(profile).All(quest => quest.Progress == 0), "the track starts at level 1");
+                string id = profile.Pending.Id;
+                var pending = profile.Settle(id, "Won", 12, false, FullGame);
+                int after = profile.StoredGoldBalance;
+                Check(pending.Track == null && pending.RewardVersion == 7 && pending.Gold > 0
+                    && after == gold + pending.Gold + pending.RivalGold && profile.RewardTrackView().Xp == 0, label + " pending match settles under V7");
+                Check(profile.Settle(id, "Won", 12, false, FullGame).Gold == pending.Gold && profile.StoredGoldBalance == after,
+                    "retrying the " + label + " pending match preserves its original payment");
+                profile.AcknowledgeRewardPresentation(id);
+                Check(Play(profile, "mage", "Won").Track.XpGained >= 75, "the next match pays XP");
+            }
+            Check(old.SequenceEqual(File.ReadAllBytes(path + backup)), label + " backup preserves the exact input bytes");
+            new LocalProfile(path).Dispose();
 
-        string invalidPath = Path.Combine(Path.GetDirectoryName(path), "v29-with-track-match.xml");
-        var withTrackMatch = System.Xml.Linq.XDocument.Load(path);
-        withTrackMatch.Root.Element("Version").Value = "29";
-        withTrackMatch.Save(invalidPath);
-        byte[] invalid = File.ReadAllBytes(invalidPath);
-        string rejection = null;
-        try { new LocalProfile(invalidPath).Dispose(); }
-        catch (InvalidOperationException error) { rejection = error.Message; }
-        Check(rejection == "A rewards track match requires a V30 profile."
-            && invalid.SequenceEqual(File.ReadAllBytes(invalidPath)) && !File.Exists(invalidPath + ".v29.bak"),
-            "a genuine V8 match in a V29 save is refused before any migration write");
+            string invalidPath = Path.Combine(Path.GetDirectoryName(path), "v" + version + "-with-track-match.xml");
+            var withTrackMatch = System.Xml.Linq.XDocument.Load(path);
+            withTrackMatch.Root.Element("Version").Value = version.ToString();
+            withTrackMatch.Save(invalidPath);
+            byte[] invalid = File.ReadAllBytes(invalidPath);
+            string rejection = null;
+            try { new LocalProfile(invalidPath).Dispose(); }
+            catch (InvalidOperationException error) { rejection = error.Message; }
+            Check(rejection == "A rewards track match requires a V31 profile."
+                && invalid.SequenceEqual(File.ReadAllBytes(invalidPath)) && !File.Exists(invalidPath + backup),
+                "a genuine V8 match in a " + label + " save is refused before any migration write");
+        }
     }
 
     internal static void OldReceipts()

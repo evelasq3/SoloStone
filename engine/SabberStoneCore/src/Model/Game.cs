@@ -1072,7 +1072,13 @@ namespace SabberStoneCore.Model
 		private static void ApplyStartingMana(Controller player, int mana)
 		{
 			if (mana < 0 || mana > Controller.MaxResources) throw new ArgumentOutOfRangeException(nameof(mana), "Starting mana must be 0..10.");
-			if (mana > 0) player.BaseMana = mana;
+			if (mana > 0)
+			{
+				int oldMaximum = player.BaseMana;
+				player.BaseMana = mana;
+				if (player.BaseMana > oldMaximum)
+					Actions.RankedSpellRules.OnMaxManaChanged(player);
+			}
 		}
 
 		private bool IsTavernEncounter => _players.Any(p => AdventureTavernRules.IsHost(p.Hero?.Card));

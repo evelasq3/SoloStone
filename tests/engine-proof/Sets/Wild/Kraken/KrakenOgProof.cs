@@ -416,13 +416,15 @@ internal static class KrakenOgProof
         Core2026Proof.Check(yogg.Cost == 10 && yogg.Card.ATK == 7 && yogg.Card.Health == 5,
             "Yogg-Saron is 10m 7/5");
         PlayCard(g, p, yogg);
-        var casts = g.HistoryFacts.Query.Casts()
+        var allCasts = g.HistoryFacts.Query.Casts()
             .Where(f => f.ControllerId == p.Id && f.CasterKind == HistoryCastKind.Effect && f.Outcome == HistoryCastOutcome.Started)
             .ToArray();
-        Core2026Proof.Check(casts.Length <= 2 && casts.All(f => f.DefinitionKnown && f.CardType == CardType.SPELL),
+        var directCasts = TopLevelEffectCasts(g, p);
+        Core2026Proof.Check(directCasts.Length <= 2
+            && allCasts.All(f => f.DefinitionKnown && f.CardType == CardType.SPELL),
             "Yogg casts at most one automatic spell per friendly spell cast");
         if (yogg.Zone == p.BoardZone && !yogg.IsSilenced && yogg.Card.Id == id)
-            Core2026Proof.Check(casts.Length == 2, "surviving unsilenced Yogg casts all 2 spells");
+            Core2026Proof.Check(directCasts.Length == 2, "surviving unsilenced Yogg casts all 2 spells");
 
         // Zero prior spells casts nothing
         var zeroGame = CreateGame(1);
@@ -441,22 +443,39 @@ internal static class KrakenOgProof
             var p = game.Player1;
             for (int i = 0; i < 3; i++) Play(game, p, "GAME_005"); // 3 friendly spells cast
             Core2026Proof.Check(p.NumSpellsPlayedThisGame == 3, "3 friendly spells counted for Yogg");
+            p.Hero.Armor = 1000;
+            p.Opponent.Hero.Armor = 1000;
             p.UsedMana = 0;
             var yogg = (Minion)Add(p, "OG_134");
             PlayCard(game, p, yogg);
-            int yoggCasts = EffectCasts(game, p);
+            int yoggCasts = TopLevelEffectCasts(game, p).Length;
             Core2026Proof.Check(yoggCasts >= 1, "Yogg-Saron casts its spells");
+            ToTurn(game, p);
+            foreach (var owner in new[] { p, p.Opponent })
+                foreach (var minion in owner.BoardZone.OfType<Minion>().ToArray())
+                    Generic.RemoveMinionFromGame(minion);
+            game.DeathProcessingAndAuraUpdate();
             p.UsedMana = 0;
             var shudder = (Minion)Add(p, "GIL_820");
             PlayCard(game, p, shudder);
-            Core2026Proof.Check(EffectCasts(game, p) > yoggCasts,
+            Core2026Proof.Check(TopLevelEffectCasts(game, p).Length > yoggCasts,
                 "Shudderwock replays the Yogg-Saron Battlecry and casts spells");
             VerifyCloneAndSnapshot(game, "Shudderwock+Yogg seed=" + seed);
         }
     }
 
-    private static int EffectCasts(Game g, Controller p) => g.HistoryFacts.Query.Casts()
-        .Count(f => f.ControllerId == p.Id && f.CasterKind == HistoryCastKind.Effect && f.Outcome == HistoryCastOutcome.Started);
+    private static SpellCastFact[] TopLevelEffectCasts(Game game, Controller controller)
+    {
+        var casts = game.HistoryFacts.Query.Casts().ToArray();
+        var starts = casts.Where(f => f.Outcome == HistoryCastOutcome.Started).ToArray();
+        var ends = casts.Where(f => f.Outcome != HistoryCastOutcome.Started)
+            .GroupBy(f => f.CastId).ToDictionary(group => group.Key, group => group.Max(f => f.Sequence));
+        return starts.Where(cast => cast.ControllerId == controller.Id
+            && cast.CasterKind == HistoryCastKind.Effect
+            && !starts.Any(parent => parent.CastId != cast.CastId && parent.Sequence < cast.Sequence
+                && (ends.TryGetValue(parent.CastId, out long end) ? end : long.MaxValue) > cast.Sequence))
+            .ToArray();
+    }
 
     private static void KlaxxiAmberWeaver(Game g, Controller p, string id)
     {

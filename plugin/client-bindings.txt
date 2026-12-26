@@ -649,6 +649,7 @@ F	Assembly-CSharp	Hearthstone.UI.VisualController	m_stateCollection	*
 F	Assembly-CSharp	Hearthstone.UI.WeakAssetReference	AssetString	System.String
 F	Assembly-CSharp	HeroPickerButton	m_heroClassIcon	UnityEngine.GameObject
 F	Assembly-CSharp	HistoryItem	m_mainCardActor	Actor
+F	Assembly-CSharp	HistoryItemInitInfo	m_entity	Entity
 F	Assembly-CSharp	HistoryManager	m_currentBigCard	*
 F	Assembly-CSharp	HistoryManager	m_pendingBigCardEntry	*
 F	Assembly-CSharp	HistoryManager	m_showingBigCard	*
@@ -1247,6 +1248,7 @@ M	Assembly-CSharp	Card	GetEmoteEntry	EmoteEntry(EmoteType,System.Boolean)
 M	Assembly-CSharp	Card	GetEntity	Entity()
 M	Assembly-CSharp	Card	GetPlaySpell	Spell(System.Int32,System.Boolean)
 M	Assembly-CSharp	Card	GetZone	Zone()
+M	Assembly-CSharp	Card	GetZonePosition	System.Int32()
 M	Assembly-CSharp	Card	IsActorLoading	System.Boolean()
 M	Assembly-CSharp	Card	IsActorReady	System.Boolean()
 M	Assembly-CSharp	Card	IsInputEnabled	System.Boolean()
@@ -1259,6 +1261,7 @@ M	Assembly-CSharp	Card	OverrideCustomDeathSpell	System.Void(Spell)
 M	Assembly-CSharp	Card	ReleaseCardSpell	*
 M	Assembly-CSharp	Card	SetDoNotSort	System.Void(System.Boolean)
 M	Assembly-CSharp	Card	SetKeywordDeathDelaySec	System.Void(System.Single)
+M	Assembly-CSharp	Card	SetZonePosition	System.Void(System.Int32)
 M	Assembly-CSharp	Card	ShowCard	System.Void()
 M	Assembly-CSharp	Card	ShowSecretTrigger	()
 M	Assembly-CSharp	Card	SuppressKeywordDeaths	System.Void(System.Boolean)
@@ -1802,6 +1805,7 @@ M	Assembly-CSharp	EntityBase	GetCost	System.Int32()
 M	Assembly-CSharp	EntityBase	GetDamage	System.Int32()
 M	Assembly-CSharp	EntityBase	GetEntityId	System.Int32()
 M	Assembly-CSharp	EntityBase	GetHealth	System.Int32()
+M	Assembly-CSharp	EntityBase	GetPremiumType	TAG_PREMIUM()
 M	Assembly-CSharp	EntityBase	GetReferencedTag	(GAME_TAG)
 M	Assembly-CSharp	EntityBase	GetReferencedTag	*
 M	Assembly-CSharp	EntityBase	GetReferencedTag	System.Int32(GAME_TAG)
@@ -1811,6 +1815,7 @@ M	Assembly-CSharp	EntityBase	GetZone	TAG_ZONE()
 M	Assembly-CSharp	EntityBase	HasReferencedTag	(GAME_TAG)
 M	Assembly-CSharp	EntityBase	HasReferencedTag	*
 M	Assembly-CSharp	EntityBase	HasTag	System.Boolean(GAME_TAG)
+M	Assembly-CSharp	EntityBase	IsActivatableMinion	System.Boolean()
 M	Assembly-CSharp	EntityBase	IsDormant	System.Boolean()
 M	Assembly-CSharp	EntityBase	IsHero	System.Boolean()
 M	Assembly-CSharp	EntityBase	IsSecret	System.Boolean()
@@ -2390,6 +2395,8 @@ M	Assembly-CSharp	HeroSkinUtils+HeroSkinProductData	set_IsDelayedRelease	System.
 M	Assembly-CSharp	HeroSkinUtils+HeroSkinProductData	set_ProductId	System.Void(System.Int32)
 M	Assembly-CSharp	HistoryCard	GetDisplayTimeMS	System.Int32()
 M	Assembly-CSharp	HistoryCard	HasBigCardPostTransformedEntity	System.Boolean()
+M	Assembly-CSharp	HistoryInfo	GetDuplicatedEntity	Entity()
+M	Assembly-CSharp	HistoryInfo	GetOriginalEntity	Entity()
 M	Assembly-CSharp	HistoryItem	GetEntity	Entity()
 M	Assembly-CSharp	HistoryManager	BigCardLoadedCallback	*
 M	Assembly-CSharp	HistoryManager	CutoffBigCardTransformEffects	()
@@ -3840,6 +3847,7 @@ M	blizzard.bgsclient	PegasusGame.PowerHistoryStart	get_EffectCardId	System.Strin
 M	blizzard.bgsclient	PegasusGame.PowerHistoryStart	get_EffectIndex	System.Int32()
 M	blizzard.bgsclient	PegasusGame.PowerHistoryStart	get_ShowInHistory	System.Boolean()
 M	blizzard.bgsclient	PegasusGame.PowerHistoryStart	get_Source	System.Int32()
+M	blizzard.bgsclient	PegasusGame.PowerHistoryStart	get_SubOption	System.Int32()
 M	blizzard.bgsclient	PegasusGame.PowerHistoryStart	get_Target	System.Int32()
 M	blizzard.bgsclient	PegasusGame.PowerHistoryStart	get_TriggerKeyword	System.Int32()
 M	blizzard.bgsclient	PegasusGame.PowerHistoryStart	get_Type	PegasusGame.HistoryBlock+Type()
@@ -4408,9 +4416,12 @@ T	Assembly-CSharp	HeroSkinInfoManager
 T	Assembly-CSharp	HeroSkinUtils		
 T	Assembly-CSharp	HeroSkinUtils+HeroSkinProductData		
 T	Assembly-CSharp	HistoryCard		
+T	Assembly-CSharp	HistoryInfo		
 T	Assembly-CSharp	HistoryItem		
+T	Assembly-CSharp	HistoryItemInitInfo		
 T	Assembly-CSharp	HistoryManager		
 T	Assembly-CSharp	HistoryManager+BigCardFinishedCallback		
+T	Assembly-CSharp	HistoryTileInitInfo		
 T	Assembly-CSharp	Hub		
 T	Assembly-CSharp	IDraggableCollectionVisual		
 T	Assembly-CSharp	IGamemodeAvailabilityService		

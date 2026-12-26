@@ -67,6 +67,20 @@ internal static class TaughtSpellTargetProof
             Check(p.HandZone.Count == hand && ((Minion)token).Health == 2,
                 id + " targetless Power Word: Shield draws without retargeting newly played body");
 
+            // Mark of the Wild enchants its target; Reincarnate, Hack and Crowskin Pact read it in their own scripts;
+            // the others affect the minions next to it.
+            foreach (string spell in new[] { "CORE_CS2_009", "FP1_025", "GILA_BOSS_41t", "GILA_BOSS_49t2",
+                "AT_056", "BOT_453", "DAL_366t4", "EX1_126", "EX1_275", "EX1_537", "ICC_078", "UNG_910", "UNG_955" })
+            {
+                g = ImbueProof.Make(CardClass.DRUID); if (second) End(g); p = g.CurrentPlayer;
+                token = Add(p, id); Teach(token, spell);
+                Check(token.IsValidPlayTarget(null) && !token.ValidPlayTargets.Any(), spell + " has no target on an empty board");
+                PlayEntity(g, p, token);
+                Check(p.GraveyardZone.Any(c => c.Card.Id == spell) && p.BoardZone.Single() == token
+                    && token.Card.Id == id && ((Minion)token).Health == 2,
+                    id + " targetless " + spell + " casts and retires without affecting newly played body");
+            }
+
             g = ImbueProof.Make(CardClass.DRUID); if (second) End(g); p = g.CurrentPlayer;
             friendly = Summon(p, "CS2_182"); friendly.Damage = 1;
             enemy = Summon(p.Opponent, "CS2_182");

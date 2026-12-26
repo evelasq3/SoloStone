@@ -51,7 +51,7 @@ internal static partial class Program
         var player = choiceMatch.Game.CurrentPlayer;
         foreach (var row in new[] {
             ("CORE_AT_037", "AT_037a", "AT_037b"), ("CORE_EX1_154", "EX1_154a", "EX1_154b"),
-            ("CORE_EX1_160", "EX1_160a", "EX1_160b"), ("CORE_OG_047", "OG_047a", "OG_047b"),
+            ("CORE_EX1_160", "EX1_160b", "EX1_160a"), ("CORE_OG_047", "OG_047a", "OG_047b"),
             ("CORE_ONY_018", "ONY_018t", "ONY_018t2"), ("CORE_TSC_650", "TSC_650a", "TSC_650d"),
             ("Core_LOE_115", "LOE_115a", "LOE_115b") })
         {

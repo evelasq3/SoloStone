@@ -241,7 +241,7 @@ internal static class DarkGiftBehaviourProof
     }
     private static void RudeAwakeningChooseOne() {
         var g = New(); var m = Minion(g, "EX1_178"); m.HasBattleCry = true; Buff(g, m, "EDR_100t7e");
-        Check(g.Process(PlayCardTask.Minion(g.Player1, m, chooseOne: 2)), "play selected Choose One branch");
+        Check(g.Process(PlayCardTask.Minion(g.Player1, m, chooseOne: 1)), "play selected Choose One branch");
         Check(m.AttackDamage == 15 && m.Health == 5 && !m.HasTaunt, "Rude Awakening repeats same Choose One branch: " + m.AttackDamage + "/" + m.Health + "/" + m.HasTaunt + "/" + string.Join(",", m.ChooseOnePlayables.Select(p => p.Card.Id)));
     }
     private static readonly DecisionBattlecryTask SelectRecipe = new("proof/dark-gift/select-twice/v1",

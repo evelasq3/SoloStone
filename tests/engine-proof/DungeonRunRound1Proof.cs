@@ -76,11 +76,11 @@ internal static class DungeonRunRound1Proof
         Summon(wild.Player1, "CS2_182");
         var spell = Add(wild.Player1, "EX1_160");
         wild.Player1.BaseMana = 10; wild.Player1.UsedMana = 0;
-        var buff = wild.Player1.Options().First(t => t.PlayerTaskType == PlayerTaskType.PLAY_CARD && t.Source?.Id == spell.Id && t.ChooseOne == 2);
+        var buff = wild.Player1.Options().First(t => t.PlayerTaskType == PlayerTaskType.PLAY_CARD && t.Source?.Id == spell.Id && t.ChooseOne == 1);
         Check(wild.Process(buff) && wild.Player1.BoardZone.Single().AttackDamage == 5 && wild.Player1.BoardZone.Single().Health == 6,
             "Power of the Wild: +1/+1");
         var second = Add(wild.Player1, "EX1_160");
-        var panther = wild.Player1.Options().First(t => t.PlayerTaskType == PlayerTaskType.PLAY_CARD && t.Source?.Id == second.Id && t.ChooseOne == 1);
+        var panther = wild.Player1.Options().First(t => t.PlayerTaskType == PlayerTaskType.PLAY_CARD && t.Source?.Id == second.Id && t.ChooseOne == 2);
         Check(wild.Process(panther) && wild.Player1.BoardZone.Any(m => m.Card.Id == "EX1_160t" && m.AttackDamage == 3 && m.Health == 2),
             "Power of the Wild: a 3/2 Panther");
 

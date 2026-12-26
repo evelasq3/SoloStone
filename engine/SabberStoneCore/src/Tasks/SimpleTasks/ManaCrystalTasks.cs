@@ -106,6 +106,7 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 			player.UsedMana = System.Math.Max(0, player.UsedMana + _amount - oldMaximum);
 			player.BaseMana = _amount;
 			player.Game.Facts.BaseManaChanged(player, oldMaximum, source);
+			if (player.BaseMana > oldMaximum) Actions.RankedSpellRules.OnMaxManaChanged(player);
 		}
 	}
 

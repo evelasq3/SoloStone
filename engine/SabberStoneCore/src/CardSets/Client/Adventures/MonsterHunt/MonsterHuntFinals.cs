@@ -46,6 +46,7 @@ namespace SabberStoneCore.CardSets.Client.Adventures.MonsterHunt
                 }));
             });
             register(48792, "GILA_BOSS_49t2", card => Targeted(card, new CustomTask((g, c, s, t, stack) => {
+                if (t == null) return;
                 var faithful = (Minion)Generic.ChangeEntityBlock(t.Controller, t, Cards.FromId("GILA_BOSS_49t"), true);
                 faithful.ClearNativeKeywords();
                 if (faithful.Controller != c && !c.BoardZone.IsFull)

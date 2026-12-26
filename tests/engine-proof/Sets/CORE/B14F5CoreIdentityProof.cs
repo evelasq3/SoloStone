@@ -36,9 +36,9 @@ internal static class B14F5CoreIdentityProof
                 Core2026Proof.Check(!p.Options().Any(t => t.Source?.Id == held.Id && t.Target is Hero), "Wrath excludes heroes");
                 break;
             case "CORE_EX1_160":
-                Choose(g, p, id, 1); var panther = p.BoardZone.Single();
+                Choose(g, p, id, 2); var panther = p.BoardZone.Single();
                 Core2026Proof.Check(panther.Card.Id == "EX1_160t" && panther.AttackDamage == 3 && panther.Health == 2, "export a is Panther");
-                Choose(g, p, id, 2); Core2026Proof.Check(panther.AttackDamage == 4 && panther.Health == 3, "export b buffs");
+                Choose(g, p, id, 1); Core2026Proof.Check(panther.AttackDamage == 4 && panther.Health == 3, "export b buffs");
                 panther.Silence(); Core2026Proof.Check(panther.AttackDamage == 3 && panther.Health == 2, "buff silenced");
                 StandardSetsProof.ClearBoard(g, p); p.ChooseBoth = true; Choose(g, p, id, -1);
                 Core2026Proof.Check(p.BoardZone.Single().AttackDamage == 4 && p.BoardZone.Single().Health == 3, "Choose Both summons before buff"); p.ChooseBoth = false;
