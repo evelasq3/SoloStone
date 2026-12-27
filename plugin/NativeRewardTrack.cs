@@ -204,7 +204,8 @@ internal static class NativeRewardTrack
                 }
                 if (paid == null)
                 {
-                    Refresh();
+                    // Refresh can replace models still bound to the open Journal. Rebuild on next entry.
+                    installed = null;
                     return false;
                 }
             }

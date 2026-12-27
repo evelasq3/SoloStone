@@ -33,7 +33,12 @@ internal static class NativeJournal
             FinishPackFirst();
             return null;
         }
-        if (Profile?.ClaimTrackCosmetic(level, skin, expectedOffer, out var paid) != true) return null;
+        if (Profile?.ClaimTrackCosmetic(level, skin, expectedOffer, out var paid) != true)
+        {
+            DialogManager.Get()?.ShowUniquePopup(new AlertPopup.PopupInfo { m_id = "SOLOSTONE_TRACK_OFFER_CHANGED", m_headerText = "Rewards Track",
+                m_text = "This reward is no longer available. Reopen the Journal to refresh the rewards.", m_responseDisplay = AlertPopup.ResponseDisplay.OK });
+            return null;
+        }
         ShowBalances();
         foreach (var refresh in new Action[] { NativeUIProbe.AddNativePremiumGrants, NativeUIProbe.RefreshCosmetics })
             try { refresh(); }

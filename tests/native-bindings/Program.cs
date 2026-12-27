@@ -37,6 +37,9 @@ using var game = new PEReader(File.OpenRead(Path.Combine(gameReferences, "Assemb
 using var engine = new PEReader(File.OpenRead(Path.Combine(Path.GetDirectoryName(pluginPath), "SabberStoneCore.dll")));
 var gameMetadata = game.GetMetadataReader();
 var engineMetadata = engine.GetMetadataReader();
+var claims = Calls(plugin, pluginMetadata, Method(pluginMetadata, "NativeRewardTrack", "ClaimLocally")).ToList();
+if (claims.Contains(("NativeRewardTrack", "Refresh")) || !claims.Contains(("NativeRewardTrack", "ApplyState")))
+    throw new Exception("Claims must keep the open Journal bound to its current reward models.");
 var featCalls = Calls(plugin, pluginMetadata, Method(pluginMetadata, "NativeAchievements", "ClaimCell")).ToList();
 int refusePack = featCalls.IndexOf(("NativeJournal", "FinishPackFirst"));
 if (refusePack < 0 || featCalls.IndexOf(("FeatReveal", "Show")) <= refusePack)
