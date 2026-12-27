@@ -61,8 +61,7 @@ static partial class ProfileMenuRuntimeHarness
     private sealed class GrindTier
     {
         internal string Id = "retail", Name = "Retail";
-        internal double HoursPerMetaDeck = 19;
-        internal int HoursToHalfCollection = 532;
+        internal double ClassXpScale = .4, RewardScale = .4;
     }
     private static partial class NativeProfileSelector
     {

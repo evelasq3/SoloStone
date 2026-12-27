@@ -56,7 +56,7 @@ internal static class LocalUiTextChecks
                 && LocalUiText.Get("save.hint", "").Contains("无法更改"), "Chinese sandbox options and lock warning");
             check(NpcDifficultyIds.All.Select(SaveMenuText.Level).SequenceEqual(new[] { "简单", "中等", "困难", "极限" })
                 && SaveMenuText.Summary(NpcDifficultyIds.Extreme) == "敬请期待", "Chinese difficulty rows");
-            check(SaveMenuText.Estimate("2.6", "31").Contains("2.6 小时") && SaveMenuText.PaceTip("relaxed-6x", "").Contains("6 倍"), "Chinese pace");
+            check(SaveMenuText.PaceRow(0.75, 6, 2).Contains("0.75 倍职业经验") && SaveMenuText.PaceTip("relaxed-6x", "").Contains("6 倍"), "Chinese pace");
             const string name = "自定义 {0} Save";
             const string created = "2026-01-02T00:00:00Z";
             foreach (bool readable in new[] { true, false })
@@ -102,7 +102,7 @@ internal static class LocalUiTextChecks
                 check(LocalUiText.Get("menu.change-profile", "") == "Change Profile" && LocalUiText.Get("menu.report-issue", "") == "Report Issue",
                     "English game menu fallback");
                 check(LocalUiText.Get("save.cosmetics", "") == "All cosmetics" && SaveMenuText.Level("medium") == "Medium"
-                    && SaveMenuText.Estimate("2.6", "31") == "one meta deck ~2.6 h · half collection ~31 h", "English fallback");
+                    && SaveMenuText.PaceRow(0.75, 6, 2) == "2x Rewards Track XP · 0.75x class XP · 6x Arena and adventures", "English fallback");
                 check(NativeSaveDeleteText.Body("My Save", created, true, false, "Gold 1", 1234, false, 1) ==
                     "Delete \"My Save\"?\nCreated 2 Jan 2026 · Real save\nRank Gold 1 · 1,234 gold · 1 deck\nIt leaves the save list and cannot be restored from the game.",
                     "English delete wording and singular deck");
