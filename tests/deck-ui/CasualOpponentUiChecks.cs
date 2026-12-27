@@ -25,6 +25,21 @@ internal static class CasualOpponentUiChecks
             return unit > 0 && y + (CasualPickerLayout.SlotY + CasualPickerLayout.SlotHeight / 2) * unit < view.Item2;
         }), "opponent slot fits common and ultrawide picker bounds");
 
+        // Actual Mac client area in the reported 735 x 461 window, excluding the title bar.
+        foreach (float scale in new[] { 1f, 2f, 4f })
+        {
+            float unit = CasualPickerLayout.Unit(552 * scale, 78 * scale, 735 * scale, 446 * scale);
+            float slot = 383 * scale - CasualPickerLayout.SlotY * unit;
+            float half = CasualPickerLayout.SlotHeight * unit / 2;
+            float button = 383 * scale - CasualPickerLayout.SettingsY * unit;
+            check(slot - half > 60 * scale && slot + half < button - 13 * scale
+                && button + 13 * scale < 139 * scale, "slot and button clear the format selector and selected hero");
+            check(!CasualPickerLayout.OnSlot(0, CasualPickerLayout.SettingsY), "button clicks cannot start deck drags");
+        }
+        check(CasualPickerLayout.LabelScale(0) == 1 && CasualPickerLayout.LabelScale(110) == 1
+            && CasualPickerLayout.LabelScale(480) * 480 <= CasualPickerLayout.SlotWidth - 29,
+            "long opponent names stay inside the slot without stretching short names");
+
         var dial = CasualArt.Dial();
         int pixel = ((CasualArt.DialBase + 125) * CasualArt.DialWidth + CasualArt.DialWidth / 2) * 4 + 3;
         check(dial.Length == CasualArt.DialWidth * CasualArt.DialHeight * 4 && dial[pixel] == 255,

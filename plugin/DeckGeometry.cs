@@ -169,7 +169,10 @@ internal static class PhoneHubButtonLayout
 // Casual uses the upper half of the ring, with Play inside the inactive center.
 internal static class CasualPickerLayout
 {
-    internal const float SlotY = 685, SlotWidth = 263, SlotHeight = 122, DragStart = 14;
+    // In the selected tray the hero frame reaches 585 design units above Play.
+    // Stack the name and settings in the gap below the format selector.
+    internal const float SettingsY = 638, SlotY = 720, SlotWidth = 278, SlotHeight = 76, DragStart = 14;
+    internal static float LabelScale(float width) => width > SlotWidth - 30 ? (SlotWidth - 30) / width : 1f;
     internal const float DialInner = 111, DialOuter = 137;
 
     internal static float DialFraction(float x, float y) => y < 0
@@ -191,6 +194,6 @@ internal static class CasualPickerLayout
         (x - startX) * (x - startX) + (y - startY) * (y - startY) >= DragStart * DragStart;
 
     internal static float Unit(float playX, float playY, float screenWidth, float screenHeight) =>
-        Math.Min(screenHeight / 1080f, Math.Min((screenHeight - playY) / (SlotY + 150),
+        Math.Min(screenHeight / 1080f, Math.Min((screenHeight - playY) / (SlotY + 115),
             Math.Min(playX, screenWidth - playX) / 170f));
 }

@@ -80,7 +80,7 @@ internal static class NativeCasualOpponentUI
             if (box != null)
             {
                 shownDeck = CopyDeck(box);
-                MoveDeck(shownDeck, new Vector2(0, CasualPickerLayout.SlotY), 1);
+                shownDeck.SetActive(false);
             }
             return null;
         }
@@ -297,7 +297,7 @@ internal static class NativeCasualOpponentUI
         root.transform.position = world; root.transform.rotation = camera.transform.rotation;
         root.transform.localScale = Vector3.one * (size / root.transform.parent.lossyScale.x);
         Vector3 backPoint = camera.WorldToScreenPoint(back.transform.position);
-        settings.transform.position = camera.ScreenToWorldPoint(new Vector3(middle.x, middle.y + (CasualPickerLayout.SlotY - 110) * unit, backPoint.z));
+        settings.transform.position = camera.ScreenToWorldPoint(new Vector3(middle.x, middle.y + CasualPickerLayout.SettingsY * unit, backPoint.z));
         settings.transform.localScale = back.transform.localScale;
         settings.transform.localRotation = back.transform.localRotation;
     }
@@ -331,8 +331,8 @@ internal static class NativeCasualOpponentUI
         string setting = Word("picker.opponent-settings", "Opponent Settings");
         if (cachedSetting != setting)
         {
-            NativeButtonKit.FitOrThrow(settings, setting);
-            settings.SetText(setting); cachedSetting = setting;
+            NativeButtonKit.FitOrThrow(settings, setting, 1.85f, "AI");
+            cachedSetting = setting;
         }
 
         var name = NativeDeckRecord.NameOf(tray);
@@ -346,7 +346,7 @@ internal static class NativeCasualOpponentUI
             if (tip >= 0) strengthText += LocalUiText.Format("picker.opponent-suggestion", " · Suggested {0}", tip);
             if (playVisible) Label(ref strengthLabel, ref previousStrengthLabel, name, strengthText, 181, .72f);
             if (strengthLabel != null && strengthLabel.gameObject.activeSelf != playVisible) strengthLabel.gameObject.SetActive(playVisible);
-            Label(ref slotLabel, ref previousSlotLabel, name, deckText, HasDeck ? CasualPickerLayout.SlotY - 69 : CasualPickerLayout.SlotY, .73f);
+            Label(ref slotLabel, ref previousSlotLabel, name, deckText, CasualPickerLayout.SlotY, .73f);
         }
     }
 
@@ -357,6 +357,8 @@ internal static class NativeCasualOpponentUI
         suggestionPool = pool; suggestionWasEnabled = DialEnabled; suggestionMatches = owner.MatchCount;
         return cachedSuggestion = DialEnabled ? owner.SuggestedCasualStrength(pool) ?? -1 : -1;
     }
+
+    private static float slotTextWidth;
 
     private static void Label(ref Component label, ref string previous, Component source, string text, float y, float scale)
     {
@@ -378,9 +380,18 @@ internal static class NativeCasualOpponentUI
         label.transform.localPosition = new Vector3(0, y, -22);
         label.transform.localRotation = Quaternion.identity;
         label.transform.localScale = Vector3.one * (source.transform.lossyScale.x * scale / root.transform.lossyScale.x);
-        if (previous == text) return;
-        ProfileFormKit.SetColor(label, new Color(.97f, .88f, .65f));
-        ProfileFormKit.SetText(label, text); ProfileFormKit.UpdateNow(label); previous = text;
+        if (previous != text)
+        {
+            ProfileFormKit.SetColor(label, new Color(.97f, .88f, .65f));
+            ProfileFormKit.SetText(label, text); ProfileFormKit.UpdateNow(label); previous = text;
+            if (label == slotLabel)
+            {
+                slotTextWidth = ProfileFormKit.Span(label.gameObject, camera.transform.right, out float left, out float right, includeText: true)
+                    ? (right - left) / label.transform.lossyScale.x : 0;
+            }
+        }
+        if (label == slotLabel)
+            label.transform.localScale *= CasualPickerLayout.LabelScale(slotTextWidth * label.transform.localScale.x);
     }
 
     private static void UpdateInput()
@@ -416,7 +427,10 @@ internal static class NativeCasualOpponentUI
         {
             if (pressedSlot && shownDeck != null)
             {
+                // Only show the copied meshes during a drag. The class badge would cover the docked name.
                 movingSlot = true; movingDeck = shownDeck; shownDeck = null;
+                MoveDeck(movingDeck, at, 1.05f);
+                movingDeck.SetActive(true);
             }
             else if (pressedBox != null)
             {
@@ -495,7 +509,7 @@ internal static class NativeCasualOpponentUI
         if (movingSlot)
         {
             movingSlot = false;
-            if (dropped) { shownDeck = moving; MoveDeck(shownDeck, new Vector2(0, CasualPickerLayout.SlotY), 1); }
+            if (dropped) { shownDeck = moving; shownDeck.SetActive(false); }
             else { UnityEngine.Object.Destroy(moving); ClearDeck(); }
             return;
         }
@@ -504,7 +518,7 @@ internal static class NativeCasualOpponentUI
         {
             Choose(source);
             shownDeck = moving;
-            MoveDeck(shownDeck, new Vector2(0, CasualPickerLayout.SlotY), 1);
+            shownDeck.SetActive(false);
         }
         catch (InvalidOperationException error)
         {
@@ -528,7 +542,7 @@ internal static class NativeCasualOpponentUI
     {
         if (movingDeck != null && movingSlot)
         {
-            shownDeck = movingDeck; MoveDeck(shownDeck, new Vector2(0, CasualPickerLayout.SlotY), 1);
+            shownDeck = movingDeck; shownDeck.SetActive(false);
         }
         else if (movingDeck != null) UnityEngine.Object.Destroy(movingDeck);
         movingDeck = null; movingSource = null; movingSlot = false; pressedBox = null; pressedSlot = false; held = -1;
