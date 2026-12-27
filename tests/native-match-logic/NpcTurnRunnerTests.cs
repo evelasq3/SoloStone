@@ -2343,6 +2343,41 @@ internal static class NpcTurnRunnerTests
             Check(runner.LatePoolSpentMilliseconds > 0, "post-IsDone SyncOffload missed UsedLatePool: " + runner.LatePoolSpentMilliseconds);
         }
 
+        // Publish a fault 80 ms into the search. The owner observes it 120 ms later.
+        {
+            var profile = WithLiveBudget(NpcCatalog.All[0], 45, 1);
+            var clock = new FakeClock();
+            int retries = 0;
+            double finish = double.PositiveInfinity;
+            var fault = new PostPollCompletionJob(end, clock, () => finish);
+            int contexts = 0;
+            var attempts = new List<int>();
+            var runner = new NpcTurnRunner(profile, "bg-handoff", () => clock.Now, () => true,
+                () => new GoldenContext(2, ++contexts, 71, profile), c => {
+                    attempts.Add(c.DecisionIndex);
+                    if (attempts.Count == 1) return fault;
+                    return new CompleteDecisionJob(new GoldenDecision(end, 1, 1, 1, "Nodes", null, null));
+                },
+                reason => throw new Exception("unexpected fallback " + reason),
+                d => throw new Exception("fault must not act"), () => true,
+                beginAgain: error => { retries++; return error.Message == "handoff fault"; });
+            runner.Start();
+            for (int i = 0; runner.State != NpcTurnState.Thinking && i < 200; i++) { clock.Advance(100); runner.Tick(); }
+            runner.Tick();
+            Check(fault.OffloadRunning, "handoff worker started");
+            finish = clock.Now + 80;
+            clock.Set(finish);
+            Check(fault.IsDone, "worker published its final timestamp");
+            fault.FailPoll = true;
+            clock.Advance(120);
+            runner.Tick();
+            Check(retries == 1 && runner.SearchMilliseconds == 80 && runner.TurnSearchNodes == 12,
+                "handoff must retain worker time and nodes, excluding idle frames: " + runner.SearchMilliseconds);
+            runner.Tick();
+            Check(contexts == 1 && attempts.SequenceEqual(new[] { 1, 1 }), "handoff retains the original decision index");
+            runner.Cancel();
+        }
+
         // 7. OffloadSearchWindow clamps late-lethal pool extension to hard-deadline headroom (never enters 5 s reserve).
         {
             var profile = WithLiveBudget(NpcCatalog.All[0], 45, 1); // wall guard at 1000 ms
@@ -2403,7 +2438,8 @@ internal static class NpcTurnRunnerTests
         public void ConfigureOffload(Func<double> c, int ob, int lb) { }
         public void ProvidePlanCap(int cap) { }
         public void StartOffload(double windowMs, bool validationMode, double nominalWindowMs) { state = 1; }
-        public void PollOffload() { }
+        internal bool FailPoll;
+        public void PollOffload() { if (FailPoll) throw new InvalidOperationException("handoff fault"); }
         public void StopOffload() { state = 2; }
         public bool IsDone
         {

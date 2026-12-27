@@ -16,12 +16,14 @@ internal static class Program
             case null:
                 LocationTargetChecks.WelcomeHome();
                 LocationTargetChecks.BrokenRollout();
+                FairPlayTests.UnsupportedBoard();
                 LocationTargetChecks.MixedRollouts();
                 LocationTargetChecks.FailedLethalRollouts();
                 bool worker = FairPlayTests.WorkerTwins(), fair = FairPlayTests.Run(), rules = RulesCheck.Run();
                 return worker && fair && rules ? 0 : 1;
             case "rollout-failure":
                 LocationTargetChecks.BrokenRollout();
+                FairPlayTests.UnsupportedBoard();
                 LocationTargetChecks.MixedRollouts();
                 LocationTargetChecks.FailedLethalRollouts();
                 return 0;

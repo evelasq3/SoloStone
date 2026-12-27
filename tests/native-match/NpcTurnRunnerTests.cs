@@ -248,33 +248,59 @@ internal static class NpcTurnRunnerTests
             Check(PrivateField(stagedPool, "neuralPilot") == null, "Standard neural requires the installed game manifest");
         }
         finally { stagedPool.StopNpc(); }
-        UnsupportedCardOnTheTable();
+        UnsupportedCardOnTheTable(false);
+        UnsupportedCardOnTheTable(true);
         NativeOpeningComposition();
         Console.WriteLine("PASS NativeMatch captures the AI request and authorizes the active constructed card pool");
     }
 
     // Mayor Noggenfogger has no rules in the Standard simulator. While he stays in play every neural decision fails.
-    private static void UnsupportedCardOnTheTable()
+    private static void UnsupportedCardOnTheTable(bool twoTurns)
     {
         const string mayor = "CORE_CFM_670";
         var profile = NpcCatalog.All[0];
         var rig = new NativeRig(profile.DeckId, false, ai: NpcAiPolicy.Ranked(NpcAiPolicy.VioletHold, NpcDifficultyIds.Extreme, 0, 100));
-        // The model's own answer to such a position, without loading the model.
+        // Run the two-turn case through the same worker wrapper as the live client.
+        rig.Match.BackgroundNpc = twoTurns;
+        if (twoTurns)
+        {
+            var elapsed = System.Diagnostics.Stopwatch.StartNew();
+            rig.Match.NpcClock = () => elapsed.Elapsed.TotalMilliseconds;
+        }
+        int caller = Environment.CurrentManagedThreadId;
+        var decisions = new System.Collections.Concurrent.ConcurrentQueue<int>();
+        // The real Standard worker refusal and recovery are covered by FairPlayTests.UnsupportedBoard.
         typeof(NativeMatch).GetField("neuralPilot", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(rig.Match,
-            new SoloStone.ClassicAi.ClassicAiPilot((out string reason) => { reason = "a card without rules: " + mayor; return null; }, 10, 100));
+            new SoloStone.ClassicAi.ClassicAiPilot((out string reason) => {
+                decisions.Enqueue(Environment.CurrentManagedThreadId);
+                reason = "a card without rules: " + mayor;
+                return null;
+            }, 10, 100));
         var game = rig.Match.Game;
         SabberStoneCore.Model.Entities.Entity.FromCard(game.Player1, Cards.FromId(mayor), zone: game.Player1.BoardZone);
-        var ready = Enumerable.Range(0, 5).Select(_ => (SabberStoneCore.Model.Entities.Minion)SabberStoneCore.Model.Entities.Entity
-            .FromCard(game.Player2, Cards.FromId("CS2_182"), zone: game.Player2.BoardZone)).ToList();
+        var ready = Enumerable.Range(0, twoTurns ? 2 : 5).Select(_ => (SabberStoneCore.Model.Entities.Minion)SabberStoneCore.Model.Entities.Entity
+            .FromCard(game.Player2, Cards.FromId(twoTurns ? "CORE_CS2_231" : "CS2_182"), zone: game.Player2.BoardZone)).ToList();
         foreach (var minion in ready) minion.IsExhausted = false;
         rig.EndHumanTurn();
         Check(rig.Log.Count(line => line.StartsWith("neural-handoff=NeuralDecisionFailure:a card without rules: " + mayor)) == 1,
             "the ordinary pilot takes over once for the turn: " + string.Join(" | ", rig.Log.Where(line => line.StartsWith("neural-"))));
         Check(!rig.Log.Any(line => line.StartsWith("neural-fallback=")), "the emergency fallback stays unused");
         // The log line of each decision names its action.
-        var attacks = ready.Count(minion => rig.Log.Any(line => line.StartsWith("npc=") && line.Contains("MINION_ATTACK") && line.Contains(minion.Id.ToString())));
+        var attacks = ready.Count(minion => rig.Log.Any(line => line.StartsWith("npc=") && line.Contains(" action=MINION_ATTACK:" + minion.Id + ":")));
         Check(attacks == ready.Count, "every ready minion attacked, not " + attacks + ": " + string.Join(" | ", rig.Log.Where(line => line.Contains("action="))));
         Check(!rig.Match.PlayedRequestedNpcAi, "a turn played by the ordinary pilot excludes the match from the strength history");
+        if (!twoTurns) { rig.Match.StopNpc(); return; }
+        Check(game.Player1.BoardZone.Any(card => card.Card.Id == mayor), "Mayor remains for the next turn");
+        var nextAttacker = (SabberStoneCore.Model.Entities.Minion)SabberStoneCore.Model.Entities.Entity
+            .FromCard(game.Player2, Cards.FromId("CORE_CS2_231"), zone: game.Player2.BoardZone);
+        int previous = rig.Log.Count;
+        rig.EndHumanTurn();
+        Check(decisions.Count == 2 && decisions.All(id => id != caller), "each turn tried the neural decision on a worker");
+        Check(rig.Log.Skip(previous).Any(line => line.Contains(" action=MINION_ATTACK:" + nextAttacker.Id + ":")),
+            "the second handoff also executes an attack");
+        Check(rig.Log.Skip(previous).Count(line => line.StartsWith("neural-handoff=NeuralDecisionFailure:a card without rules: " + mayor)) == 1
+            && !rig.Log.Skip(previous).Any(line => line.StartsWith("neural-fallback=")),
+            "the next turn retries neural play and hands off only once");
         rig.Match.StopNpc();
     }
 
@@ -804,7 +830,12 @@ internal static class NpcTurnRunnerTests
             int index = options.Options.FindIndex(o => o.Type_ == PegasusGame.Option.Type.END_TURN);
             Match.SendOption(options.Id, index, 0, -1, 0);
             if (!pump) return;
-            for (int i = 0; Match.NpcRunner?.Active == true && i < 10000; i++) { Now += 100; Match.TickNpc(); }
+            for (int i = 0; Match.NpcRunner?.Active == true && i < 10000; i++)
+            {
+                if (Match.BackgroundNpc) System.Threading.Thread.Sleep(1);
+                else Now += 100;
+                Match.TickNpc();
+            }
             Check(Match.NpcRunner?.Active != true, "native runner stuck");
         }
     }

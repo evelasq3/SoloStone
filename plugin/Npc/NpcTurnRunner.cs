@@ -140,6 +140,7 @@ public sealed class NpcTurnRunner
     private int syncedOffloadOwnerNodes, syncedOffloadValidationNodes;
     private IGoldenDecisionJob job;
     private GoldenContext current;
+    private bool retryCurrent;
     private GoldenDecision decision;
     private double until, waitStarted, decisionSearch, decisionFreeze, decisionSlice, decisionLimit, sliceStart, thinkStarted, decisionWall;
     private int actions, pauseIndex, decisionNodes, decisionCap = -1;
@@ -249,6 +250,7 @@ public sealed class NpcTurnRunner
         fallbackNodes = turnNodes >= 100 ? Math.Min(16, turnNodes / 20) : 0;
         scheduler = new NodeScheduler(turnNodes - fallbackNodes);
         actions = pauseIndex = 0;
+        retryCurrent = false;
         syncedOffloadOwnerNodes = syncedOffloadValidationNodes = 0;
         SearchMilliseconds = FreezeSearchMilliseconds = CoveredSearchMilliseconds = ArtificialDelayMilliseconds = MaxSliceMilliseconds = 0;
         ClockCut = IdleTimedOut = false; job = null; decision = null;
@@ -388,7 +390,7 @@ public sealed class NpcTurnRunner
             slice = Math.Max(1, slice);
             SearchFrames++; lastSlice = slice;
         }
-        bool selectingFallback = false;
+        bool selectingFallback = false, retry = false;
         int fallbackBefore = fallbackNodes;
         Func<string, GoldenDecision> chooseFallback = reason => { selectingFallback = true; return fallback(reason); };
         if (job is INpcOffloadSearch offloadGap && offloadBilledUntil >= 0)
@@ -404,7 +406,10 @@ public sealed class NpcTurnRunner
         {
             if (job == null)
             {
-                current = context(); decisionNodes = scheduler.Nodes; decisionFallbackStart = fallbackNodes;
+                // A handoff changes pilots, but still owns the same action index and seed.
+                if (!retryCurrent) current = context();
+                retryCurrent = false;
+                decisionNodes = scheduler.Nodes; decisionFallbackStart = fallbackNodes;
                 decisionSearch = decisionFreeze = decisionSlice = 0; lethal = "unavailable"; reuse = false; lethalNodes = lethalWorkers = 0; lethalScheduler = null;
                 syncedOffloadOwnerNodes = syncedOffloadValidationNodes = 0;
                 decisionLimit = Math.Max(LateDecisionMilliseconds, TurnSearchBudgetMilliseconds - SearchMilliseconds);
@@ -646,7 +651,8 @@ public sealed class NpcTurnRunner
                 decisionExtended = false;
                 ThinkWallMilliseconds += Math.Max(0, clock() - thinkStarted);
                 Decisions--;
-                job = null;
+                // Charged still needs the failed job to account for its final worker interval.
+                retry = true;
             }
             else decision = chooseFallback(original.GetType().Name + ":" + original.Message);
             // Do not revisit a failed continuation on the next decision.
@@ -656,6 +662,7 @@ public sealed class NpcTurnRunner
         {
             double now = clock();
             double elapsed = Charged(start, now);
+            if (retry) { job = null; retryCurrent = true; }
             SearchMilliseconds += elapsed; decisionSearch += elapsed;
             if (decision == null && job is INpcOffloadSearch runningOffload)
             {

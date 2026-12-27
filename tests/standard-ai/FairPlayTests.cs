@@ -18,6 +18,28 @@ internal static class FairPlayTests
 {
     private const int Lines = 24;
 
+    internal static void UnsupportedBoard()
+    {
+        var deck = Matches.Decks["npc-hunter-face"];
+        var game = Matches.New(deck, deck, 997, 1, true);
+        var enemy = game.CurrentPlayer.Opponent;
+        int created = 0;
+        var pilot = new ClassicAiPilot((out string reason) => {
+            reason = null;
+            created++;
+            return StandardPlayer.Create(Lines);
+        }, 1, double.PositiveInfinity);
+        GoldenDecision Decide() => NeuralTwinWorker.Run(Matches.View(game, game.CurrentPlayer, 10), pilot);
+        if (Decide().Action == null || created != 1) throw new Exception("Expected the initial brain before Mayor");
+        var mayor = (SabberStoneCore.Model.Entities.Minion)Entity.FromCard(enemy, Cards.FromId("CORE_CFM_670"), zone: enemy.BoardZone);
+        try { Decide(); throw new Exception("Standard accepted an unsupported board"); }
+        catch (NeuralDecisionFailure error) when (error.Message == "a card without rules: CORE_CFM_670") { }
+        if (created != 1) throw new Exception("Unexpected reload before refusal");
+        enemy.SetasideZone.Add(enemy.BoardZone.Remove(mayor));
+        if (Decide().Action == null || created != 2) throw new Exception("Expected a fresh brain after Mayor");
+        Console.WriteLine("PASS Standard worker refuses Mayor and resumes after removal");
+    }
+
     private sealed class Seat
     {
         internal readonly StandardPlayer Player = StandardPlayer.Create(Lines);
