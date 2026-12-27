@@ -37,6 +37,10 @@ using var game = new PEReader(File.OpenRead(Path.Combine(gameReferences, "Assemb
 using var engine = new PEReader(File.OpenRead(Path.Combine(Path.GetDirectoryName(pluginPath), "SabberStoneCore.dll")));
 var gameMetadata = game.GetMetadataReader();
 var engineMetadata = engine.GetMetadataReader();
+var featCalls = Calls(plugin, pluginMetadata, Method(pluginMetadata, "NativeAchievements", "ClaimCell")).ToList();
+int refusePack = featCalls.IndexOf(("NativeJournal", "FinishPackFirst"));
+if (refusePack < 0 || featCalls.IndexOf(("FeatReveal", "Show")) <= refusePack)
+    throw new Exception("A pending pack must be handled before presenting feat rewards.");
 var signatures = new TypeNames();
 var versionConstant = gameMetadata.GetConstant(Field(gameMetadata, "Network", "CosmeticVersion").GetDefaultValue());
 var versionBlob = gameMetadata.GetBlobReader(versionConstant.Value);

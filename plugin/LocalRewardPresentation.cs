@@ -359,7 +359,7 @@ internal static class LocalRewardPresentation
         string achievementText = achievements.Count == 0 ? "" : "\n\nAchievements:\n"
             + (achievements.Count <= InlineAchievementDetailLimit ? achievements.Details
                 : achievements.Count + " achievement rewards saved.\n"
-                    + "Open Feats from the home screen to inspect every condition and exact reward.");
+                    + "Open Journal and select Feats to inspect every condition and exact reward.");
         return new LocalRewardSummary(header, reason + achievementText + progression, items, match.Track?.XpGained ?? 0);
     }
 

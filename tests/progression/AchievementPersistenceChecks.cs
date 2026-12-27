@@ -354,6 +354,16 @@ internal static class AchievementPersistenceChecks
             Check(profile.NextAchievementToast(match.Id)?.AchievementId == ids[1]
                 && profile.AcknowledgeAchievementToast(match.Id, ids[1]) && profile.PendingAchievementToast == null
                 && profile.UnclaimedFeatCount == 2, "Interrupted batch resumes with the next name. Neither toast claims a feat.");
+            profile.CommitChange(data => {
+                if (!data.UnopenedPacks.Any(p => p.PackType == FairPackRules.NewestSet))
+                    data.UnopenedPacks.Add(new LocalPackCount { PackType = FairPackRules.NewestSet, Count = 1 });
+                return true;
+            });
+            var pack = profile.BeginNativePack(FairPackRules.NewestSet);
+            byte[] pending = File.ReadAllBytes(path);
+            Check(!profile.ClaimFeat(ids[1]) && profile.UnclaimedFeatCount == 2 && pending.SequenceEqual(File.ReadAllBytes(path)),
+                "a pending pack prevents a feat payout without consuming the claim");
+            Check(profile.CompleteNativePackReveal(profile.PackSequence, pack.Cards.Select(card => card.Key)), "finish the pack before claiming");
             long gold = profile.Gold, dust = profile.DustBalance, packs = profile.UnopenedPacks;
             byte[] before = File.ReadAllBytes(path);
             LocalProfile.CommitFaultHook = phase => { if (phase == "replace") throw new IOException("feat claim fault"); };

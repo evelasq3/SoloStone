@@ -30,8 +30,7 @@ internal static class NativeJournal
     {
         if (Profile?.PackRevealPending == true)
         {
-            DialogManager.Get()?.ShowUniquePopup(new AlertPopup.PopupInfo { m_id = "SOLOSTONE_TRACK_PACK_PENDING", m_headerText = "Rewards Track",
-                m_text = "Finish opening your packs first.", m_responseDisplay = AlertPopup.ResponseDisplay.OK });
+            FinishPackFirst();
             return null;
         }
         if (Profile?.ClaimTrackCosmetic(level, skin, expectedOffer, out var paid) != true) return null;
@@ -41,6 +40,10 @@ internal static class NativeJournal
             catch (Exception error) { log?.LogWarning("REWARD_TRACK cosmetics: " + error.Message); }
         return paid;
     }
+
+    internal static void FinishPackFirst() =>
+        DialogManager.Get()?.ShowUniquePopup(new AlertPopup.PopupInfo { m_id = "SOLOSTONE_TRACK_PACK_PENDING", m_headerText = "Journal",
+            m_text = "Finish opening your packs first.", m_responseDisplay = AlertPopup.ResponseDisplay.OK });
 
     internal static void ShowBalances()
     {

@@ -1291,7 +1291,7 @@ var manyAchievementSummary = LocalRewardPresentation.Summary(new LocalMatchRecor
 });
 Check(manyAchievementSummary.Body.Contains("5 achievement rewards saved.", StringComparison.Ordinal)
     && manyAchievementSummary.Body.Contains(
-        "Open Feats from the home screen to inspect every condition and exact reward.", StringComparison.Ordinal)
+        "Open Journal and select Feats to inspect every condition and exact reward.", StringComparison.Ordinal)
     && !manyAchievementSummary.Body.Contains(LocalAchievementPresentation.Build(manyAchievementGrants).Details,
         StringComparison.Ordinal),
     "large achievement result stays readable and directs exact reward inspection to the browser");

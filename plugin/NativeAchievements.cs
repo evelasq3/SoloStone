@@ -194,6 +194,12 @@ internal static class NativeAchievements
                 ReleaseCell(cell);
                 return false;
             }
+            if (ownerProfile.PackRevealPending)
+            {
+                ReleaseCell(cell);
+                NativeJournal.FinishPackFirst();
+                return false;
+            }
             reveal = new FeatReveal(feat, cell, model);
             reveal.Show();
         }
