@@ -83,6 +83,20 @@ internal static class NeuralWorkerChecks
         Check(timedOut && overdue.Result == null && !overdue.IsDone,
             "a completed calculation beyond the watchdog is never a soft result");
 
+        foreach (var (hard, nominal) in new[] { (100d, 50d), (50d, double.PositiveInfinity) })
+        {
+            int expansions = 0;
+            var queued = Wrap(view, end, new Search(end, () => Interlocked.Increment(ref expansions)),
+                watchdogClock: () => Thread.CurrentThread.ManagedThreadId == main ? 0 : 50);
+            queued.StartOffload(hard, false, nominal);
+            Wait(() => !queued.OffloadRunning);
+            bool queueTimeout = false;
+            try { queued.PollOffload(); }
+            catch (BoundedOffloadTimeout) { queueTimeout = true; }
+            Check(queueTimeout && queued.WorkerOwnerNodes == 0 && expansions == 0,
+                "a bounded worker queued beyond either window cannot begin inference");
+        }
+
         using (var entered = new ManualResetEventSlim())
         using (var release = new ManualResetEventSlim())
         {

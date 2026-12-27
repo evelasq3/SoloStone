@@ -295,6 +295,12 @@ internal sealed class BackgroundDecisionJob : IGoldenDecisionJob, INpcThinkingCa
                             lock (boundedReservation)
                             {
                                 if (Volatile.Read(ref workerState) != StateRunning) break;
+                                // The work item may have waited in the queue for its entire window.
+                                if (clock() >= Math.Min(deadlineMs, nominalDeadlineMs))
+                                {
+                                    localPause = PauseDeadlineReached;
+                                    break;
+                                }
                                 Volatile.Write(ref workerOwnerNodes, localOwnerNodes + 1);
                             }
                         }
