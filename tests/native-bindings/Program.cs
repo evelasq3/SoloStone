@@ -69,6 +69,9 @@ if (!trackHooks.Contains("AccessTools.Method(typeof(NativeTrack), \"ApplyRewardT
 foreach (string caller in new[] { "DescribeNode", "RestorePendingNodes" })
     if (!Calls(plugin, pluginMetadata, Method(pluginMetadata, "NativeRewardTrack", caller)).Contains(("NativeRewardTrack", "ShowPending")))
         throw new Exception(caller + " must keep pending bonuses disabled and unchecked.");
+var claimCalls = Calls(plugin, pluginMetadata, Method(pluginMetadata, "NativeRewardTrack", "ClaimLocally"));
+if (!claimCalls.Contains(("DialogManager", "ShowUniquePopup")) || !claimCalls.Contains(("RewardTrackText", "PendingSummary")))
+    throw new Exception("Clicking an unchecked automatic bonus must explain why it is waiting.");
 RequireBooleanCall("NativeRewardTrack", "ShowPending", "set_IsClaimable", OpCodes.Ldc_I4_0);
 RequireBooleanCall("NativeRewardTrack", "ShowPending", "set_IsClaimed", OpCodes.Ldc_I4_0);
 if (!Calls(plugin, pluginMetadata, Method(pluginMetadata, "NativeRewardTrack", "ShowPending")).Contains(("RewardTrackText", "PendingSummary")))

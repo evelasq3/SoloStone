@@ -29,7 +29,7 @@ internal static class NativeRewardTrack
     private static Dictionary<int, TrackReward> cosmeticOffers = new Dictionary<int, TrackReward>();
     private static ConditionalWeakTable<RewardTrackNodeRewardsDataModel, TrackReward> displayedOffers =
         new ConditionalWeakTable<RewardTrackNodeRewardsDataModel, TrackReward>();
-    private static HashSet<int> pendingBonuses = new HashSet<int>();
+    private static Dictionary<int, string> pendingBonuses = new Dictionary<int, string>();
 
     internal static Func<TrackView> Source;
     internal static Func<int, TrackReward> Claimer;
@@ -110,7 +110,7 @@ internal static class NativeRewardTrack
             Add(GameDbf.RewardTrackLevel, row, LevelIds + level.Level);
         }
         cosmeticOffers = view.Levels.Where(level => level.Cosmetic != null).ToDictionary(level => level.Level, level => level.Cosmetic);
-        pendingBonuses = new HashSet<int>(view.Levels.Where(level => level.AutomaticPending).Select(level => level.Level));
+        pendingBonuses = view.Levels.Where(level => level.AutomaticPending).ToDictionary(level => level.Level, level => level.Reward.Text);
         var bonus = view.Levels.SelectMany(level => new[] { level.Cosmetic, level.Reward }).FirstOrDefault(reward => reward?.RandomCard != null);
         bonusSummary = bonus == null ? null : RewardTrackText.BonusSummary(bonus, view.LastListedLevel);
         lastListed = view.LastListedLevel;
@@ -213,7 +213,14 @@ internal static class NativeRewardTrack
                     return false;
                 }
             }
-            else if (node.PaidType != RewardTrackPaidType.RTPT_FREE || pendingBonuses.Contains(node.Level) || (paid = Claimer?.Invoke(node.Level)) == null)
+            // The client routes an earned, unchecked node to ClaimReward even with IsClaimable off.
+            else if (node.PaidType == RewardTrackPaidType.RTPT_FREE && pendingBonuses.TryGetValue(node.Level, out var reason))
+            {
+                DialogManager.Get()?.ShowUniquePopup(new AlertPopup.PopupInfo { m_id = "SOLOSTONE_TRACK_WAITING",
+                    m_headerText = RewardTrackText.PendingSummary(node.Level), m_text = reason, m_responseDisplay = AlertPopup.ResponseDisplay.OK });
+                return false;
+            }
+            else if (node.PaidType != RewardTrackPaidType.RTPT_FREE || (paid = Claimer?.Invoke(node.Level)) == null)
                 return false;
             // Keep the open page's rows in place. The next refresh rebuilds them from the new collection.
             ApplyState(Source().ForJournal());
@@ -239,13 +246,13 @@ internal static class NativeRewardTrack
         for (int i = 0; i < nodes.Count; i++)
         {
             var free = nodes[i]?.FreeRewards;
-            if (free != null && pendingBonuses.Contains(free.Level)) ShowPending(free);
+            if (free != null && pendingBonuses.ContainsKey(free.Level)) ShowPending(free);
         }
     }
 
     private static void ShowPending(RewardTrackNodeRewardsDataModel node)
     {
-        // The list description explains the delay. ACKED suppresses the native claim prompt.
+        // Keep the native preview title separate from the list description.
         node.Summary = RewardTrackText.PendingSummary(node.Level);
         node.IsClaimed = false;
         node.IsClaimable = false;
@@ -262,7 +269,7 @@ internal static class NativeRewardTrack
         }
         // Past the listed levels the client words every reward as an amount of gold.
         if (__result.Level <= lastListed) return;
-        if (__result.PaidType == RewardTrackPaidType.RTPT_FREE && pendingBonuses.Contains(__result.Level))
+        if (__result.PaidType == RewardTrackPaidType.RTPT_FREE && pendingBonuses.ContainsKey(__result.Level))
             ShowPending(__result);
         else if (__result.Items?.Items?.FirstOrDefault()?.ItemType == RewardItemType.RANDOM_CARD)
             __result.Summary = bonusSummary;
