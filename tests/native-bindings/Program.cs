@@ -84,6 +84,9 @@ var opponentChoose = Calls(plugin, pluginMetadata, Method(pluginMetadata, "Nativ
 int resolveOpponent = opponentChoose.IndexOf(("LocalLadder", "ResolveCasualOpponent"));
 if (resolveOpponent < 0 || opponentChoose.IndexOf(("NativeCasualOpponentUI", "ClearDeck")) <= resolveOpponent)
     throw new Exception("An unavailable dragged deck must not replace an existing valid choice.");
+var labelCalls = Calls(plugin, pluginMetadata, Method(pluginMetadata, "NativeCasualOpponentUI", "Label")).ToList();
+if (!labelCalls.Contains(("NativeDeckRecord", "TextRect")) || !labelCalls.Contains(("CasualPickerLayout", "LabelScale")))
+    throw new Exception("Fit the opponent name from its rendered screen width.");
 var casualDrag = Method(pluginMetadata, "NativeCasualOpponentUI", "UpdateInput");
 if (!IlCalls.Calls(plugin.GetMethodBody(casualDrag.RelativeVirtualAddress).GetILBytes(), pluginMetadata)
     .Contains("PegUI.RemoveAsMouseDownElement"))

@@ -358,7 +358,7 @@ internal static class NativeCasualOpponentUI
             if (tip >= 0) strengthText += LocalUiText.Format("picker.opponent-suggestion", " · Suggested {0}", tip);
             if (playVisible) Label(ref strengthLabel, ref previousStrengthLabel, name, strengthText, 181, .72f);
             if (strengthLabel != null && strengthLabel.gameObject.activeSelf != playVisible) strengthLabel.gameObject.SetActive(playVisible);
-            Label(ref slotLabel, ref previousSlotLabel, name, deckText, CasualPickerLayout.SlotY, .73f);
+            Label(ref slotLabel, ref previousSlotLabel, name, deckText, CasualPickerLayout.SlotY, chosenName == null ? .73f : .65f);
         }
     }
 
@@ -371,6 +371,7 @@ internal static class NativeCasualOpponentUI
     }
 
     private static float slotTextWidth;
+    private static int slotMeasurements;
 
     private static void Label(ref Component label, ref string previous, Component source, string text, float y, float scale)
     {
@@ -396,14 +397,19 @@ internal static class NativeCasualOpponentUI
         {
             ProfileFormKit.SetColor(label, new Color(.97f, .88f, .65f));
             ProfileFormKit.SetText(label, text); ProfileFormKit.UpdateNow(label); previous = text;
-            if (label == slotLabel)
-            {
-                slotTextWidth = ProfileFormKit.Span(label.gameObject, camera.transform.right, out float left, out float right, includeText: true)
-                    ? (right - left) / label.transform.lossyScale.x : 0;
-            }
+            if (label == slotLabel) { slotTextWidth = 0; slotMeasurements = 3; }
         }
-        if (label == slotLabel)
-            label.transform.localScale *= CasualPickerLayout.LabelScale(slotTextWidth * label.transform.localScale.x);
+        if (label != slotLabel) return;
+        // UberText can still show the previous mesh when SetText returns. Sample the
+        // next frames too, in the same screen units as the frame, then reuse the fit.
+        if (slotMeasurements > 0)
+        {
+            slotMeasurements--;
+            var rect = NativeDeckRecord.TextRect(label);
+            if (rect.HasValue && label.transform.localScale.x > 0)
+                slotTextWidth = rect.Value.Width / unit / label.transform.localScale.x;
+        }
+        label.transform.localScale *= CasualPickerLayout.LabelScale(slotTextWidth * label.transform.localScale.x);
     }
 
     private static void UpdateInput()
