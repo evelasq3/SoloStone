@@ -21,6 +21,7 @@ internal static class CardPowerWiringProof
             ["JAIL_303"] = "JAIL_303e",
             ["LOOT_161"] = "LOOT_161e",
             ["TLC_603"] = "TLC_603e",
+            ["TOY_830"] = "TOY_830e",
             ["TRL_409"] = "TRL_409e"
         };
         var cards = Cards.All.ToArray();
@@ -93,6 +94,28 @@ internal static class CardPowerWiringProof
     {
         var game = QuestLifecycleProof.Fixture();
         var p = game.Player1;
+        if (cardId == "TOY_830")
+        {
+            var bodyToy = (Minion)Play(game, p, cardId);
+            var chosen = new List<Card>();
+            while (p.Choice != null && chosen.Count < 3)
+            {
+                int choiceId = p.Choice.Choices[0];
+                chosen.Add(game.IdEntityDic[choiceId].Card);
+                PlayerDecisionProof.Answer(game, choiceId);
+            }
+            var att = game.IdEntityDic.Values.OfType<Enchantment>().Single(e => e.Card.Id == attachmentId);
+            Core2026Proof.Check(att.Target == bodyToy && att.Creator == bodyToy && bodyToy.AppliedEnchantments.Contains(att),
+                cardId + " attaches its payload Deathrattle to the Battlecry minion");
+            var entries = PayloadRules.Entries(att, 104641).ToArray();
+            Core2026Proof.Check(chosen.Count == 3 && entries.Select(e => e.Card).SequenceEqual(chosen),
+                cardId + " Battlecry captures the intended payload");
+            Kill(game, bodyToy);
+            Core2026Proof.Check(p.BoardZone.Count == 1 && p.BoardZone[0].Card == chosen[0]
+                && p.BoardZone[0].AppliedEnchantments.Any(e => e.Card.Id == attachmentId),
+                cardId + " Deathrattle executes the installed payload");
+            return;
+        }
         IPlayable payload = cardId switch
         {
             "BT_126" => Summon(p, "CS2_182"),

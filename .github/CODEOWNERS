@@ -1,6 +1,9 @@
-# Who reviews changes to what judges every other change. ADVISORY until there is a second maintainer: with one writer, "Require
-# review from Code Owners" would deadlock (a solo owner cannot approve their own PR), so that setting stays off. Keep this file in
-# the tree and covered by itself.
+# Repository-wide default: @KeyStarr reviews every PR to main while client-tier tests and releases stay on the owner's machine.
+# Later rules override earlier ones, so specific folders can be delegated to collaborators over time while keeping the sensitive
+# scanner, workflow, and staging paths pinned to @KeyStarr below.
+*                                @KeyStarr
+
+# Sensitive paths: what judges, scans, or stages every other change. Keep this file covered by itself.
 /.github/                        @KeyStarr
 /tools/release_scan.py           @KeyStarr
 /tools/release_scan.public.json  @KeyStarr

@@ -1933,7 +1933,7 @@ namespace SabberStoneCore.CardSets
 				PowerTask = ComplexTask.Create(
 					new RitualTask(),
 					new ConditionTask(EntityType.SOURCE, LegacyPoweredUpRules.CthunAttackTen),
-					new FlagTask(true, new SummonTask("OG_131", SummonSide.RIGHT)))
+					new FlagTask(true, new SummonTask("OG_319", SummonSide.RIGHT)))
 			}));
 
 			// --------------------------------------- MINION - NEUTRAL
@@ -2302,8 +2302,17 @@ namespace SabberStoneCore.CardSets
 				PowerTask = ComplexTask.Create(
 					new RitualTask(2),
 					new ConditionTask(EntityType.SOURCE, SelfCondition.IsCthunDead),
-					new FlagTask(true, new AddCardTo("OG_280", EntityType.DECK)))
-			}));
+					new FlagTask(true, new CustomTask((g, c, s, t, stack) =>
+					{
+						var ogCthun = Cards.FromId("OG_280");
+						var cthunCard = g.HistoryFacts.Query.FriendlyDeaths(c.Id)
+							.Where(d => d.DefinitionKnown && d.Definition.ReadDefinition().IsSameCardAs(ogCthun))
+							.Select(d => d.Definition.ReadDefinition())
+							.LastOrDefault() ?? ogCthun;
+						var copy = Entity.FromCard(c, cthunCard, new EntityData { [GameTag.DISPLAYED_CREATOR] = s.Id });
+						Generic.ShuffleIntoDeck(c, s, copy, revealGenerated: true);
+					})))
+			}) { Configure = card => card.ConsumesHistory = true });
 
 			// --------------------------------------- MINION - NEUTRAL
 			// [OG_256] Spawn of N'Zoth - COST:3 [ATK:2/HP:2]

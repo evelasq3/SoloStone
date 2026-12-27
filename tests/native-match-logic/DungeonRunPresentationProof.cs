@@ -108,7 +108,8 @@ internal static class DungeonRunPresentationProof
             Check(PoweredUp.IsMet(emperor) == (bonus >= 4), "Twin Emperor activates at 10 Attack");
         }
         Play(game, emperor);
-        Check(player.BoardZone.Count(card => card.Card.Id == "OG_131") == 2, "an empowered emperor summons its twin");
+        Check(player.BoardZone.Count(card => card.Card.Id == "OG_131") == 1
+            && player.BoardZone.Count(card => card.Card.Id == "OG_319") == 1, "an empowered Vek'lor summons Vek'nilash");
         Console.WriteLine("PASS #486/#487 engine: three Elder triggers, C'Thun at 9/10/11, Twin Emperor outcome");
     }
 

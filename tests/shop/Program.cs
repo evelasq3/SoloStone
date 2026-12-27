@@ -86,7 +86,7 @@ try {
     Check(FairPackRules.PackTypes.SequenceEqual(expectedTypes), "pack types come from active pool");
     Check(FairPackRules.PackTypes.Count(type => type != FairPackRules.Classic && !FairPackRules.IsWildPackType(type)) == 6 && FairPackRules.NewestSet == LocalCardCatalog.ActiveMetaNewestSet,
         "STANDARD plus five pre-BE sets and newest set agree with pool policy");
-    foreach (var booster in new[] { ("STANDARD", 713), ("WILD", 714), ("BLACK_TEMPLE", 423), ("DRAGONS", 347), ("ULDUM", 128),
+    foreach (var booster in new[] { ("STANDARD", 713), ("WILD", 714), ("DARKMOON_FAIRE", 616), ("BLACK_TEMPLE", 423), ("DRAGONS", 347), ("ULDUM", 128),
         ("DALARAN", 49), ("TROLL", 40), ("BOOMSDAY", 38), ("GILNEAS", 31), ("LOOTAPALOOZA", 30), ("ICECROWN", 21),
         ("UNGORO", 20), ("GANGS", 19), ("OG", 11), ("TGT", 10), ("GVG", 9),
         ("EMERALD_DREAM", 975), ("THE_LOST_CITY", 982), ("TIME_TRAVEL", 989), ("CATACLYSM", 1030), ("ESCAPEFROM_VIOLET_HOLD", 1047) })

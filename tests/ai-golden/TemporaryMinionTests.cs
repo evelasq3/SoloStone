@@ -181,6 +181,17 @@ public static class TemporaryMinionTests
             "conditional expiry must retain uncertain board value");
     }
 
+    public static void TestDoomedMinionLosesTemporaryAttackCreditOnce()
+    {
+        var game = Fixture(); var body = Board(game, true, "CS2_200", true);
+        foreach (var id in new[] { "CS2_063e", "CS2_045e" })
+            new AddEnchantmentTask(id, EntityType.TARGET).Process(game, game.Player1, body, body);
+        var evaluator = new DeckPlanEvaluator(DeckPlans.DragonWarrior) { ZeroDoomed = true };
+        var state = View(game); double resistance = evaluator.Resistance(state.Facts);
+        Check(state.Facts.Own.Board.Single().Doomed && state.Facts.Own.Board.Single().Attack == 9, "doomed and buffed fixture");
+        Check(state.EndpointFailureValue(resistance, evaluator) == resistance, "a doomed body is already priced at zero");
+    }
+
     public static void TestCostExpiryProbeTracksLiveOverlaysWithoutAllocating()
     {
         var game = Fixture();

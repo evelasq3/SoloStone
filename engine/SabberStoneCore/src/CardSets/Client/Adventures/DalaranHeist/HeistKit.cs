@@ -170,16 +170,6 @@ namespace SabberStoneCore.CardSets.Client.Adventures.DalaranHeist
 			Generic.CompleteDraw(c, drawn);
 		}
 
-		internal static void RotateMinions(Controller c, IEntity source, bool thisWay)
-		{
-			var mine = thisWay ? c.BoardZone.FirstInteractable : c.BoardZone.LastInteractable;
-			var theirs = thisWay ? c.Opponent.BoardZone.LastInteractable : c.Opponent.BoardZone.FirstInteractable;
-			var moves = new List<(Minion Minion, int Position)>();
-			if (mine != null) moves.Add((mine, thisWay ? 0 : int.MaxValue));
-			if (theirs != null) moves.Add((theirs, thisWay ? int.MaxValue : 0));
-			SwitchSides(moves, source);
-		}
-
 		// ---------------------------------------------------------------- summoning
 
 		/// <summary>An effect summons <paramref name="random"/> different random Animal Companions (Huffer, Leokk, Misha).</summary>

@@ -313,8 +313,8 @@ namespace SoloStone
                 !long.TryParse(Scalar(node,"NextCustomDeckId"),out _))) return Bad("incomplete profile");
             scan.Count++;
             scan.MinVersion=scan.MinVersion==0?version:Math.Min(scan.MinVersion,version);
-            // Rewards Track previews wrote V30 and V31, which released payloads use without the track.
-            int requiredVersion=(version==30 || version==31) && HasRewardsTrackPreview(node)?32:version;
+            // Rewards Track previews wrote V30 through V32, which released payloads use without the track.
+            int requiredVersion=(version>=30 && version<=32) && HasRewardsTrackPreview(node)?33:version;
             scan.MaxVersion=Math.Max(scan.MaxVersion,requiredVersion);
             bool allDecks=node.SelectNodes("Purchases/*/RequestId").Cast<XmlNode>().Any(n=>(n.InnerText??"").StartsWith("sandbox:all-decks:",StringComparison.Ordinal));
             bool legendOne=node.SelectNodes("MilestoneCatchUp/Id").Cast<XmlNode>().Any(n=>string.Equals(n.InnerText,"creation:v1",StringComparison.Ordinal));

@@ -130,6 +130,10 @@ namespace SabberStoneCore.Kettle
 				});
 			}
 
+            foreach (PlayerTask forge in list.Where(p => p.PlayerTaskType == PlayerTaskType.FORGE_CARD))
+                result.PowerOptionList.Add(new PowerOption { OptionType = OptionType.POWER,
+                    MainOption = new PowerSubOption { EntityId = forge.Source.Id, PowerKeyword = (int)GameTag.FORGE, Targets = new List<int>() } });
+
             foreach (PlayerTask prepare in list.Where(p => p.PlayerTaskType == PlayerTaskType.PREPARE_CARD))
                 result.PowerOptionList.Add(new PowerOption { OptionType = OptionType.POWER,
                     MainOption = new PowerSubOption { EntityId = prepare.Source.Id, PowerKeyword = (int)GameTag.PREPARE } });
@@ -190,6 +194,28 @@ namespace SabberStoneCore.Kettle
                         PowerKeyword = Actions.QuestRules.IsRift(group.First().Source) ? 4089 : 0,
                         Targets = group.Where(task => task.ActionTarget != null).Select(task => task.ActionTarget.Id).Distinct().ToList() } });
 
+            foreach (var group in list.OfType<ActivateTitanTask>().GroupBy(t => t.Source.Id))
+            {
+                var option = new PowerOption { OptionType = OptionType.POWER,
+                    MainOption = new PowerSubOption { EntityId = group.Key } };
+                foreach (var ability in group.GroupBy(t => t.ChooseOne).OrderBy(g => g.Key))
+                {
+                    var actor = Actions.TitanRules.Actor((Minion)ability.First().Source,ability.Key);
+                    if (actor == null) continue;
+                    option.SubOptions.Add(new PowerSubOption { EntityId = actor.Id,
+                        Targets = ability.Where(t => t.ActionTarget != null).Select(t => t.ActionTarget.Id).Distinct().ToList() });
+                }
+                if (option.SubOptions.Count > 0) result.PowerOptionList.Add(option);
+            }
+            foreach (var launch in list.OfType<LaunchStarshipTask>())
+            {
+                var option = new PowerOption { OptionType = OptionType.POWER,
+                    MainOption = new PowerSubOption { EntityId = launch.Source.Id } };
+                var actor = Actions.StarshipRules.LaunchActor(launch.Source as Minion);
+                if (actor != null)
+                    option.SubOptions.Add(new PowerSubOption { EntityId = actor.Id, Targets = new List<int>() });
+                result.PowerOptionList.Add(option);
+            }
             foreach (var activation in list.OfType<ActivateOldGodTask>())
                 result.PowerOptionList.Add(new PowerOption { OptionType = OptionType.POWER,
                     MainOption = new PowerSubOption { EntityId = activation.Source.Id } });

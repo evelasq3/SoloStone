@@ -179,6 +179,7 @@ namespace SabberStoneCore.Model
 						case GameTag.SECRET:
 							IsSecret = true;
 							break;
+						case Actions.QuestRules.QuestlineTag when tag.TagValue != 0:
 						case GameTag.SIDEQUEST when tag.TagValue != 0:
 						case GameTag.QUEST:
 							IsQuest = true;
@@ -830,6 +831,16 @@ namespace SabberStoneCore.Model
 		/// </summary>
 		public int Overload { get; internal set; }
 
+		private static readonly Dictionary<int, Func<IPlayable, bool>> OverloadExemptions = new Dictionary<int, Func<IPlayable, bool>>();
+
+		/// <summary>Registers a predicate that waives this card's Overload when played (stored statically to keep Card's SnapshotCodec layout stable).</summary>
+		internal void ExemptOverloadWhen(Func<IPlayable, bool> predicate) => OverloadExemptions[AssetId] = predicate;
+
+		internal bool IsOverloadExempt(IPlayable source) => OverloadExemptions.TryGetValue(AssetId, out var predicate) && predicate(source);
+
+		/// <summary>True if this card is The Coin or another Coin printing (including legacy XML definitions predating tag 2088).</summary>
+		internal bool IsCoinCard => this[(GameTag)2088] == 1 || AssetId == 1746 || AssetId == 58596;
+
 		/// <summary>
 		/// Returns to which multi class group this card belongs.
 		/// <see cref="MultiClassGroup"/>
@@ -931,6 +942,9 @@ namespace SabberStoneCore.Model
 		/// <returns><c>true</c> if the proposed target is valid, <c>false</c> otherwise.</returns>
 		public bool TargetingRequirements(in Controller c, in ICharacter target)
 		{
+			if (Type == CardType.SPELL && target is Hero && Actions.LichKingTargetRules.BlocksHero(c))
+                return false;
+
 			if (target is Minion dormant && dormant.Untouchable)
 				return false;
 

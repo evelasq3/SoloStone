@@ -64,6 +64,30 @@ namespace SabberStoneCore.Actions
             if (refill) card.NativeTags.Remove(GameTag.TAG_SCRIPT_DATA_NUM_1);
         }
 
+        /// <summary>Swap two physical cards belonging to one controller. The board departure resets
+        /// enchantments and aura subscriptions; the incoming deck card retains its original state.</summary>
+        public static bool ExchangeBoardAndDeck(Minion outgoing, Minion incoming, IEntity source)
+        {
+            if (outgoing == null || incoming == null || outgoing.Controller != incoming.Controller ||
+                outgoing.Zone != outgoing.Controller.BoardZone || incoming.Zone != incoming.Controller.DeckZone ||
+                outgoing.IsDead || outgoing.IsDormant || outgoing.Untouchable || CoopRules.LockedOnBoard(outgoing.Game, outgoing)) return false;
+            var owner = outgoing.Controller; var game = owner.Game;
+            int boardPosition = outgoing.ZonePosition;
+            int deckPosition = owner.DeckZone.ToList().IndexOf(incoming);
+            if (deckPosition < 0) return false;
+            owner.DeckZone.Remove(incoming);
+            owner.BoardZone.Remove(outgoing);
+            outgoing.Reset();
+            if (game.History) {
+                game.PowerHistory.Add(PowerHistoryBuilder.TagChange(outgoing.Id, GameTag.ZONE_POSITION, 0));
+                game.PowerHistory.Add(PowerHistoryBuilder.HideEntity(outgoing.Id, Zone.DECK));
+            }
+            owner.DeckZone.Add(outgoing, Math.Min(deckPosition, owner.DeckZone.Count));
+            Generic.SummonBlock(game, incoming, boardPosition, source);
+            game.AuraUpdate();
+            return true;
+        }
+
         public static bool ExchangeBoardAndHand(Minion outgoing, Minion incoming)
         {
             if (outgoing == null || incoming == null || outgoing.Game != incoming.Game || outgoing.Controller == incoming.Controller

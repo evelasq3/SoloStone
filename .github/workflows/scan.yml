@@ -16,8 +16,8 @@
 #   tree:    every file of the head (or of the pushed commit), strict rules, against the public rules
 #   commits: messages and the blobs each new commit introduces (a hit an older commit adds still fails after a later commit
 #            removes it; a link or a nested repository is reported here); outside contributors' identities are not checked
-# Keep .github/CODEOWNERS covering .github/**, tools/release_scan*, tools/privacy_scan.py and installer/stage.py (advisory until
-# there is a second maintainer).
+# Keep .github/CODEOWNERS covering .github/**, tools/release_scan*, tools/privacy_scan.py and installer/stage.py (enforced via
+# the `main` ruleset's "Require review from Code Owners" setting).
 name: scan
 
 on:

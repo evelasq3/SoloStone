@@ -81,7 +81,7 @@ public static class LocalBot
             return DamageScore(target, enemy, 1) - 8;
         }
 #if ENGINE_SOURCE
-        if (task is ActivateOldGodTask) return 30;
+        if (task is ActivateOldGodTask || task is ActivateTitanTask || task is LaunchStarshipTask) return 30;
         if (task.PlayerTaskType == PlayerTaskType.ACTIVATE_LOCATION)
         {
             if (id == "TLC_446t1") return 45.0 - task.ActionTarget.Cost;

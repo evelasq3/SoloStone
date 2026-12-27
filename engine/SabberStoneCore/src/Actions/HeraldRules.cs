@@ -173,7 +173,7 @@ namespace SabberStoneCore.Actions
                 if (candidates.Length == 0) return;
                 var victim = candidates[source.Game.Random.Next(candidates.Length)];
                 source.Game.OnRandomHappened(true);
-                if (!DrawReplacementRules.DestroyOffboard(victim)) owner.Opponent.GraveyardZone.Add(owner.Opponent.DeckZone.Remove(victim));
+                DrawReplacementRules.DestroyOffboardCard(victim, source);
             }
             else
             {

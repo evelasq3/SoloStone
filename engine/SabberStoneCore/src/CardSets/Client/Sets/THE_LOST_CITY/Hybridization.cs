@@ -25,8 +25,8 @@ namespace SabberStoneCore.CardSets.Client.Sets
                     if (candidates.Length == 0) continue;
                     var drawn = candidates[g.Random.Next(candidates.Length)];
                     if (candidates.Length > 1) g.OnRandomHappened(true);
-                    Generic.Draw(c, drawn);
-                    if (drawn.Zone == c.HandZone) captured.Add((Playable)drawn);
+                    drawn = Generic.Draw(c, drawn);
+                    if (drawn != null && drawn.Zone == c.HandZone) captured.Add((Playable)drawn);
                 }
                 // Only this effect's surviving recipients, never a later hand scan.
                 int repeats = kindred ? KindredRules.BeginMatchedClause((IPlayable)s) : 0;

@@ -17,6 +17,7 @@ internal static class NativePowerSource
 {
     private static ManualLogSource log;
     private static bool logged;
+    private static Option TargetFrameRate => ClientEnum.Named<Option>(nameof(Option.GFX_TARGET_FRAME_RATE));
 
     // Deck host: the AC spoof plus the rate restore. Any host running a Phone/Tablet layout: the rate restore only.
     internal static void Initialize(Harmony harmony, ManualLogSource logger, bool deckHost, bool touchUiActive)
@@ -42,7 +43,7 @@ internal static class NativePowerSource
 
     private static void RememberRate()
     {
-        try { savedRate = Options.Get().HasOption(Option.GFX_TARGET_FRAME_RATE) ? Options.Get().GetInt(Option.GFX_TARGET_FRAME_RATE) : 0; }
+        try { savedRate = Options.Get().HasOption(TargetFrameRate) ? Options.Get().GetInt(TargetFrameRate) : 0; }
         catch { savedRate = 0; }
     }
 
@@ -50,10 +51,10 @@ internal static class NativePowerSource
     {
         try
         {
-            int now = Options.Get().GetInt(Option.GFX_TARGET_FRAME_RATE), restore = HandheldPolicy.RateToRestore(savedRate, now);
+            int now = Options.Get().GetInt(TargetFrameRate), restore = HandheldPolicy.RateToRestore(savedRate, now);
             if (restore == 0) return;
             log?.LogWarning("FRAME_RATE native start-up lowered the saved " + restore + " to " + now + "; restoring it");
-            Options.Get().SetInt(Option.GFX_TARGET_FRAME_RATE, restore);
+            Options.Get().SetInt(TargetFrameRate, restore);
             Application.targetFrameRate = restore;
         }
         catch (Exception error) { log?.LogWarning("FRAME_RATE restore: " + error.Message); }

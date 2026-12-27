@@ -37,7 +37,11 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 			foreach (IPlayable p in IncludeTask.GetEntities(Type, in controller, source, target, stack?.Playables))
 			{
                 if (p.Card.IsSecret && p.Zone == p.Controller.GraveyardZone) continue;
-                if (_destroy && Actions.DrawReplacementRules.DestroyOffboard(p)) continue;
+                if (_destroy && (p.Zone == p.Controller.HandZone || p.Zone == p.Controller.DeckZone))
+                {
+                    Actions.DrawReplacementRules.DestroyOffboardCard(p, source);
+                    continue;
+                }
 				p.Controller.GraveyardZone.Add(p.Zone.Remove(p));
 				if (p.Card.IsSecret && p[GameTag.REVEALED] == 1)
 					game.TriggerManager.OnSecretRevealedTrigger(p);

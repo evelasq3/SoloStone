@@ -1,0 +1,73 @@
+id	class	reason	inventory	name
+NX2_002	N	unconditional play, triggered effect or static token	existing	Spectral Trainee
+NX2_011	N	unconditional play, triggered effect or static token	existing	Life from Death
+NX2_011t	N	unconditional play, triggered effect or static token	existing	Life from Death
+NX2_012	N	unconditional play, triggered effect or static token	existing	Rake
+NX2_012e	N	unconditional play, triggered effect or static token	existing	Rake
+NX2_014	N	unconditional play, triggered effect or static token	existing	Trinket Tracker
+NX2_018	N	unconditional play, triggered effect or static token	existing	Rotting Necromancer
+NX2_019	N	unconditional play, triggered effect or static token	existing	Mind Sear
+NX2_020	N	unconditional play, triggered effect or static token	existing	Cannibalize
+NX2_021	G	Manathirst	existing	Knight of the Dead
+RLK_116	G	friendly Undead died after last own turn	existing	Necrotic Mortician
+RLK_120	N	unconditional play, triggered effect or static token	existing	Meat Grinder
+RLK_121	N	unconditional play, triggered effect or static token	existing	Acolyte of Death
+RLK_225	N	unconditional play, triggered effect or static token	existing	Blightfang
+RLK_225e	N	unconditional play, triggered effect or static token	existing	Plagued
+RLK_506	G	Corpse and physical board space	existing	Boneguard Commander
+RLK_542	N	unconditional play, triggered effect or static token	existing	Arcsplitter
+RLK_543	N	unconditional play, triggered effect or static token	existing	Magister's Apprentice
+RLK_544	N	unconditional play, triggered effect or static token	existing	Arcane Defenders
+RLK_544t	N	unconditional play, triggered effect or static token	existing	Golem Guardian
+RLK_548	N	unconditional play, triggered effect or static token	existing	Arcane Wyrm
+RLK_650	N	unconditional play, triggered effect or static token	existing	Lingering Zombie
+RLK_650t	N	unconditional play, triggered effect or static token	existing	Disarmed Zombie
+RLK_650t2	N	unconditional play, triggered effect or static token	existing	Unarmed Zombie
+RLK_651	N	unconditional play, triggered effect or static token	existing	Crypt Keeper
+RLK_652	N	unconditional play, triggered effect or static token	existing	Unending Swarm
+RLK_654	N	unconditional play, triggered effect or static token	existing	Beetlemancy
+RLK_654a	N	unconditional play, triggered effect or static token	existing	Beetle Juice
+RLK_654b	N	unconditional play, triggered effect or static token	existing	Bug Snacks
+RLK_654t	N	unconditional play, triggered effect or static token	existing	Beetle
+RLK_655	N	unconditional play, triggered effect or static token	existing	Wither
+RLK_655e	N	unconditional play, triggered effect or static token	existing	Withered
+RLK_655e2	N	unconditional play, triggered effect or static token	existing	Life Siphon
+RLK_655e2a	N	unconditional play, triggered effect or static token	existing	Life Siphon
+RLK_655e2b	N	unconditional play, triggered effect or static token	existing	Life Siphon
+RLK_655ea	N	unconditional play, triggered effect or static token	existing	Withered
+RLK_655eb	N	unconditional play, triggered effect or static token	existing	Withered
+RLK_656	N	unconditional play, triggered effect or static token	existing	Chitinous Plating
+RLK_656e	N	unconditional play, triggered effect or static token	existing	Molting
+RLK_657	N	unconditional play, triggered effect or static token	existing	Underking
+RLK_658	N	unconditional play, triggered effect or static token	existing	Elder Nadox
+RLK_658e	N	unconditional play, triggered effect or static token	existing	Might of Nadox
+RLK_706	N	unconditional play, triggered effect or static token	existing	Alexandros Mograine
+RLK_804	G	Manathirst	existing	Conjured Arrow
+RLK_812	N	unconditional play, triggered effect or static token	existing	Animate Dead
+RLK_813	N	unconditional play, triggered effect or static token	existing	Bonecaller
+RLK_814	G	holds Shadow spell	existing	Crystalsmith Cultist
+RLK_818	N	unconditional play, triggered effect or static token	existing	Ricochet Shot
+RLK_819	N	unconditional play, triggered effect or static token	existing	Eversong Portal
+RLK_819t	N	unconditional play, triggered effect or static token	existing	Eversong Lynx
+RLK_820	N	unconditional play, triggered effect or static token	existing	Halduron Brightwing
+RLK_826	N	unconditional play, triggered effect or static token	existing	Silvermoon Farstrider
+RLK_826e	N	unconditional play, triggered effect or static token	existing	Silvermoon Farstrider Spellpower
+RLK_827	N	unconditional play, triggered effect or static token	existing	Keeneye Spotter
+RLK_827e	N	unconditional play, triggered effect or static token	existing	Hunter's Mark
+RLK_828	N	unconditional play, triggered effect or static token	existing	Hope of Quel'Thalas
+RLK_828e	N	unconditional play, triggered effect or static token	existing	Light of the Sunwell
+RLK_843	G	Manathirst	existing	Arcane Bolt
+RLK_845	N	unconditional play, triggered effect or static token	existing	Mind Eater
+RLK_916	G	holds Dragon	existing	Daring Drake
+RLK_916e	N	unconditional play, triggered effect or static token	existing	Bravery
+RLK_918	N	unconditional play, triggered effect or static token	existing	For Quel'Thalas!
+RLK_918e	N	unconditional play, triggered effect or static token	existing	For Quel'Thalas!
+RLK_918e2	N	unconditional play, triggered effect or static token	existing	For Quel'Thalas!
+RLK_921	N	unconditional play, triggered effect or static token	existing	Sanguine Soldier
+RLK_922	N	unconditional play, triggered effect or static token	existing	Seal of Blood
+RLK_922e	N	unconditional play, triggered effect or static token	existing	Blood Seal
+RLK_923	G	Manathirst	existing	Feast and Famine
+RLK_923e1	N	unconditional play, triggered effect or static token	existing	Feast
+RLK_923e3	N	unconditional play, triggered effect or static token	existing	Famine
+RLK_924	N	unconditional play, triggered effect or static token	existing	Blood Matriarch Liadrin
+RLK_924e	N	unconditional play, triggered effect or static token	existing	Annointed in Blood

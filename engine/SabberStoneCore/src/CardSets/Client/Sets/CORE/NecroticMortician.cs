@@ -26,8 +26,6 @@ namespace SabberStoneCore.CardSets.Client.Sets
                 if(Condition((IPlayable)s)) new EffectContext(g,c.Id,s.Id,stack:stack).Discover(CoreHistoryExtPools.Unholy(),recipeDbfId:111328);
             }) };
         }
-        private static bool Condition(IPlayable source)=>source.Game.HistoryFacts.Query.Deaths(
-                source.Game.HistoryFacts.Query.SincePreviousTurnEnded(source.Controller.Id))
-            .Any(f=>f.ControllerId==source.Controller.Id && (f.Races.Contains(Race.UNDEAD)||f.Races.Contains(Race.ALL)));
+        private static bool Condition(IPlayable source)=>UndeadDeathRules.Satisfied(source);
     }
 }

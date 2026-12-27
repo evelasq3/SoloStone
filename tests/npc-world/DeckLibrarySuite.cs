@@ -68,6 +68,7 @@ internal static class DeckLibrarySuite
 
         Program.Require(DeckPlans.All.All(p => p.Holds.All(h => h.Condition != HoldCondition.AoeWideBoard)), "golden plans unchanged (no AoE hold)");
         Classifier();
+        BurnReserve(library);
         Casual();
         Golden(library);
         Seams(library);
@@ -114,6 +115,19 @@ internal static class DeckLibrarySuite
     }
 
     // Builds, active-meta cards only, BE window admissions allowed, and a usable derived plan (ranked and casual libraries alike).
+    // A combo deck that can win with burn reserves each spell it can aim at the hero: no Secret, no minion-only damage.
+    private static void BurnReserve(NpcDeckLibrary library)
+    {
+        string Reserved(NpcDeckEntry deck) => string.Join(" ", AutoDeckPlan.Derive(deck).Holds.Where(h => h.Condition == HoldCondition.BurnReserve)
+            .Select(h => string.Join(",", h.CardIds) + "=" + h.Bonus).OrderBy(x => x, StringComparer.Ordinal));
+        var wild = NpcDeckLibrary.Parse(Program.Data("wild-decks-v1.json")).Find("npc-wild-outland-spell-mage");
+        Program.Require(wild.Cards.Any(c => c.Id == "CORE_LOOT_101") && Reserved(wild) == "CORE_CS2_024=3 CORE_CS2_029=6",
+            "a combo burn deck reserves its face burn, not Explosive Runes: " + Reserved(wild));
+        Program.Require(library.Decks.Where(d => d.Admitted && d.Tags.Archetype != DeckArchetype.Combo).All(d => Reserved(d) == ""), "only combo decks reserve burn");
+        bool Face(string id) => CardRoleClassifier.IsFaceBurn(CardRoleClassifier.Classify(id));
+        Program.Require(Face("EX1_279") && Face("CS2_024") && Face("CS2_031"), "Pyroblast, Frostbolt and Ice Lance reach the hero");
+        Program.Require(!Face("CATA_303") && !Face("EX1_007"), "minion-only damage and minions are not face burn");
+    }
     private static void Playable(NpcDeckEntry entry)
     {
         foreach (var id in new[] { "BE_036", "BE_EVENT_100", "BE_EVENT_101", "BE_EVENT_102" })

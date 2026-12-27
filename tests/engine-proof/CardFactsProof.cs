@@ -60,7 +60,7 @@ internal static class CardFactsProof
         int fromExport = ClientRowsFromExport(baseCards, facts, drift.RootElement, export);
         var expected = ClientOverlay.AddTo(baseCards, xmlOverlay);
         var actual = ClientOverlay.AddTo(facts.Cards.Select(e => CardLoader.Build(e, false)).ToArray(), facts.Overlay);
-        Check(expected.Length == 8333 + 9118 && actual.Length == expected.Length, "card count " + actual.Length);
+        Check(expected.Length == 8333 + 9120 && actual.Length == expected.Length, "card count " + actual.Length);
         var differences = new List<string>();
         for (int i = 0; i < expected.Length; i++) Compare(expected[i], actual[i], differences);
         CheckEmpty(differences, "base and overlay cards");
@@ -264,7 +264,7 @@ internal static class CardFactsProof
             Check(hash.GetString() == actual, "text hash: " + row.GetProperty("id").GetString());
             hashed++;
         }
-        Check(hashed == 6916 + 9126, "text hash count " + hashed);
+        Check(hashed == 6916 + 9128, "text hash count " + hashed);
     }
 
     // Guard against a comparison that cannot fail: each mutation must be seen.

@@ -15456,5 +15456,7 @@
 "YOP_035":["6d18f214","Só pode receber 1 de dano por vez."],
 "Yod_026e":["9e53c7c5","Ataque aumentado."],
 "bar_079t10c":["fe28c516","<b>Grito de Guerra:</b>\nConceda +4/+4 aos seus outros lacaios."],
-"DS1_188e":["2ae1a627","Seu herói fica <b>Imune</b> enquanto ataca."]
+"DS1_188e":["2ae1a627","Seu herói fica <b>Imune</b> enquanto ataca."],
+"CS2_058":["5c4e9bbe","No final do seu turno, conceda +1 de Ataque a outro lacaio aliado."],
+"CS2_058e":["0639b73f","+1 de Ataque."]
 }}

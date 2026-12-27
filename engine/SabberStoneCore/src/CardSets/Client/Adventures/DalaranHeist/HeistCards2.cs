@@ -231,7 +231,7 @@ namespace SabberStoneCore.CardSets.Client.Adventures.DalaranHeist
 				{
 					// (2026-10-09, user: "it triggers with no minion on the board — that doesn't happen"; live: 4 of 4 triggers moved a minion)
 					Condition = new SelfCondition(p => p.Controller.BoardZone.AnyInteractable() || p.Controller.Opponent.BoardZone.AnyInteractable()),
-					SingleTask = new CustomTask((g, c, s, t, stack) => RotateMinions(c, s, true))
+					SingleTask = new CustomTask((g, c, s, t, stack) => BoardRotationRules.RotateMinions(c, s, true))
 				}
 			}));
 

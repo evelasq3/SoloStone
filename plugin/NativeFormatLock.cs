@@ -126,7 +126,7 @@ internal static class NativeFormatLock
     }
 
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-    private static void StoreClassicFormat(FormatType format) => Options.Get().SetEnum(Option.FORMAT_TYPE, format);
+    private static void StoreClassicFormat(FormatType format) => Options.Get().SetEnum(ClientEnum.Named<Option>(nameof(Option.FORMAT_TYPE)), format);
 
     private static void StandardMode(ref VisualsFormatType __0, out (bool classic, bool casual) __state)
     {

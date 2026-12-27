@@ -1,0 +1,170 @@
+id	class	reason	inventory	name
+NX2_004	G	other-class card played this turn	existing	Ransack
+NX2_005	G	Combo or Manathirst	existing	Stitched Creation
+NX2_005e	N	unconditional, triggered effect or token	existing	Stitched Power
+NX2_005e2	N	unconditional, triggered effect or token	existing	Stitched Strength
+NX2_005t	G	Combo or Manathirst	existing	Stitched Creation
+NX2_006	N	unconditional, triggered effect or token	existing	Jolly Roger
+NX2_006t	N	unconditional, triggered effect or token	existing	Zombie Pirate
+NX2_007	G	Elemental played previous own turn	existing	Frostfin Chomper
+NX2_007t	N	unconditional, triggered effect or token	existing	Chillgill
+NX2_008	N	unconditional, triggered effect or token	existing	Blazing Transmutation
+NX2_009	N	unconditional, triggered effect or token	existing	Cold Storage
+NX2_016	N	unconditional, triggered effect or token	existing	Nofin's Imp-ossible
+NX2_016e	N	unconditional, triggered effect or token	existing	Nofin's Imp-ossible
+NX2_016t	N	unconditional, triggered effect or token	existing	Imploc
+NX2_017	G	discarded a card this game	existing	Plague Eruption
+NX2_024	N	unconditional, triggered effect or token	existing	Shambling Chow
+NX2_025	N	unconditional, triggered effect or token	existing	Calamity's Grasp
+NX2_026	G	three spells cast during hand residence	existing	Felscale Evoker
+NX2_027	G	5 or more Armor	existing	Fleshshaper
+NX2_028	N	unconditional, triggered effect or token	existing	Hookfist-3000
+NX2_029	N	unconditional, triggered effect or token	existing	Training Session
+NX2_029e	N	unconditional, triggered effect or token	existing	Training Session
+NX2_032	N	unconditional, triggered effect or token	existing	Lost Exarch
+NX2_033	N	unconditional, triggered effect or token	existing	Thaddius, Monstrosity
+NX2_033e	N	unconditional, triggered effect or token	existing	Positive Attraction
+NX2_033e2	N	unconditional, triggered effect or token	existing	Negative Attraction
+NX2_044	N	unconditional, triggered effect or token	existing	Suspicious Peddler
+NX2_050	N	unconditional, triggered effect or token	existing	Mistake
+NX2_051	G	Manathirst	existing	Darkfallen Shadow
+RLK_029	N	unconditional, triggered effect or token	existing	Shatterskin Gargoyle
+RLK_070	N	unconditional, triggered effect or token	existing	Infected Peasant
+RLK_104	N	unconditional, triggered effect or token	existing	Street Sweeper
+RLK_113	N	unconditional, triggered effect or token	existing	Brittleskin Zombie
+RLK_117	N	unconditional, triggered effect or token	existing	Incorporeal Corporal
+RLK_119	N	unconditional, triggered effect or token	existing	Drakkari Embalmer
+RLK_206	N	unconditional, triggered effect or token	existing	Mark of Scorn
+RLK_207	N	unconditional, triggered effect or token	existing	Fierce Outsider
+RLK_207e	N	unconditional, triggered effect or token	existing	Introverted
+RLK_208	G	no minions in deck	existing	Fel'dorei Warband
+RLK_209	G	Manathirst	existing	Unleash Fel
+RLK_210	N	unconditional, triggered effect or token	existing	Wretched Exile
+RLK_211	G	no minions in deck	existing	Deal with a Devil
+RLK_211t	N	unconditional, triggered effect or token	existing	Felfiend
+RLK_212	N	unconditional, triggered effect or token	existing	Brutal Annihilan
+RLK_213	N	unconditional, triggered effect or token	existing	Vengeful Walloper
+RLK_215	N	unconditional, triggered effect or token	existing	Felerin, the Forgotten
+RLK_216	N	unconditional, triggered effect or token	existing	Rotten Rodent
+RLK_216e	N	unconditional, triggered effect or token	existing	Rotten
+RLK_217	N	unconditional, triggered effect or token	existing	Scourge Illusionist
+RLK_217e	N	unconditional, triggered effect or token	existing	Illusion
+RLK_217e2	N	unconditional, triggered effect or token	existing	Illusory
+RLK_218	N	unconditional, triggered effect or token	existing	Silvermoon Arcanist
+RLK_218e3	N	unconditional, triggered effect or token	existing	Insane Arcane Power
+RLK_219	G	Manathirst	existing	Sunfury Clergy
+RLK_220	N	unconditional, triggered effect or token	existing	Tenacious San'layn
+RLK_221	G	Manathirst	existing	Crystal Broker
+RLK_518	G	Manathirst	existing	Silvermoon Sentinel
+RLK_518e	N	unconditional, triggered effect or token	existing	Silvermoon's Might
+RLK_531	N	unconditional, triggered effect or token	existing	Infantry Reanimator
+RLK_532	N	unconditional, triggered effect or token	existing	Walking Dead
+RLK_533	N	unconditional, triggered effect or token	existing	Scourge Supplies
+RLK_534	N	unconditional, triggered effect or token	existing	Soul Barrage
+RLK_535	N	unconditional, triggered effect or token	existing	Savage Ymirjar
+RLK_536	N	unconditional, triggered effect or token	existing	Shallow Grave
+RLK_537	N	unconditional, triggered effect or token	existing	Twisted Tether
+RLK_537e	N	unconditional, triggered effect or token	existing	Twisted Tether
+RLK_538	N	unconditional, triggered effect or token	existing	Devourer of Souls
+RLK_538e	N	unconditional, triggered effect or token	existing	Devoured Soul
+RLK_539	N	unconditional, triggered effect or token	existing	Dar'Khan Drathir
+RLK_540	N	unconditional, triggered effect or token	existing	Amorphous Slime
+RLK_540e	N	unconditional, triggered effect or token	existing	Morphing
+RLK_550	N	unconditional, triggered effect or token	existing	Rotgill
+RLK_550e	N	unconditional, triggered effect or token	existing	Deathwatch
+RLK_550e2	N	unconditional, triggered effect or token	existing	Deathsight
+RLK_551	N	unconditional, triggered effect or token	existing	Blightblood Berserker
+RLK_553	N	unconditional, triggered effect or token	existing	Prescience
+RLK_553t	N	unconditional, triggered effect or token	existing	Ghastly Apparition
+RLK_554	N	unconditional, triggered effect or token	existing	Harkener of Dread
+RLK_554t	N	unconditional, triggered effect or token	existing	Drakkari Specter
+RLK_567	N	unconditional, triggered effect or token	existing	Shadow of Demise
+RLK_568	N	unconditional, triggered effect or token	existing	Concoctor
+RLK_569	N	unconditional, triggered effect or token	existing	Potion Belt
+RLK_570	N	unconditional, triggered effect or token	existing	Ghoulish Alchemist
+RLK_570e3	N	unconditional, triggered effect or token	existing	Blue Spirit
+RLK_570e4	N	unconditional, triggered effect or token	existing	Doctored
+RLK_570t1	N	unconditional, triggered effect or token	existing	Slimy Concoction
+RLK_570t1t1	N	unconditional, triggered effect or token	existing	Mixed Concoction
+RLK_570t1t2	N	unconditional, triggered effect or token	existing	Mixed Concoction
+RLK_570t1t3	N	unconditional, triggered effect or token	existing	Mixed Concoction
+RLK_570t1t4	N	unconditional, triggered effect or token	existing	Mixed Concoction
+RLK_570t2	N	unconditional, triggered effect or token	existing	Dreadful Concoction
+RLK_570t2t1	N	unconditional, triggered effect or token	existing	Mixed Concoction
+RLK_570t2t2	N	unconditional, triggered effect or token	existing	Mixed Concoction
+RLK_570t3	N	unconditional, triggered effect or token	existing	Bubbling Concoction
+RLK_570t3t	N	unconditional, triggered effect or token	existing	Mixed Concoction
+RLK_570t4	N	unconditional, triggered effect or token	existing	Hazy Concoction
+RLK_570t4t1	N	unconditional, triggered effect or token	existing	Mixed Concoction
+RLK_570t4t2	N	unconditional, triggered effect or token	existing	Mixed Concoction
+RLK_570t4t3	N	unconditional, triggered effect or token	existing	Mixed Concoction
+RLK_570t5	N	unconditional, triggered effect or token	existing	Gleaming Concoction
+RLK_570tt1	N	unconditional, triggered effect or token	existing	Mixed Concoction
+RLK_570tt2	N	unconditional, triggered effect or token	existing	Mixed Concoction
+RLK_570tt3	N	unconditional, triggered effect or token	existing	Mixed Concoction
+RLK_570tt4	N	unconditional, triggered effect or token	existing	Mixed Concoction
+RLK_570tt5	N	unconditional, triggered effect or token	existing	Mixed Concoction
+RLK_571	N	unconditional, triggered effect or token	existing	Vile Apothecary
+RLK_572	N	unconditional, triggered effect or token	existing	Potionmaster Putricide
+RLK_573	N	unconditional, triggered effect or token	existing	Ghostly Strike
+RLK_590	N	unconditional, triggered effect or token	existing	The Sunwell
+RLK_591	N	unconditional, triggered effect or token	existing	Bonelord Frostwhisper
+RLK_591e	N	unconditional, triggered effect or token	existing	Lich Death Counter
+RLK_592	N	unconditional, triggered effect or token	existing	Invincible
+RLK_592e	N	unconditional, triggered effect or token	existing	Invincible's Reins
+RLK_593	N	unconditional, triggered effect or token	existing	Lor'themar Theron
+RLK_593e	N	unconditional, triggered effect or token	existing	Superior Strategy
+RLK_600	N	unconditional, triggered effect or token	existing	Sunfire Smithing
+RLK_600e	N	unconditional, triggered effect or token	existing	Overheated
+RLK_600t	N	unconditional, triggered effect or token	existing	Flamberge
+RLK_601	G	Manathirst	existing	Last Stand
+RLK_601e	N	unconditional, triggered effect or token	existing	Stalwart Stand
+RLK_602	N	unconditional, triggered effect or token	existing	Silverfury Stalwart
+RLK_603	N	unconditional, triggered effect or token	existing	Light of the Phoenix
+RLK_604	N	unconditional, triggered effect or token	existing	Thori'belore
+RLK_604a	N	unconditional, triggered effect or token	existing	Thori'belore
+RLK_604b	N	unconditional, triggered effect or token	existing	Thori'belore
+RLK_604t	N	unconditional, triggered effect or token	existing	Phoenix Egg
+RLK_604t2	N	unconditional, triggered effect or token	existing	Phoenix Egg
+RLK_605	N	unconditional, triggered effect or token	existing	Blazing Power
+RLK_605e	N	unconditional, triggered effect or token	existing	On Fire!
+RLK_607	N	unconditional, triggered effect or token	existing	Disruptive Spellbreaker
+RLK_608	N	unconditional, triggered effect or token	existing	Asvedon, the Grandshield
+RLK_609	N	unconditional, triggered effect or token	existing	Sunfury Champion
+RLK_653	N	unconditional, triggered effect or token	existing	Infectious Ghoul
+RLK_653e	N	unconditional, triggered effect or token	existing	Infected
+RLK_677	N	unconditional, triggered effect or token	existing	Sanctum Spellbender
+RLK_824	N	unconditional, triggered effect or token	existing	Arms Dealer
+RLK_824e	N	unconditional, triggered effect or token	existing	Undead Fortitude
+RLK_830	N	unconditional, triggered effect or token	existing	Flesh Behemoth
+RLK_831	N	unconditional, triggered effect or token	existing	Plaguespreader
+RLK_833	N	unconditional, triggered effect or token	existing	Foul Egg
+RLK_833t	N	unconditional, triggered effect or token	existing	Foul Fowl
+RLK_834	G	friendly Undead death window	existing	Nerubian Vizier
+RLK_834e	N	unconditional, triggered effect or token	existing	Nerubian Vision
+RLK_867	N	unconditional, triggered effect or token	existing	Vrykul Necrolyte
+RLK_867e	N	unconditional, triggered effect or token	existing	It's Necro-Lit
+RLK_900	N	unconditional, triggered effect or token	existing	Scourge Rager
+RLK_909	N	unconditional, triggered effect or token	existing	Deathweaver Aura
+RLK_909e	N	unconditional, triggered effect or token	existing	Voodoo Be With You
+RLK_910	N	unconditional, triggered effect or token	existing	Shadow Suffusion
+RLK_910e	N	unconditional, triggered effect or token	existing	Mojo Missile
+RLK_911	N	unconditional, triggered effect or token	existing	From De Other Side
+RLK_912	N	unconditional, triggered effect or token	existing	Scourge Troll
+RLK_913	N	unconditional, triggered effect or token	existing	Overlord Drakuru
+RLK_914	N	unconditional, triggered effect or token	existing	Umbral Geist
+RLK_915	G	another Dragon in hand	existing	Amber Whelp
+RLK_926	N	unconditional, triggered effect or token	existing	Bloodied Knight
+RLK_950	N	unconditional, triggered effect or token	existing	Translocation Instructor
+RLK_951	G	Manathirst	existing	Coroner
+RLK_952	N	unconditional, triggered effect or token	existing	Enchanter
+RLK_955	G	Manathirst	existing	Silvermoon Armorer
+RLK_955e	N	unconditional, triggered effect or token	existing	Supplied
+RLK_957	N	unconditional, triggered effect or token	existing	Wailing Banshee
+RLK_957e	N	unconditional, triggered effect or token	existing	Banshee's Wail
+RLK_960	G	Manathirst	existing	Embers of Strength
+RLK_960e	N	unconditional, triggered effect or token	existing	Empowered Embers
+RLK_960t	N	unconditional, triggered effect or token	existing	Emberbound Guard
+RLK_970	N	unconditional, triggered effect or token	existing	Hawkstrider Rancher
+RLK_970e	N	unconditional, triggered effect or token	existing	Hawkriding
+RLK_970t	N	unconditional, triggered effect or token	existing	Hawkstrider

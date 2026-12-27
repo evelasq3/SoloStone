@@ -1650,11 +1650,11 @@ TIME_433	N	no pre-play condition (unconditional, scaling or target-limited effec
 TIME_434	N	no pre-play condition (unconditional, scaling or target-limited effect)	existing	Temporal Traveler
 TIME_434t	N	no pre-play condition (unconditional, scaling or target-limited effect)	existing	Temporal Shadow
 TIME_441	N	no pre-play condition (unconditional, scaling or target-limited effect)	existing	Aeon Rend
+TIME_442	N	target-limited or unconditional payload effect; no pre-play condition	existing	Timeway Warden
+TIME_442e	N	not a conditional hand play: token, enchantment or trigger	existing	Eternal Imprisonment
 TIME_443	G	deck contains no minions	existing	Hounds of Fury
 TIME_443t	N	no pre-play condition (forced combat, trigger, Deathrattle or token)	existing	Sargeran Felhound
 TIME_443t2	N	no pre-play condition (forced combat, trigger, Deathrattle or token)	existing	Sargeran Felhound
-TIME_442	N	target-limited or unconditional payload effect; no pre-play condition	existing	Timeway Warden
-TIME_442e	N	not a conditional hand play: token, enchantment or trigger	existing	Eternal Imprisonment
 TIME_447	N	no pre-play condition (unconditional, scaling or target-limited effect)	existing	Power Word: Barrier
 TIME_447e2	N	not a hand play effect: enchantment, trigger, deathrattle or aura	existing	Barrier
 TIME_448	G	deck has no minions	existing	Solitude

@@ -19,10 +19,17 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 
         /// <summary>Registered recipe computes offers once; any continuation values belong in its saved stack.</summary>
         public DiscoverThenContinueTask(Func<Game, Controller, IEntity, TaskStack, Card[]> offers,
-            Action<IEntity,IPlayable> prepareOffer = null)
+            Action<IEntity,IPlayable> prepareOffer = null) : this(offers, prepareOffer, false) { }
+
+        public DiscoverThenContinueTask(Func<Game, Controller, IEntity, TaskStack, Card[]> offers,
+            bool markDiscover) : this(offers, null, markDiscover) { }
+
+        private DiscoverThenContinueTask(Func<Game, Controller, IEntity, TaskStack, Card[]> offers,
+            Action<IEntity,IPlayable> prepareOffer, bool markDiscover)
         {
             _offers = offers ?? throw new ArgumentNullException(nameof(offers));
             if (prepareOffer != null) OfferPreparations[offers] = prepareOffer;
+            if (markDiscover) MarkedDiscovers[this] = 0;
         }
         // Definition callbacks are installed recipes; they must not alter the historical task field layout.
         private static readonly System.Collections.Concurrent.ConcurrentDictionary<Func<Game, Controller, IEntity, TaskStack, Card[]>, Action<IEntity,IPlayable>>
@@ -97,6 +104,7 @@ namespace SabberStoneCore.Tasks.SimpleTasks
                 stack.Playables = Array.Empty<IPlayable>();
                 if (offers.Length > 0)
                     Actions.Generic.CreateChoiceCards(controller, source, null, ChoiceType.GENERAL, ChoiceAction.STACK, offers, null);
+                if (controller.Choice != null && MarkedDiscovers.ContainsKey(this)) game.Facts.MarkDiscover(controller.Choice);
                 if (controller.Choice != null && OfferPreparations.TryGetValue(_offers,out var prepareOffer))
                     foreach (int id in controller.Choice.Choices) prepareOffer(source,game.IdEntityDic[id]);
                 result = TaskState.COMPLETE;
@@ -152,6 +160,12 @@ namespace SabberStoneCore.Tasks.SimpleTasks
                     var mapChosen = controller.Game.IdEntityDic[selected];
                     Generic.AddHandPhase(controller, controller.SetasideZone.Remove(mapChosen));
                     DiscoverRealRules.RetainMap(controller.Game.IdEntityDic[sourceId], choice, selected, mapChosen);
+                }
+                else if (CardSets.Client.WildEffectHooks.OnDiscoverRepeatCheck != null
+                    && controller.Game.IdEntityDic.TryGetValue(sourceId, out var repeatSource)
+                    && CardSets.Client.WildEffectHooks.OnDiscoverRepeatCheck(controller, repeatSource, choice, selected))
+                {
+                    repeat = true;
                 }
                 return selected;
             }

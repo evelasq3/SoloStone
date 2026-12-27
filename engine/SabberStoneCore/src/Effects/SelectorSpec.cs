@@ -68,11 +68,11 @@ namespace SabberStoneCore.Model.Effects
                     spec.Side == SelectorSide.Friendly && entity.Controller != controller ||
                     spec.Side == SelectorSide.Enemy && entity.Controller != controller.Opponent) return false;
                 var character = (ICharacter)entity;
-                if (character.IsDead || entity is Minion minion && minion.IsDormant) return false;
+                if (character.IsDead || character.ToBeDestroyed || entity is Minion minion && minion.IsDormant) return false;
                 if (spec.Source == SelectorSource.DeathrattleBoard && !((Minion)entity).HasDeathrattle) return false;
                 if (spec.ApplyTargetingRules && game.IdEntityDic.TryGetValue(frame.SourceId, out var source) && source is Spell spell &&
                     (character.CantBeTargetedBySpells || !spell.TargetingRequirements(character))) return false;
-                if (spec.ApplyTargetingRules && (entity.Card.Untouchable ||
+                if (spec.ApplyTargetingRules && ((entity is Minion u && u.Untouchable) || entity.Card.Untouchable ||
                     entity.Controller != controller && (character.HasStealth || character.IsImmune || character.CantBeTargetedByOpponents)))
                     return false;
             }

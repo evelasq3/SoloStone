@@ -91,8 +91,19 @@ internal static class CraftingLedgerTests
         foreach (var card in LocalDecks.KnownBundleAndSideboardCards.Where(LocalCardCatalog.InActiveMeta))
             Check(set.Contains(card.Id) == card.Collectible, card.Collectible ? "Fabled primary/sideboard owner is natively collectible: " + card.Id
                 : "Fabled companion stays out of the native pool: " + card.Id);
+        foreach (string id in LocalDecks.FreeLegacyIds)
+        {
+            Check(set.Contains(id) && NativeUIProjection.IsNativeCollectible(id, null),
+                "L01 Basic/Legacy card is natively collectible: " + id);
+            Check(NativeUIProjection.ForcesWildPlayability(true, id) && !NativeUIProjection.ForcesWildPlayability(false, id),
+                "L01 Basic/Legacy card forces Wild playability when active only: " + id);
+            Check(LocalCrafting.GetIneligibility(id) == CraftIneligibility.FreeCard && !LocalCrafting.CraftableCardIds.Contains(id),
+                "L01 Basic/Legacy card stays uncraftable: " + id);
+        }
+        Check(!LocalDecks.IsLegalWildCard("VAN_CS2_029") && !NativeUIProjection.ForcesWildPlayability(true, "VAN_CS2_029"),
+            "Classic VAN_ printings stay excluded from Wild playability");
         Check(!LocalCrafting.CraftableCardIds.Any(LocalCardCatalog.IsCore), "Core cards are added only through the existing catalogue");
-        Check(pool.Count < 4500, "native pool stays bounded: " + pool.Count);
+        Check(pool.Count < 5000, "native pool stays bounded: " + pool.Count);
         Console.WriteLine("PASS native collectible pool " + pool.Count + " ids (" + LocalCrafting.CraftableCardIds.Count + " craftable)");
     }
 

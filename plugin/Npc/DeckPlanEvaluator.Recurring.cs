@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SabberStoneCore.Enums;
 
 public sealed partial class DeckPlanEvaluator
 {
@@ -19,6 +20,10 @@ public sealed partial class DeckPlanEvaluator
                 value += RecurringPrice(global::RecurringValue.For(enemy.Board[i], enemy.Board), false, turn, life, otherLife);
         return global::RecurringValue.Horizon * value;
     }
+    // A minion that cannot attack and works through its turn trigger (Ragnaros) is paid for that trigger by RecurringTerm. Its Attack
+    // would be a second payment for damage it never deals, and a Silence that frees the attack looked like a pure gain.
+    private bool EffectReplacesAttack(FairCard c) => RecurringValue && c.CantAttack && !c.Unknown && (SabberStoneCore.Model.Cards.FromId(c.CardId).CantAttack || Tag(c, GameTag.CANT_ATTACK) != 0)
+        && global::RecurringValue.Eligible(c) && global::RecurringValue.Works(c.CardId);
     // One round's effect, bot frame. Board deltas reuse Board()'s body/attack/health prices; cards the generic card.
     internal double RecurringPrice(FairRecurringValue d, bool ownerIsBot, int turn, long life, long otherLife)
     {

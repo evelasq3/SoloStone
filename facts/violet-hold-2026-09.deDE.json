@@ -15458,5 +15458,7 @@
 "YOP_035":["6d18f214","[x]Jeglicher Schaden, den\ndieser Diener erleidet,\nwird auf 1 verringert."],
 "Yod_026e":["9e53c7c5","Erhöhter Angriff"],
 "bar_079t10c":["fe28c516","<b>Kampfschrei:</b> Verleiht Euren anderen Dienern +4/+4."],
-"DS1_188e":["2ae1a627","Euer Held ist <b>immun</b>, während er angreift."]
+"DS1_188e":["2ae1a627","Euer Held ist <b>immun</b>, während er angreift."],
+"CS2_058":["5c4e9bbe","[x]Verleiht einem anderen be[d]freundeten Diener am Ende\nEures Zuges +1 Angriff."],
+"CS2_058e":["0639b73f","+1 Angriff."]
 }}

@@ -129,7 +129,8 @@ public enum MulliganCondition { Always, KeptDragon, EarlyCurve, EarlyCurveAndDra
 { Development = 1, Dragon = 2, Generator = 4, Removal = 8, Fire = 16, DamageEnabler = 32,
   Rush = 64, Payoff = 128, Refill = 256, Aura = 512, Shield = 1024, Herald = 2048, Finisher = 4096, Quest = 8192 }
 // AoeWideBoard (NPC World WP1, appended): an AoE is worth holding until the enemy has >= 2 minions or >= 6 board attack.
-public enum HoldCondition { DragonActivator, DamagedTargetWithExcess, ThreatOrLethal, AuraForTimeways, RefillAfterClear, FifthMinionBattlecry, AoeWideBoard }
+// BurnReserve: every held copy counts, whatever the enemy board, so burn a deck wins with is not spent as removal.
+public enum HoldCondition { DragonActivator, DamagedTargetWithExcess, ThreatOrLethal, AuraForTimeways, RefillAfterClear, FifthMinionBattlecry, AoeWideBoard, BurnReserve }
 public enum PlanHintKind
 { WarptoothDamage, FireBeforeVolcano, EarlyRushTrades, KindredDragon, AuraTiming, BoardSpace,
   ShatterHalves, ProtectDivineShields, FifthMinionBattlecry, MaievDormancy, DarkGift,

@@ -226,7 +226,7 @@ namespace SabberStoneCore.Model.Entities
             invisible |= Actions.BonusEffects.HideGrant(card, creator);
             if (invisible) tags[GameTag.ENCHANTMENT_INVISIBLE] = 1;
 
-            bool follow = card.Id == "CAP_002e" || card.Id == "CAP_101e" || card.Id == "CAP_402e" || card.Id == "CAP_802e1";
+            bool follow = Actions.FollowRules.IsGrantCard(card.Id);
             if (follow) Actions.CardStateBoundary.EnrollAttachments(target);
 
 			var instance = new Enchantment(in controller, in card, in tags, in id)
@@ -379,7 +379,7 @@ namespace SabberStoneCore.Model.Entities
 			controller.Game.Log(LogLevel.VERBOSE, BlockType.ACTION, "Enchantment",
 				!controller.Game.Logging ? "" : $"Enchantment {card} created by {creator} is added to {target}.");
 
-			if (num1 > 0)
+			if (num1 > 0 || num1 == 0 && num2 > 0 && Actions.BonusEffects.IsSparkbotAttachment(card))
 			{
 				tags[GameTag.TAG_SCRIPT_DATA_NUM_1] = num1;
 				if (num2 > 0)
@@ -400,7 +400,7 @@ namespace SabberStoneCore.Model.Entities
             if (!redacted) return;
             _capturedCard = null;
             foreach (var tag in _tags.Keys.Where(t => Actions.RepeatRules.IsInternalTag(t) || Actions.DormantRules.IsPrivateTag(t) || Actions.TemporaryRules.IsPrivateTag(t)
-                || Actions.ShatterRules.IsInternalTag(t) || Actions.HandProgressRules.IsInternalTag(t) || Actions.PlayLockRules.IsPrivateTag(t)
+                || Actions.ShatterRules.IsInternalTag(t) || Actions.HandProgressRules.IsInternalTag(t) || Actions.InfuseRules.IsInternalTag(t) || Actions.SecretRules.IsInternalTag(t) || Actions.PlayLockRules.IsPrivateTag(t)
                 || Actions.HeraldRules.IsInternalTag(t)).ToArray()) _tags.Remove(tag);
         }
 
@@ -445,6 +445,28 @@ namespace SabberStoneCore.Model.Entities
             if (aura != null) Power.Aura?.Activate(this);
         }
 
+        internal void SuspendAuraForWeaponStorage()
+        {
+            // Removing an aura normally retires the attachment; the borrowed weapon retains it.
+            _rebindingController = true;
+            try { OngoingEffect?.Remove(); Game.AuraUpdate(); }
+            finally { _rebindingController = false; }
+        }
+
+        internal void SuspendEffects()
+        {
+            ActivatedTrigger?.Remove();
+            if (OngoingEffect == null) return;
+            _rebindingController = true;
+            try { OngoingEffect.Remove(); Game.AuraUpdate(); }
+            finally { _rebindingController = false; }
+        }
+
+        internal void ResumeEffects()
+        {
+            if (ActivatedTrigger == null) Power?.Trigger?.Activate(this);
+            if (OngoingEffect == null) Power?.Aura?.Activate(this);
+        }
 		public void Remove()
 		{
             if (_rebindingController) return;

@@ -21,7 +21,10 @@ namespace SabberStoneCore.Model
         internal void HealthChanged(ICharacter entity,int oldHealth,HistoryHealthChangeReason reason)
         {
             if(entity is Hero && ReferenceEquals(entity.Controller.Hero,entity) && oldHealth!=entity.Health)
+            {
                 Store.Append(new HeroHealthChangedFact(Seq,Turn,entity.Controller.Id,Active,entity.Id,oldHealth,entity.Health,reason));
+                Actions.FestivalHandRules.OnHeroHealthChanged(entity.Controller, entity.Health - oldHealth);
+            }
             if (entity is Hero hero) hero.ResolveFullHealthGrants();
         }
         internal long DamageResolved(IPlayable source,ICharacter victim,int preHealth,int armorDamage,int healthDamage,bool combat,bool fatigue)
@@ -56,7 +59,7 @@ namespace SabberStoneCore.Model
             long play=kind==HistoryPaymentKind.Play?Seq:0;
             if(play!=0) _paymentPlay=play;
             Store.Append(new ManaSpentFact(Seq,Turn,payer.Id,Active,source.Id,mana,health,kind,play,mana>0 && payer.RemainingMana==0));
-            if(kind is HistoryPaymentKind.Play or HistoryPaymentKind.HeroPower or HistoryPaymentKind.Trade or HistoryPaymentKind.Prepare)
+            if(kind is HistoryPaymentKind.Play or HistoryPaymentKind.HeroPower or HistoryPaymentKind.Trade or HistoryPaymentKind.Prepare or HistoryPaymentKind.Forge or HistoryPaymentKind.LaunchStarship)
                 AcceptPlayerAction(source);
             if(mana>0 && payer.RemainingMana==0 && _game.TriggerManager.Events.HasSubscribers<Events.LastManaSpentEvent>())
             {

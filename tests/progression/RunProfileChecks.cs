@@ -368,11 +368,11 @@ internal static class RunProfileChecks
                 counterDeltas: new Dictionary<string, long> { ["damage"] = 65 });
             profile.BeginRunFight(heroicEngine);
         }
-        foreach (int version in new[] { 27, 28, 29, 30, 31 })
+        foreach (int version in new[] { 27, 28, 29, 30, 31, 32 })
         {
             string prior = Path.Combine(dir, "typed-layout-v" + version + ".xml");
-            // V27-V31 share this layout. No V28 expansion packs, V29 Monster Hunt skins, V30 Arena packages,
-            // V31 adventure/co-op feats and skins, or V32 Rewards Track state are in this save.
+            // V27-V32 share this layout. No V28 expansion packs, V29 Monster Hunt skins, V30 Arena packages,
+            // V31 adventure/co-op feats and skins, V32 Darkmoon packs, or V33 Rewards Track state are in this save.
             var xml = XDocument.Load(path);
             xml.Root.Element("Version").Value = version.ToString();
             xml.Save(prior);

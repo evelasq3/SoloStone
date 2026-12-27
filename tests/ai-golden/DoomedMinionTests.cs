@@ -83,9 +83,9 @@ public static class DoomedMinionTests
         if (enchantments.Any(c => c.Id == "VAN_DREAM_05e" && c.Power?.Trigger != null))
             Check(detected.Remove("VAN_DREAM_05e"), "Classic Nightmare delayed destroy");
         Check(detected.Count == 10, "detected set: " + string.Join(",", detected.OrderBy(x => x)));
-        // Frail Ghoul and the optional Classic Force of Nature Treant both expire at end of turn.
+        // Frail Ghoul, Badlands WW_368t, and the optional Classic Force of Nature Treant expire at end of turn.
         var own = Cards.All.Where(c => c.Type == CardType.MINION && DoomedMinions.Dooms(c.Power?.Trigger, false)).Select(c => c.Id).ToArray();
-        var expected = ClassicAiValues.Available ? new[] { "HERO_11bpt", "VAN_EX1_tk9b" } : new[] { "HERO_11bpt" };
+        var expected = ClassicAiValues.Available ? new[] { "HERO_11bpt", "VAN_EX1_tk9b", "WW_368t" } : new[] { "HERO_11bpt", "WW_368t" };
         Check(new HashSet<string>(own).SetEquals(expected), "printed self-destroy minions: " + string.Join(",", own));
     }
 

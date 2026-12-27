@@ -10153,6 +10153,8 @@
 {"id":"CORE_YOP_001","dbf":97377,"name":"Illidari Studies","text":"<b>Discover</b> an <b>Outcast</b> card. Your next one costs (1) less.","textHash":"20818f48a8a323cd","tags":[[48,1],[183,1637],[199,14],[202,5],[203,1],[321,1],[415,1],[858,61939],[1650,1],[1824,1]],"refs":[[1333,1]]},
 {"id":"CORE_YOP_034","dbf":121240,"name":"Runaway Blackwing","text":"[x]At the end of your turn,&\ndeal 10 damage to a\nrandom enemy minion.","textHash":"1f1272450bf22b53","tags":[[32,1],[45,10],[47,10],[48,10],[183,1637],[199,12],[200,24],[202,4],[203,3],[321,1],[858,61972],[1413,61972],[1824,1],[4533,1],[4577,1]]},
 {"id":"CS2_009e","dbf":207,"name":"Mark of the Wild","text":"+2/+3 and <b>Taunt</b>.","textHash":"14aba9349cdfb22a","tags":[[183,2],[199,2],[202,6],[321,0],[330,1],[331,1]],"snapshot":true},
+{"id":"CS2_058","dbf":62320,"name":"Strength Totem","text":"At the end of your turn, give another friendly minion +1 Attack.","textHash":"20ec7645fd5ddfb1","tags":[[32,1],[45,2],[48,1],[183,1635],[199,8],[200,21],[202,4],[203,2],[321,0],[1107,1]]},
+{"id":"CS2_058e","dbf":62321,"name":"Strength of Earth","text":"+1 Attack.","textHash":"da9702f303d6e735","tags":[[183,1635],[199,8],[202,6],[321,0]]},
 {"id":"CS2_101t2","dbf":105917,"name":"Silver Hand Recruit","text":"","textHash":"e3b0c44298fc1c14","tags":[[45,1],[47,1],[48,1],[183,1635],[199,5],[202,4],[203,2],[321,0],[3444,1]]},
 {"id":"CS2_101t3","dbf":105918,"name":"Silver Hand Recruit","text":"","textHash":"e3b0c44298fc1c14","tags":[[45,1],[47,1],[48,1],[183,1635],[199,5],[202,4],[203,2],[321,0],[3444,1]]},
 {"id":"CS2_101t4","dbf":105919,"name":"Silver Hand Recruit","text":"","textHash":"e3b0c44298fc1c14","tags":[[45,1],[47,1],[48,1],[183,1635],[199,5],[202,4],[203,2],[321,0],[3444,1]]},

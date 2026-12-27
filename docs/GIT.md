@@ -30,10 +30,10 @@ How SoloStone's branches and commits are named, and how a change gets into `main
   A waiver for a real hit goes in the rules file, with a reason, and the owner reviews it.
 - The `scan` workflow runs on `pull_request_target`: GitHub runs the workflow, the scanner and the rules **as they are on
   `main`**, and the pull request's files are only read, never run. A pull request therefore cannot loosen the scan that
-  judges it. `.github/`, `tools/release_scan.py`, `tools/release_scan.public.json`, `tools/privacy_scan.py` and
-  `installer/stage.py` are listed in `.github/CODEOWNERS` under `@KeyStarr`, who reviews changes to them. This is advisory
-  while there is one maintainer: GitHub's "require review from code owners" setting stays off, because a sole owner could
-  not approve their own pull request.
+  judges it. `.github/CODEOWNERS` defaults all paths to `@KeyStarr` and pins `.github/`, `tools/release_scan.py`,
+  `tools/release_scan.public.json`, `tools/privacy_scan.py` and `installer/stage.py` to `@KeyStarr`, enforced by the `main`
+  ruleset's "Require review from Code Owners" setting (with repository admin pull-request bypass so the owner is not
+  deadlocked on their own pull requests).
 - A pull request is **squash-merged**: one commit on `main` per pull request. The pull request title becomes the commit
   subject, so write it as a commit subject (below).
 - Commit under one identity per person, with an email that person is happy to have public.

@@ -347,3 +347,6 @@ JAIL_733	TRIGGER	Create	ReuseFX_Shadow_SpawnToHand_Super:a9d757d1dd2445340b97345
 TIME_035	TRIGGER	Create	ReuseFX_Mech_SpawnToHand_Gears_Super:5614647bfbc09494b86d906dd08c35b4	None	0	0	217	-1	Dying	0
 CAP_805	POWER	Destroy	ReuseFX_Shadow_OldGods_AE_Transform_Slime_BothSides_Super:f98ad016bb5a306418406fc28f93899a	None	0	0	0	-1	Hero	0
 CATA_479	POWER	BoardBuff	ReuseFX_Holy_BuffImpact_Heal_Small_Super:98a6ddb5b34da2a419a16dcab9a2ef2c	Resolved	0	0	0	-1	Hero	0
+GDB_111	TRIGGER	Damage	ReuseFX_Decay_Missile_AcidGlob_Super_Simultaneous:1e8b03e89cf4f7a4d8dc823cf8132ad1	Resolved	0	0	217	-1	Dying	0
+GDB_112	TRIGGER	Summon	ReuseFX_Shadow_OverrideSpawn_Spirit_Super:1f449f45670cf08458b162abb67ca423	None	0	0	217	-1	None	0
+SC_411	POWER	Armor	ReuseFX_Physical_BuffImpact_Armor_Super_SourceHero:bf7e3e26888c9d94894b6d54a3ac6ba6	Resolved	0	0	0	-1	Hero	0

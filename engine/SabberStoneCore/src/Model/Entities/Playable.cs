@@ -332,7 +332,7 @@ namespace SabberStoneCore.Model.Entities
 				    && !Card.Id.Equals("AT_042")	// OG_044c, using choose one 0 option
 					&& !Card.Id.Equals("UNG_101")	// UNG_101t3
 					&& !Card.Id.Equals("ICC_051")	// ICC_051t3
-					&& !Card.Id.Equals("ICC_047"))	// using choose one 0 option
+					&& !Card.Id.Equals("ICC_047") && Card.Id != "YOG_529")	// using choose one 0 option
 				{
 					IPlayable[] options = Loader.ChooseOneOptions.CombinedOrder(Card, ChooseOnePlayables);
 					options[0].ActivateTask(activation, target, chooseOne, this, fromDeath);
@@ -585,7 +585,7 @@ namespace SabberStoneCore.Model.Entities
 				}
 
 				// check if we need a target and there are some
-				if (Card.MustHaveTargetToPlay && !HasAnyValidPlayTargets)
+				if (Actions.QuickdrawRules.RequiresTarget(this, Card) && !Actions.PoweredAim.Dropped(this) && !HasAnyValidPlayTargets)
 				{
 					Game.Log(LogLevel.VERBOSE, BlockType.PLAY, "Playable", !Game.Logging ? "" : $"{this} isn't playable, because need valid target and we don't have one.");
 					return false;
@@ -641,7 +641,7 @@ namespace SabberStoneCore.Model.Entities
 
 		public bool Combo => Card.Combo;
 
-		public bool ChooseOne => Card.ChooseOne;
+		public bool ChooseOne => Card.ChooseOne || this[GameTag.CHOOSE_ONE] > 0;
 
 		//public bool JustPlayed
 		//{

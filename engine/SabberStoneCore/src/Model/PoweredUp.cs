@@ -24,6 +24,14 @@ namespace SabberStoneCore.Model
             Conditions.Add(card.Id, condition);
         }
 
+        internal static Action RegisterScopedForTest(Card card, Func<IPlayable, bool> condition)
+        {
+            string id = card.Id;
+            bool had = Conditions.TryGetValue(id, out var prev);
+            Conditions[id] = condition;
+            return () => { if (had) Conditions[id] = prev; else Conditions.Remove(id); };
+        }
+
         internal static void CopyFrom(Card original, Card copy)
         {
             if (Conditions.TryGetValue(original.Id, out var condition))

@@ -107,6 +107,7 @@ namespace SabberStoneCore.Model.Zones
             Actions.TransformRules.Reapply(entity);
             Actions.LifecycleRules.AdmitRecruit(entity);
             Actions.RankedSpellRules.OnZoneEntered(entity);
+            Actions.InfuseRules.OnDeckEntry(entity);
 
 			entity.Power?.Trigger?.Activate(entity, TriggerActivation.DECK);
 

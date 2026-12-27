@@ -7112,6 +7112,522 @@
      "count": 1
     }
    ]
+  },
+  {
+   "id": "npc-wild-dmf-corrupt-control-warlock",
+   "version": 1,
+   "name": "Corrupt Control Warlock",
+   "hero": "HERO_07",
+   "origin": "recipe:wild-dmf-corrupt-control-warlock",
+   "admission": "admitted",
+   "tags": {
+    "archetype": "control",
+    "powerTier": 2,
+    "pilotDifficulty": 2,
+    "annoyance": 2,
+    "fun": 5,
+    "bands": [
+     "silver",
+     "legend"
+    ]
+   },
+   "cards": [
+    {
+     "id": "LOOT_014",
+     "count": 2
+    },
+    {
+     "id": "CORE_EX1_302",
+     "count": 2
+    },
+    {
+     "id": "ICC_041",
+     "count": 2
+    },
+    {
+     "id": "CORE_ICC_055",
+     "count": 2
+    },
+    {
+     "id": "DMF_114",
+     "count": 2
+    },
+    {
+     "id": "DMF_113",
+     "count": 2
+    },
+    {
+     "id": "DMF_110",
+     "count": 2
+    },
+    {
+     "id": "DMF_117",
+     "count": 2
+    },
+    {
+     "id": "CORE_CS2_062",
+     "count": 2
+    },
+    {
+     "id": "DMF_533",
+     "count": 2
+    },
+    {
+     "id": "DMF_078",
+     "count": 2
+    },
+    {
+     "id": "CORE_LOOT_368",
+     "count": 2
+    },
+    {
+     "id": "YOP_003",
+     "count": 2
+    },
+    {
+     "id": "YOP_033",
+     "count": 2
+    },
+    {
+     "id": "DMF_118",
+     "count": 1
+    },
+    {
+     "id": "DMF_188",
+     "count": 1
+    }
+   ],
+   "class": "WARLOCK"
+  },
+  {
+   "id": "npc-wild-dmf-clown-ramp-druid",
+   "version": 1,
+   "name": "Clown Ramp Druid",
+   "hero": "HERO_06",
+   "origin": "recipe:wild-dmf-clown-ramp-druid",
+   "admission": "admitted",
+   "tags": {
+    "archetype": "midrange",
+    "powerTier": 2,
+    "pilotDifficulty": 2,
+    "annoyance": 2,
+    "fun": 5,
+    "bands": [
+     "silver",
+     "legend"
+    ]
+   },
+   "cards": [
+    {
+     "id": "CORE_EX1_169",
+     "count": 2
+    },
+    {
+     "id": "LOOT_051",
+     "count": 2
+    },
+    {
+     "id": "CORE_EX1_154",
+     "count": 2
+    },
+    {
+     "id": "DMF_057",
+     "count": 2
+    },
+    {
+     "id": "DMF_058",
+     "count": 2
+    },
+    {
+     "id": "CFM_713",
+     "count": 2
+    },
+    {
+     "id": "DMF_061",
+     "count": 2
+    },
+    {
+     "id": "LOOT_054",
+     "count": 2
+    },
+    {
+     "id": "ICC_054",
+     "count": 2
+    },
+    {
+     "id": "DMF_078",
+     "count": 2
+    },
+    {
+     "id": "DMF_732",
+     "count": 2
+    },
+    {
+     "id": "DMF_163",
+     "count": 2
+    },
+    {
+     "id": "ICC_085",
+     "count": 2
+    },
+    {
+     "id": "DMF_060",
+     "count": 2
+    },
+    {
+     "id": "DMF_734",
+     "count": 1
+    },
+    {
+     "id": "DMF_188",
+     "count": 1
+    }
+   ],
+   "class": "DRUID"
+  },
+  {
+   "id": "npc-wild-dmf-cthun-control-warrior",
+   "version": 1,
+   "name": "C'Thun Control Warrior",
+   "hero": "HERO_01",
+   "origin": "recipe:wild-dmf-cthun-control-warrior",
+   "admission": "admitted",
+   "tags": {
+    "archetype": "control",
+    "powerTier": 2,
+    "pilotDifficulty": 2,
+    "annoyance": 2,
+    "fun": 5,
+    "bands": [
+     "silver",
+     "legend"
+    ]
+   },
+   "cards": [
+    {
+     "id": "EX1_410",
+     "count": 2
+    },
+    {
+     "id": "CORE_CS2_108",
+     "count": 2
+    },
+    {
+     "id": "BT_124",
+     "count": 2
+    },
+    {
+     "id": "YOP_013",
+     "count": 2
+    },
+    {
+     "id": "YOP_032",
+     "count": 2
+    },
+    {
+     "id": "DMF_522",
+     "count": 2
+    },
+    {
+     "id": "CORE_EX1_606",
+     "count": 2
+    },
+    {
+     "id": "BT_117",
+     "count": 2
+    },
+    {
+     "id": "CORE_EX1_007",
+     "count": 2
+    },
+    {
+     "id": "DMF_521",
+     "count": 2
+    },
+    {
+     "id": "DMF_523",
+     "count": 2
+    },
+    {
+     "id": "EX1_407",
+     "count": 2
+    },
+    {
+     "id": "DMF_078",
+     "count": 2
+    },
+    {
+     "id": "BOT_104",
+     "count": 2
+    },
+    {
+     "id": "BT_123",
+     "count": 1
+    },
+    {
+     "id": "DMF_254",
+     "count": 1
+    }
+   ],
+   "class": "WARRIOR"
+  },
+  {
+   "id": "npc-wild-dmf-wheel-spell-mage",
+   "version": 1,
+   "name": "Wheel Spell Mage",
+   "hero": "HERO_08",
+   "origin": "recipe:wild-dmf-wheel-spell-mage",
+   "admission": "admitted",
+   "tags": {
+    "archetype": "control",
+    "powerTier": 2,
+    "pilotDifficulty": 2,
+    "annoyance": 2,
+    "fun": 5,
+    "bands": [
+     "silver",
+     "legend"
+    ]
+   },
+   "cards": [
+    {
+     "id": "DAL_577",
+     "count": 2
+    },
+    {
+     "id": "BT_002",
+     "count": 2
+    },
+    {
+     "id": "CORE_CS2_024",
+     "count": 2
+    },
+    {
+     "id": "UNG_941",
+     "count": 2
+    },
+    {
+     "id": "YOP_019",
+     "count": 2
+    },
+    {
+     "id": "CORE_CS2_023",
+     "count": 2
+    },
+    {
+     "id": "CORE_EX1_287",
+     "count": 2
+    },
+    {
+     "id": "EX1_295",
+     "count": 2
+    },
+    {
+     "id": "DMF_107",
+     "count": 2
+    },
+    {
+     "id": "DMF_105",
+     "count": 2
+    },
+    {
+     "id": "CORE_CS2_029",
+     "count": 2
+    },
+    {
+     "id": "CORE_CS2_028",
+     "count": 2
+    },
+    {
+     "id": "DMF_103",
+     "count": 2
+    },
+    {
+     "id": "CORE_CS2_032",
+     "count": 2
+    },
+    {
+     "id": "BT_006",
+     "count": 1
+    },
+    {
+     "id": "DMF_004",
+     "count": 1
+    }
+   ],
+   "class": "MAGE"
+  },
+  {
+   "id": "npc-wild-dmf-menagerie-paladin",
+   "version": 1,
+   "name": "Menagerie Paladin",
+   "hero": "HERO_04",
+   "origin": "recipe:wild-dmf-menagerie-paladin",
+   "admission": "admitted",
+   "tags": {
+    "archetype": "midrange",
+    "powerTier": 2,
+    "pilotDifficulty": 2,
+    "annoyance": 2,
+    "fun": 5,
+    "bands": [
+     "silver",
+     "legend"
+    ]
+   },
+   "cards": [
+    {
+     "id": "CORE_ICC_038",
+     "count": 2
+    },
+    {
+     "id": "BT_292",
+     "count": 2
+    },
+    {
+     "id": "DMF_194",
+     "count": 2
+    },
+    {
+     "id": "DMF_195",
+     "count": 2
+    },
+    {
+     "id": "CORE_EX1_619",
+     "count": 2
+    },
+    {
+     "id": "CORE_GVG_061",
+     "count": 2
+    },
+    {
+     "id": "DMF_244",
+     "count": 2
+    },
+    {
+     "id": "DMF_235",
+     "count": 2
+    },
+    {
+     "id": "DMF_532",
+     "count": 2
+    },
+    {
+     "id": "CORE_CS2_093",
+     "count": 2
+    },
+    {
+     "id": "DMF_069",
+     "count": 2
+    },
+    {
+     "id": "DMF_238",
+     "count": 2
+    },
+    {
+     "id": "DMF_080",
+     "count": 2
+    },
+    {
+     "id": "DRG_079",
+     "count": 2
+    },
+    {
+     "id": "BT_019",
+     "count": 1
+    },
+    {
+     "id": "DMF_002",
+     "count": 1
+    }
+   ],
+   "class": "PALADIN"
+  },
+  {
+   "id": "npc-wild-dmf-lifesteal-demon-hunter",
+   "version": 1,
+   "name": "Lifesteal Demon Hunter",
+   "hero": "HERO_10",
+   "origin": "recipe:wild-dmf-lifesteal-demon-hunter",
+   "admission": "admitted",
+   "tags": {
+    "archetype": "combo",
+    "powerTier": 2,
+    "pilotDifficulty": 2,
+    "annoyance": 2,
+    "fun": 5,
+    "bands": [
+     "silver",
+     "legend"
+    ]
+   },
+   "cards": [
+    {
+     "id": "BT_175",
+     "count": 2
+    },
+    {
+     "id": "BT_480",
+     "count": 2
+    },
+    {
+     "id": "BT_491",
+     "count": 2
+    },
+    {
+     "id": "BT_801",
+     "count": 2
+    },
+    {
+     "id": "DMF_221",
+     "count": 2
+    },
+    {
+     "id": "DMF_225",
+     "count": 2
+    },
+    {
+     "id": "YOP_001",
+     "count": 2
+    },
+    {
+     "id": "DMF_217",
+     "count": 2
+    },
+    {
+     "id": "DMF_222",
+     "count": 2
+    },
+    {
+     "id": "DMF_227",
+     "count": 2
+    },
+    {
+     "id": "DMF_249",
+     "count": 2
+    },
+    {
+     "id": "DMF_247",
+     "count": 2
+    },
+    {
+     "id": "BT_733",
+     "count": 2
+    },
+    {
+     "id": "BT_601",
+     "count": 2
+    },
+    {
+     "id": "DMF_230",
+     "count": 1
+    },
+    {
+     "id": "BT_937",
+     "count": 1
+    }
+   ],
+   "class": "DEMONHUNTER"
   }
  ]
 }

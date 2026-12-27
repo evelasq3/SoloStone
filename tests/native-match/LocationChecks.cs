@@ -266,6 +266,7 @@ internal static partial class Program
         ExpiredLocationActivation();
         StaleLocationOptions();
         GeneralizedLocationTarget();
+        StarcraftConsumeNativeOptions();
 
         // Literal legacy ordering: end, hand sources, minion attacks, hero attacks, hero power.
         var legacy = new Capture(); var legacyMatch = StartAtHumanTurn(legacy);
@@ -280,5 +281,87 @@ internal static partial class Program
         Check(PowerOptionsBuilder.AllOptions(g, legal).PowerOptionList.Select(o => o.MainOption?.EntityId ?? 0).SequenceEqual(expected),
             "location-free option order changed");
         Console.WriteLine("PASS location native options: placement, POWER targets/order, exact match, invalid/stale/duplicate/foreign/opponent rejection");
+    }
+
+    private static void StarcraftConsumeNativeOptions()
+    {
+        var capture = new Capture();
+        var match = StartAtHumanTurn(capture);
+        var game = match.Game;
+        var player = game.Player1;
+        player.BaseMana = 10;
+        player.UsedMana = 0;
+        player.Hero.Damage = 12;
+
+        var locA = (BoardObject)SabberStoneCore.Model.Entities.Entity.FromCard(player, Cards.FromId("SC_000"), zone: player.BoardZone);
+        var locB = (BoardObject)SabberStoneCore.Model.Entities.Entity.FromCard(player, Cards.FromId("SC_019"), zone: player.BoardZone);
+        var enemyLoc = (BoardObject)SabberStoneCore.Model.Entities.Entity.FromCard(player.Opponent, Cards.FromId("SC_000"), zone: player.Opponent.BoardZone);
+        var consume = SabberStoneCore.Model.Entities.Entity.FromCard(player, Cards.FromId("SC_020"), zone: player.HandZone);
+        FlushHistory(match);
+        typeof(NativeMatch).GetMethod("SendHumanOptions", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(match, null);
+
+        var options = capture.Last<AllOptions>(14);
+        int index = options.Options.FindIndex(o => o.Type_ == PegasusGame.Option.Type.POWER && o.MainOption?.Id == consume.Id);
+        Check(index >= 0, "SC_020 Consume native POWER option must be advertised");
+        var advertisedTargets = options.Options[index].MainOption.Targets.Select(t => t.Id).OrderBy(id => id).ToArray();
+        var expectedTargets = new[] { locA.Id, locB.Id }.OrderBy(id => id).ToArray();
+        Check(advertisedTargets.SequenceEqual(expectedTargets),
+            $"SC_020 Consume native targets must be friendly locations only (got [{string.Join(",", advertisedTargets)}])");
+        Check(options.Options[index].SubOptions.Count == 0, "SC_020 Consume has no sub-options");
+        Check(match.ValidateOption(options.Id, index, locA.Id, -1, 0) is PlayCardTask playA && playA.ActionTarget?.Id == locA.Id,
+            "SC_020 ValidateOption accepts first friendly location");
+        Check(match.ValidateOption(options.Id, index, locB.Id, -1, 0) is PlayCardTask playB && playB.ActionTarget?.Id == locB.Id,
+            "SC_020 ValidateOption accepts second friendly location");
+
+        // Enemy location and untargeted requests must be rejected without mutation.
+        AssertRejectedWithoutMutation(match, capture, () => match.ValidateOption(options.Id, index, enemyLoc.Id, -1, 0));
+        AssertRejectedWithoutMutation(match, capture, () => match.ValidateOption(options.Id, index, 0, -1, 0));
+
+        // Stale target: destroy locB after options were built.
+        // Verify direct stale task fails in engine without mutation, and refreshed native options omit locB and reject it.
+        var stalePlayB = (PlayCardTask)match.ValidateOption(options.Id, index, locB.Id, -1, 0);
+        locB.Destroy();
+        game.DeathProcessingAndAuraUpdate();
+        FlushHistory(match);
+        int manaBefore = player.RemainingMana;
+        int damageBefore = player.Hero.Damage;
+        Check(!game.Process(stalePlayB), "SC_020 stale PlayCardTask rejected by engine PrePlayPhase");
+        Check(player.RemainingMana == manaBefore && player.Hero.Damage == damageBefore && locA.Durability == 2
+            && enemyLoc.Durability == 2 && player.HandZone.Contains(consume),
+            "SC_020 stale friendly location rejection must not mutate game state");
+        typeof(NativeMatch).GetMethod("SendHumanOptions", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(match, null);
+        options = capture.Last<AllOptions>(14);
+        index = options.Options.FindIndex(o => o.Type_ == PegasusGame.Option.Type.POWER && o.MainOption?.Id == consume.Id);
+        Check(index >= 0 && options.Options[index].MainOption.Targets.Select(t => t.Id).SequenceEqual(new[] { locA.Id }),
+            "SC_020 refreshed native options must advertise only remaining friendly location locA");
+        AssertRejectedWithoutMutation(match, capture, () => match.ValidateOption(options.Id, index, locB.Id, -1, 0));
+        AssertRejectedWithoutMutation(match, capture, () => match.SendOption(options.Id, index, locB.Id, -1, 0));
+        AssertRejectedWithoutMutation(match, capture, () => match.ValidateOption(options.Id, index, enemyLoc.Id, -1, 0));
+
+        // Valid play targeting remaining friendly location locA: heals 8, removes 1 durability from locA only, passes R1-R7.
+        match.SendOption(options.Id, index, locA.Id, -1, 0);
+        Check(!player.HandZone.Contains(consume) && locA.Durability == 1 && enemyLoc.Durability == 2 && player.Hero.Damage == 4,
+            $"SC_020 Consume native play damages only locA and restores 8 HP (locA={locA.Durability}, enemy={enemyLoc.Durability}, dmg={player.Hero.Damage})");
+        capture.SerializeAll();
+        var faults = NativeAdmission.ValidatePackets(capture.Packets
+            .Where(pkt => pkt.Id == 19)
+            .Select(pkt => ((PegasusGame.PowerHistory)pkt.Message).List));
+        Check(faults.Count == 0, "SC_020 Consume passes NativeAdmission R1-R7: " + string.Join("; ", faults));
+
+        // Empty friendly location board: Consume option absent and untargeted play rejected.
+        var emptyCapture = new Capture();
+        var emptyMatch = StartAtHumanTurn(emptyCapture);
+        var emptyPlayer = emptyMatch.Game.Player1;
+        emptyPlayer.BaseMana = 10;
+        emptyPlayer.UsedMana = 0;
+        var emptyEnemyLoc = (BoardObject)SabberStoneCore.Model.Entities.Entity.FromCard(emptyPlayer.Opponent, Cards.FromId("SC_000"), zone: emptyPlayer.Opponent.BoardZone);
+        var emptyConsume = SabberStoneCore.Model.Entities.Entity.FromCard(emptyPlayer, Cards.FromId("SC_020"), zone: emptyPlayer.HandZone);
+        FlushHistory(emptyMatch);
+        typeof(NativeMatch).GetMethod("SendHumanOptions", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(emptyMatch, null);
+        var emptyOptions = emptyCapture.Last<AllOptions>(14);
+        Check(!emptyOptions.Options.Any(o => o.Type_ == PegasusGame.Option.Type.POWER && o.MainOption?.Id == emptyConsume.Id),
+            "SC_020 Consume option omitted when no friendly location exists (even with enemy location)");
+        Check(emptyEnemyLoc.Zone == emptyPlayer.Opponent.BoardZone, "enemy location preserved");
+        Console.WriteLine("PASS SC_020 Consume native options: AllOptions, ValidateOption, enemy/stale rejection, and R1-R7 NativeAdmission clean");
     }
 }

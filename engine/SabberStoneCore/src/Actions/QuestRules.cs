@@ -14,12 +14,58 @@ namespace SabberStoneCore.Actions
     public static class QuestRules
     {
         public const GameTag QuestlineTag = (GameTag)1725;
+        public const GameTag QuestlinePartTag = (GameTag)1993;
 
         private static readonly Dictionary<int, Func<IPlayable, DamageResolvedFact, ISimpleTask>> DamageListeners =
             new Dictionary<int, Func<IPlayable, DamageResolvedFact, ISimpleTask>>();
+        private static readonly Dictionary<int, Action<IPlayable, int>> HeroAttackListeners =
+            new Dictionary<int, Action<IPlayable, int>>();
+        private static readonly Dictionary<int, Action<Spell, int>> HeroDamageListeners =
+            new Dictionary<int, Action<Spell, int>>();
+        private static readonly Dictionary<int, Action<Spell>> TurnEndResets =
+            new Dictionary<int, Action<Spell>>();
 
         public static void RegisterDamageListener(int dbfId, Func<IPlayable, DamageResolvedFact, ISimpleTask> recipe) =>
             DamageListeners.Add(dbfId, recipe);
+
+        public static void RegisterHeroAttackListener(int dbfId, Action<IPlayable, int> listener) =>
+            HeroAttackListeners[dbfId] = listener ?? throw new ArgumentNullException(nameof(listener));
+
+        public static void RegisterHeroDamageListener(int dbfId, Action<Spell, int> listener) =>
+            HeroDamageListeners[dbfId] = listener ?? throw new ArgumentNullException(nameof(listener));
+
+        public static void RegisterTurnEndReset(int dbfId, Action<Spell> reset) =>
+            TurnEndResets[dbfId] = reset ?? throw new ArgumentNullException(nameof(reset));
+
+        internal static void OnTurnEndAfterEffects(Game game)
+        {
+            if (game == null || TurnEndResets.Count == 0) return;
+            foreach (var controller in new[] { game.Player1, game.Player2 })
+                foreach (var quest in controller.SecretZone.ModernQuests.ToArray())
+                    if (TurnEndResets.TryGetValue(quest.Card.AssetId, out var reset))
+                        reset(quest);
+        }
+
+        internal static void NotifyHeroAttackGained(Hero hero, int amount)
+        {
+            if (hero == null || amount <= 0 || HeroAttackListeners.Count == 0) return;
+            var controller = hero.Controller;
+            foreach (var quest in controller.SecretZone.ModernQuests.ToArray())
+                if (HeroAttackListeners.TryGetValue(quest.Card.AssetId, out var qListener))
+                    qListener(quest, amount);
+            foreach (var minion in controller.BoardZone.Interactable.ToArray())
+                if (!minion.IsSilenced && !minion.IsDead && !minion.ToBeDestroyed
+                    && HeroAttackListeners.TryGetValue(minion.Card.AssetId, out var mListener))
+                    mListener(minion, amount);
+        }
+
+        internal static void HeroDamageTaken(Hero hero, int amount)
+        {
+            if (hero == null || amount <= 0 || HeroDamageListeners.Count == 0) return;
+            foreach (var quest in hero.Controller.SecretZone.ModernQuests.ToArray())
+                if (HeroDamageListeners.TryGetValue(quest.Card.AssetId, out var listener))
+                    listener(quest, amount);
+        }
 
         public static bool HasDamageListener(Controller controller)
         {
@@ -92,7 +138,7 @@ namespace SabberStoneCore.Actions
         public static void RegisterPlayedMinionEffect(int dbfId, Action<Enchantment, Minion> effect) =>
             PlayedMinionEffects.Add(dbfId, effect);
         public static void RegisterHandPair(string first, string second, string result) => HandPairs.Add((first, second, result));
-        public static bool IsInternalTag(GameTag tag) => (int)tag >= 33060 && (int)tag <= 33067;
+        public static bool IsInternalTag(GameTag tag) => (int)tag >= 33060 && (int)tag <= 33079;
 
         public static void TemporaryPlayed(Controller controller)
         {
@@ -186,7 +232,7 @@ namespace SabberStoneCore.Actions
             }
         }
 
-        private static void RetireHiddenHandCard(IPlayable half)
+        internal static void RetireHiddenHandCard(IPlayable half)
         {
             var controller = half.Controller;
             half[ShatterRules.PrivateHandOwner] = controller.PlayerId;
@@ -234,7 +280,7 @@ namespace SabberStoneCore.Actions
             spell.QuestProgress = 0;
             spell[GameTag.QUEST_PROGRESS_TOTAL] = definition.RequiredProgress;
             spell.Controller.SecretZone.Add(spell);
-            spell.Power.Trigger?.Activate(spell);
+            spell.Power?.Trigger?.Activate(spell);
             spell.IsExhausted = true;
             return true;
         }
@@ -308,6 +354,20 @@ namespace SabberStoneCore.Actions
                     spell[GameTag.REVEALED] = 1;
                     spell.Controller.SecretZone.Remove(spell);
                     spell.Controller.GraveyardZone.Add(spell);
+                    int part = spell.Card[QuestlinePartTag];
+                    int nextDbf = spell.Card[GameTag.QUEST_REWARD_DATABASE_ID];
+                    if (spell.Card[QuestlineTag] != 0 && (part == 1 || part == 2) && nextDbf > 0)
+                    {
+                        var nextCard = Cards.FromAssetId(nextDbf);
+                        if (nextCard != null && QuestDefinition.TryGet(nextCard.AssetId, out _))
+                        {
+                            var next = (Spell)Entity.FromCard(spell.Controller, nextCard, new EntityData {
+                                [GameTag.ZONE] = (int)Zone.SECRET,
+                                [GameTag.DISPLAYED_CREATOR] = spell.Id
+                            });
+                            Install(next);
+                        }
+                    }
                 }
                 return true;
             }

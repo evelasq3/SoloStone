@@ -13,6 +13,7 @@ internal static class CatalogueIndexTests
         var ledger = LocalCardCatalog.Current.Concat(standard)
             .Concat(all.Where(card => Cards.IsFormatLegal(card, SabberStoneCore.Enums.FormatType.FT_CLASSIC)))
             .Concat(FairPackRules.WildAdmittedIds.Select(Cards.FromId))
+            .Concat(LocalDecks.FreeLegacyCards.Value)
             .Concat(OfflinePoolPolicy.Load().Members.Where(row => row.Scope == "Standard").Select(row => row.CardId)
                 .Concat(SabberStoneCore.CardSets.Client.StandardSets.CollectibleIds).Select(Cards.FromId).Where(IsStandard))
             .Concat(all.Where(card => extras.Contains(card.Id) && IsStandard(card)))

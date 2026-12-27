@@ -8,7 +8,7 @@ using SabberStoneCore.Model.Entities;
 
 namespace SabberStoneCore.Actions
 {
-    public enum DiscoverEntitySource { Deck, EnemyDeckMinions, EnemyHand, EnemyHandGuess, EnemyDeck, DeckMinions, DeckSpells }
+    public enum DiscoverEntitySource { Deck, EnemyDeckMinions, EnemyHand, EnemyHandGuess, EnemyDeck, DeckMinions, DeckSpells, DeckMechs, BottomDeck }
     public enum DiscoverEntityAction { Select, Draw, PutOnTop, CopyToHand, CopyToCast }
     public enum RejectedOfferAction { Keep, Bottom, Destroy }
 
@@ -86,7 +86,7 @@ namespace SabberStoneCore.Actions
             NotifyCompletionListeners(c, chosen);
         }
 
-        private static void NotifyCompletionListeners(Controller c, IPlayable chosen)
+        internal static void NotifyCompletionListeners(Controller c, IPlayable chosen)
         {
             if (chosen[BoundEntity] != 0) chosen = c.Game.IdEntityDic[chosen[BoundEntity]];
             foreach (var listener in c.BoardZone.Interactable.Where(m => CompletionListeners.Contains(m.Card)
@@ -97,11 +97,19 @@ namespace SabberStoneCore.Actions
                 listener.Power.PowerTask.Process(c.Game, c, listener, chosen);
         }
 
-        private static bool IsMap(Enchantment e) => e.Card.Id == "TLC_515e" || e.Card.Id == "TLC_464e";
+        private static bool IsMap(Enchantment e) => e.Card.Id == "TLC_515e" || e.Card.Id == "TLC_464e" || e.Card.Id == "TTN_317e";
         private static Enchantment[] Maps(Controller c) => c.AppliedEnchantments?.Where(IsMap).ToArray() ?? Array.Empty<Enchantment>();
         private static int ResidenceId(IPlayable p, Zone zone) => checked((int)p.Game.HistoryFacts.Query.Residences(p.Id, zone).LastOrDefault().EntrySequence);
         private static IPlayable[] Retained(IEntity watch) => new[] { watch[RetainedFirst], watch[RetainedSecond] }
             .Where(id => id != 0).Select(id => watch.Game.IdEntityDic[id]).ToArray();
+
+        internal static void RetainLightning(IEntity source,IPlayable chosen)
+        {
+            var c=chosen.Controller;
+            var watch=Enchantment.GetInstance(c,(IPlayable)source,c,Cards.FromId("TTN_317e"));
+            watch[WatchedEntity]=chosen.Id;watch[WatchedDefinition]=chosen.Card.AssetId;
+            watch[WatchedTurn]=c.Game.Turn;watch[Residence]=ResidenceId(chosen,Zone.HAND);
+        }
 
         internal static void RetainMap(IEntity source, Choice choice, int selected, IPlayable chosen)
         {
@@ -208,14 +216,16 @@ namespace SabberStoneCore.Actions
                     ?? Array.Empty<Enchantment>()) watch.Remove();
         }
 
-        private static bool IsDeck(DiscoverEntitySource source) => source is DiscoverEntitySource.Deck or DiscoverEntitySource.DeckSpells or
+        private static bool IsDeck(DiscoverEntitySource source) => source is DiscoverEntitySource.Deck or DiscoverEntitySource.DeckSpells or DiscoverEntitySource.DeckMechs or
             DiscoverEntitySource.DeckMinions or DiscoverEntitySource.EnemyDeckMinions or DiscoverEntitySource.EnemyDeck;
 
         internal static IPlayable[] Sample(Controller chooser, DiscoverEntitySource source, int count)
         {
+            if (source == DiscoverEntitySource.BottomDeck) return chooser.DeckZone.Take(count).ToArray();
             IEnumerable<IPlayable> pool = source switch {
                 DiscoverEntitySource.Deck => chooser.DeckZone,
                 DiscoverEntitySource.DeckSpells => chooser.DeckZone.OfType<Spell>(),
+                DiscoverEntitySource.DeckMechs => chooser.DeckZone.OfType<Minion>().Where(m=>m.IsRace(Race.MECHANICAL)),
                 DiscoverEntitySource.DeckMinions => chooser.DeckZone.Where(p => p is Minion),
                 DiscoverEntitySource.EnemyDeckMinions => chooser.Opponent.DeckZone.Where(p => p is Minion),
                 DiscoverEntitySource.EnemyDeck => chooser.Opponent.DeckZone,
@@ -313,8 +323,9 @@ namespace SabberStoneCore.Actions
             if (origin == DiscoverEntitySource.EnemyHandGuess) return true;
             if (!chooser.Game.IdEntityDic.TryGetValue(proxy[BoundEntity], out var real)) return false;
             return origin switch {
-                DiscoverEntitySource.Deck => real.Zone == chooser.DeckZone,
+                DiscoverEntitySource.Deck or DiscoverEntitySource.BottomDeck => real.Zone == chooser.DeckZone,
                 DiscoverEntitySource.DeckSpells => real.Zone == chooser.DeckZone && real is Spell,
+                DiscoverEntitySource.DeckMechs => real.Zone == chooser.DeckZone && real is Minion m && m.IsRace(Race.MECHANICAL),
                 DiscoverEntitySource.DeckMinions => real.Zone == chooser.DeckZone && real is Minion,
                 DiscoverEntitySource.EnemyDeckMinions => real.Zone == chooser.Opponent.DeckZone && real is Minion,
                 DiscoverEntitySource.EnemyDeck => real.Zone == chooser.Opponent.DeckZone,
@@ -336,9 +347,9 @@ namespace SabberStoneCore.Actions
             {
                 // Apply draw discounts before hand-state processing can retire the chosen entity.
                 using var handEntry = chooser.HandZone.DeferCardStateEntry();
-                Generic.Draw(chooser, real);
-                if (discount != null && real.Zone == chooser.HandZone)
-                    Generic.AddEnchantmentBlock(game, Cards.FromId(discount), (IPlayable)source, real);
+                delivered = Generic.Draw(chooser, real) ?? real;
+                if (discount != null && delivered.Zone == chooser.HandZone)
+                    Generic.AddEnchantmentBlock(game, Cards.FromId(discount), (IPlayable)source, delivered);
                 if (completedDiscover) NotifyCompletionListeners(chooser, delivered);
             }
             else if (action == DiscoverEntityAction.PutOnTop) deck.PutOnTop(real);
@@ -362,7 +373,7 @@ namespace SabberStoneCore.Actions
             else if (rejected == RejectedOfferAction.Destroy)
                 foreach (var other in others) if (other.Zone == deck)
                 {
-                    if (!DrawReplacementRules.DestroyOffboard(other)) other.Controller.GraveyardZone.Add(deck.Remove(other));
+                    DrawReplacementRules.DestroyOffboardCard(other, source);
                 }
             RetainMap(source, choice, selected, delivered);
             if (completedDiscover && action != DiscoverEntityAction.Draw && action != DiscoverEntityAction.CopyToHand)

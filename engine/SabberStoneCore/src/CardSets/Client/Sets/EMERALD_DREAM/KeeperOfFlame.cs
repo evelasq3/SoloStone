@@ -37,7 +37,7 @@ namespace SabberStoneCore.CardSets.Client.Sets
                     var actor = (Enchantment)s; var held = (IPlayable)actor.Target;
                     if (held.Zone != held.Controller.HandZone || actor[PayloadRules.Generation] == g.Turn
                         || --actor[GameTag.TAG_SCRIPT_DATA_NUM_1] > 0) return;
-                    if (!DrawReplacementRules.DestroyOffboard(held)) held.Controller.GraveyardZone.Add(held.Controller.HandZone.Remove(held));
+                    DrawReplacementRules.DestroyOffboardCard(held, actor);
                 })
             } };
         }

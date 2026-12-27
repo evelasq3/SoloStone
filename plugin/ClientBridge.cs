@@ -91,6 +91,23 @@ internal static partial class ClientBridge
         return !OwnsLiveMatch || __0?.GetEntity()?.GetCardId() != DogWhistleId;
     }
 
+    // The Wheel covers the battlefield but still lets the pointer hit the
+    // minions behind it. Leave history previews and the spell queue alone.
+    private static bool BeforeBoardTooltip(InputManager __instance)
+    {
+        var card = __instance.GetMousedOverCard();
+        if (card == null || !OwnsLiveMatch) return true;
+        var task = GameState.Get()?.GetPowerProcessor()?.GetCurrentTaskList();
+        var origin = task?.GetSubSpellOrigin();
+        if (origin?.GetSourceEntity(false)?.GetCardId() != "DMF_004") return true;
+        if (card.IsShowingTooltip())
+        {
+            card.HideTooltip();
+            card.SetShouldShowTooltip();
+        }
+        return false;
+    }
+
     private static bool BeforeLocalPowerAnimation(PowerTaskList __1, ref bool __result)
     {
         if (!OwnsLiveMatch || __1 == null || (int)__1.GetBlockType() != (int)SabberStoneCore.Enums.BlockType.POWER)
@@ -123,6 +140,7 @@ internal static partial class ClientBridge
         NativeSpellStartupGuard.Initialize(harmony, logger);
         NativeWeaponDurabilityGate.Initialize(harmony, logger);
         Patch(harmony, typeof(InputManager), "ActivatePlaySpell", nameof(BeforeLocalPlaySpell), new[] { typeof(Card) });
+        Patch(harmony, typeof(InputManager), "ShowTooltipIfNecessary", nameof(BeforeBoardTooltip), Type.EmptyTypes);
         var powerAnimation = AccessTools.DeclaredMethod(typeof(PowerProcessor), "DoTaskListWithSpellController",
             new[] { typeof(GameState), typeof(PowerTaskList), typeof(Entity) });
         if (powerAnimation?.ReturnType == typeof(bool))
@@ -1257,11 +1275,33 @@ internal static partial class ClientBridge
     private static bool CoopNativeText(string id) =>
         id is "AT_015" or "EX1_089" or "EX1_110" && NativeCoopMode.OwnsMatch(CurrentMatch);
 
+    private static bool TryGetLegacyLocalizedText(bool active, string cardId, string locale, out string text, out LocalizedCardText.Status status)
+    {
+        text = null;
+        status = LocalizedCardText.Status.English;
+        if (!NativeUIProjection.TryGetLegacyDisplayText(active, cardId, TextUtils.GetDefaultTextVariant, out string english))
+            return false;
+        string rawEnglish = SabberStoneCore.Model.Cards.FromId(cardId)?.Text;
+        status = LocalizedCardText.Lookup(locale, cardId, rawEnglish, out string localized);
+        if (status == LocalizedCardText.Status.Localized)
+        {
+            string rendered = TextUtils.GetDefaultTextVariant(localized);
+            if (!string.IsNullOrEmpty(rendered)) { text = rendered; return true; }
+        }
+        text = english;
+        return !string.IsNullOrEmpty(text);
+    }
+
     private static bool LocalRawCardText(string __0, ref string __result)
     {
         if (CoopNativeText(__0)) return true;
         // The installed Classic printing provides the native text in the active client locale.
         if (__0 != null && __0.StartsWith("VAN_", StringComparison.Ordinal)) return true;
+        if (TryGetLegacyLocalizedText(staged || NativeUIProbe.Active, __0, LocalNativeText.ClientLocale(), out string legacyText, out _))
+        {
+            __result = legacyText;
+            return false;
+        }
         if (!LocalNativeText.TryGetOverride(staged || NativeUIProbe.Active, __0, TextUtils.GetDefaultTextVariant, out string text))
             return true;
         __result = text;
@@ -1276,9 +1316,16 @@ internal static partial class ClientBridge
     {
         string locale = LocalNativeText.ClientLocale();
         bool active = staged || NativeUIProbe.Active;
-        bool overridden = LocalNativeText.TryGetOverride(active && !CoopNativeText(cardId), cardId, TextUtils.GetDefaultTextVariant, locale, out string text);
-        bool covered = LocalNativeText.TryGetOverride(true, cardId, TextUtils.GetDefaultTextVariant, null, out string english);
-        LocalNativeText.RawFor(cardId, locale, out LocalizedCardText.Status status);
+        string text = null, english = null;
+        bool legacyOverridden = TryGetLegacyLocalizedText(active && !CoopNativeText(cardId), cardId, locale, out string legacyText, out var legacyStatus);
+        bool overridden = legacyOverridden || LocalNativeText.TryGetOverride(active && !CoopNativeText(cardId), cardId, TextUtils.GetDefaultTextVariant, locale, out text);
+        if (legacyOverridden) text = legacyText;
+        bool legacyCovered = NativeUIProjection.TryGetLegacyDisplayText(true, cardId, TextUtils.GetDefaultTextVariant, out string legacyEnglish);
+        bool covered = legacyCovered || LocalNativeText.TryGetOverride(true, cardId, TextUtils.GetDefaultTextVariant, null, out english);
+        if (legacyCovered) english = legacyEnglish;
+        LocalizedCardText.Status status;
+        if (legacyOverridden) status = legacyStatus;
+        else LocalNativeText.RawFor(cardId, locale, out status);
         string reason = status.ToString(); reason = char.ToLowerInvariant(reason[0]) + reason.Substring(1);
         return new MiniJSON.JsonNode {
             { "cardId", cardId }, { "locale", locale ?? "enUS" }, { "active", active }, { "covered", covered },

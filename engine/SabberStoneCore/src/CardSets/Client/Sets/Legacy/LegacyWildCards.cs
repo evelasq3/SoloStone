@@ -40,6 +40,27 @@ namespace SabberStoneCore.CardSets.Client.Sets.Legacy
 
             // Animated Armor (Chronomancer Inara's deck): Your hero can only take 1 damage at a time.
             register(36111, "LOE_119", card => card.Implemented = true);
+
+            // Psychic Conjurer (Legacy, FREE Priest minion): Battlecry: Copy a card in your opponent's deck and add it to your hand.
+            // Reuses CORE_EX1_193's task without ExcludeFromLegacyRandomPools so the original Legacy printing stays in legacy pools.
+            register(60066, "EX1_193", card => {
+                card.Power = new Power { PowerTask = ComplexTask.RandomCardCopyToHandFrom(EntityType.OP_DECK) };
+                card.Implemented = true;
+            });
+
+            // Power Infusion (Legacy, FREE Priest spell): Give a minion +2/+6.
+            register(60067, "EX1_194", card => {
+                card.SetPlayRequirements(new System.Collections.Generic.Dictionary<PlayReq, int> {
+                    { PlayReq.REQ_TARGET_TO_PLAY, 0 },
+                    { PlayReq.REQ_MINION_TARGET, 0 }
+                });
+                card.Power = new Power { PowerTask = new AddEnchantmentTask("EX1_194e", EntityType.TARGET) };
+                card.Implemented = true;
+            });
+            register(61897, "EX1_194e", card => {
+                card.Power = new Power { Enchant = new Enchant(Effects.Attack_N(2), Effects.Health_N(6)) };
+                card.Implemented = true;
+            });
         }
 
         private static void Forgetful(Card card, TriggerSource attacks)

@@ -6,7 +6,7 @@ using SabberStoneCore.Enums;
 namespace SabberStoneCore.Model
 {
     public enum HistoryHealthChangeReason { Damage, Heal, Payment, Set, Replacement }
-    public enum HistoryPaymentKind { Play, HeroPower, Trade, Prepare, Other }
+    public enum HistoryPaymentKind { Play, HeroPower, Trade, Prepare, Other, Forge, LaunchStarship }
     public enum HistoryAttackOrigin { Player, Forced }
 
     // Separate from the existing transient quest DamageResolvedFact.
@@ -170,5 +170,28 @@ namespace SabberStoneCore.Model
             bool first=index.First.ControllerId==controllerId;
             return first?entity.Lotus1-(excludeOwnPlay?entity.OwnLotus1:0):entity.Lotus2-(excludeOwnPlay?entity.OwnLotus2:0);
         }
+        /// <summary>Owner-relative turn window (0 = most recent turn started by controllerId, 1 = prior turn of controllerId).</summary>
+        public HistoryWindow OwnerTurnWindow(int controllerId, int turnsAgo = 0)
+        {
+            if (turnsAgo < 0) throw new ArgumentOutOfRangeException(nameof(turnsAgo));
+            var ownTurns = Events<TurnStartedFact>().Where(f => f.ControllerId == controllerId).ToArray();
+            int idx = ownTurns.Length - 1 - turnsAgo;
+            return idx >= 0 ? new HistoryWindow(ownTurns[idx].Turn) : new HistoryWindow(-1);
+        }
+        /// <summary>Number of the owner's turns that have started since the card entered its current open hand residence (-1 if not currently in owner's hand).</summary>
+        public int OwnerTurnsSinceHandEntry(int entityId, int controllerId)
+        {
+            var latest = Residences(entityId, Zone.HAND).LastOrDefault();
+            if (latest.EntrySequence == 0 || latest.ExitSequence.HasValue || latest.ControllerId != controllerId)
+                return -1;
+            int count = 0;
+            foreach (var turn in Events<TurnStartedFact>())
+                if (turn.ControllerId == controllerId && turn.Sequence > latest.EntrySequence)
+                    count++;
+            return count;
+        }
+        /// <summary>Actual discards by owner only (never includes overdraw/full-hand burns).</summary>
+        public IEnumerable<CardDiscardedFact> DiscardsByOwner(int controllerId, HistoryWindow? window = null)
+            => Discards(window).Where(f => f.ControllerId == controllerId);
     }
 }

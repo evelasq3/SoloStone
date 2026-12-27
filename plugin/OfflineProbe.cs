@@ -27,6 +27,7 @@ public sealed class OfflineProbe : BaseUnityPlugin
 #endif
     private static BepInEx.Logging.ManualLogSource diagnosticLog;
     internal static ConfigEntry<bool> IdleThinkEmotes;
+    internal static Option SpectatorOpenJoin => ClientEnum.Named<Option>(nameof(Option.SPECTATOR_OPEN_JOIN));
 #if SOLOSTONE_RELEASE
     // No ForceBoardId in a public build (I2c): nothing is bound in the player's config and the board is always the player's own.
     internal sealed class NoBoardOverride { internal int Value => 0; }
@@ -260,8 +261,8 @@ public sealed class OfflineProbe : BaseUnityPlugin
         // Register before native parsing so the account-only checkbox reloads as a local bool.
         if (AccessTools.Field(typeof(LocalOptions), "m_path").GetValue(LocalOptions.Get()) != null)
             throw new InvalidOperationException("Native options initialized before local settings registration");
-        OptionDataTables.s_typeMap[Option.SPECTATOR_OPEN_JOIN] = typeof(bool);
-        Options.Get().GetClientOptions()[Option.SPECTATOR_OPEN_JOIN] = "spectatoropenjoin";
+        OptionDataTables.s_typeMap[SpectatorOpenJoin] = typeof(bool);
+        Options.Get().GetClientOptions()[SpectatorOpenJoin] = "spectatoropenjoin";
         harmony.Patch(AccessTools.Method(typeof(LocalOptions), "LoadAllLines",
                 new[] { typeof(string[]), typeof(bool).MakeByRefType() })
             ?? throw new MissingMethodException(nameof(LocalOptions), "LoadAllLines"),

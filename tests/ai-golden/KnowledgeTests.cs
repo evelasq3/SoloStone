@@ -117,6 +117,30 @@ public static class KnowledgeTests
         Check(two == null || two.All(w => w.Length == 2 && w.Distinct().Count() == 2
             && two.Any(other => other.SequenceEqual(w.Reverse()))), "multi-Secret order omitted");
     }
+    // Mana Bind does nothing while its owner's hand is full, so a resolved spell says nothing about it.
+    public static void TestResolvedSpellRulesOutOnlyCounters()
+    {
+        var method = typeof(FairBotState).GetMethod("StopsAnySpell", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+        bool RuledOut(string id) => (bool)method.Invoke(null, new object[] { id });
+        Check(new[] { "EX1_287", "CORE_EX1_287" }.All(RuledOut), "Counterspell");
+        Check(!RuledOut("UNG_024"), "Mana Bind");
+    }
+    // Mortal Coil had resolved, yet the bot still paid to draw out a Counterspell.
+    public static void TestResolvedSpellRulesOutCounterspell()
+    {
+        bool Feared(Game game) => View(game).OpponentSecretWorlds().Any(w => w.Any(id => id.EndsWith("EX1_287", StringComparison.Ordinal)));
+        void Cast(Game game) => Check(game.Process(PlayCardTask.Spell(game.Player1, game.Player1.HandZone.Single(c => c.Card.Id == "GAME_005"))), "Coin");
+        var g = SecretBoard(CardClass.MAGE, "CORE_EX1_289");
+        Check(Feared(g), "an untested Secret can be Counterspell");
+        Cast(g);
+        Check(!Feared(g), "Counterspell would have stopped the Coin");
+        Check(View(g).OpponentSecretWorlds().Any(w => w.Any(id => id.EndsWith("EX1_289", StringComparison.Ordinal))), "Ice Barrier does not react to a spell");
+        // A Secret played after the spell is untested.
+        Check(g.Process(EndTurnTask.Any(g.Player1)), "enemy turn"); g.Player2.UsedMana = 0;
+        var later = Entity.FromCard(g.Player2, Cards.FromId("CORE_EX1_287"), zone: g.Player2.DeckZone); SabberStoneCore.Actions.Generic.Draw(g.Player2, later);
+        Check(g.Process(PlayCardTask.Spell(g.Player2, later)) && g.Process(EndTurnTask.Any(g.Player2)), "second Secret");
+        Check(Feared(g), "the newer Secret can be Counterspell");
+    }
     public static void TestReplyScoresActualOwnerSecret()
     {
         ReplyJob Score(string id) {

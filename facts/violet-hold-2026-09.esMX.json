@@ -15459,5 +15459,7 @@
 "YOP_035":["6d18f214","Solo puede recibir 1 de daño por vez."],
 "Yod_026e":["9e53c7c5","Ataque aumentado."],
 "bar_079t10c":["fe28c516","<b>Grito de batalla:</b>\notorga +4/+4 a tus otros_esbirros."],
-"DS1_188e":["2ae1a627","Tu héroe es <b>Inmune</b> mientras ataca."]
+"DS1_188e":["2ae1a627","Tu héroe es <b>Inmune</b> mientras ataca."],
+"CS2_058":["5c4e9bbe","Al final de tu turno, otorga_+1 de Ataque a otro esbirro aliado."],
+"CS2_058e":["0639b73f","+1 de Ataque."]
 }}

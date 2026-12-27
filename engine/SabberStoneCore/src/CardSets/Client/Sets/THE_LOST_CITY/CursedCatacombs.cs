@@ -35,8 +35,8 @@ namespace SabberStoneCore.CardSets.Client.Sets
                     if (offer == null || !g.IdEntityDic.TryGetValue(offer[DiscoverRealRules.BoundEntity],out var real) || real.Zone != c.DeckZone) return;
                     using var entry = c.HandZone.DeferCardStateEntry();
                     if (g.History) g.PowerHistory.Add(new PowerHistoryMetaData { Type=MetaDataType.TARGET, Info=new List<int>{s.Id} });
-                    Generic.Draw(c,real);
-                    if (real.Zone == c.HandZone) TemporaryRules.Make(real);
+                    var drawn = Generic.Draw(c,real);
+                    if (drawn?.Zone == c.HandZone) TemporaryRules.Make(drawn);
                 })) };
         }
         internal static IPlayable CreateOffer(Controller controller, IEntity source, IPlayable real)

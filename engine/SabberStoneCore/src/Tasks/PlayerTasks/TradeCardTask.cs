@@ -51,6 +51,7 @@ namespace SabberStoneCore.Tasks.PlayerTasks
 			Controller.UsedMana += cost - temporary;
 			Controller.TotalManaSpentThisGame += cost;
             Game.Facts.Paid(Controller,Source,cost,action:SabberStoneCore.Model.HistoryPaymentKind.Trade);
+            CombatRules.OnCardTraded(Source);
 			Source[GameTag.IS_USING_TRADE_OPTION] = 1;
 			if (Game.History)
 				Game.PowerHistory.Add(PowerHistoryBuilder.TagChange(Source.Id, GameTag.IS_USING_TRADE_OPTION, 1));
@@ -64,7 +65,12 @@ namespace SabberStoneCore.Tasks.PlayerTasks
 			if (Game.History)
 				Game.PowerHistory.Add(PowerHistoryBuilder.TagChange(Source.Id, GameTag.IS_USING_TRADE_OPTION, 0));
             QuestRules.SettleHandCountChanges(Controller);
-			Generic.Draw(Controller, Controller.DeckZone.ToList().IndexOf(replacement));
+            TradeRules.OnTradedBeforeDraw(Game, Controller, Source);
+            if (!TradeRules.TryDiscoverReplacement(Game, Controller, Source))
+            {
+			    Generic.Draw(Controller, Controller.DeckZone.ToList().IndexOf(replacement));
+                TradeRules.OnTradedAfterDraw(Game, Controller, Source);
+            }
 			// The draw can summon (Eredar Deceptor's Felbat). "After you summon" triggers such as Collapsing Star's refresh
 			// fire in the cleanup step, as after any other action, and so do deaths.
 			Game.DeathProcessingAndAuraUpdate();

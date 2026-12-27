@@ -1,0 +1,38 @@
+id	class	reason	inventory	name
+NX2_001	N	unconditional play, triggered effect or static token	existing	Tear Reality
+NX2_003	G	cast spell previous own turn	existing	Whirlweaver
+NX2_010	G	Manathirst	existing	Death Beetle
+NX2_010e	N	unconditional play, triggered effect or static token	existing	Deathly
+NX2_013	N	unconditional play, triggered effect or static token	existing	ZOMBEEEES!!!
+NX2_013t	N	unconditional play, triggered effect or static token	existing	Zombee
+NX2_013t2	N	unconditional play, triggered effect or static token	existing	Improved ZOMBEEEES!!!
+NX2_013t3	N	unconditional play, triggered effect or static token	existing	Zombee
+NX2_015	G	Manathirst	existing	Faithful Companions
+NX2_023	G	no Neutral cards remaining in deck	existing	The Purator
+NX2_035	G	cast three spells while held	existing	Rimescale Siren
+RLK_527	N	unconditional play, triggered effect or static token	existing	Timewarden
+RLK_527e2	N	unconditional play, triggered effect or static token	existing	From the Future
+RLK_541	N	unconditional play, triggered effect or static token	existing	Vexallus
+RLK_545	N	unconditional play, triggered effect or static token	existing	Energy Shaper
+RLK_546	N	unconditional play, triggered effect or static token	existing	Vast Wisdom
+RLK_547	N	unconditional play, triggered effect or static token	existing	Prismatic Elemental
+RLK_547e	N	unconditional play, triggered effect or static token	existing	Strange Energy
+RLK_659	N	unconditional play, triggered effect or static token	existing	Anub'Rekhan
+RLK_659e	N	unconditional play, triggered effect or static token	existing	Hardened Carapace
+RLK_803	N	unconditional play, triggered effect or static token	existing	Grand Magister Rommath
+RLK_816	N	unconditional play, triggered effect or static token	existing	Sister Svalna
+RLK_816t3	N	unconditional play, triggered effect or static token	existing	Vision of Darkness
+RLK_817	N	unconditional play, triggered effect or static token	existing	Arcane Quiver
+RLK_821	N	unconditional play, triggered effect or static token	existing	Scourge Tamer
+RLK_822	N	unconditional play, triggered effect or static token	existing	Haunting Nightmare
+RLK_822e2	N	unconditional play, triggered effect or static token	existing	Night Terror
+RLK_822t	N	unconditional play, triggered effect or static token	existing	Haunted Soldier
+RLK_823	N	unconditional play, triggered effect or static token	existing	Undying Allies
+RLK_823e	N	unconditional play, triggered effect or static token	existing	Grave Calling
+RLK_825	N	unconditional play, triggered effect or static token	existing	Shockspitter
+RLK_917	G	Manathirst	existing	Flight of the Bronze
+RLK_917t	N	unconditional play, triggered effect or static token	existing	Bronze Defender
+RLK_919	N	unconditional play, triggered effect or static token	existing	Anachronos
+RLK_919e	N	unconditional play, triggered effect or static token	existing	Time Travel
+RLK_927	N	unconditional play, triggered effect or static token	existing	Blood Crusader
+RLK_927e	N	unconditional play, triggered effect or static token	existing	Crusade

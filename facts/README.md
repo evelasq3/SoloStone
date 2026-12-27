@@ -15,6 +15,8 @@ A fourth owner-approved exception (#467, #589) promotes approved values from `Wi
 
 A fifth owner-approved exception pre-seeds 945 typed `PVPDR_` Duels definitions from the pinned 37.0.0.254477 export, with card text in all 13 locale files where available. The five untyped bucket stubs are excluded because the overlay loader requires a supported card type.
 
+A sixth owner-approved exception seeds the two non-collectible Strength Totem tokens (`CS2_058`, `dbf` 62320, and `CS2_058e`, `dbf` 62321, `CARD_SET` 1635) from the pinned 37.0.0.254477 export and `hsdata` 254477 locale source so `WON_091` (Totally Totems) can summon all five basic Totems.
+
 The file is generated from the client's card definitions by private tooling that is not in the public repository (`tools/gen_card_facts.py`, run after `tools/gen_card_overlay.py`; `--check` fails on a stale file). Base rows come from the client's card definitions (build 38377), which predate spell schools. Missing spell schools (tag 1635), `clientRows`, overlay rows, and reviewed fields come from the client export pinned by the overlay's `exportSha256`, and the facts generator refuses any other export.
 
 ## Schema, version 1

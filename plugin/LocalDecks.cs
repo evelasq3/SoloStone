@@ -223,10 +223,31 @@ public static class LocalDecks
     // The Legacy manifest excludes quarantined cards. Admit its collectible, ledger-backed cards to Wild.
     // Every LocalCardCatalog.Current id is in LocalProfile's ledger index, so LocalProfile.KnownLedgerCard reduces
     // here to !HiddenClassicCard (see LocalShop.KnownStoredCard); spelled out so standalone projects compile too.
+    // L01: Collectible FREE Basic/Legacy cards (52 non-Current Basic/Legacy + 10 DH BT_* + 3 Basic Priest cards without
+    // VAN_ printings) not covered by LocalDecks.ClassicCards + LocalCardCatalog.Current. Never added to Wild packs.
+    internal static readonly string[] FreeLegacyIds = {
+        "BT_035", "BT_036", "BT_142", "BT_235", "BT_323", "BT_352", "BT_495", "BT_512", "BT_740", "BT_921",
+        "CS2_005", "CS2_007", "CS2_008", "CS2_009", "CS2_011", "CS2_012", "CS2_013",
+        "CS2_037", "CS2_039", "CS2_041", "CS2_042", "CS2_045", "CS2_046",
+        "CS2_057", "CS2_061", "CS2_062", "CS2_063", "CS2_064", "CS2_065",
+        "CS2_072", "CS2_074", "CS2_075", "CS2_076", "CS2_077", "CS2_080", "CS2_084",
+        "CS2_232", "CS2_235", "CS2_236", "CS2_237",
+        "DS1_070", "DS1_175", "DS1_178", "DS1_183", "DS1_184", "DS1_185",
+        "EX1_129", "EX1_169", "EX1_173", "EX1_191", "EX1_192", "EX1_193", "EX1_194",
+        "EX1_244", "EX1_246", "EX1_278", "EX1_302", "EX1_306", "EX1_308",
+        "EX1_539", "EX1_565", "EX1_581", "EX1_587", "NEW1_003", "NEW1_031"
+    };
+    private static readonly HashSet<string> FreeLegacyIdSet =
+        new HashSet<string>(FreeLegacyIds, StringComparer.Ordinal);
+    internal static bool IsFreeLegacyCard(string id) => id != null && FreeLegacyIdSet.Contains(id);
+    internal static readonly Lazy<EngineCard[]> FreeLegacyCards = new Lazy<EngineCard[]>(() =>
+        FreeLegacyIds.Select(Cards.FromId).Where(c => c != null).ToArray());
+
     private static readonly Lazy<HashSet<string>> legacyIds = new Lazy<HashSet<string>>(() =>
         new HashSet<string>(LocalCardCatalog.Current.Where(card => card.Collectible && !HiddenClassicCard(card.Id))
             .Select(card => card.Id), StringComparer.Ordinal));
-    internal static bool IsWildCollectionCard(string id) => id != null && (legacyIds.Value.Contains(id) || IsAdmittedWildCard(id));
+    internal static bool IsWildCollectionCard(string id) => id != null
+        && (legacyIds.Value.Contains(id) || IsAdmittedWildCard(id) || IsFreeLegacyCard(id));
     internal static IEnumerable<EngineCard> HallOfFameCollectionCards => LocalCardCatalog.Current
         .Where(card => card.Set == SabberStoneCore.Enums.CardSet.HOF && IsWildCollectionCard(card.Id));
     public static bool IsLegalWildCard(string id) => id != null && !StoredClassicCard(id)

@@ -72,6 +72,7 @@ namespace SabberStoneCore.Tasks.SimpleTasks
                     characters.Add(character);
 
             using var wave = game.History ? game.PowerHistory.DamageWave(characters.Count) : null;
+            using var frenzyWave = SabberStoneCore.Actions.FrenzyRules.EnterWave();
             // Each simultaneous wave sees the same multiplier even when its first hit kills an Artificer.
             int? artificers = source is Spell && characters.Count > 1 ? SpellDamageRules.CountMoargArtificers(game) : null;
 

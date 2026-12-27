@@ -46,7 +46,7 @@ public sealed partial class DeckPlanEvaluator : IStateEvaluator
         || f.Own.Board.Any(c => c.CardId == "TIME_005" && Tag(c, GameTag.NUM_TURNS_IN_PLAY) == 1)
         || OwnDeckValue && f.Own.DeckAdded.Count + f.Own.DeckUpgraded.Count + f.Opponent.DeckAdded.Count != 0;
     internal double FriendlyBoardCredit(FairCard c) => Math.Max(0, OwnBoard(c) * k.OwnBoard);
-    internal double FriendlyAttackCredit(FairCard c, int expiringAttack) => k.OwnBoard *
+    internal double FriendlyAttackCredit(FairCard c, int expiringAttack) => ZeroDoomed && c.Doomed ? 0 : k.OwnBoard *
         (expiringAttack * W.BoardAttack * k.BoardAttack
             - (c.Frozen ? (Math.Min(6, c.Attack) - Math.Min(6, (long)c.Attack - expiringAttack)) * k.Frozen : 0));
     // Inferred prior (BrainOptions): the opponent's starting class and public plays, fixed for one search; the planner
@@ -54,8 +54,14 @@ public sealed partial class DeckPlanEvaluator : IStateEvaluator
     private CardClass? inferredClass;
     private IReadOnlyList<string> inferredPlays;
     private IReadOnlyList<CardFrequency> inferredTable;
+    private IReadOnlyDictionary<string, int> playedCopies = new Dictionary<string, int>();
+    private int playedCount;
     internal void SetOpponentEvidence(CardClass startingClass, IEnumerable<string> plays)
-    { inferredClass = startingClass; inferredPlays = GoldenData.Copy(plays); inferredTable = null; }
+    {
+        inferredClass = startingClass; inferredPlays = GoldenData.Copy(plays); inferredTable = null;
+        playedCopies = inferredPlays.GroupBy(x => x, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
+        playedCount = inferredPlays.Count;
+    }
     internal double ReplyValue(FairFacts reply, FairFacts leaf, IReadOnlyList<FairCard> hand, bool terminal = true)
         => ReplyValue(reply, leaf, hand, leaf.Own.Secrets.Where(c => reply.Opponent.SecretEntityIds.Contains(c.EntityId)), terminal);
     internal double ReplyValue(FairFacts reply, FairFacts leaf, IReadOnlyList<FairCard> hand, IEnumerable<FairCard> survivingSecrets, bool terminal = true)
@@ -81,9 +87,11 @@ public sealed partial class DeckPlanEvaluator : IStateEvaluator
                 .Sum(c => Math.Min(4, Math.Max(0, Cards.FromId(c.CardId).Cost - c.Cost)))) * k.Discount
             // Opponent resource value uses public capacity/debt only, never hidden hand demand.
             + (FutureMana(own, hand) - FutureMana(enemy, Array.Empty<FairCard>())) * k.Discount
+            + (ExtraCrystals(own, facts, !reversed || facts.CurrentPlayerId != own.PlayerId)
+                - ExtraCrystals(enemy, facts, !reversed && facts.CurrentPlayerId != enemy.PlayerId)) * k.Discount
             + Weapon(own.Weapon, enemy.Board, own.Board, w.EnemyLife * k.EnemyLife * Aggression(turn, int.MaxValue, int.MaxValue))
             - Weapon(enemy.Weapon, own.Board, enemy.Board, w.OwnLife * k.OwnLife)
-            + secrets.Sum(Secret)
+            + secrets.Sum(Secret) + WaitingValue(own, enemy, hand, reversed && facts.CurrentPlayerId == own.PlayerId)
             + QuestAssets(own, hand, true) - QuestAssets(enemy, enemy.Hand, false)
             + (w.ActiveAura * k.Aura) * (own.Auras.Sum(c => (long)AuraTicks(c)) - enemy.Auras.Sum(c => (long)AuraTicks(c)))
             + (3 * k.Location) * (own.Locations.Sum(c => (long)c.Durability) - enemy.Locations.Sum(c => (long)c.Durability));
@@ -93,10 +101,10 @@ public sealed partial class DeckPlanEvaluator : IStateEvaluator
         if (OwnDeckValue) value += DeckTerm(own, true, turn, life, otherLife) - DeckTerm(enemy, false, turn, life, otherLife);
         if (ZeroDoomed && !reversed) value -= DoomedSwing(enemy, facts) * k.EnemyBoard;
         if (DeathHeld) value -= EnemyHeld(enemy);
-        // After a Soul Pyre reply, the active player can still act before the next swing.
-        // Reusing the spent attackers as imminent damage here can erase the value of
-        // intercepting this turn's attacks. Reply survival still checks actual lethals.
-        if (!reversed || facts.CurrentPlayerId != own.PlayerId || !BossTurnRules.HasSoulPyre(own))
+        // An own Secret that stops fatal damage (Ice Block) survives the threatened turn; the life already lost is still priced.
+        // Once the opponent's reply is over, the bot has a full turn to answer the board; mid-reply, ready attackers still threaten.
+        bool answersNext = reversed && facts.CurrentPlayerId == own.PlayerId;
+        if (!answersNext && !secrets.Any(c => PreventsFatalDamage(c.CardId)))
             value -= Math.Min(200 * k.Threat, Math.Max(0, PublicThreatBound(facts, reversed) - life + 1) * (50.0 * k.Threat));
         foreach (var hold in GoldenAblation.NoHolds ? new HoldRule[0] : Plan.Holds) {
             var held = hand.Where(c => hold.CardIds.Contains(c.CardId)).ToArray();
@@ -110,6 +118,7 @@ public sealed partial class DeckPlanEvaluator : IStateEvaluator
             if (hold.Condition == HoldCondition.AuraForTimeways && enabled) value += (hold.Bonus + w.ActiveAura) * k.Holds;
             if (hold.Condition == HoldCondition.RefillAfterClear && own.Board.Count >= 3) value += hold.Bonus * k.Holds;
             if (hold.Condition == HoldCondition.ThreatOrLethal && !enemy.Board.Any(c => c.Attack >= 5 || c.Health >= 5)) value += hold.Bonus * k.Holds;
+            if (hold.Condition == HoldCondition.BurnReserve) value += hold.Bonus * held.Length * k.Holds;
             if (hold.Condition == HoldCondition.AoeWideBoard && enemy.Board.Count < 2 && enemy.Board.Sum(c => (long)c.Attack) < 6) value += hold.Bonus * k.Holds;
             if (hold.Condition == HoldCondition.DamagedTargetWithExcess) {
                 var rule = Plan.RemovalThresholds.FirstOrDefault(r => held.Any(c => c.CardId == r.CardId));
@@ -124,7 +133,7 @@ public sealed partial class DeckPlanEvaluator : IStateEvaluator
         if (own.HeroPower.CardId == "JAIL_800hp2" && Tag(own.HeroPower, GameTag.TAG_SCRIPT_DATA_NUM_1) == 4
             && hand.Any(c => c.Cost <= own.Mana && UsefulBattlecry(c, own, deck))) value += w.BattlecrySetup;
         if (own.Board.Count + own.Locations.Count >= 7 && hand.Any(c => Roles(c.CardId, CardRole.Rush | CardRole.Payoff))) value -= w.BoardSpace;
-        value -= ClearExposure(own, enemy);
+        value -= ClearExposure(own, enemy, enemy.PlayerId == facts.CurrentPlayerId);
         if (Brain != null && Brain.ClearBonus > 0 && enemy.Board.Count == 0) value += Brain.ClearBonus * Math.Min(10, turn);
         if (Brain?.Value != null) value += Brain.ValueBlend * Brain.Value.Correction(own, enemy, turn, hand);
         if (TrackClamps && (value < -998000 || value > 998000)) ClampHits++;
@@ -141,7 +150,7 @@ public sealed partial class DeckPlanEvaluator : IStateEvaluator
     // an earlier slam is not a reason to destroy it.
     internal static double EarlyTimethief(FairPlayer own) =>
         GoldenAblation.FabledHold * own.Board.Count(c => c.CardId == "TIME_005" && Tag(c, GameTag.NUM_TURNS_IN_PLAY) <= 1);
-    internal double ClearExposure(FairPlayer own, FairPlayer enemy)
+    internal double ClearExposure(FairPlayer own, FairPlayer enemy, bool enemyActive = false)
     {
         double scale = Brain?.ClearRisk ?? GoldenAblation.ClearRisk;
         // Closing out a low opponent justifies commitment: the risk fades from 25 to 10 enemy life.
@@ -150,9 +159,10 @@ public sealed partial class DeckPlanEvaluator : IStateEvaluator
         if (scale <= 0 || own.Board.Count <= free) return 0;
         CardClass heroClass;
         try { heroClass = Cards.FromId(enemy.Hero.CardId).Class; } catch (Exception) { return 0; }
-        int mana = Math.Min(10, enemy.BaseMana + 1);
+        // Same next-turn inputs as PublicIncomingDamage; on its own turn the opponent has only what is left and draws nothing more.
+        int mana = Math.Max(0, enemyActive ? enemy.Mana : Math.Min(10, enemy.BaseMana + 1) - enemy.OverloadOwed);
         var clears = new List<KeyValuePair<double, double>>();
-        int unknown = Math.Min(10, enemy.Hand.Count(c => c.Unknown) + 1);
+        int unknown = Math.Min(10, enemy.Hand.Count(c => c.Unknown) + (!enemyActive && enemy.DeckCount > 0 && enemy.Hand.Count < 10 ? 1 : 0));
         Func<int, double> loss = damage => own.Board
             .Where(m => damage == int.MaxValue || !m.DivineShield && damage >= m.Health)
             .Select(OwnBoard).OrderByDescending(v => v).Skip(free).Sum();
@@ -162,9 +172,14 @@ public sealed partial class DeckPlanEvaluator : IStateEvaluator
         if (inferred && inferredTable == null) inferredTable = DeckInference.Table(inferredClass.Value, inferredPlays, Brain);
         foreach (var clear in inferred ? CardFrequencies.Clears(inferredTable, mana)
             : CardFrequencies.Clears(heroClass, mana)) {
+            // CardFrequencies.Sample's inclusion odds: publicly played copies leave the deck and the unseen population.
+            int seen; playedCopies.TryGetValue(clear.CardId, out seen);
+            double copies = Math.Min(clear.Copies - seen, clear.Expected);
+            if (copies <= 0) continue;
+            int population = Math.Max(unknown, 30 - playedCount);
             double miss = 1;
-            for (int i = 0; i < unknown; i++) miss *= Math.Max(0, (30 - clear.Value - i) / (30 - i));
-            clears.Add(new KeyValuePair<double, double>(loss(clear.Key), 1 - miss));
+            for (int i = 0; i < unknown; i++) miss *= Math.Max(0, (population - copies - i) / (population - i));
+            clears.Add(new KeyValuePair<double, double>(loss(clear.Damage), 1 - miss));
         }
         foreach (var card in enemy.Hand.Where(c => !c.Unknown && c.Type == CardType.SPELL && c.Cost <= mana)) {
             if (!CardFrequency.IsAreaThreat((Cards.FromId(card.CardId).Text ?? "").Replace('_', ' ').ToLowerInvariant())) continue;
@@ -182,16 +197,49 @@ public sealed partial class DeckPlanEvaluator : IStateEvaluator
     // Reply simulation already accounts for effects that actually prevent the loss.
     internal double Resistance(FairFacts f) => f.Own.Board.Sum(Priced) - f.Opponent.Board.Sum(Priced)
         + W.OwnLife * Life((long)f.Own.Hero.Health + f.Own.Hero.Armor);
+    // A spell whose simulated cast only spends the card and its mana: a buff for minions with none in play.
+    internal static bool ChangesNothing(FairBotState state, BotAction action)
+    {
+        var card = state.Facts.Own.Hand.FirstOrDefault(c => c.EntityId == action.Source);
+        if (card == null || card.Type != CardType.SPELL) return false;
+        try {
+            var after = state.Apply(action);
+            return !after.HasPendingChoice && after.InGraveyard(card.EntityId) && after.Facts.Own.Mana == state.Facts.Own.Mana - card.Cost
+                && Visible(after, card.EntityId) == Visible(state, card.EntityId);
+        }
+        catch (Exception error) when (!(error is OutOfMemoryException)) { return false; }
+    }
+    // Two ends of a turn that differ only in whether this card and its mana were spent.
+    internal static bool SameExceptCard(FairBotState a, FairBotState b, int card) => Visible(a, card) == Visible(b, card);
+    // The card is left out only in hand: a Quest or an aura that is still in play did something.
+    // The lists already keep the order; a position number would change for every card right of the one that is spent.
+    private static string Visible(FairBotState state, int except)
+    {
+        var f = state.Facts;
+        return string.Join("|", new[] { f.Own, f.Opponent }.Select(p => string.Join(":", (int)p.PlayState, p.BaseMana, p.DeckCount, p.OverloadOwed,
+            p.ResurrectionHealth, string.Join(",", p.PendingQuestRewards), string.Join(",", p.SecretEntityIds), string.Join(";", new[] { p.Hero, p.HeroPower, p.Weapon }.Concat(p.Board).Concat(p.Hand.Where(c => c.EntityId != except)).Concat(p.Locations)
+                .Concat(p.Auras).Concat(p.Quests).Concat(p.QuestEffects).Concat(p.DeckAdded).Concat(p.DeckUpgraded).Where(c => c != null).Select(c => string.Join(",", c.EntityId, c.CardId, c.Cost, c.Attack,
+                    c.Health, c.Armor, c.Durability, c.Taunt, c.DivineShield, c.Frozen, c.Stealth, c.Immune, c.CantAttack, c.AttackLimit,
+                    string.Join(",", c.Tags.Where(t => t.Key != GameTag.ZONE_POSITION).OrderBy(t => (int)t.Key).Select(t => (int)t.Key + "=" + t.Value))))))))
+            + "|" + state.OwnVisibleEffectsKey();
+    }
     internal static int UnusedResources(FairBotState state)
     {
         var useful = state.OrderedActions.TakeWhile(a => a.Type != SabberStoneCore.Tasks.PlayerTasks.PlayerTaskType.END_TURN).ToList();
 #if ENGINE_SOURCE
-        useful.AddRange(state.Actions.Where(a => a.Type == SabberStoneCore.Tasks.PlayerTasks.PlayerTaskType.ACTIVATE_LOCATION));
+        useful.AddRange(state.Actions.Where(a => a.Type == SabberStoneCore.Tasks.PlayerTasks.PlayerTaskType.ACTIVATE_LOCATION
+            || a.Type == SabberStoneCore.Tasks.PlayerTasks.PlayerTaskType.ACTIVATE_TITAN
+            || a.Type == SabberStoneCore.Tasks.PlayerTasks.PlayerTaskType.LAUNCH_STARSHIP));
 #endif
-        if (useful.Count == 0) return 0;
-        return state.Facts.Own.Mana + useful.Where(a => a.Type == SabberStoneCore.Tasks.PlayerTasks.PlayerTaskType.HERO_POWER
+        // Spending must not look better than keeping a card whose only effect expires unused; 10 exceeds any mana saved.
+        int wasted = state.WastesTemporaryAttack ? 10 : 0;
+        // Mana that only a play without any effect could use is not wasted.
+        if (useful.All(a => ChangesNothing(state, a))) return wasted;
+        return wasted + state.Facts.Own.Mana + useful.Where(a => a.Type == SabberStoneCore.Tasks.PlayerTasks.PlayerTaskType.HERO_POWER
 #if ENGINE_SOURCE
             || a.Type == SabberStoneCore.Tasks.PlayerTasks.PlayerTaskType.ACTIVATE_LOCATION
+            || a.Type == SabberStoneCore.Tasks.PlayerTasks.PlayerTaskType.ACTIVATE_TITAN
+            || a.Type == SabberStoneCore.Tasks.PlayerTasks.PlayerTaskType.LAUNCH_STARSHIP
 #endif
             ).Select(a => a.Source).Distinct().Count() * 2;
     }
@@ -223,10 +271,10 @@ public sealed partial class DeckPlanEvaluator : IStateEvaluator
     }
     private static int AuraTicks(FairCard c) => Math.Max(0, Tag(c, GameTag.QUEST_PROGRESS_TOTAL) - Tag(c, GameTag.QUEST_PROGRESS));
     private double Board(FairCard c) => (c.PassiveCantAttack ? .1 : 1)
-        * (2 * k.MinionBase + c.Attack * (W.BoardAttack * k.BoardAttack)
+        * (2 * k.MinionBase + (EffectReplacesAttack(c) ? 0 : c.Attack) * (W.BoardAttack * k.BoardAttack)
         + (HitPays(c) ? (double)c.Health + c.Damage : (DeathChip ? ChipShare(c) : 1) * c.Health) * (W.BoardHealth * k.BoardHealth)
         + c.Cost * (.6 * k.BoardCost) + (c.Taunt ? 2 * k.Taunt : 0) + (c.DivineShield ? W.DivineShield * k.DivineShield : 0)
-        - (c.Frozen ? Math.Min(6, c.Attack) * k.Frozen : 0));
+        - (c.Frozen && !EffectReplacesAttack(c) ? Math.Min(6, c.Attack) * k.Frozen : 0));
     private double OwnBoard(FairCard c) => Priced(c);
     internal static bool Deathrattle(FairCard c) => c.DeathValue.Any;
     private double BoardTotal(FairPlayer owner, FairPlayer enemy, ref double ownDraws, ref double enemyDraws, bool ownerIsBot)
@@ -330,6 +378,18 @@ public sealed partial class DeckPlanEvaluator : IStateEvaluator
             return 2 * Math.Sqrt(usable) - (demand <= usable ? 0 : .5 + (demand - usable) / (double)demand);
         };
         return access(capacity - locked) + .6 * access(Math.Min(10, capacity + 1) - nextDebt);
+    }
+    // FutureMana sees this turn and the next; a crystal gained early is one more mana on every turn until the normal 10.
+    // Only the difference to the normal crystals of that turn counts, so a turn that passes is not mistaken for ramp. Counting
+    // starts with each player's first turn after the decision, so neither ending the turn nor the reply changes the score by itself.
+    private const double CrystalTurn = 5.4, CrystalFade = .85;
+    internal static double ExtraCrystals(FairPlayer own, FairFacts facts, bool fromNextTurn)
+    {
+        int next = fromNextTurn ? 1 : 0, normal = (facts.Turn + (facts.CurrentPlayerId == own.PlayerId ? 1 : 0)) / 2 + next;
+        double value = 0, weight = CrystalTurn;
+        for (int crystals = own.BaseMana + next; crystals < 10 || normal < 10; crystals++, normal++, weight *= CrystalFade)
+            value += weight * (Math.Min(10, crystals) - Math.Min(10, normal));
+        return value;
     }
     // Cheap public-board screen, not a proof against cards in hand or arbitrary triggers.
     internal static bool PublicBoardSurvives(FairFacts f) => f.Own.PlayState != PlayState.LOST
@@ -540,6 +600,15 @@ public sealed partial class DeckPlanEvaluator : IStateEvaluator
     }
     // shortcut: generic bounded retained-effect credit; add card-specific values when measured cases justify them.
     private double Secret(FairCard secret) => Math.Min(8, 2 + Math.Min(3, Math.Max(0, secret.Cost)) * W.Hand);
+    // Cached per card: Score asks on every search node while a Secret is up.
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> fatalPreventers =
+        new System.Collections.Concurrent.ConcurrentDictionary<string, bool>(StringComparer.Ordinal);
+    internal static bool PreventsFatalDamage(string cardId)
+    {
+        if (fatalPreventers.TryGetValue(cardId, out bool prevents)) return prevents;
+        string text = (Cards.FromId(cardId)?.Text ?? "").Replace('_', ' ').Replace('\n', ' ').ToLowerInvariant();
+        return fatalPreventers[cardId] = text.Contains("hero") && text.Contains("fatal damage") && text.Contains("prevent");
+    }
     internal static int Tag(FairCard c, GameTag tag) { int v; return c.Tags.TryGetValue(tag, out v) ? v : 0; }
     internal double DiscoverBonus(string id, string source)
     {

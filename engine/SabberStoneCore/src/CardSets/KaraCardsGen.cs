@@ -504,7 +504,7 @@ namespace SabberStoneCore.CardSets
 				{
 					TriggerActivation = TriggerActivation.HAND,
 					TriggerSource = TriggerSource.SELF,
-					SingleTask = new SummonTask("KAR_205")
+					SingleTask = new CustomTask((g, c, s, t, stack) => new SummonTask(card: ((IPlayable)s).Card).Process(g, c, s, t, stack))
 				}
 			}));
 

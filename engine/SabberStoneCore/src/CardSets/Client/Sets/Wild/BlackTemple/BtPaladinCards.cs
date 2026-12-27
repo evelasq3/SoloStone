@@ -26,7 +26,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild.BlackTemple
     {
         // Private controller tag: total Libram cost reduction granted this game (Aldor Attendant +1, Aldor Truthseeker +2).
         // >= 1000 keeps it out of published history; 34800 is CannonRules.FiresThisGame's precedent, 34801 is free.
-        private const GameTag LibramDiscount = (GameTag)34801;
+        internal const GameTag LibramDiscount = (GameTag)34801;
 
         internal static void Apply(Action<int, string, Action<Card>> register)
         {

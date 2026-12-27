@@ -178,8 +178,8 @@ namespace SabberStoneCore.CardSets.Client.Sets
                 case 18:
                     for (int i=0;i<2;i++) {
                         var minions=c.DeckZone.OfType<Minion>().ToArray(); if (minions.Length==0) break;
-                        var drawn=minions[g.Random.Next(minions.Length)]; Generic.Draw(c,drawn);
-                        if (drawn.Zone==c.HandZone) { Buff(g,s,drawn,"TTN_858t1e"); Buff(g,s,drawn,"TTN_858t1e1"); }
+                        var drawn=Generic.Draw(c, minions[g.Random.Next(minions.Length)]);
+                        if (drawn is Minion && drawn.Zone==c.HandZone) { Buff(g,s,drawn,"TTN_858t1e"); Buff(g,s,drawn,"TTN_858t1e1"); }
                     } break;
                 case 19:
                     if (t is Minion original && original[(GameTag)2772]==0 && original.Zone==original.Controller.BoardZone && !c.BoardZone.IsFull)

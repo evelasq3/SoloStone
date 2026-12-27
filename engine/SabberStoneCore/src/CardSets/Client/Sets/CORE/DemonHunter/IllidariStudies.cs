@@ -10,11 +10,12 @@ namespace SabberStoneCore.CardSets.Client.Sets
     internal static class IllidariStudies
     {
         internal const int DbfId = 97377;
-        internal static void Configure(Card card)
+        internal static void Configure(Card card) => Configure(card, "client/CORE_YOP_001/v1");
+        internal static void Configure(Card card, string recipe)
         {
             card.Implemented = true;
             card.ExcludeFromLegacyRandomPools = true;
-            card.Power = new Power { PowerTask = new DecisionSpellTask("client/CORE_YOP_001/v1",
+            card.Power = new Power { PowerTask = new DecisionSpellTask(recipe,
                 new DiscoverThenContinueTask(CoreCostPools.Outcast(), recipeDbfId: DbfId),
                 new CustomTask((g, c, s, t, stack) => {
                     foreach (var chosen in stack.Playables)

@@ -174,7 +174,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild.Dragons
                 var pick = minions.Length == 1 ? minions[0] : minions[game.Random.Next(minions.Length)];
                 if (minions.Length > 1) game.OnRandomHappened(true);
                 var drawn = Generic.Draw(c, pick);
-                if (drawn != null && drawn.Zone == c.HandZone)
+                if (drawn is Minion && drawn.Zone == c.HandZone)
                     Generic.AddEnchantmentBlock(game, enchant, source as IPlayable ?? c.Hero, drawn);
             }
             if (equipClaw) new WeaponTask("DRG_238ht").Process(game, c, source, null);

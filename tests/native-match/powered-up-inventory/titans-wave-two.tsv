@@ -1,0 +1,35 @@
+id	class	reason	inventory	name
+TTN_078	N	Native fixed effect, trigger or dynamic numeric stat (not conditional play glow)	existing	Observer of Myths
+TTN_078e	N	Native fixed effect, trigger or dynamic numeric stat (not conditional play glow)	existing	Higher Influence
+TTN_080	G	Condition: another friendly minion with 4 or more Attack	existing	Fable Stablehand
+TTN_080e1	N	Native fixed effect, trigger or dynamic numeric stat (not conditional play glow)	existing	Seeking Myth
+TTN_095	N	Native fixed effect, trigger or dynamic numeric stat (not conditional play glow)	existing	Aqua Archivist
+TTN_095e	N	Native fixed effect, trigger or dynamic numeric stat (not conditional play glow)	existing	Ancient Waters
+TTN_441	N	Native fixed effect, trigger or dynamic numeric stat (not conditional play glow)	existing	Shapeless Constellation
+TTN_441e2	N	Native fixed effect, trigger or dynamic numeric stat (not conditional play glow)	existing	Shapeless
+TTN_466	N	Native fixed effect, trigger or dynamic numeric stat (not conditional play glow)	existing	Minotauren
+TTN_475	N	Native fixed effect, trigger or dynamic numeric stat (not conditional play glow)	existing	Unchained Gladiator
+TTN_711	N	Native fixed effect, trigger or dynamic numeric stat (not conditional play glow)	existing	Saronite Tol'vir
+TTN_713	N	Native fixed effect, trigger or dynamic numeric stat (not conditional play glow)	existing	Angry Helhound
+TTN_715	N	Native fixed effect, trigger or dynamic numeric stat (not conditional play glow)	existing	Time-Lost Protodrake
+TTN_723	N	Native fixed effect, trigger or dynamic numeric stat (not conditional play glow)	existing	Tram Operator
+TTN_723e	N	Native fixed effect, trigger or dynamic numeric stat (not conditional play glow)	existing	All Aboard!
+TTN_725	N	Native fixed effect, trigger or dynamic numeric stat (not conditional play glow)	existing	Tempest Hammer
+TTN_731	N	Native fixed effect, trigger or dynamic numeric stat (not conditional play glow)	existing	Careless Mechanist
+TTN_841	N	Native fixed effect, trigger or dynamic numeric stat (not conditional play glow)	existing	Momentum
+TTN_841e1	N	Native fixed effect, trigger or dynamic numeric stat (not conditional play glow)	existing	Agile
+TTN_844	N	Native fixed effect, trigger or dynamic numeric stat (not conditional play glow)	existing	Argunite Golem
+YOG_500	N	Native fixed effect, trigger or dynamic numeric stat (not conditional play glow)	existing	General Vezax
+YOG_501	N	Native fixed effect, trigger or dynamic numeric stat (not conditional play glow)	existing	Battleworn Faceless
+YOG_508	N	Native fixed effect, trigger or dynamic numeric stat (not conditional play glow)	existing	Twilight Torrent
+YOG_510	N	Native fixed effect, trigger or dynamic numeric stat (not conditional play glow)	existing	Alarmed Securitybot
+YOG_510e	N	Native fixed effect, trigger or dynamic numeric stat (not conditional play glow)	existing	Ordered
+YOG_510e2	N	Native fixed effect, trigger or dynamic numeric stat (not conditional play glow)	existing	Enforced
+YOG_512	N	Native fixed effect, trigger or dynamic numeric stat (not conditional play glow)	existing	Sickly Grimewalker
+YOG_513	N	Native fixed effect, trigger or dynamic numeric stat (not conditional play glow)	existing	Sinister Soulcage
+YOG_513e	N	Native fixed effect, trigger or dynamic numeric stat (not conditional play glow)	existing	With Soul
+YOG_515	N	Native fixed effect, trigger or dynamic numeric stat (not conditional play glow)	existing	Eye of Chaos
+YOG_517	N	Native fixed effect, trigger or dynamic numeric stat (not conditional play glow)	existing	Tentacle Tender
+YOG_523	N	Native fixed effect, trigger or dynamic numeric stat (not conditional play glow)	existing	Infested Watcher
+YOG_526	C	client Combo glow	existing	Tentacle Grip
+YOG_527	G	Condition: another friendly Mech	existing	Tiny Worldbreaker

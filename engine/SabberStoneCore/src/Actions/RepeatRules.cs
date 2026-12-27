@@ -14,8 +14,10 @@ namespace SabberStoneCore.Actions
         internal const GameTag Remaining = (GameTag)32100, PrimaryDone = (GameTag)32101,
             TargetDefinition = (GameTag)32102, ChooseBoth = (GameTag)32108, Payload = (GameTag)32103, Charge = (GameTag)32104;
         public const GameTag OneCost = (GameTag)32105, OtherClass = (GameTag)32106;
+        public const GameTag ArcaneSpell = (GameTag)32128;
+        public const GameTag RommathUsed = (GameTag)32129;
         public const GameTag PlayedCost = (GameTag)32107;
-        public static bool IsInternalTag(GameTag tag) => (int)tag >= 32100 && (int)tag <= 32123;
+        public static bool IsInternalTag(GameTag tag) => (int)tag >= 32100 && (int)tag <= 32129;
 
         private const GameTag PowerSource = (GameTag)32112, PowerRemaining = (GameTag)32113,
             PowerTarget = (GameTag)32114, PowerTargetDefinition = (GameTag)32115, PowerChoice = (GameTag)32116,
@@ -33,10 +35,14 @@ namespace SabberStoneCore.Actions
         /// <summary>True while a Hero Power of <paramref name="owner"/> resolves its effect (not its Inspire): cards drawn now are "drawn from your Hero Power".</summary>
         public static bool IsResolvingHeroPower(Controller owner) => owner[HeroPowerResolving] > 0;
 
-        public static bool DoublesHeroPower(Controller owner) => owner.BoardZone.Any(m => m.Card.Id == "TIME_064"
-            && !m.IsSilenced && !m.IsDormant && !m.ToBeDestroyed);
+        public const GameTag DoublesHeroPowerTag = (GameTag)32132;
+        private static bool IsTime064(Card card) => card != null && card.IsSameCardAs(Cards.FromId("TIME_064"));
 
-        public static bool DoublesEndEffect(IPlayable source) => DoublesHeroPower(source.Controller)
+        public static bool DoublesHeroPower(Controller owner) => owner.BoardZone.AnyInteractable(m => (IsTime064(m.Card) || m.Card[DoublesHeroPowerTag] > 0)
+            && !m.IsSilenced && !m.ToBeDestroyed);
+
+        public static bool DoublesEndEffect(IPlayable source) => source.Controller.BoardZone.AnyInteractable(m => IsTime064(m.Card)
+            && !m.IsSilenced && !m.ToBeDestroyed)
             && (!(source is HeroPower power) || !power.IsPassiveHeroPower && !ImbueRules.IsPassivePower(power.Card));
 
         internal static readonly Tasks.SimpleTasks.CustomTask EndEffectBoundary = new Tasks.SimpleTasks.CustomTask(
@@ -96,22 +102,31 @@ namespace SabberStoneCore.Actions
             !m.IsSilenced && !m.IsDormant && !m.ToBeDestroyed && Sources.TryGetValue(m.Card.AssetId,out var declared) && declared == kind);
 
         private static readonly Dictionary<int, int> OverloadPowerCasts = new Dictionary<int, int>();
+        private static readonly CardDefinitionSet AllSpellsTwiceEnchantments = new CardDefinitionSet();
         internal static void DeclareOverloadPower(Card heroPower, int extraCasts = 1)
         {
             if (extraCasts < 1) throw new System.ArgumentOutOfRangeException(nameof(extraCasts));
             OverloadPowerCasts.Add(heroPower.AssetId, extraCasts);
         }
 
+        public static void DeclareAllSpellsTwice(Card playerEnchantment) =>
+            AllSpellsTwiceEnchantments.Add(playerEnchantment);
+
         public static int QualifiedSource(IPlayable card, int cost)
         {
             if (!(card is Spell)) return 0;
+            if (!AllSpellsTwiceEnchantments.IsEmpty && card.Controller.AppliedEnchantments != null)
+            {
+                var allTwice = card.Controller.AppliedEnchantments.FirstOrDefault(e => AllSpellsTwiceEnchantments.Includes(e.Card));
+                if (allTwice != null) return allTwice.Id;
+            }
             if (OverloadPowerCasts.Count != 0 && card.Card.HasOverload && card.Controller.Hero?.HeroPower is HeroPower power
                 && OverloadPowerCasts.ContainsKey(power.Card.AssetId)) return power.Id;
             bool other = card.Card.Class != CardClass.NEUTRAL && !CardClassRules.IsAllowedInDeck(card.Card,card.Controller.HeroClass);
             return card.Controller.BoardZone.FirstOrDefault(m => !m.IsSilenced && !m.IsDormant && !m.ToBeDestroyed &&
                 (m.Card.Id == "TIME_852t1" && card.Card[GameTag.SPELL_SCHOOL] == 1
                     && card.Controller.BoardZone.Any(dragon => dragon != m && dragon.Card.IsRace(Race.DRAGON) && !dragon.IsDormant && !dragon.ToBeDestroyed)
-                || Sources.TryGetValue(m.Card.AssetId,out var kind) && (kind == OneCost && cost == 1 || kind == OtherClass && other)))?.Id ?? 0;
+                || Sources.TryGetValue(m.Card.AssetId,out var kind) && (kind == OneCost && cost == 1 || kind == OtherClass && other || kind == ArcaneSpell && card.Card[GameTag.SPELL_SCHOOL] == 1)))?.Id ?? 0;
         }
 
         // A live repeat source grants a cast at the witnessed target, including a victim

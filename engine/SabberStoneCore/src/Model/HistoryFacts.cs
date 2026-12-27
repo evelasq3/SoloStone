@@ -165,7 +165,8 @@ namespace SabberStoneCore.Model
 			: base(orig, entity) { Incarnation=orig.Incarnation;FromPlayId=orig.FromPlayId;PlayedTurn=orig.PlayedTurn;IsTreant=orig.IsTreant;CostAtDeath=orig.CostAtDeath;HadDeathrattle=orig.HadDeathrattle;HeraldFactor=orig.HeraldFactor;
 				SourceId=source;SourceControllerId=orig.SourceControllerId;Cause=orig.Cause;CastId=orig.CastId;ResolutionId=orig.ResolutionId;FatalDamageSequence=orig.FatalDamageSequence; }
 		// Printed Tier 0 needs no suffix in the historical payload.
-		internal override string Payload() => FormattableString.Invariant($"{CardText()},{Incarnation},{FromPlayId},{PlayedTurn},{(IsTreant?1:0)},{CostAtDeath},{SourceId},{SourceControllerId},{(int)Cause},{CastId},{ResolutionId},{FatalDamageSequence}")
+		internal override string Payload() => Payload(FromPlayId, FatalDamageSequence);
+		internal string Payload(long fromPlayId, long fatalDamageSequence) => FormattableString.Invariant($"{CardText()},{Incarnation},{fromPlayId},{PlayedTurn},{(IsTreant?1:0)},{CostAtDeath},{SourceId},{SourceControllerId},{(int)Cause},{CastId},{ResolutionId},{fatalDamageSequence}")
 			+ (HeraldFactor > 1 ? FormattableString.Invariant($",herald={HeraldFactor}") : "");
 	}
 	public sealed class HandEnteredFact : HistoryFact
@@ -212,6 +213,8 @@ namespace SabberStoneCore.Model
 		internal readonly int? Turn;
         private readonly long _from,_until;
         internal readonly long ExcludedPlayId;
+        internal long FromSequence => _from;
+        internal bool WindowEmpty => !Turn.HasValue && _from >= _until;
         internal HistoryWindow(int turn) { Turn=turn;_from=0;_until=long.MaxValue;ExcludedPlayId=0; }
         internal HistoryWindow(long from,long until,long excludePlay=0) { Turn=null;_from=from;_until=until;ExcludedPlayId=excludePlay; }
         private HistoryWindow(int? turn,long from,long until,long excludePlay) { Turn=turn;_from=from;_until=until;ExcludedPlayId=excludePlay; }
@@ -469,8 +472,21 @@ namespace SabberStoneCore.Model
 
         internal string CanonicalText(bool includeDeathrattle)
 		{
+			Dictionary<long,long> seqMap = !includeDeathrattle && Records.Any(f => f is CardBurnedFact b && b.Reason == HistoryBurnReason.OffboardDestroy)
+				? new Dictionary<long,long>() : null;
+			long nextSequence = _nextSequence;
+			if (seqMap != null)
+			{
+				long mapped = 1;
+				foreach (var fact in Records)
+				{
+					if (fact is CardBurnedFact b && b.Reason == HistoryBurnReason.OffboardDestroy) continue;
+					seqMap[fact.Sequence] = mapped++;
+				}
+				nextSequence = mapped;
+			}
 			var text=new StringBuilder();
-			text.AppendFormat(CultureInfo.InvariantCulture,"{0}|{1}|{2}|{3}|{4}|{5}|{6}|{7}\n",_version,_nextSequence,NextOperation,NextCast,NextIncarnation,CurrentTurn,_initialFrozen?1:0,_projected?1:0);
+			text.AppendFormat(CultureInfo.InvariantCulture,"{0}|{1}|{2}|{3}|{4}|{5}|{6}|{7}\n",_version,nextSequence,NextOperation,NextCast,NextIncarnation,CurrentTurn,_initialFrozen?1:0,_projected?1:0);
 			if(_projected)
 			{
 				text.Append("viewer:").Append(_projectionOwner.ToString(CultureInfo.InvariantCulture)).Append('\n');
@@ -478,12 +494,36 @@ namespace SabberStoneCore.Model
 			}
 			foreach(var c in _consumers.OrderBy(c=>c,StringComparer.Ordinal)) text.Append("consumer:").Append(c).Append('\n');
 			foreach(var p in _initial.OrderBy(p=>p.Key)) text.Append("initial:").Append(p.Key.ToString(CultureInfo.InvariantCulture)).Append(':').Append(p.Value.ToString(CultureInfo.InvariantCulture)).Append('\n');
-			foreach(var p in _board.OrderBy(p=>p.Key)) text.Append("board:").Append(p.Key.ToString(CultureInfo.InvariantCulture)).Append(':').Append(p.Value.Incarnation.ToString(CultureInfo.InvariantCulture)).Append(':').Append(p.Value.PlayId.ToString(CultureInfo.InvariantCulture)).Append(':').Append(p.Value.PlayedTurn.ToString(CultureInfo.InvariantCulture)).Append('\n');
+			foreach(var p in _board.OrderBy(p=>p.Key)) text.Append("board:").Append(p.Key.ToString(CultureInfo.InvariantCulture)).Append(':').Append(p.Value.Incarnation.ToString(CultureInfo.InvariantCulture)).Append(':').Append((seqMap != null && p.Value.PlayId > 0 && seqMap.TryGetValue(p.Value.PlayId, out long bp) ? bp : p.Value.PlayId).ToString(CultureInfo.InvariantCulture)).Append(':').Append(p.Value.PlayedTurn.ToString(CultureInfo.InvariantCulture)).Append('\n');
 			text.Append("future-turns:").Append(_startedTurnOperation.ToString(CultureInfo.InvariantCulture)).Append(':')
 				.Append(string.Join("/",_currentExtraTurnOperations.Select(o=>o.ToString(CultureInfo.InvariantCulture)))).Append(':')
 				.Append(string.Join("/",_futureTurnOperations.Select(o=>o.ToString(CultureInfo.InvariantCulture)))).Append('\n');
             foreach (var fact in Records)
             {
+                if (seqMap != null)
+                {
+                    if (fact is CardBurnedFact b && b.Reason == HistoryBurnReason.OffboardDestroy) continue;
+                    long Map(long s) => s > 0 && seqMap.TryGetValue(s, out long m) ? m : s;
+                    string payload = fact switch
+                    {
+                        CardPlayedFact cp => cp.CardText() + "," + Map(cp.PlayId).ToString(CultureInfo.InvariantCulture) + "," + cp.PaidCost.ToString(CultureInfo.InvariantCulture) + FormattableString.Invariant($",{cp.HandPosition},{cp.HandCount}"),
+                        MinionSummonedFact ms => FormattableString.Invariant($"{ms.CardText()},{ms.Incarnation},{Map(ms.FromPlayId)}"),
+                        MinionDiedFact md => md.Payload(Map(md.FromPlayId), Map(md.FatalDamageSequence)),
+                        CardPlayCompletedFact cpc => Map(cpc.PlayId).ToString(CultureInfo.InvariantCulture),
+                        ComboActivatedFact ca => FormattableString.Invariant($"{ca.CardEntityId},{Map(ca.PlayId)},{ca.ResolutionId}"),
+                        PlayerActionFact pa => FormattableString.Invariant($"{(int)pa.Kind},{pa.SourceId},{pa.TargetId},{Map(pa.RelatedPlayId)}"),
+                        ManaSpentFact msp => FormattableString.Invariant($"{msp.EntityId},{msp.Mana},{msp.Health},{(int)msp.ActionKind},{Map(msp.RelatedPlayId)},{(msp.SpentLastMana ? 1 : 0)}"),
+                        HeroFatalFact hf => FormattableString.Invariant($"{hf.HeroId},{hf.SourceId},{hf.SourceControllerId},{(int)hf.Cause},{hf.CastId},{hf.ResolutionId},{Map(hf.FatalDamageSequence)}"),
+                        AttackStartedFact ast => FormattableString.Invariant($"{Map(ast.AttackId)},{ast.AttackerId},{(int)ast.AttackerType},{ast.TargetId},{ast.TargetControllerId},{(int)ast.TargetType},{(int)ast.Origin},{ast.AttackDamage},{ast.AttackerIncarnation},{ast.AttackerDefinition.Data},{ast.TargetPreHitHealth},{ast.TargetPreHitArmor},{ast.ResolutionId}"),
+                        CombatStartedFact cst => FormattableString.Invariant($"{Map(cst.AttackId)},{cst.AttackerId},{(int)cst.AttackerType},{cst.TargetId},{cst.TargetControllerId},{(int)cst.TargetType},{cst.AttackDamage},{cst.AttackerIncarnation},{cst.AttackerDefinition.Data},{cst.TargetPreHitHealth},{cst.TargetPreHitArmor},{cst.ResolutionId}"),
+                        DamageResolvedHistoryFact dr => FormattableString.Invariant($"{dr.SourceId},{(int)dr.SourceKind},{dr.CastId},{Map(dr.AttackId)},{dr.ResolutionId},{(int)dr.Cause},{dr.VictimId},{dr.VictimControllerId},{(int)dr.VictimType},{dr.ArmorDamage},{dr.HealthDamage},{dr.PreHitHealth}"),
+                        AttackFinishedFact af => FormattableString.Invariant($"{Map(af.AttackId)},{af.AttackerId},{(int)af.AttackerType},{af.TargetId},{af.TargetControllerId},{(int)af.TargetType},{(int)af.Origin},{(af.ReachedCombat ? 1 : 0)}"),
+                        _ => fact.Payload()
+                    };
+                    text.AppendFormat(CultureInfo.InvariantCulture, "{0}:{1}:{2}:{3}:{4}:{5}\n",
+                        fact.GetType().Name, seqMap[fact.Sequence], fact.Turn, fact.ControllerId, fact.ActiveControllerId, payload);
+                    continue;
+                }
                 text.Append(fact.Text());
                 if (includeDeathrattle && fact is MinionDiedFact death && death.DefinitionKnown
                     && death.HadDeathrattle != death.Definition.ReadDefinition().Deathrattle)

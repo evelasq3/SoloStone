@@ -939,6 +939,46 @@ foreach (string quarantinedId in new[] { "EX1_577", "EX1_614", "EX1_614t", "EX1_
     Check(!(bool)Call("TryResolveVisibleEngineEntity",quarantinedResolve) && engineLookups == 0,
         "quarantined native identity skips before engine lookup: " + quarantinedId);
 }
+// EX1_323 projects legacy 9-mana 3/15 minion identity in collection/crafting/pack UI while CORE_EX1_323 stays the Core Hero.
+Check(NativeUIProjection.LegacyPresentationId("EX1_323") == "VAN_EX1_323"
+    && NativeUIProjection.LegacyPresentationId("CORE_EX1_323") == "CORE_EX1_323", "EX1_323 legacy presentation mapping");
+Check(NativeUIProjection.PackPresentationId(FairPackRules.Wild, "EX1_323") == "VAN_EX1_323"
+    && NativeUIProjection.ReceiptCardIdFromPresentation(FairPackRules.Wild, "VAN_EX1_323") == "EX1_323"
+    && NativeUIProjection.PackPresentationId(FairPackRules.Classic, "VAN_EX1_323") == "VAN_EX1_323"
+    && NativeUIProjection.ReceiptCardIdFromPresentation(FairPackRules.Classic, "VAN_EX1_323") == "VAN_EX1_323",
+    "EX1_323 pack reveal round-trip isolates Wild from Classic");
+// Wild and Classic mass-open batches (2 packs = 10 cards) validate normalized presentation IDs against committed receipts.
+var wildCommitted = new[] { "EX1_323", "EX1_131", "EX1_134", "EX1_145", "EX1_180", "EX1_323:1", "EX1_181", "EX1_182", "EX1_185", "EX1_188" };
+var wildPresented = wildCommitted.Select(k => LocalPackCard.FromKey(k))
+    .Select(c => (NativeUIProjection.PackPresentationId(FairPackRules.Wild, c.Id), c.Premium)).ToArray();
+Check(wildPresented[0].Item1 == "VAN_EX1_323" && wildPresented[5].Item1 == "VAN_EX1_323"
+    && NativeUIProjection.NormalizedBatchReceipt(FairPackRules.Wild, wildPresented, 2).SequenceEqual(wildCommitted),
+    "Wild mass-open FeedMassBooster normalizes VAN_EX1_323 back to EX1_323");
+var wildPage = wildPresented.Take(5).Select(p => LocalPackCard.ReceiptKey(NativeUIProjection.ReceiptCardIdFromPresentation(FairPackRules.Wild, p.Item1), p.Premium)).ToArray();
+Check(NativeUIProjection.ReceiptMatchesActors(wildCommitted.Take(5).ToArray(), wildPage),
+    "Wild pack actor diagnostic matches normalized EX1_323 receipt");
+var classicCommitted = new[] { "VAN_EX1_323", "CS2_182", "CS2_182", "CS2_182", "CS2_182", "VAN_EX1_323:1", "CS2_182", "CS2_182", "CS2_182", "CS2_182" };
+var classicPresented = classicCommitted.Select(k => LocalPackCard.FromKey(k))
+    .Select(c => (NativeUIProjection.PackPresentationId(FairPackRules.Classic, c.Id), c.Premium)).ToArray();
+var classicNormalized = classicPresented.Select(p => LocalPackCard.ReceiptKey(
+    NativeUIProjection.ReceiptCardIdFromPresentation(FairPackRules.Classic, p.Item1), p.Premium)).ToArray();
+Check(classicPresented[0].Item1 == "VAN_EX1_323" && classicNormalized.SequenceEqual(classicCommitted)
+    && (!LocalProfile.KnownLedgerCard("VAN_EX1_323")
+        || NativeUIProjection.NormalizedBatchReceipt(FairPackRules.Classic, classicPresented, 2).SequenceEqual(classicCommitted)),
+    "Classic mass-open FeedMassBooster preserves VAN_EX1_323 without rewriting to EX1_323");
+Definition(true, true, true, "EX1_323", (int)SabberStoneCore.Enums.GameTag.CARDTYPE, true, (int)SabberStoneCore.Enums.CardType.MINION);
+Definition(true, true, true, "EX1_323", (int)SabberStoneCore.Enums.GameTag.COST, true, 9);
+Definition(true, true, true, "EX1_323", (int)SabberStoneCore.Enums.GameTag.ATK, true, 3);
+Definition(true, true, true, "EX1_323", (int)SabberStoneCore.Enums.GameTag.HEALTH, true, 15);
+Definition(true, true, true, "EX1_323", (int)SabberStoneCore.Enums.GameTag.ARMOR, true, 0);
+Dbf(true, "EX1_323", (int)SabberStoneCore.Enums.GameTag.CARDTYPE, true, (int)SabberStoneCore.Enums.CardType.MINION);
+Dbf(true, "EX1_323", (int)SabberStoneCore.Enums.GameTag.ARMOR, true, 0);
+Check(NativeUIProjection.TryGetLegacyDisplayText(true, "EX1_323", s => s, out string jaraxxusText)
+    && jaraxxusText == SabberStoneCore.Model.Cards.FromId("EX1_323").Text, "EX1_323 keeps legacy minion text");
+Definition(true, true, true, "CORE_EX1_323", (int)SabberStoneCore.Enums.GameTag.CARDTYPE, true, (int)SabberStoneCore.Enums.CardType.HERO);
+Definition(true, true, true, "CORE_EX1_323", (int)SabberStoneCore.Enums.GameTag.COST, true, 8);
+Check(!NativeUIProjection.TryGetLegacyDisplayText(true, "CORE_EX1_323", s => s, out _),
+    "CORE_EX1_323 keeps Core Hero presentation");
 object[] publicResolve = { "CS2_088", 83, lookup, transportIdentity, null };
 Check(!(bool)Call("TryResolveVisibleEngineEntity",publicResolve) && engineLookups == 1,
     "known public identity performs shared-ID engine lookup");

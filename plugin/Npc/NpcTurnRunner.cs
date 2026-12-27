@@ -423,7 +423,7 @@ public sealed class NpcTurnRunner
                     decisionPlausible = decisionPoolStart > 0 && (job as INpcLethalBound)?.LethalPlausible == true;
                     if (job is INpcOffloadSearch initialOffload)
                     {
-                        initialOffload.ConfigureOffload(clock, scheduler.RemainingNodes, profile.Budget.LethalNodes + GoldenDecisionJob.LethalRecheckNodes);
+                        initialOffload.ConfigureOffload(clock, scheduler.RemainingNodes, profile.Budget.LethalNodes + GoldenDecisionJob.LethalExtraNodes);
                         lethalWorkers = (job as INpcBackgroundSearch)?.BackgroundClock == true ? 2
                             : initialOffload.HasInnerLethalSearch ? 1 : 0;
                         (job as INpcPlanNodeCap)?.CapPlanNodes(LivePlanNodes);
@@ -442,7 +442,7 @@ public sealed class NpcTurnRunner
                         if (lethalSearch != null)
                         {
                             // The fresh probe has its own small allowance; ordinary lethal strength is unchanged.
-                            lethalScheduler = new NodeScheduler(profile.Budget.LethalNodes + GoldenDecisionJob.LethalRecheckNodes);
+                            lethalScheduler = new NodeScheduler(profile.Budget.LethalNodes + GoldenDecisionJob.LethalExtraNodes);
                             lethalScheduler.Enqueue(lethalSearch);
                         }
                         scheduler.Enqueue(job);
@@ -574,7 +574,7 @@ public sealed class NpcTurnRunner
                     if (currentLethal != null && !currentLethal.IsDone
                         && ((job as INpcPreparedDecision)?.Preparing != true || scheduler.RemainingNodes == 0))
                     {
-                        if (lethalScheduler == null) lethalScheduler = new NodeScheduler(profile.Budget.LethalNodes + GoldenDecisionJob.LethalRecheckNodes);
+                        if (lethalScheduler == null) lethalScheduler = new NodeScheduler(profile.Budget.LethalNodes + GoldenDecisionJob.LethalExtraNodes);
                         // Wrappers can replace a finished search, including behind a stable forwarder already dequeued.
                         // Refresh the queue, retaining the decision's spent nodes and original bounded allowance.
                         lethalScheduler.DiscardJobs();
@@ -592,7 +592,11 @@ public sealed class NpcTurnRunner
                         if (waiting.Waiting || scheduler.RemainingNodes == 0 && waiting.BackgroundRunning) break;
                     }
                     // Completing a proven lethal is bookkeeping, even after planner allocation is exhausted.
-                    if ((lethalScheduler != null || job is INpcBackgroundSearch) && job.LethalResult == "found" && !job.IsDone) job.StepNode();
+                    if ((lethalScheduler != null || job is INpcBackgroundSearch) && job.LethalResult == "found" && !job.IsDone) {
+                        job.StepNode();
+                        // Leaving needless steps out of the win takes several; the clock check above still ends it.
+                        if (!job.IsDone) { if (!synchronous && clock() - start >= slice) break; continue; }
+                    }
                     var status = job.IsDone ? NodeStepResult.Done : scheduler.Step(1);
                     if (job is INpcBackgroundSearch background && background.BackgroundClock) lethalNodes = background.BackgroundNodes + (lethalScheduler?.Nodes ?? 0);
                     if (job.IsDone)

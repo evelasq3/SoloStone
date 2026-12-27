@@ -90,39 +90,39 @@ public static class CardFrequencies
         if (!Tables.TryGetValue(heroClass, out result)) throw new ArgumentException("No class frequency pool: " + heroClass);
         return result;
     }
-    // Castable area clears of one class prior at a mana limit: (damage, expected copies in a 30-card list).
+    // Castable area clears of one class prior at a mana limit: damage, expected copies in a 30-card list and listed copies.
     // Destroy-all clears carry int.MaxValue damage. Immutable per (class, mana); population data only.
-    private static readonly Dictionary<long, KeyValuePair<int, double>[]> ClearCache = new Dictionary<long, KeyValuePair<int, double>[]>();
-    internal static IReadOnlyList<KeyValuePair<int, double>> Clears(CardClass heroClass, int mana)
+    private static readonly Dictionary<long, AreaClear[]> ClearCache = new Dictionary<long, AreaClear[]>();
+    internal static IReadOnlyList<AreaClear> Clears(CardClass heroClass, int mana)
     {
         if (NpcWorldHooks.ClassicPopulation != null) return Clears(ForOrEmpty(heroClass), mana);
         long key = (long)heroClass * 64 + Math.Max(0, Math.Min(10, mana));
         lock (ClearCache) {
-            KeyValuePair<int, double>[] cached;
+            AreaClear[] cached;
             if (ClearCache.TryGetValue(key, out cached)) return cached;
             IReadOnlyList<CardFrequency> pool;
             if (!Tables.TryGetValue(heroClass, out pool)) pool = new CardFrequency[0];
             double total = pool.Sum(f => f.Weight);
             cached = pool.Where(f => f.Threat && f.AreaThreat && Cards.FromId(f.CardId).Cost <= mana)
-                .Select(f => new KeyValuePair<int, double>(ClearDamage(f.CardId), Math.Min(f.Copies, 30 * f.Weight / total)))
-                .Where(c => c.Key > 0 && c.Value >= .01).ToArray();
+                .Select(f => new AreaClear(f.CardId, ClearDamage(f.CardId), Math.Min(f.Copies, 30 * f.Weight / total), f.Copies))
+                .Where(c => c.Damage > 0 && c.Expected >= .01).ToArray();
             ClearCache[key] = cached;
             return cached;
         }
     }
     // Same over any prior table (DeckInference.Table); cached per table instance and mana.
-    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<IReadOnlyList<CardFrequency>, KeyValuePair<int, double>[][]> TableClears =
-        new System.Runtime.CompilerServices.ConditionalWeakTable<IReadOnlyList<CardFrequency>, KeyValuePair<int, double>[][]>();
-    internal static IReadOnlyList<KeyValuePair<int, double>> Clears(IReadOnlyList<CardFrequency> pool, int mana)
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<IReadOnlyList<CardFrequency>, AreaClear[][]> TableClears =
+        new System.Runtime.CompilerServices.ConditionalWeakTable<IReadOnlyList<CardFrequency>, AreaClear[][]>();
+    internal static IReadOnlyList<AreaClear> Clears(IReadOnlyList<CardFrequency> pool, int mana)
     {
-        var byMana = TableClears.GetValue(pool, _ => new KeyValuePair<int, double>[11][]);
+        var byMana = TableClears.GetValue(pool, _ => new AreaClear[11][]);
         int m = Math.Max(0, Math.Min(10, mana));
         lock (byMana) {
             if (byMana[m] != null) return byMana[m];
             double total = pool.Sum(f => f.Weight);
             return byMana[m] = pool.Where(f => f.Threat && f.AreaThreat && Cards.FromId(f.CardId).Cost <= m)
-                .Select(f => new KeyValuePair<int, double>(ClearDamage(f.CardId), Math.Min(f.Copies, 30 * f.Weight / total)))
-                .Where(c => c.Key > 0 && c.Value >= .01).ToArray();
+                .Select(f => new AreaClear(f.CardId, ClearDamage(f.CardId), Math.Min(f.Copies, 30 * f.Weight / total), f.Copies))
+                .Where(c => c.Damage > 0 && c.Expected >= .01).ToArray();
         }
     }
     // Printed area damage ("$5 damage"), or int.MaxValue for a destroy clear; 0 when no amount is printed.
@@ -196,6 +196,13 @@ public static class CardFrequencies
         }
         return hand.ToArray();
     }
+}
+internal readonly struct AreaClear
+{
+    internal readonly string CardId;
+    internal readonly int Damage, Copies;
+    internal readonly double Expected;
+    internal AreaClear(string cardId, int damage, double expected, int copies) { CardId = cardId; Damage = damage; Expected = expected; Copies = copies; }
 }
 // SplitMix64: artificial seeds only, no runtime Random/GetHashCode or engine RNG state.
 internal sealed class GoldenRandom

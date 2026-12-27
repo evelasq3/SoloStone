@@ -179,7 +179,7 @@ namespace SabberStoneCore.Model
 			}
 
 			var capturedTarget = target ?? Actions.PayloadRules.ExecutionCapture(source);
-            int repeats = triggerKeyword == (int)GameTag.DEATHRATTLE ? Actions.DeathrattleRules.Repeats(controller,source) : 1;
+            int repeats = triggerKeyword == (int)GameTag.DEATHRATTLE ? Actions.DeathrattleRules.Repeats(controller,source,capturedTarget is Enchantment granted && granted.Target == source) : 1;
             // A task queued by its source's own running effect rejoins that block (PowerHistory.JoinQueuedContinuation): any
             // same-source enqueue while its POWER or TRIGGER block is open (EnqueueTask, EnqueueNumberTask, ActivatePowerTask, a
             // captured Deathrattle, Overkill). Never a PLAY block, whose own lists' card zone changes the client ignores (R7), nor

@@ -11,6 +11,9 @@ namespace SabberStoneCore.Actions
     public static class LocationRules
     {
         internal const GameTag PendingActivation = (GameTag)33122;
+        public const GameTag UsesThisGame = (GameTag)33124;
+        public static bool IsInternalTag(GameTag tag) => tag == PendingActivation || tag == UsesThisGame;
+        internal static System.Action<Controller, BoardObject> OnLocationUsed;
         internal static bool HasPending(Controller c) => c.Game.IdEntityDic.Values.Any(p => p.Controller == c && p[PendingActivation] != 0);
         internal static void Resume(Controller c)
         {
@@ -105,6 +108,8 @@ namespace SabberStoneCore.Actions
                 }
             }
             source.Location.UsesCompleted++;
+            controller[UsesThisGame]++;
+            OnLocationUsed?.Invoke(controller, source);
             // Deathrattles can summon; finish their deferred summon events before the next decision.
             do { game.DeathProcessingAndAuraUpdate(); }
             while (game.SummonedMinions.Count != 0 || game.DeadMinions.Count != 0 || game.DeadBoardObjects.Count != 0);
@@ -138,13 +143,30 @@ namespace SabberStoneCore.Actions
             source.Power?.Aura?.Activate(source);
         }
 
+        public static BoardObject[] FriendlyTargets(Controller c) => c.BoardZone.GetLocations()
+            .Where(e => !e.ToBeDestroyed && e.Durability > 0).ToArray();
+        public static bool ValidFriendlyTarget(Controller c, IPlayable target)
+        {
+            var targets = FriendlyTargets(c);
+            return target == null ? targets.Length == 0 : targets.Any(e => ReferenceEquals(e, target));
+        }
         public static BoardObject[] ReopenTargets(Controller c) => c.BoardZone.GetLocations().Concat(c.Opponent.BoardZone.GetLocations())
             .Where(e => !e.ToBeDestroyed && e.Durability > 0).ToArray();
         public static bool ValidReopenTarget(Controller c, IPlayable target) => target != null && ReopenTargets(c).Any(e => ReferenceEquals(e, target));
         public static void Reopen(BoardObject source) { source.IsExhausted = false; source[GameTag.EXHAUSTED] = 0; source[GameTag.LOCATION_ACTION_COOLDOWN] = 0; }
-        public static bool TargetsLocations(Card card) => card.Power?.BattlecryLocationTarget is LocationTargetKind.EnemyLocation or LocationTargetKind.Location;
-        public static BoardObject[] PlayTargets(Controller c, Card card) => card.Power?.BattlecryLocationTarget == LocationTargetKind.Location ? ReopenTargets(c) : BattlecryTargets(c);
-        public static bool ValidPlayTarget(Controller c, Card card, IPlayable target) => card.Power?.BattlecryLocationTarget == LocationTargetKind.Location ? ValidReopenTarget(c, target) : IsValidBattlecryTarget(c, target);
+        public static bool TargetsLocations(Card card) => card.Power?.BattlecryLocationTarget is LocationTargetKind.EnemyLocation or LocationTargetKind.Location or LocationTargetKind.FriendlyLocation;
+        public static BoardObject[] PlayTargets(Controller c, Card card) => card.Power?.BattlecryLocationTarget switch
+        {
+            LocationTargetKind.Location => ReopenTargets(c),
+            LocationTargetKind.FriendlyLocation => FriendlyTargets(c),
+            _ => BattlecryTargets(c)
+        };
+        public static bool ValidPlayTarget(Controller c, Card card, IPlayable target) => card.Power?.BattlecryLocationTarget switch
+        {
+            LocationTargetKind.Location => ValidReopenTarget(c, target),
+            LocationTargetKind.FriendlyLocation => ValidFriendlyTarget(c, target),
+            _ => IsValidBattlecryTarget(c, target)
+        };
 
         public static BoardObject[] BattlecryTargets(Controller controller) =>
             controller.Opponent.BoardZone.GetLocations().Where(location => !location.ToBeDestroyed && location.Durability > 0).ToArray();

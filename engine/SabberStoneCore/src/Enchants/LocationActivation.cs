@@ -1,7 +1,7 @@
 using SabberStoneCore.Tasks;
 namespace SabberStoneCore.Enchants
 {
-    public enum LocationTargetKind { None, Minion, EnemyLocation, Character, Location }
+    public enum LocationTargetKind { None, Minion, EnemyLocation, Character, Location, FriendlyLocation }
     public sealed class LocationActivation
     {
         public ISimpleTask Task;

@@ -90,6 +90,8 @@ namespace SabberStoneCore.Model
                 && Character(combat.AttackerType) && Entity(combat.TargetId) && Owner(combat.TargetControllerId) && Character(combat.TargetType)
                 && combat.AttackDamage>=0 && combat.AttackerIncarnation>=0 && combat.AttackerDefinition!=null && _definitions.Contains(combat.AttackerDefinition)
                 && combat.TargetPreHitHealth>0 && combat.TargetPreHitArmor>=0 && combat.ResolutionId>=0;
+            if(fact is StarshipLaunchedFact launched) return Entity(launched.StarshipEntityId) && launched.StarshipDefinition!=null
+                && _definitions.Contains(launched.StarshipDefinition) && launched.LaunchCost>=0 && launched.PieceCardIds!=null;
             return false;
         }
         /// <summary>Hand/deck residence feeds gameplay indexes and fair-view privacy; always fails closed.</summary>
@@ -255,6 +257,8 @@ namespace SabberStoneCore.Model
                             HistoryPlayerActionKind.HeroPower=>source is Entities.HeroPower,
                             HistoryPlayerActionKind.ActivateLocation=>source is Entities.BoardObject or Entities.Minion,
                             HistoryPlayerActionKind.ActivateOldGod=>source is Entities.Minion,
+                            HistoryPlayerActionKind.ActivateTitan=>source is Entities.Minion,
+                            HistoryPlayerActionKind.LaunchStarship=>source is Entities.Minion,
                             _=>source is Entities.IPlayable });
                     }
                     if(action.Kind==HistoryPlayerActionKind.PlayCard)
@@ -262,11 +266,11 @@ namespace SabberStoneCore.Model
                             && actionPlay.EntityId==action.SourceId && actionPlay.ControllerId==action.ControllerId && actionPlays.Add(action.RelatedPlayId)
                             && action.Sequence>1 && records[action.Sequence-2] is ManaSpentFact playPayment
                             && playPayment.RelatedPlayId==action.RelatedPlayId && playPayment.ActionKind==HistoryPaymentKind.Play);
-                    else if(action.Kind is HistoryPlayerActionKind.HeroPower or HistoryPlayerActionKind.TradeCard or HistoryPlayerActionKind.PrepareCard)
+                    else if(action.Kind is HistoryPlayerActionKind.HeroPower or HistoryPlayerActionKind.TradeCard or HistoryPlayerActionKind.PrepareCard or HistoryPlayerActionKind.ForgeCard or HistoryPlayerActionKind.LaunchStarship)
                         Require(action.Sequence>1 && records[action.Sequence-2] is ManaSpentFact actionPayment
                             && actionPayment.EntityId==action.SourceId && actionPayment.ControllerId==action.ControllerId
                             && actionPayment.ActionKind==(action.Kind==HistoryPlayerActionKind.HeroPower ? HistoryPaymentKind.HeroPower
-                                : action.Kind==HistoryPlayerActionKind.TradeCard ? HistoryPaymentKind.Trade : HistoryPaymentKind.Prepare));
+                                : action.Kind==HistoryPlayerActionKind.TradeCard ? HistoryPaymentKind.Trade : action.Kind==HistoryPlayerActionKind.ForgeCard ? HistoryPaymentKind.Forge : action.Kind==HistoryPlayerActionKind.LaunchStarship ? HistoryPaymentKind.LaunchStarship : HistoryPaymentKind.Prepare));
                     else if(action.Kind is HistoryPlayerActionKind.MinionAttack or HistoryPlayerActionKind.HeroAttack)
                         Require(action.Sequence<records.Length && records[action.Sequence] is AttackStartedFact acceptedAttack
                             && acceptedAttack.AttackerId==action.SourceId && acceptedAttack.ControllerId==action.ControllerId
@@ -321,6 +325,8 @@ namespace SabberStoneCore.Model
             if(f is CombatStartedFact combat) return new CombatStartedFact(f.Sequence,f.Turn,f.ControllerId,f.ActiveControllerId,combat.AttackId,
                 Visible(combat.AttackerId),combat.AttackerType,Visible(combat.TargetId),combat.TargetControllerId,combat.TargetType,combat.AttackDamage,
                 combat.AttackerIncarnation,combat.AttackerDefinition,combat.TargetPreHitHealth,combat.TargetPreHitArmor,combat.ResolutionId);
+            if(f is StarshipLaunchedFact launched) return new StarshipLaunchedFact(f.Sequence,f.Turn,f.ControllerId,f.ActiveControllerId,
+                Visible(launched.StarshipEntityId),launched.StarshipDefinition,launched.LaunchCost,launched.Free,launched.PieceCardIds);
             return f;
         }
     }

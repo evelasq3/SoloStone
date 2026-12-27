@@ -15,9 +15,12 @@ namespace SabberStoneCore.Actions
         /// Any other set-aside Start of Game card (an unchosen Discover option) stays private.</summary>
         public const GameTag Loadout = (GameTag)32603;
         internal const GameTag StartingHand = (GameTag)32604;
-        public static bool IsInternalTag(GameTag tag) => tag == Pending || tag == Loadout || tag == StartingHand;
+        internal const GameTag ReservedForOpening = (GameTag)32606;
+        public static bool IsInternalTag(GameTag tag) => tag == Pending || tag == Loadout || tag == StartingHand || tag == ReservedForOpening;
         private static readonly Dictionary<int, (Action<IPlayable> Effect, Func<Controller,bool> Eligible, int Priority)>
             Definitions = new Dictionary<int, (Action<IPlayable>, Func<Controller,bool>, int)>();
+
+        private static readonly Dictionary<int, Action<IPlayable>> PreDeal = new Dictionary<int, Action<IPlayable>>();
 
         private static readonly HashSet<int> NeverOpening = new HashSet<int>();
         private static readonly CardDefinitionSet OpeningExclusions = new CardDefinitionSet();
@@ -32,6 +35,14 @@ namespace SabberStoneCore.Actions
         {
             Definitions.Add(card.AssetId, (effect, eligible, priority));
             if (neverOpening) NeverOpening.Add(card.AssetId);
+        }
+
+        /// <summary>Register a preparatory reservation pass for an already declared card. Runs after
+        /// initial eligibility capture; it may reserve physical deck cards without moving them.</summary>
+        internal static void DeclarePreDeal(Card card, Action<IPlayable> prepare)
+        {
+            if (!HasEffect(card)) throw new ArgumentException("A pre-deal callback requires a Start of Game definition.", nameof(card));
+            PreDeal.Add(card.AssetId, prepare ?? throw new ArgumentNullException(nameof(prepare)));
         }
 
         // Scripted passives use the same staged source, priority and visibility as other loadout cards.
@@ -98,7 +109,10 @@ namespace SabberStoneCore.Actions
                 throw new ArgumentException("Card has no Start of Game definition: " + source.Card.Id, nameof(source));
             // The entity indexer clamps -1 to zero; read the saved phase without that clamp.
             if (!source.NativeTags.TryGetValue(Pending, out int pending) || pending == 0)
+            {
                 source[Pending] = definition.Eligible == null || definition.Eligible(source.Controller) ? 1 : -1;
+                if (source[Pending] == 1 && PreDeal.TryGetValue(source.Card.AssetId, out var prepare)) prepare(source);
+            }
             return source[Pending] == 1;
         }
 
@@ -108,6 +122,11 @@ namespace SabberStoneCore.Actions
                 foreach (var source in owner.DeckZone)
                     if (source[Pending] == 0 && Definitions.TryGetValue(source.Card.AssetId,out var definition))
                         source[Pending] = definition.Eligible == null || definition.Eligible(owner) ? 1 : -1;
+            // Make reservations only after every original source has captured eligibility. A reservation is
+            // a saved entity tag, not a physical deck change; mulligan and other initial effects share the deck.
+            foreach (var owner in new[] { game.Player1, game.Player2 })
+                foreach (var source in owner.DeckZone.Where(e => e[Pending] == 1).ToArray())
+                    if (PreDeal.TryGetValue(source.Card.AssetId, out var prepare)) prepare(source);
         }
 
         /// <summary>Opening/mulligan pick that skips pending self-removing sources (data/rules-evidence/start-of-game/
@@ -123,7 +142,7 @@ namespace SabberStoneCore.Actions
         /// <summary>Only excluded sources remain: deal nothing rather than an excluded card.</summary>
         internal static bool OpeningBlocked(Controller c) => c.DeckZone.Any(Excluded) && c.DeckZone.All(Excluded);
 
-        internal static bool Excluded(IPlayable e) => e[Pending] == 1 && NeverOpening.Contains(e.Card.AssetId)
+        internal static bool Excluded(IPlayable e) => e[ReservedForOpening] != 0 || e[Pending] == 1 && NeverOpening.Contains(e.Card.AssetId)
             || !OpeningExclusions.IsEmpty && OpeningExclusions.Includes(e.Card);
 
         internal static IPlayable PickForDeal(Controller owner)

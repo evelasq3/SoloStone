@@ -99,6 +99,8 @@ namespace SabberStoneCore.Model
                         Map(m.EntityId), m.Mana, m.Health, m.ActionKind, m.RelatedPlayId, m.SpentLastMana),
                     ResidenceChangedFact r => new ResidenceChangedFact(r.Sequence, r.Turn, r.ControllerId, r.ActiveControllerId,
                         Map(r.EntityId), r.Zone, r.Entered),
+                    StarshipLaunchedFact l => new StarshipLaunchedFact(l.Sequence, l.Turn, l.ControllerId, l.ActiveControllerId,
+                        Map(l.StarshipEntityId), l.StarshipDefinition, l.LaunchCost, l.Free, l.PieceCardIds),
                     _ => f,
                 };
                 result.Append(mapped);

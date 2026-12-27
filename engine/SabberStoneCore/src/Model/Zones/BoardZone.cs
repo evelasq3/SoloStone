@@ -200,16 +200,16 @@ namespace SabberStoneCore.Model.Zones
 		public override void Add(Minion entity, int zonePosition = -1)
 			=> Add(entity, zonePosition, applyEntrySetters: false);
 
-		internal void Add(Minion entity, int zonePosition, bool applyEntrySetters, bool preserveAge = false)
+		internal void Add(Minion entity, int zonePosition, bool applyEntrySetters, bool preserveAge = false, bool returningFromFuture = false)
 		{
             if (!preserveAge) entity[GameTag.NUM_TURNS_IN_PLAY] = 0;
-			Actions.HeraldRules.ConfigureSummon(entity, Actions.HeraldRules.Tier(entity.Controller));
+			if (!returningFromFuture) Actions.HeraldRules.ConfigureSummon(entity, Actions.HeraldRules.Tier(entity.Controller));
             // Summon setters supersede intrinsic scaling before any insertion callbacks.
             if (applyEntrySetters) Actions.StatGainRules.BeforeEntry(entity);
-            Actions.LifecycleRules.AdmitRecruit(entity);
+            if (!returningFromFuture) Actions.LifecycleRules.AdmitRecruit(entity);
 			if (!HasLocations)
 			{
-				_addingMinion = true;
+				_addingMinion = !returningFromFuture;
 				try { base.Add(entity, zonePosition); }
 				finally { _addingMinion = false; }
 			}
@@ -217,13 +217,13 @@ namespace SabberStoneCore.Model.Zones
             {
                 InsertPhysical(entity, zonePosition);
                 if (entity.Card.Dormant != null || Actions.DormantRules.HasPending(entity) || Actions.DormantRules.HasState(entity)) Actions.DormantRules.Initialize(entity);
-				Game.Facts.BoardEntered(entity);
+				Game.Facts.BoardEntered(entity,!returningFromFuture);
                 for (int i = Auras.Count - 1; i >= 0; i--) Auras[i].EntityAdded(entity);
             }
             Actions.EitherSideRules.SyncController(entity);
-            entity.BoardEntryTurn = Game.Turn;
+            if (!returningFromFuture) entity.BoardEntryTurn = Game.Turn;
 
-			if (entity.Controller == Game.CurrentPlayer && !(entity.IsDormant && Actions.DormantRules.HasState(entity)))
+			if (!returningFromFuture && entity.Controller == Game.CurrentPlayer && !(entity.IsDormant && Actions.DormantRules.HasState(entity)))
 			{
 				if (!entity.HasCharge)
 				{
@@ -237,8 +237,10 @@ namespace SabberStoneCore.Model.Zones
 				}
 			}
 
-			entity.OrderOfPlay = Game.NextOop;
-            if (Actions.QuestRules.IsRift(entity)) entity.IsExhausted = false;
+			if (!returningFromFuture) entity.OrderOfPlay = Game.NextOop;
+            if (!returningFromFuture && Actions.QuestRules.IsRift(entity)) entity.IsExhausted = false;
+            if (!returningFromFuture) Actions.TitanRules.EnteredBoard(entity);
+            if (!returningFromFuture) Actions.StarshipRules.EnteredBoard(entity);
 
 			ActivateAura(entity);
 
@@ -278,6 +280,8 @@ namespace SabberStoneCore.Model.Zones
 		{
 			Actions.DeathContextRules.Removing(entity);
             Game.Facts.BoardLeft(entity);
+            Actions.TitanRules.RetireActors(entity);
+            Actions.StarshipRules.RetireLaunchActor(entity);
             if (Actions.DormantRules.HasState(entity))
             {
                 if (!Actions.DormantRules.IsControlTransfer(entity)) Actions.DormantRules.LeavePlay(entity);
@@ -314,10 +318,12 @@ namespace SabberStoneCore.Model.Zones
 		{
 			int pos = oldEntity.ZonePosition;
             if (Actions.DormantRules.HasState(oldEntity)) Actions.DormantRules.LeavePlay(oldEntity);
+            Actions.TitanRules.RetireActors(oldEntity);
+            Actions.StarshipRules.RetireLaunchActor(oldEntity);
 
 			// Remove old Entity
 			RemoveAura(oldEntity);
-			for (int i = 0; i < Auras.Count; i++)
+			for (int i = Auras.Count - 1; i >= 0; i--)
 				Auras[i].EntityRemoved(oldEntity);
 			oldEntity.ActivatedTrigger?.Remove();
 			if (oldEntity.Card.Untouchable && --_untouchableCount == 0)
@@ -366,7 +372,7 @@ namespace SabberStoneCore.Model.Zones
 		/// <param name="entity"></param>
 		public static void ActivateAura(Minion entity)
 		{
-            if (entity.IsSilenced || entity.IsDormant) return;
+            if (entity.IsSilenced || entity.IsDormant || entity.IsLaunchpad) return;
 			entity.Power?.Trigger?.Activate(entity);
 			entity.Power?.Aura?.Activate(entity);
 		}

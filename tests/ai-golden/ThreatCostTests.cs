@@ -86,6 +86,9 @@ public static class ThreatCostTests
         evaluator.ReplyValue(reply.Facts, f, reply.ForReplyHand(f));
         Check(reply.Facts.OpponentThreatBound == 3 && !reply.Facts.OwnThreatBound.HasValue
             && SearchGeneration() == generation, "reversed reply cache repeated or mixed perspectives");
+        var over = reply.ForReplyEndTurn(); evaluator.ReplyValue(over.Facts, f, over.ForReplyHand(f));
+        Check(over.Facts.CurrentPlayerId == over.Facts.Opponent.PlayerId && !over.Facts.OpponentThreatBound.HasValue,
+            "finished reply still charges a threat the bot can answer");
         var untouched = View(game); var beam = new TurnBeam(untouched, s => 0, 30, 4, true);
         Run(beam);
         Check(!untouched.Facts.OwnThreatBound.HasValue && beam.Leaves.All(n => !n.State.Facts.OwnThreatBound.HasValue),

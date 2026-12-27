@@ -8,13 +8,15 @@ using static ReplyTests;
 // DeckPlanEvaluator.ClearExposure: the overextension term priced from the fair class prior only.
 public static class ClearExposureTests
 {
-    private static double Exposure(Game g, double scale = 1)
+    private static double Exposure(Game g, double scale = 1, params string[] played)
     {
         double old = GoldenAblation.ClearRisk;
         try {
             GoldenAblation.ClearRisk = scale;
             var f = View(g).Facts;
-            return new DeckPlanEvaluator(DeckPlans.DragonWarrior).ClearExposure(f.Own, f.Opponent);
+            var evaluator = new DeckPlanEvaluator(DeckPlans.DragonWarrior);
+            evaluator.SetOpponentEvidence(CardClass.MAGE, played);
+            return evaluator.ClearExposure(f.Own, f.Opponent);
         }
         finally { GoldenAblation.ClearRisk = old; }
     }
@@ -52,5 +54,14 @@ public static class ClearExposureTests
     {
         var g = Mage(5); var hidden = Variant(g);
         Check(Exposure(g) == Exposure(hidden), "exposure depends on public hand count only, never hidden identities");
+    }
+    public static void TestPubliclyPlayedClearsLeaveThePrior()
+    {
+        var g = Mage(5); var clears = CardFrequencies.Clears(CardClass.MAGE, 10);
+        double fresh = Exposure(g);
+        var lethal = clears.First(c => c.Damage >= 2);
+        Check(Exposure(g, 1, Enumerable.Repeat(lethal.CardId, lethal.Copies).ToArray()) < fresh, "a clear whose listed copies were all played leaves the prior");
+        var all = clears.SelectMany(c => Enumerable.Repeat(c.CardId, c.Copies)).ToArray();
+        Check(Exposure(g, 1, all) == 0, "every listed clear copy already played leaves nothing to fear from the prior");
     }
 }

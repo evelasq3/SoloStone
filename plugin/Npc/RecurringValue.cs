@@ -73,6 +73,10 @@ internal static class RecurringValue
     // live process clears the memo past this bound. Values are a pure function of the key, so clearing never changes them.
     internal const int MaxEntries = 32768;
     internal static FairRecurringValue For(FairCard source, IReadOnlyList<FairCard> board) => ForKey(Key(source, board));
+    // Whether the trigger does anything measurable without other minions; asked on every search node.
+    private static readonly ConcurrentDictionary<string, bool> works = new ConcurrentDictionary<string, bool>(StringComparer.Ordinal);
+    private static readonly Func<string, bool> tryWorks = id => ForKey(id + "|").Any;
+    internal static bool Works(string cardId) => works.GetOrAdd(cardId, tryWorks);
     internal static FairRecurringValue ForKey(string key)
     {
         FairRecurringValue value;

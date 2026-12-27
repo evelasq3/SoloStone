@@ -15459,5 +15459,7 @@
 "YOP_035":["6d18f214","[x]Può subire al massimo\n1 danno alla volta."],
 "Yod_026e":["9e53c7c5","Attacco aumentato."],
 "bar_079t10c":["fe28c516","[x]<b>Grido di Battaglia:</b>\n+4/+4 agli altri\ntuoi servitori."],
-"DS1_188e":["2ae1a627","Il tuo eroe è <b>Immune</b> quando attacca."]
+"DS1_188e":["2ae1a627","Il tuo eroe è <b>Immune</b> quando attacca."],
+"CS2_058":["5c4e9bbe","[x]Alla fine del tuo turno,\n+1 Attacco a un altro\ntuo servitore."],
+"CS2_058e":["0639b73f","+1 Attacco."]
 }}

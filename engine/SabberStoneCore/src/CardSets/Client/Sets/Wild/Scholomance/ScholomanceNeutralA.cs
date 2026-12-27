@@ -64,8 +64,8 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
             });
 
             Register(58947, "SCH_199", card => card.Power = new Power { PowerTask = new CustomTask(DualClassCard) });
-            // The Scholomance board version: the default this worktree implements.
-            Register(60566, "SCH_199t", card => card.Power = new Power { PowerTask = new CustomTask(DualClassCard) });
+            // Stormwind/classic board token: plain Divine Shield minion (tag 194=1 in facts/, no Battlecry).
+            Register(60566, "SCH_199t");
             // The Scholomance dual-class variant (dbfId verified against facts/).
             Register(60594, "SCH_199t23", card => card.Power = new Power { PowerTask = new CustomTask(DualClassCard) });
 

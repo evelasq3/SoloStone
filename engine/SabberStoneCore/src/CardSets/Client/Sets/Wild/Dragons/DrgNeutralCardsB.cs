@@ -283,14 +283,14 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild.Dragons
         private static void TransmogrifyDrawnCard(Game game, Controller c, IEntity source, IPlayable target, TaskStack stack)
         {
             var drawn = target ?? game.CurrentEventData?.EventSource as IPlayable;
-            if (drawn == null || drawn.Zone != c.HandZone) return;
+            if (drawn == null || !game.IdEntityDic.TryGetValue(drawn.Id, out var live) || live.Zone != c.HandZone) return;
             var pool = Cards.RandomPool(game, PoolDestination.Hand, source, c).All
                 .Where(card => card.Type == CardType.MINION && card.Rarity == Rarity.LEGENDARY)
                 .ToArray();
             if (pool.Length == 0) return;
             var pick = pool.Length == 1 ? pool[0] : pool[game.Random.Next(pool.Length)];
             if (pool.Length > 1) game.OnRandomHappened(true);
-            Generic.ChangeEntityBlock(c, drawn, pick, true);
+            Generic.ChangeEntityBlock(c, live, pick, true);
         }
 
         private static void TwinTyrant(Game game, Controller c, IEntity source, IPlayable target, TaskStack stack)

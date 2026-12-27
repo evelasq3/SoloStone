@@ -21,13 +21,7 @@ public static class ReplyModel
         IEnumerable<string> publiclyPlayed = null, int replyNodes = -1, int samples = -1) => new ReplyJob(leaf, profile, seed, evaluator, publiclyPlayed, replyNodes, samples);
     internal static (FairBotState Actual, FairBotState Policy) SampleRoots(FairBotState ended, HandSample sample,
         int seed, bool keepDeckOrder, bool searchPolicy = false)
-    {
-        var determinized = ended.Determinize(sample.Cards, seed);
-        var actual = determinized.ForReply(keepDeckOrder: keepDeckOrder);
-        var policy = searchPolicy && ended.HasOwnSecrets
-            ? determinized.ForReply(sampleSecrets: true, keepDeckOrder: keepDeckOrder) : null;
-        return (actual, policy);
-    }
+        => ended.SampleReplyRoots(sample.Cards, seed, keepDeckOrder, searchPolicy);
     internal static double Blend(IEnumerable<KeyValuePair<double, double>> outcomes, double beta)
     {
         var sorted = outcomes.OrderBy(p => p.Key).ToArray(); double mass = sorted.Sum(p => p.Value);

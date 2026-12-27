@@ -36,7 +36,7 @@ namespace SabberStoneCore.Tasks.PlayerTasks
 
 		public override bool Process()
 		{
-			if (Source is Minion god && OldGodRules.BlocksAttack(god)) return false;
+			if (Source is Minion god && (OldGodRules.BlocksAttack(god) || TitanRules.BlocksAttack(god))) return false;
             using var historyOrigin = Game.Facts.PlayerAttack();
 			bool success = Generic.AttackBlock.Invoke(Controller, Source as Minion, Target, SkipPrePhase, false);
 

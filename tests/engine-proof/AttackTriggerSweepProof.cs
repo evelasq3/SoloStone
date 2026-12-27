@@ -77,9 +77,9 @@ internal static class AttackTriggerSweepProof
         if (id == "CORE_CATA_004") Core2026Proof.Summon(p, "CS2_182");
         var attacker = id == "TLC_811" ? (Minion)source : Core2026Proof.Summon(p, "CS2_182");
         var defender = Core2026Proof.Summon(p.Opponent, "CS2_182");
-        if (id == "GIL_655")
+        if (id is "GIL_655" or "BAR_847")
         {
-            // Festeroot Hulk listens to every friendly minion attack. An opposing attack is the negative control.
+            // Festeroot Hulk and Rokara listen to every friendly minion attack. An opposing attack is the negative control.
             Core2026Proof.Check(g.Process(EndTurnTask.Any(p)), "the opposing minion gets its turn");
             (attacker, defender) = (defender, attacker);
         }

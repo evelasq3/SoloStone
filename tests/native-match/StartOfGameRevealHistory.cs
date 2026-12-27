@@ -176,6 +176,7 @@ internal static partial class Program
             case "JAIL_800": return (10, mug && zee ? 8 : zee ? 0 : -1);
             case "JAIL_384": case "EDR_845": return (3, 1);
             case "EDR_000": return (4, 0);
+            case "DMF_254": return (2, 0);
             case "JAIL_860": case "CS3_035": return (2, 0);
             case "GIL_692": case "GIL_826": case "KAR_096": return (2, 0);
             case "TIME_020": return (2, 1);

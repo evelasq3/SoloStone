@@ -16,10 +16,33 @@ namespace SabberStoneCore.Actions
         private const GameTag Ledger = (GameTag)31160;
         private const GameTag Discount = (GameTag)31161;
         internal const GameTag PendingAttackSource = (GameTag)31162;
+        internal const GameTag EyestalkSyncedAtk = (GameTag)31163;
+        internal const GameTag EyestalkSyncedHp = (GameTag)31164;
         internal const string AttackRecipeKey = "engine/cthun/after-attack/v1";
         internal static readonly SuspendableTask AttackRecipe = ExternalAbility(AttackRecipeKey);
         private static readonly string[] Catalog = { "BE_013t1", "BE_013t2", "BE_013t3", "BE_013t4" };
-        public static bool IsInternalTag(GameTag tag) => (int)tag >= 31160 && (int)tag <= 31162;
+        private static readonly CardDefinitionSet EyestalkCards = new CardDefinitionSet();
+        public static void DeclareEyestalk(Card card) => EyestalkCards.Add(card);
+        internal static bool IsEyestalk(Card card) => EyestalkCards.Includes(card);
+        public static bool IsInternalTag(GameTag tag) => (int)tag >= 31160 && (int)tag <= 31164;
+
+        /// <summary>
+        /// Idempotently applies any outstanding C'Thun Attack/Health gains (never Taunt) to Eyestalk of C'Thun (WON_144).
+        /// Tracks already-synced deltas in internal tags so hand-entry then board-entry never double-applies.
+        /// </summary>
+        internal static void SyncEyestalk(Game g, Controller c, IPlayable source, Minion eye)
+        {
+            if (eye == null || eye.IsSilenced || c.ProxyCthun == 0) return;
+            if (!g.IdEntityDic.TryGetValue(c.ProxyCthun, out var entity) || !(entity is Minion proxy)) return;
+            int atkGain = proxy.AttackDamage - proxy.Card.ATK;
+            int hpGain = proxy.BaseHealth - proxy.Card.Health;
+            int atkDelta = atkGain - eye[EyestalkSyncedAtk];
+            int hpDelta = hpGain - eye[EyestalkSyncedHp];
+            if (atkDelta <= 0 && hpDelta <= 0) return;
+            if (atkDelta > 0) eye[EyestalkSyncedAtk] += atkDelta;
+            if (hpDelta > 0) eye[EyestalkSyncedHp] += hpDelta;
+            Generic.AddEnchantmentBlock(g, Cards.FromId("OG_282e"), source, eye, Math.Max(0, atkDelta), Math.Max(0, hpDelta), 0);
+        }
         public static int Progress(Controller controller) => controller[Ledger];
         public static int CostReduction(IPlayable card) => card.Card.Id == "BE_013" ? card.Controller[Discount] : 0;
 

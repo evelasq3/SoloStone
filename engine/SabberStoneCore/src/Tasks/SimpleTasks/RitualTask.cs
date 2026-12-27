@@ -12,6 +12,7 @@
 // GNU Affero General Public License for more details.
 #endregion
 using System.Collections.Generic;
+using System.Linq;
 using SabberStoneCore.Actions;
 using SabberStoneCore.Enchants;
 using SabberStoneCore.Enums;
@@ -77,9 +78,10 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 				proxyCthun = game.IdEntityDic[controller.ProxyCthun];
 			}
 
+			var cthunCard = Cards.FromId("OG_280");
 			var entities = new List<IPlayable> {proxyCthun};
-			entities.AddRange(controller.BoardZone.GetAll(p => p.Card.Id.Equals("OG_280")));
-			entities.AddRange(controller.HandZone.GetAll(p => p.Card.Id.Equals("OG_280")));
+			entities.AddRange(controller.BoardZone.GetAll(p => p.Card.IsSameCardAs(cthunCard)));
+			entities.AddRange(controller.HandZone.GetAll(p => p.Card.IsSameCardAs(cthunCard)));
 
 			switch (_type)
 			{
@@ -143,6 +145,14 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 				// Settle the proxy's accumulated stats before the ritual display reads them.
 				// The proxy is off-board, so this cannot fire a stat-gain trigger.
 				(proxyCthun.OngoingEffect as OngoingEnchant)?.Update();
+				if (_type == RitualType.Buff || _type == RitualType.Blade)
+				{
+					// Eyestalk of C'Thun: mirror Attack/Health gains only (not Taunt), idempotently.
+					foreach (var eye in controller.BoardZone.GetAll(p => CthunRules.IsEyestalk(p.Card)).OfType<Minion>())
+						CthunRules.SyncEyestalk(game, controller, (IPlayable) source, eye);
+					foreach (var eye in controller.HandZone.GetAll(p => CthunRules.IsEyestalk(p.Card)).OfType<Minion>())
+						CthunRules.SyncEyestalk(game, controller, (IPlayable) source, eye);
+				}
 				if (game.History)
 					PowerHistoryCthunRitual.Publish(source, controller, proxyCthun);
 			}

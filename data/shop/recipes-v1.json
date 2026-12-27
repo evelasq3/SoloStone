@@ -16848,6 +16848,630 @@
         "deckCode": "curated:npc-wild-drg-embiggen-druid",
         "changes": ""
       }
+    },
+    {
+      "id": "wild-dmf-corrupt-control-warlock",
+      "name": "Wild Corrupt Control Warlock",
+      "format": "Wild",
+      "class": "WARLOCK",
+      "hero": "HERO_07",
+      "archetype": "Wild Corrupt Control Warlock",
+      "role": "fun",
+      "difficulty": "medium",
+      "tag": "fan",
+      "style": "control",
+      "research": null,
+      "preview": "Trade early removal for time, then exhaust the opposing deck with upgraded demons.",
+      "guide": {
+        "strategy": "Hold Cascading Disaster for a crowded board. Play Voidlord to upgrade Tickatus, then use Y'Shaarj, the Defiler to recover your Corrupted cards.",
+        "strategyCards": [
+          "DMF_117",
+          "CORE_LOOT_368",
+          "DMF_118",
+          "DMF_188"
+        ],
+        "mulligan": "Keep Kobold Librarian, Defile and Midway Maniac. Return expensive demons.",
+        "keepCards": [
+          "LOOT_014",
+          "ICC_041",
+          "DMF_114"
+        ]
+      },
+      "cards": [
+        {
+          "id": "LOOT_014",
+          "count": 2
+        },
+        {
+          "id": "CORE_EX1_302",
+          "count": 2
+        },
+        {
+          "id": "ICC_041",
+          "count": 2
+        },
+        {
+          "id": "CORE_ICC_055",
+          "count": 2
+        },
+        {
+          "id": "DMF_114",
+          "count": 2
+        },
+        {
+          "id": "DMF_113",
+          "count": 2
+        },
+        {
+          "id": "DMF_110",
+          "count": 2
+        },
+        {
+          "id": "DMF_117",
+          "count": 2
+        },
+        {
+          "id": "CORE_CS2_062",
+          "count": 2
+        },
+        {
+          "id": "DMF_533",
+          "count": 2
+        },
+        {
+          "id": "DMF_078",
+          "count": 2
+        },
+        {
+          "id": "CORE_LOOT_368",
+          "count": 2
+        },
+        {
+          "id": "YOP_003",
+          "count": 2
+        },
+        {
+          "id": "YOP_033",
+          "count": 2
+        },
+        {
+          "id": "DMF_118",
+          "count": 1
+        },
+        {
+          "id": "DMF_188",
+          "count": 1
+        }
+      ],
+      "sideboards": [],
+      "source": {
+        "site": "SoloStone Wild Curated",
+        "url": "https://github.com/KeyStarr/SoloStone/blob/main/data/npc/wild-decks-v1.json",
+        "accessed": "2026-12-21",
+        "patch": "37.2.0.258741 (Wild Wave 16, Darkmoon Faire and Races)",
+        "deckCode": "curated:npc-wild-dmf-corrupt-control-warlock",
+        "changes": ""
+      }
+    },
+    {
+      "id": "wild-dmf-clown-ramp-druid",
+      "name": "Wild Clown Ramp Druid",
+      "format": "Wild",
+      "class": "DRUID",
+      "hero": "HERO_06",
+      "archetype": "Wild Clown Ramp Druid",
+      "role": "fun",
+      "difficulty": "medium",
+      "tag": "fan",
+      "style": "midrange",
+      "research": null,
+      "preview": "Accelerate your mana and follow a ten mana spell with a board of Taunt minions.",
+      "guide": {
+        "strategy": "Use Jade Blossom to ramp. Hold Carnival Clown until Ultimate Infestation upgrades it. Leave space for the copies and refill with Y'Shaarj, the Defiler.",
+        "strategyCards": [
+          "CFM_713",
+          "DMF_163",
+          "ICC_085",
+          "DMF_188"
+        ],
+        "mulligan": "Keep Innervate, Wrath and Jade Blossom. Return costly spells.",
+        "keepCards": [
+          "CORE_EX1_169",
+          "CORE_EX1_154",
+          "CFM_713"
+        ]
+      },
+      "cards": [
+        {
+          "id": "CORE_EX1_169",
+          "count": 2
+        },
+        {
+          "id": "LOOT_051",
+          "count": 2
+        },
+        {
+          "id": "CORE_EX1_154",
+          "count": 2
+        },
+        {
+          "id": "DMF_057",
+          "count": 2
+        },
+        {
+          "id": "DMF_058",
+          "count": 2
+        },
+        {
+          "id": "CFM_713",
+          "count": 2
+        },
+        {
+          "id": "DMF_061",
+          "count": 2
+        },
+        {
+          "id": "LOOT_054",
+          "count": 2
+        },
+        {
+          "id": "ICC_054",
+          "count": 2
+        },
+        {
+          "id": "DMF_078",
+          "count": 2
+        },
+        {
+          "id": "DMF_732",
+          "count": 2
+        },
+        {
+          "id": "DMF_163",
+          "count": 2
+        },
+        {
+          "id": "ICC_085",
+          "count": 2
+        },
+        {
+          "id": "DMF_060",
+          "count": 2
+        },
+        {
+          "id": "DMF_734",
+          "count": 1
+        },
+        {
+          "id": "DMF_188",
+          "count": 1
+        }
+      ],
+      "sideboards": [],
+      "source": {
+        "site": "SoloStone Wild Curated",
+        "url": "https://github.com/KeyStarr/SoloStone/blob/main/data/npc/wild-decks-v1.json",
+        "accessed": "2026-12-21",
+        "patch": "37.2.0.258741 (Wild Wave 16, Darkmoon Faire and Races)",
+        "deckCode": "curated:npc-wild-dmf-clown-ramp-druid",
+        "changes": ""
+      }
+    },
+    {
+      "id": "wild-dmf-cthun-control-warrior",
+      "name": "Wild C'Thun Control Warrior",
+      "format": "Wild",
+      "class": "WARRIOR",
+      "hero": "HERO_01",
+      "archetype": "Wild C'Thun Control Warrior",
+      "role": "fun",
+      "difficulty": "medium",
+      "tag": "fan",
+      "style": "control",
+      "research": null,
+      "preview": "Build Armor, clear the board and assemble all four pieces of the Shattered Old God.",
+      "guide": {
+        "strategy": "Pair Armor Vendor with Shield Slam. Save Brawl to clear the way for C'Thun, the Shattered so the missiles hit the enemy hero.",
+        "strategyCards": [
+          "YOP_032",
+          "EX1_410",
+          "EX1_407",
+          "DMF_254"
+        ],
+        "mulligan": "Keep Armor Vendor, Corsair Cache and Shield Block. Return the pieces against fast decks.",
+        "keepCards": [
+          "YOP_032",
+          "BT_124",
+          "CORE_EX1_606"
+        ]
+      },
+      "cards": [
+        {
+          "id": "EX1_410",
+          "count": 2
+        },
+        {
+          "id": "CORE_CS2_108",
+          "count": 2
+        },
+        {
+          "id": "BT_124",
+          "count": 2
+        },
+        {
+          "id": "YOP_013",
+          "count": 2
+        },
+        {
+          "id": "YOP_032",
+          "count": 2
+        },
+        {
+          "id": "DMF_522",
+          "count": 2
+        },
+        {
+          "id": "CORE_EX1_606",
+          "count": 2
+        },
+        {
+          "id": "BT_117",
+          "count": 2
+        },
+        {
+          "id": "CORE_EX1_007",
+          "count": 2
+        },
+        {
+          "id": "DMF_521",
+          "count": 2
+        },
+        {
+          "id": "DMF_523",
+          "count": 2
+        },
+        {
+          "id": "EX1_407",
+          "count": 2
+        },
+        {
+          "id": "DMF_078",
+          "count": 2
+        },
+        {
+          "id": "BOT_104",
+          "count": 2
+        },
+        {
+          "id": "BT_123",
+          "count": 1
+        },
+        {
+          "id": "DMF_254",
+          "count": 1
+        }
+      ],
+      "sideboards": [],
+      "source": {
+        "site": "SoloStone Wild Curated",
+        "url": "https://github.com/KeyStarr/SoloStone/blob/main/data/npc/wild-decks-v1.json",
+        "accessed": "2026-12-21",
+        "patch": "37.2.0.258741 (Wild Wave 16, Darkmoon Faire and Races)",
+        "deckCode": "curated:npc-wild-dmf-cthun-control-warrior",
+        "changes": ""
+      }
+    },
+    {
+      "id": "wild-dmf-wheel-spell-mage",
+      "name": "Wild Wheel Spell Mage",
+      "format": "Wild",
+      "class": "MAGE",
+      "hero": "HERO_08",
+      "archetype": "Wild Wheel Spell Mage",
+      "role": "fun",
+      "difficulty": "medium",
+      "tag": "fan",
+      "style": "control",
+      "research": null,
+      "preview": "Chain cheap spells and Secrets to reach ten casts before spinning the Wheel.",
+      "guide": {
+        "strategy": "Use Incanter's Flow before drawing with Arcane Intellect. Cast Mask of C'Thun into an empty board and save Yogg-Saron, Master of Fate for a comeback.",
+        "strategyCards": [
+          "BT_002",
+          "CORE_CS2_023",
+          "DMF_103",
+          "DMF_004"
+        ],
+        "mulligan": "Keep Ray of Frost, Incanter's Flow and Primordial Glyph. Return heavy removal.",
+        "keepCards": [
+          "DAL_577",
+          "BT_002",
+          "UNG_941"
+        ]
+      },
+      "cards": [
+        {
+          "id": "DAL_577",
+          "count": 2
+        },
+        {
+          "id": "BT_002",
+          "count": 2
+        },
+        {
+          "id": "CORE_CS2_024",
+          "count": 2
+        },
+        {
+          "id": "UNG_941",
+          "count": 2
+        },
+        {
+          "id": "YOP_019",
+          "count": 2
+        },
+        {
+          "id": "CORE_CS2_023",
+          "count": 2
+        },
+        {
+          "id": "CORE_EX1_287",
+          "count": 2
+        },
+        {
+          "id": "EX1_295",
+          "count": 2
+        },
+        {
+          "id": "DMF_107",
+          "count": 2
+        },
+        {
+          "id": "DMF_105",
+          "count": 2
+        },
+        {
+          "id": "CORE_CS2_029",
+          "count": 2
+        },
+        {
+          "id": "CORE_CS2_028",
+          "count": 2
+        },
+        {
+          "id": "DMF_103",
+          "count": 2
+        },
+        {
+          "id": "CORE_CS2_032",
+          "count": 2
+        },
+        {
+          "id": "BT_006",
+          "count": 1
+        },
+        {
+          "id": "DMF_004",
+          "count": 1
+        }
+      ],
+      "sideboards": [],
+      "source": {
+        "site": "SoloStone Wild Curated",
+        "url": "https://github.com/KeyStarr/SoloStone/blob/main/data/npc/wild-decks-v1.json",
+        "accessed": "2026-12-21",
+        "patch": "37.2.0.258741 (Wild Wave 16, Darkmoon Faire and Races)",
+        "deckCode": "curated:npc-wild-dmf-wheel-spell-mage",
+        "changes": ""
+      }
+    },
+    {
+      "id": "wild-dmf-menagerie-paladin",
+      "name": "Wild Menagerie Paladin",
+      "format": "Wild",
+      "class": "PALADIN",
+      "hero": "HERO_04",
+      "archetype": "Wild Menagerie Paladin",
+      "role": "fun",
+      "difficulty": "medium",
+      "tag": "fan",
+      "style": "midrange",
+      "research": null,
+      "preview": "Build a diverse board of Dragons, Mechs and Beasts to bring back in the late game.",
+      "guide": {
+        "strategy": "Use Redscale Dragontamer to find a Dragon. Trade Claw Machine and Fleethoof Pearltusk before playing N'Zoth, God of the Deep with space to summon them.",
+        "strategyCards": [
+          "DMF_194",
+          "DMF_069",
+          "DMF_080",
+          "DMF_002"
+        ],
+        "mulligan": "Keep Righteous Protector, Hand of A'dal and Redscale Dragontamer. Return the late threats.",
+        "keepCards": [
+          "CORE_ICC_038",
+          "BT_292",
+          "DMF_194"
+        ]
+      },
+      "cards": [
+        {
+          "id": "CORE_ICC_038",
+          "count": 2
+        },
+        {
+          "id": "BT_292",
+          "count": 2
+        },
+        {
+          "id": "DMF_194",
+          "count": 2
+        },
+        {
+          "id": "DMF_195",
+          "count": 2
+        },
+        {
+          "id": "CORE_EX1_619",
+          "count": 2
+        },
+        {
+          "id": "CORE_GVG_061",
+          "count": 2
+        },
+        {
+          "id": "DMF_244",
+          "count": 2
+        },
+        {
+          "id": "DMF_235",
+          "count": 2
+        },
+        {
+          "id": "DMF_532",
+          "count": 2
+        },
+        {
+          "id": "CORE_CS2_093",
+          "count": 2
+        },
+        {
+          "id": "DMF_069",
+          "count": 2
+        },
+        {
+          "id": "DMF_238",
+          "count": 2
+        },
+        {
+          "id": "DMF_080",
+          "count": 2
+        },
+        {
+          "id": "DRG_079",
+          "count": 2
+        },
+        {
+          "id": "BT_019",
+          "count": 1
+        },
+        {
+          "id": "DMF_002",
+          "count": 1
+        }
+      ],
+      "sideboards": [],
+      "source": {
+        "site": "SoloStone Wild Curated",
+        "url": "https://github.com/KeyStarr/SoloStone/blob/main/data/npc/wild-decks-v1.json",
+        "accessed": "2026-12-21",
+        "patch": "37.2.0.258741 (Wild Wave 16, Darkmoon Faire and Races)",
+        "deckCode": "curated:npc-wild-dmf-menagerie-paladin",
+        "changes": ""
+      }
+    },
+    {
+      "id": "wild-dmf-lifesteal-demon-hunter",
+      "name": "Wild Lifesteal Demon Hunter",
+      "format": "Wild",
+      "class": "DEMONHUNTER",
+      "hero": "HERO_10",
+      "archetype": "Wild Lifesteal Demon Hunter",
+      "role": "fun",
+      "difficulty": "medium",
+      "tag": "fan",
+      "style": "combo",
+      "research": null,
+      "preview": "Use Outcast draw and a damage multiplier to set up a Lifesteal finish.",
+      "guide": {
+        "strategy": "Use Mo'arg Artificer to double spell damage against minions. Play Il'gynoth before aiming Felscream Blast at a group of minions. Use Eye Beam to finish.",
+        "strategyCards": [
+          "BT_733",
+          "DMF_230",
+          "DMF_221",
+          "BT_801"
+        ],
+        "mulligan": "Keep Crimson Sigil Runner, Illidari Studies and Spectral Sight. Return expensive draw spells.",
+        "keepCards": [
+          "BT_480",
+          "YOP_001",
+          "BT_491"
+        ]
+      },
+      "cards": [
+        {
+          "id": "BT_175",
+          "count": 2
+        },
+        {
+          "id": "BT_480",
+          "count": 2
+        },
+        {
+          "id": "BT_491",
+          "count": 2
+        },
+        {
+          "id": "BT_801",
+          "count": 2
+        },
+        {
+          "id": "DMF_221",
+          "count": 2
+        },
+        {
+          "id": "DMF_225",
+          "count": 2
+        },
+        {
+          "id": "YOP_001",
+          "count": 2
+        },
+        {
+          "id": "DMF_217",
+          "count": 2
+        },
+        {
+          "id": "DMF_222",
+          "count": 2
+        },
+        {
+          "id": "DMF_227",
+          "count": 2
+        },
+        {
+          "id": "DMF_249",
+          "count": 2
+        },
+        {
+          "id": "DMF_247",
+          "count": 2
+        },
+        {
+          "id": "BT_733",
+          "count": 2
+        },
+        {
+          "id": "BT_601",
+          "count": 2
+        },
+        {
+          "id": "DMF_230",
+          "count": 1
+        },
+        {
+          "id": "BT_937",
+          "count": 1
+        }
+      ],
+      "sideboards": [],
+      "source": {
+        "site": "SoloStone Wild Curated",
+        "url": "https://github.com/KeyStarr/SoloStone/blob/main/data/npc/wild-decks-v1.json",
+        "accessed": "2026-12-21",
+        "patch": "37.2.0.258741 (Wild Wave 16, Darkmoon Faire and Races)",
+        "deckCode": "curated:npc-wild-dmf-lifesteal-demon-hunter",
+        "changes": ""
+      }
     }
   ]
 }

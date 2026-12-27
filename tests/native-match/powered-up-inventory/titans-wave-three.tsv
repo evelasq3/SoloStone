@@ -1,0 +1,12 @@
+id	class	reason	inventory	name
+TTN_085	N	Native fixed effect or dynamic numeric history (not conditional glow)	existing	Wisdom of Norgannon
+TTN_462	N	Native fixed effect or dynamic numeric history (not conditional glow)	existing	Imprisoned Horror
+TTN_478	N	Native fixed effect or dynamic numeric history (not conditional glow)	existing	Inquisitive Creation
+TTN_831	N	Native fixed effect or dynamic numeric history (not conditional glow)	existing	Crash of Thunder
+YOG_402	N	Native fixed effect or dynamic numeric history (not conditional glow)	existing	Mindbender
+YOG_411	G	Condition on completed casts or previous turn Elemental	existing	Prison Breaker
+YOG_518	G	Condition on completed casts or previous turn Elemental	existing	Meddlesome Servant
+YOG_519	G	Condition on completed casts or previous turn Elemental	existing	Tainted Remnant
+YOG_521	G	Condition on completed casts or previous turn Elemental	existing	Saronite Shambler
+YOG_521e	N	Native fixed effect or dynamic numeric history (not conditional glow)	existing	Spiky
+YOG_528	G	Condition on completed casts or previous turn Elemental	existing	Contaminated Lasher

@@ -1,0 +1,3 @@
+id	class	reason	inventory	name
+YOG_522	N	Fixed player effect; neighbor bodies belong to a single paid cast	existing	Conductivity
+YOG_522e	N	One-use player effect expires at end of turn	existing	Conductive

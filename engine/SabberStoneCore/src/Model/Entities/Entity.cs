@@ -288,6 +288,10 @@ namespace SabberStoneCore.Model.Entities
                     || t == GameTag.ALTERNATE_MOUSE_OVER_CARD || t == GameTag.ENCHANTMENT_BANNER_TEXT
                     || (int)t == 4239 || (int)t == 4240
                     || t == GameTag.PREPARED || t == GameTag.IS_USING_PREPARE_OPTION || t == GameTag.PREPARE_REVEALED
+                    || t == Actions.StarshipRules.StarshipTag || t == Actions.StarshipRules.LaunchpadTag
+                    || t == Actions.StarshipRules.LaunchpadAbilityTag || t == Actions.StarshipRules.LaunchCostDiscountTag
+                    || t == Actions.StarshipRules.LaunchTriggerTag || t == Actions.StarshipRules.IsRelaunchedTag
+                    || t == Actions.StarshipRules.HideHealthNumberTag
                     || ((t == GameTag.QUEST_REWARD_DATABASE_ID || t == GameTag.REPEATABLE)
                         && this is Spell && QuestDefinition.TryGet(Card.AssetId, out _))))
 					if (value + (AuraEffects?[t] ?? 0) != this[t])
@@ -357,6 +361,7 @@ namespace SabberStoneCore.Model.Entities
                 ? previous.ChooseOnePlayables : null;
 
 			tags = tags ?? new EntityData();
+            if (Actions.TitansAnomalyRules.Golden(controller.Game, card)) tags[GameTag.PREMIUM] = 1;
 			//tags[GameTag.CARD_ID] = card.AssetId;
 
 			//if (creator != null)

@@ -27,9 +27,13 @@ internal static partial class PoweredUpGlowTests
             AssembledNamesItsHalf(opponent);
             PackMentalityNamesItsDonor(opponent);
             DevouredSoulNamesTheDeadMinion(opponent);
+            ShadestoneSkulkerNamesItsWeapon(opponent);
+            LichKingReferenceHostsNameTheirEntity(opponent);
         }
         HiddenDonorIsNeverNamed();
         WildMinionReferencesRespectVisibility();
+        AlgalonPeekReferencePrivacy(opponent: false);
+        AlgalonPeekReferencePrivacy(opponent: true);
         ResetProjectionFollowsSnapshots();
         StoredClassIsCovered();
         Console.WriteLine("PASS entity-reference grants: Ascended, Assembled, Devoured Soul, Pack Mentality (both seats, copies, late reveal, privacy, Rewind) and class inventory");
@@ -303,13 +307,97 @@ internal static partial class PoweredUpGlowTests
         }
     }
 
+    private static void AlgalonPeekReferencePrivacy(bool opponent)
+    {
+        var f = EntityReferenceFixture(opponent, out var owner);
+        var algalon = Generic.DrawCard(owner, Cards.FromId("TTN_717"));
+        Check(f.Game.Process(PlayCardTask.Any(owner, algalon)), "Algalon play");
+        f.Flush();
+        var top = owner.Opponent.DeckZone.TopCard;
+        Check(f.Game.Process(HeroPowerTask.Any(owner)), "Algalon Vision activation");
+        f.Flush();
+        var offers = owner.Choice.Choices.Select(id => f.Game.IdEntityDic[id]).ToArray();
+        Check(offers.Select(o => o.Card.Id).SequenceEqual(new[] { "TTN_717t2", "TTN_717t3" }), "Algalon offers Keep and Bottom");
+        int displayId = offers[0][GameTag.TAG_SCRIPT_DATA_NUM_1];
+        Check(displayId != 0 && displayId != top.Id && offers[1][GameTag.TAG_SCRIPT_DATA_NUM_1] == displayId,
+            "Algalon private choice actors reference the same peek display entity");
+        Check(owner.Hero.HeroPower[GameTag.TAG_SCRIPT_DATA_NUM_1] == 0, "public hero power carries no peek reference");
+        if (opponent)
+        {
+            Check(!IsNamedToViewer(f, displayId), "bot Algalon peek display stays hidden from human viewer");
+            var isHidden = typeof(NativeMatch).GetMethod("IsHiddenFromHuman", BindingFlags.Instance | BindingFlags.NonPublic);
+            for (int pickIndex = 0; pickIndex < 2; pickIndex++)
+            {
+                var rf = EntityReferenceFixture(opponent: true, out var rOwner);
+                var rAlgalon = Generic.DrawCard(rOwner, Cards.FromId("TTN_717"));
+                Check(rf.Game.Process(PlayCardTask.Any(rOwner, rAlgalon)), "Algalon rewind play " + pickIndex);
+                rf.Flush();
+                Check(rf.Game.Process(HeroPowerTask.Any(rOwner)), "Algalon rewind Vision " + pickIndex);
+                rf.Flush();
+                var rOffers = rOwner.Choice.Choices.Select(id => rf.Game.IdEntityDic[id]).ToArray();
+                int rDisplayId = rOffers[0][GameTag.TAG_SCRIPT_DATA_NUM_1];
+                var rDecision = rf.Game.GetPendingDecisions().Single();
+                Check(rf.Game.TryAnswer(new SabberStoneCore.Model.Decisions.DecisionAnswer(rDecision.Id, rDecision.ControllerId, new[] { rOffers[pickIndex].Id }), out string rErr),
+                    "Algalon rewind pick " + pickIndex + ": " + rErr);
+                rf.Flush();
+                var rDisplay = rf.Game.IdEntityDic[rDisplayId];
+                Check(rDisplay[GameTag.ZONE] == (int)SabberStoneCore.Enums.Zone.REMOVEDFROMGAME,
+                    "Algalon display moves to REMOVEDFROMGAME after pick " + pickIndex);
+                var resetEntities = new Dictionary<int, SabberStoneCore.Kettle.PowerHistoryEntity>();
+                foreach (var entity in rf.Game.IdEntityDic.Values)
+                    resetEntities[entity.Id] = SabberStoneCore.Kettle.PowerHistoryBuilder.FullEntity(entity, reset: true).Entity;
+                Check((bool)isHidden.Invoke(rf.Match, new object[] { rDisplayId, null, resetEntities }),
+                    "bot Algalon peek display stays hidden across Rewind reset after pick " + pickIndex);
+            }
+        }
+        else
+        {
+            Check(IsNamedToViewer(f, displayId), "human Algalon peek display is visible to human viewer");
+            AssertNamesCard(f, offers[0], top.Card.Id, "Algalon Keep offer", displayId);
+            AssertNamesCard(f, offers[1], top.Card.Id, "Algalon Bottom offer", displayId);
+        }
+    }
+
+    private static void ShadestoneSkulkerNamesItsWeapon(bool opponent)
+    {
+        string who = opponent ? "opposing " : "";
+        var f = EntityReferenceFixture(opponent, out var owner); var g = f.Game;
+        var weapon = Generic.DrawCard(owner, Cards.FromId("CS2_106")); f.Flush();
+        Check(g.Process(PlayCardTask.Any(owner, weapon)), who + "weapon play"); f.Flush();
+        var skulker = Generic.DrawCard(owner, Cards.FromId("DEEP_012")); f.Flush();
+        Check(g.Process(PlayCardTask.Minion(owner, (Minion)skulker)), who + "Shadestone Skulker play"); f.Flush();
+        var grant = skulker.AppliedEnchantments.Single(e => e.Card.Id == "DEEP_012e");
+        Check(grant[PayloadRules.ReferenceEntity] == weapon.Id, who + "Shadestone Skulker references the borrowed weapon");
+        AssertNamesCard(f, grant, "CS2_106", who + "Shadestone Skulker", weapon.Id);
+    }
+
+    private static void LichKingReferenceHostsNameTheirEntity(bool opponent)
+    {
+        var f = EntityReferenceFixture(opponent, out var owner);
+        var devourer = f.Summon("RLK_538", owner);
+        var donor = f.Summon("EX1_029", owner); f.Flush();
+        donor.Destroy(); f.Game.DeathProcessingAndAuraUpdate(); f.Flush();
+        var grant = devourer.AppliedEnchantments.Single(e => e.Card.Id == "RLK_538e");
+        AssertNamesCard(f, grant, donor.Card.Id, "Devourer of Souls", donor.Id);
+
+        var sf = EntityReferenceFixture(opponent, out var sOwner);
+        var undead = Generic.DrawCard(sOwner, Cards.FromId("RLK_123"));
+        var slime = Generic.DrawCard(sOwner, Cards.FromId("RLK_540"));
+        Check(sf.Game.Process(PlayCardTask.Any(sOwner, slime)), "Amorphous Slime play"); sf.Flush();
+        var slimeGrant = slime.AppliedEnchantments.Single(e => e.Card.Id == "RLK_540e");
+        var stored = PayloadRules.Entries(slime, 84357).Single();
+        Check(slimeGrant.ScriptTag1 == stored.Id, "Amorphous Slime references stored Undead payload");
+        AssertNamesCard(sf, slimeGrant, undead.Card.Id, "Amorphous Slime", stored.Id);
+    }
+
     // Class inventory (scenario coverage): a card that names a stored or referenced card must have a scenario above or in the
     // earlier entity-reference tests, and no card still sending "another card" may be reachable in a shipped meta.
     private static void StoredClassIsCovered()
     {
         var covered = new HashSet<string>(StringComparer.Ordinal) {
             "DAL_431t", "MEND_046t", "TIME_704t", "BE_055t", "EDR_454t", "CATA_563e2", "CATA_897e3", "EDR_494e", "EDR_259e1", "TLC_841e", "DALA_BOSS_59t3", // EntityReferenceText
-            "CATA_567e", "EDR_491e", "BE_731e", "BE_044e", "GIL_614e2", "ICC_314t1e", "ULD_163e", "ULD_286t" };
+            "CATA_567e", "EDR_491e", "BE_731e", "BE_044e", "GIL_614e2", "ICC_314t1e", "ULD_163e", "ULD_286t",
+            "TTN_717t2", "TTN_717t3", "DEEP_012e", "RLK_538e", "RLK_540e" };
         var declared = PayloadRules.EntityReferenceCardIds.ToArray();
         var missing = declared.Where(id => !covered.Contains(id)).ToArray();
         Check(missing.Length == 0, "declared reference hosts without a native scenario: " + string.Join(" ", missing));

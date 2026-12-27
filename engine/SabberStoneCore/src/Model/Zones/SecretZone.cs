@@ -129,6 +129,10 @@ namespace SabberStoneCore.Model.Zones
                 entity.Zone = null;
                 return entity;
             }
+            // A revealed, consumed secret is public and counts once, including deferred death-trigger continuations.
+            // Stolen, destroyed face-down, or otherwise removed secrets do not count.
+            if (entity.Zone == this && entity.Card.IsSecret && entity[GameTag.REVEALED] == 1)
+                Controller[Actions.CombatRules.SecretTriggeredCount]++;
             return base.Remove(entity);
         }
 

@@ -167,11 +167,11 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild.Dragons
                     using (DragonsModules.SubSpell(game, primary.Id, handCopies.Select(e => e.Id).ToList(), FlikSecondaryPrefab))
                         foreach (var card in handCopies)
                             if (card.Zone == owner.HandZone)
-                                owner.GraveyardZone.Add(owner.HandZone.Remove(card));
+                                DrawReplacementRules.DestroyOffboardCard(card, source);
                 }
 
                 foreach (var card in owner.DeckZone.Where(e => e.Card.IsSameCardAs(definition)).ToArray())
-                    owner.GraveyardZone.Add(owner.DeckZone.Remove(card));
+                    DrawReplacementRules.DestroyOffboardCard(card, source);
             }
         }
     }

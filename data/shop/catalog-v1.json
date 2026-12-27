@@ -29,6 +29,15 @@
       "Description": "Five Wild cards with at least one Rare or better."
     },
     {
+      "Id": "pack-darkmoon-faire",
+      "Kind": "Pack",
+      "Price": 100,
+      "MinQuantity": 1,
+      "MaxQuantity": 50,
+      "PackType": "DARKMOON_FAIRE",
+      "Description": "Five Madness at the Darkmoon Faire cards, including Darkmoon Races, with at least one Rare or better."
+    },
+    {
       "Id": "pack-black-temple",
       "Kind": "Pack",
       "Price": 100,
@@ -6646,6 +6655,138 @@
       "RecipeId": "wild-drg-embiggen-druid",
       "Format": "Wild",
       "Description": "Recipe plus missing Wild cards: Wild Embiggen Dragon Druid"
+    },
+    {
+      "Id": "recipe-wild-dmf-corrupt-control-warlock",
+      "Kind": "Recipe",
+      "NativeId": 142,
+      "Price": 100,
+      "MinQuantity": 1,
+      "MaxQuantity": 1,
+      "RecipeId": "wild-dmf-corrupt-control-warlock",
+      "Format": "Wild",
+      "Description": "Trade early removal for time, then exhaust the opposing deck with upgraded demons."
+    },
+    {
+      "Id": "deck-wild-dmf-corrupt-control-warlock",
+      "Kind": "Deck",
+      "NativeId": 142,
+      "Price": 0,
+      "MinQuantity": 1,
+      "MaxQuantity": 1,
+      "RecipeId": "wild-dmf-corrupt-control-warlock",
+      "Format": "Wild",
+      "Description": "Recipe plus missing Wild cards: Wild Corrupt Control Warlock"
+    },
+    {
+      "Id": "recipe-wild-dmf-clown-ramp-druid",
+      "Kind": "Recipe",
+      "NativeId": 143,
+      "Price": 100,
+      "MinQuantity": 1,
+      "MaxQuantity": 1,
+      "RecipeId": "wild-dmf-clown-ramp-druid",
+      "Format": "Wild",
+      "Description": "Accelerate your mana and follow a ten mana spell with a board of Taunt minions."
+    },
+    {
+      "Id": "deck-wild-dmf-clown-ramp-druid",
+      "Kind": "Deck",
+      "NativeId": 143,
+      "Price": 0,
+      "MinQuantity": 1,
+      "MaxQuantity": 1,
+      "RecipeId": "wild-dmf-clown-ramp-druid",
+      "Format": "Wild",
+      "Description": "Recipe plus missing Wild cards: Wild Clown Ramp Druid"
+    },
+    {
+      "Id": "recipe-wild-dmf-cthun-control-warrior",
+      "Kind": "Recipe",
+      "NativeId": 144,
+      "Price": 100,
+      "MinQuantity": 1,
+      "MaxQuantity": 1,
+      "RecipeId": "wild-dmf-cthun-control-warrior",
+      "Format": "Wild",
+      "Description": "Build Armor, clear the board and assemble all four pieces of the Shattered Old God."
+    },
+    {
+      "Id": "deck-wild-dmf-cthun-control-warrior",
+      "Kind": "Deck",
+      "NativeId": 144,
+      "Price": 0,
+      "MinQuantity": 1,
+      "MaxQuantity": 1,
+      "RecipeId": "wild-dmf-cthun-control-warrior",
+      "Format": "Wild",
+      "Description": "Recipe plus missing Wild cards: Wild C'Thun Control Warrior"
+    },
+    {
+      "Id": "recipe-wild-dmf-wheel-spell-mage",
+      "Kind": "Recipe",
+      "NativeId": 145,
+      "Price": 100,
+      "MinQuantity": 1,
+      "MaxQuantity": 1,
+      "RecipeId": "wild-dmf-wheel-spell-mage",
+      "Format": "Wild",
+      "Description": "Chain cheap spells and Secrets to reach ten casts before spinning the Wheel."
+    },
+    {
+      "Id": "deck-wild-dmf-wheel-spell-mage",
+      "Kind": "Deck",
+      "NativeId": 145,
+      "Price": 0,
+      "MinQuantity": 1,
+      "MaxQuantity": 1,
+      "RecipeId": "wild-dmf-wheel-spell-mage",
+      "Format": "Wild",
+      "Description": "Recipe plus missing Wild cards: Wild Wheel Spell Mage"
+    },
+    {
+      "Id": "recipe-wild-dmf-menagerie-paladin",
+      "Kind": "Recipe",
+      "NativeId": 146,
+      "Price": 100,
+      "MinQuantity": 1,
+      "MaxQuantity": 1,
+      "RecipeId": "wild-dmf-menagerie-paladin",
+      "Format": "Wild",
+      "Description": "Build a diverse board of Dragons, Mechs and Beasts to bring back in the late game."
+    },
+    {
+      "Id": "deck-wild-dmf-menagerie-paladin",
+      "Kind": "Deck",
+      "NativeId": 146,
+      "Price": 0,
+      "MinQuantity": 1,
+      "MaxQuantity": 1,
+      "RecipeId": "wild-dmf-menagerie-paladin",
+      "Format": "Wild",
+      "Description": "Recipe plus missing Wild cards: Wild Menagerie Paladin"
+    },
+    {
+      "Id": "recipe-wild-dmf-lifesteal-demon-hunter",
+      "Kind": "Recipe",
+      "NativeId": 147,
+      "Price": 100,
+      "MinQuantity": 1,
+      "MaxQuantity": 1,
+      "RecipeId": "wild-dmf-lifesteal-demon-hunter",
+      "Format": "Wild",
+      "Description": "Use Outcast draw and a damage multiplier to set up a Lifesteal finish."
+    },
+    {
+      "Id": "deck-wild-dmf-lifesteal-demon-hunter",
+      "Kind": "Deck",
+      "NativeId": 147,
+      "Price": 0,
+      "MinQuantity": 1,
+      "MaxQuantity": 1,
+      "RecipeId": "wild-dmf-lifesteal-demon-hunter",
+      "Format": "Wild",
+      "Description": "Recipe plus missing Wild cards: Wild Lifesteal Demon Hunter"
     }
   ],
   "CosmeticsSource": {

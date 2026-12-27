@@ -128,6 +128,16 @@ public static class BossPassTrapTests
         }
     }
 
+    public static void TestABossKeepsTheSpellThatDevelops()
+    {
+        foreach (var id in new[] { "CFM_713", "EX1_345" }) {
+            var game = Encounter("ULDA_BOSS_39h", "ULDA_BOSS_39p1", 40, new[] { id });
+            foreach (var minion in BigBoard) Board(game, true, minion);
+            Check(Plan(BossView(game)).Result.Line[0].Type == PlayerTaskType.PLAY_CARD,
+                "the spell adds a body, so leaving it out would be passing again: " + id);
+        }
+    }
+
     public static void TestCarouselHoldsLoneGiveaway()
     {
         var view = BossView(Encounter("DALA_BOSS_34h", "DALA_BOSS_34p", 40, new[] { "CS2_182" }));

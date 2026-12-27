@@ -65,6 +65,7 @@ namespace SabberStoneCore.Actions
             actor.Controller.SecretZone.Add(actor);
             if (actor.Game.History) actor.Game.PowerHistory.Add(PowerHistoryBuilder.ShowEntity(actor));
             if (actor.ActivatedTrigger == null) actor.Power.Trigger?.Activate(actor);
+            if (actor.OngoingEffect == null) actor.Power.Aura?.Activate(actor);
             return actor;
         }
         private static void Tick(Spell actor)

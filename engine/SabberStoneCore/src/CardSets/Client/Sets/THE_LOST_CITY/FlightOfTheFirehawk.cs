@@ -24,8 +24,8 @@ namespace SabberStoneCore.CardSets.Client.Sets
                     var drawn = pool[g.Random.Next(pool.Length)];
                     if (pool.Length > 1) g.OnRandomHappened(true);
                     first = drawn.Card;
-                    Generic.Draw(c, drawn);
-                    if (drawn.Zone == c.HandZone) Generic.AddEnchantmentBlock(g, Cards.FromId("TLC_222e"), (IPlayable)s, drawn);
+                    drawn = Generic.Draw(c, drawn);
+                    if (drawn is Minion && drawn.Zone == c.HandZone) Generic.AddEnchantmentBlock(g, Cards.FromId("TLC_222e"), (IPlayable)s, drawn);
                 }
             }) };
         }

@@ -15461,5 +15461,7 @@
 "YOP_035":["6d18f214","Ne peut pas subir plus de 1_point de dégâts à la fois."],
 "Yod_026e":["9e53c7c5","ATQ augmentée."],
 "bar_079t10c":["fe28c516","<b>Cri de guerre_:</b> donne_+4/+4 à vos autres serviteurs."],
-"DS1_188e":["2ae1a627","Votre héros est <b>Insensible</b> quand il attaque."]
+"DS1_188e":["2ae1a627","Votre héros est <b>Insensible</b> quand il attaque."],
+"CS2_058":["5c4e9bbe","À la fin de votre tour, donne +1_ATQ à un autre serviteur allié."],
+"CS2_058e":["0639b73f","+1_ATQ."]
 }}

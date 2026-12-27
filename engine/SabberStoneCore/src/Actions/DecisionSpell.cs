@@ -100,8 +100,9 @@ namespace SabberStoneCore.Actions
             var spell = (Spell)game.IdEntityDic[completion.SourceId];
             using var play = game.Resolution.Sequence(ResolutionKind.PlayCard, game, spell);
             using var cast = game.Resolution.Sequence(ResolutionKind.SpellCast, game, spell);
+            int resumeTarget = ConductivityRules.ResumeTarget(spell,completion.TargetId);
             game.CurrentEventData = new EventMetaData(spell,
-                completion.TargetId == 0 ? null : game.IdEntityDic[completion.TargetId]);
+                resumeTarget == 0 ? null : game.IdEntityDic[resumeTarget]);
             CloseDecisionSpellPower(game);
             FinishDecisionCast(c, spell, deferGraveyard: true);
             if (!SpellBodyPending(game)) FinishDecisionSpell(c, true);
@@ -112,6 +113,7 @@ namespace SabberStoneCore.Actions
             var game = c.Game;
             var completion = game.SpellCompletion;
             if (completion.Stage != DecisionCompletionStage.Recipe) return;
+            if (!ConductivityRules.ResolveExtras(c,spell,completion.TargetId,completion.ChooseOne)) return;
             game.CheckDeadHeroes();
             if (spell[RepeatRules.PrimaryDone] == 0)
             {
@@ -181,8 +183,9 @@ namespace SabberStoneCore.Actions
             var spell = (Spell)game.IdEntityDic[completion.SourceId];
             using var play = game.Resolution.Sequence(ResolutionKind.PlayCard, game, spell);
             using var cast = game.Resolution.Sequence(ResolutionKind.SpellCast, game, spell);
+            int resumeTarget = ConductivityRules.ResumeTarget(spell,completion.TargetId);
             game.CurrentEventData = new EventMetaData(spell,
-                completion.TargetId == 0 ? null : game.IdEntityDic[completion.TargetId]);
+                resumeTarget == 0 ? null : game.IdEntityDic[resumeTarget]);
             using (game.Resolution.Enter(ResolutionKind.SpellText, spell.Id))
             {
                 game.TaskQueue.StartEvent();

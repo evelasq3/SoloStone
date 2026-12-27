@@ -256,7 +256,7 @@ namespace SabberStoneCore.Actions
 
         /// <summary>The Poisoned Blade (AT_034) currently equipped by <paramref name="owner"/>, or null.</summary>
         internal static Weapon EquippedPoisonedBlade(Controller owner) =>
-            owner.Hero?.Weapon is Weapon blade && blade.Card.Id == "AT_034" ? blade : null;
+            owner.Hero?.Weapon is Weapon blade && blade.Card.IsSameCardAs(Cards.FromId("AT_034")) ? blade : null;
 
         /// <summary>Every Hero Power activation charges the equipped Poisoned Blade +1 Attack (AT_034) instead of its own equip.</summary>
         internal static void ApplyPoisonedBlade(Game game, Controller owner, HeroPower power, Weapon blade)

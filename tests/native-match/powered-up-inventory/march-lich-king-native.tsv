@@ -1,0 +1,16 @@
+id	class	reason	inventory	name
+NX2_034	N	Deathrattle shuffles the other Horsemen	existing	Rivendare, Warrider
+NX2_034t	N	Deathrattle checks distinct friendly Horseman deaths	existing	Blaumeux, Faminerider
+NX2_034t1	N	Deathrattle checks distinct friendly Horseman deaths	existing	Korth'azz, Deathrider
+NX2_034t2	N	Deathrattle checks distinct friendly Horseman deaths	existing	Zeliek, Conquestrider
+RLK_123	G	friendly Undead died after previous own turn	existing	Bone Flinger
+RLK_214	N	Start of Game consumption is not a hand-play condition	existing	Souleater's Scythe
+RLK_214t	N	Discover from stored consumed minions	existing	Bound Soul
+RLK_529	G	friendly Undead died after previous own turn	existing	Noxious Infiltrator
+RLK_552	G	friendly Undead died after previous own turn	existing	Unliving Champion
+RLK_815	G	friendly Undead died after previous own turn	existing	Shadow Word: Undeath
+RLK_829	G	friendly Undead died after previous own turn	existing	Grave Digging
+RLK_832	G	friendly Undead died after previous own turn	existing	High Cultist Basaleph
+RLK_909t	N	unconditional summon token	existing	Drakkari Zombie
+RLK_956	G	friendly Undead died after previous own turn	existing	Nerubian Flyer
+RLK_956t	N	unconditional summon token	existing	Nerubian Skitterer

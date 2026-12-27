@@ -154,6 +154,7 @@ internal static class PluginSourcePins
         FeatsDrawerPins(root, failures);
         FavoriteHeroPins(root, failures);
         CashInChestPins(root, failures);
+        ClientOptionPins(root, failures);
         string trackerSource = File.ReadAllText(Path.Combine(root, "plugin/NativeMatchTracker.cs"));
         if (!trackerSource.Contains("TrackerSizing.Size(defaultWidth, widthShare, TrackerSizing.MinWidthShare)")
             || !trackerSource.Contains("TrackerSizing.Size(defaultHeight, heightShare, TrackerSizing.MinHeightShare)")
@@ -167,6 +168,14 @@ internal static class PluginSourcePins
     }
 
     // The client-free suites exercise the page policy. Pin the Unity entry points that invoke it.
+    // #779: the compiler bakes a bare Option.MEMBER in as a number, and the number differs between the client lines.
+    private static void ClientOptionPins(string root, List<string> failures)
+    {
+        foreach (string file in Directory.GetFiles(Path.Combine(root, "plugin"), "*.cs", SearchOption.AllDirectories))
+            foreach (Match baked in Regex.Matches(File.ReadAllText(file), @"(?<![\w.]|nameof\()Option\.[A-Z][A-Z0-9_]+\b"))
+                failures.Add(Path.GetFileName(file) + " bakes in the number of " + baked.Value + "; use ClientEnum.Named<Option>(nameof(" + baked.Value + "))");
+    }
+
     private static void ModernLoanerPickerPins(string root, List<string> failures)
     {
         string picker = File.ReadAllText(Path.Combine(root, "plugin/NativeLoanerPicker.cs"));

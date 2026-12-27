@@ -15451,5 +15451,7 @@
 "YOP_035":["6d18f214","Może przyjąć maksymalnie 1 pkt. obrażeń naraz."],
 "Yod_026e":["9e53c7c5","Zwiększony atak."],
 "bar_079t10c":["fe28c516","<b>Okrzyk bojowy:</b> Daj twoim pozostałym stronnikom +4/+4."],
-"DS1_188e":["2ae1a627","Twój bohater posiada <b>Niewrażliwość</b> podczas ataku."]
+"DS1_188e":["2ae1a627","Twój bohater posiada <b>Niewrażliwość</b> podczas ataku."],
+"CS2_058":["5c4e9bbe","Na koniec twojej tury daj innemu przyjaznemu stronnikowi +1 do ataku."],
+"CS2_058e":["0639b73f","+1 do ataku."]
 }}

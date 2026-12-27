@@ -39,12 +39,13 @@ internal static class WildWave11AdmissionProof
             "Wave 11 list has 147 unique IDs");
         Check(Wave11Ids.SequenceEqual(Wave11Ids.OrderBy(id => id, StringComparer.Ordinal)),
             "Wave 11 IDs are in ordinal order");
-        Check(WildCatalog.CurrentPoolVersion == 11 && WildCatalog.Waves.Count == 11,
-            "WildCatalog currentPoolVersion is 11 with eleven waves");
+        Check(WildCatalog.CurrentPoolVersion >= 11 && WildCatalog.Waves.Count >= 11,
+            "WildCatalog currentPoolVersion is at least 11 with eleven or more waves");
         var wave = WildCatalog.Waves.Single(entry => entry.PoolVersion == 11);
         Check(wave.CardIds.SequenceEqual(Wave11Ids),
             "Wave 11 admits exactly the 147 Path of Arthas and Scholomance Academy IDs");
         Check(WildCatalog.IdsAtVersion(10).Count == 2332, "Wave 10 pool stays pinned at 2332 cards");
+        Check(WildCatalog.IdsAtVersion(11).Count == 2479, "Wave 11 pool stays pinned at 2479 cards");
         Check(WildCatalog.IdsAtVersion(11).Except(WildCatalog.IdsAtVersion(10)).SequenceEqual(Wave11Ids),
             "Wave 11 adds only these 147 cards to the admitted pool");
 
@@ -65,7 +66,7 @@ internal static class WildWave11AdmissionProof
             Check(draft.CardIds.SequenceEqual(new[] { id }), id + " drafts as a Wild deck");
         }
 
-        Check(FairPackRules.CurrentWildPoolVersion == 11, "Wild fair packs advance to pool version 11");
+        Check(FairPackRules.CurrentWildPoolVersion >= 11, "Wild fair packs are at least pool version 11");
         var wildPool = FairPackRules.Eligible(FairPackRules.Wild, FairPackRules.RuleVersion)
             .Select(card => card.Id).ToHashSet(StringComparer.Ordinal);
         Check(Wave11Ids.All(id => FairPackRules.IsWildAdmitted(id) && wildPool.Contains(id)),

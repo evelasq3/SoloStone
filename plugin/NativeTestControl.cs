@@ -2405,13 +2405,19 @@ internal sealed partial class NativeTestControl
         if (current != null)
         {
             bool drained = view.Blockers.Count == 0;
-            var step = current.boardFaults.Observe(view.MatchId, drained, view.Terminal || !gameplay,
-                drained ? string.Join("|", view.Differences.Where(d => d.Contains(":boardActor:"))) : null, Time.frameCount, Time.realtimeSinceStartup);
-            if (step != null)
-                current.log.LogInfo("BOARD_ACTOR_INVARIANT match=" + step.Match + " frame=" + Time.frameCount
-                    + " status=" + step.Status + " episodeFrames=" + step.Frames
-                    + " episodeSeconds=" + step.Seconds.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " differences=" + step.Faults
-                    + " actors=" + Json.Serialize(front == null ? null : BoardActors(front)));
+            // While presentation is busy the drained fault string is stale; give the tracker what the client shows now so
+            // actor absence ends at the frame the actors appear, not at the later confirming drained sample.
+            Func<int, int, TestControlProtocol.BoardActorState> liveActor = !drained && current.boardFaults.Active ? LiveBoardActors(front) : null;
+            var (ended, sample) = current.boardFaults.Observe(view.MatchId, drained, view.Terminal || !gameplay,
+                drained ? string.Join("|", view.Differences.Where(d => d.Contains(":boardActor:"))) : null, Time.frameCount, Time.realtimeSinceStartup, liveActor);
+            void LogFault(BoardActorFaultEvent step)
+            {
+                if (step != null)
+                    current.log.LogInfo(step.Format(Time.frameCount)
+                        + " actors=" + Json.Serialize(front == null || step.Match != view.MatchId ? null : BoardActors(front)));
+            }
+            LogFault(ended);
+            LogFault(sample);
         }
         view.Revision = TestControlProtocol.Hash(Json.Serialize(view.State));
         // Diagnostic strings must not influence stability/readiness or action settlement.
@@ -2570,6 +2576,20 @@ internal sealed partial class NativeTestControl
             Attack = entity?.GetTag(GAME_TAG.ATK) ?? 0,
             Health = (entity?.GetTag(GAME_TAG.HEALTH) ?? 0) - (entity?.GetTag(GAME_TAG.DAMAGE) ?? 0)
         };
+    }
+
+    // Busy samples require the same visible actor on the matching player's battlefield as drained samples.
+    private static Func<int, int, TestControlProtocol.BoardActorState> LiveBoardActors(GameState front)
+    {
+        if (front == null) return null;
+        var actors = new Dictionary<(int playerId, int entityId), TestControlProtocol.BoardActorState>();
+        foreach (var player in new[] { front.GetFriendlySidePlayer(), front.GetOpposingSidePlayer() })
+        {
+            if (player == null) continue;
+            foreach (var card in player.GetBattlefieldZone()?.GetCards() ?? new List<Card>())
+                if (card?.GetEntity() != null) actors[(player.GetPlayerId(), card.GetEntity().GetEntityId())] = BoardActor(card);
+        }
+        return (playerId, id) => actors.TryGetValue((playerId, id), out var actor) ? actor : null;
     }
 
     private static JsonList BoardActors(GameState front)

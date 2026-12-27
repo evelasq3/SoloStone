@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.Serialization;
 using SabberStoneCore.Enums;
@@ -48,18 +49,25 @@ namespace SabberStoneCore.Actions
         private const GameTag OpeningCount = (GameTag)32804, MulliganHandCount = (GameTag)32806;
         private const int MulliganHandStart = 60016;
 
+        private static readonly HashSet<string> MulliganHandConsumers = new HashSet<string>(StringComparer.Ordinal);
+        internal static void RegisterMulliganHandConsumer(string cardId) => MulliganHandConsumers.Add(cardId);
+
         internal static void CaptureMulliganHand(Game game)
         {
             const string malacrass = "TRL_318";
             var players = new[] { game.Player1, game.Player2 };
-            // Do not change archived replay state for matches that cannot produce Malacrass.
-            var malacrassCard = Cards.FromId(malacrass);
-            bool hasDirect = malacrassCard != null && players.Any(p => p.DeckCards.Any(card => card.IsSameCardAs(malacrassCard)) || p.HandZone.Any(card => card.Card.IsSameCardAs(malacrassCard)));
+            // Do not change archived replay state for matches that cannot produce Malacrass or registered mulligan-hand consumers.
+            var consumerIds = new List<string> { malacrass };
+            consumerIds.AddRange(MulliganHandConsumers);
+            var tracked = consumerIds.Select(Cards.FromId).Where(c => c != null).ToArray();
+            bool hasDirect = tracked.Length > 0 && players.Any(p =>
+                p.DeckCards.Any(card => tracked.Any(t => card.IsSameCardAs(t)))
+                || p.HandZone.Any(card => tracked.Any(t => card.Card.IsSameCardAs(t))));
             bool hasGenerator = players.Any(p => p.DeckCards.Any(card => card.Power != null));
             if (!hasDirect
                 && (!hasGenerator
                     || !(game.PoolFormat == Config.GenerationFormat.Wild
-                        && Loader.WildCatalog.PoolMembers(game.OfflinePools).Any(member => member.CardId == malacrass))))
+                        && Loader.WildCatalog.PoolMembers(game.OfflinePools).Any(member => member.CardId == malacrass || MulliganHandConsumers.Contains(member.CardId)))))
                 return;
 
             foreach (var owner in players)
@@ -83,7 +91,10 @@ namespace SabberStoneCore.Actions
         private static GameTag OpeningSlot(int index) => (GameTag)(60000 + index);
         internal static void CaptureOpening(Game game)
         {
-            if (!CardSets.Client.Sets.TheFinsBeyondTime.RequiresOpening(game)) return;
+            if (!CardSets.Client.Sets.TheFinsBeyondTime.RequiresOpening(game) &&
+                !game.Player1.DeckCards.Concat(game.Player2.DeckCards).Any(c => c.Id == "TTN_718") &&
+                (game.OfflinePools == null || (!game.OfflinePools.Standard.Any(c=>c.CardId=="TTN_718") &&
+                    !(game.PoolFormat==SabberStoneCore.Config.GenerationFormat.Wild&&game.OfflinePools.Past.Any(c=>c.CardId=="TTN_718"))))) return;
             foreach (var owner in new[] { game.Player1, game.Player2 })
             {
                 owner[OpeningCount] = owner.HandZone.Count;

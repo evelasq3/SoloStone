@@ -147,6 +147,9 @@ namespace SabberStoneCore.Model
 
 		public void SetRandomSeed(long seed) => Random.SetSeed(seed);
 
+		/// <summary>Random numbers drawn since the last seeding.</summary>
+		public long RandomDraws => Random.DrawCount;
+
 		///// <summary>
 		///// Gets or sets the list of splitted (and fully resolved) games, derived from this game.
 		///// The values hold the derived game instances and split meta information.
@@ -419,8 +422,8 @@ namespace SabberStoneCore.Model
 		private Game(Game game, bool logging, bool resetRandomSeed, bool history, long? derivedSeed = null, bool detached = false) : base(null, game)
 		{
             if (!detached) game.Resolution.RequireQuiescent();
-			//IdEntityDic = new Dictionary<int, IPlayable>(game.IdEntityDic.Count);
-			IdEntityDic = new EntityList(game.IdEntityDic.Count);
+			// Cover every occupied ID, with a few extra slots for the next simulated action.
+			IdEntityDic = new EntityList(game.IdEntityDic.UsedLength + 8);
 			Game = this;
 
 			if (logging)
@@ -592,6 +595,7 @@ namespace SabberStoneCore.Model
 
         internal bool ResolvingPlayerAction => _snapshotOperationDepth != 0;
         [NonSerialized] private bool _interruptedAction;
+        [NonSerialized] internal HashSet<int> FiringSecrets;
 
         public bool Process(PlayerTask gameTask)
         {
@@ -616,6 +620,13 @@ namespace SabberStoneCore.Model
             }
             if (Model.Rewind.TimeResetRules.TryExecuteTemporalLoop(this, gameTask))
                 return true;
+            if (gameTask is ForgeCardTask forge && (forge.Game != this || forge.DecisionId != _optionsDecisionId)) return false;
+            if (gameTask is ActivateTitanTask titanActivation &&
+                (titanActivation.Game != this || titanActivation.DecisionId != _optionsDecisionId ||
+                 !TitanRules.CanUse(titanActivation.Controller,titanActivation.Source as Minion,titanActivation.ChooseOne,titanActivation.ActionTarget))) return false;
+            if (gameTask is LaunchStarshipTask starshipLaunch &&
+                (starshipLaunch.Game != this || starshipLaunch.DecisionId != _optionsDecisionId ||
+                 !StarshipRules.CanLaunch(starshipLaunch.Controller, starshipLaunch.Source as Minion))) return false;
             if (gameTask is ActivateOldGodTask godActivation &&
                 (godActivation.Game != this || godActivation.DecisionId != _optionsDecisionId ||
                  !(godActivation.Source is Minion god) || !OldGodRules.CanActivate(godActivation.Controller, god))) return false;
@@ -993,6 +1004,7 @@ namespace SabberStoneCore.Model
 		public void BeginFirst()
 		{
 			Log(LogLevel.VERBOSE, BlockType.PLAY, "Game", !Logging ? "" : $"Begin First.");
+            Actions.TitansAnomalyRules.BeforeOpening(this);
 
 			// set next step
 			NextStep = Step.BEGIN_SHUFFLE;
@@ -1149,7 +1161,6 @@ namespace SabberStoneCore.Model
 			//Generic.DrawCard(FirstPlayer.Opponent, Cards.FromId("GAME_005"));
 
 			TurnQueueRules.CaptureMulliganHand(this);
-
 			// Run modes deal bonus opening cards (Tea Time's "draw 2 extra cards for the next boss only")
 			// after Mulligan resolves, with the ordinary draw machinery inside its own history block, so
 			// Cast-When-Drawn, hand-full burn, fatigue and native wire packets project cleanly. Respect
@@ -1177,6 +1188,7 @@ namespace SabberStoneCore.Model
 				}
 			}
 
+			Actions.TitansAnomalyRules.Activate(this);
 			StartOfGameRules.Resolve(this);
 			AddStartingHand(Player1);
 			AddStartingHand(Player2);
@@ -1269,6 +1281,7 @@ namespace SabberStoneCore.Model
 		/// </summary>
 		public void MainStartTriggers()
 		{
+            Actions.FestivalHandRules.RemixStartingHands(this);
             if (!Actions.ObjectiveRules.Start(CurrentPlayer)) return;
 			Actions.HandTimelineRules.ControllerStart(CurrentPlayer);
 			//CurrentPlayer.TurnStart = true;
@@ -1299,6 +1312,16 @@ namespace SabberStoneCore.Model
 		/// </summary>
 		public void FinishMainStartTriggers()
 		{
+            if (!Actions.StartOfTurnDecisionRules.Run(CurrentPlayer))
+            {
+                if (Resolution.HasSuspendedEffect) this[Objectives.ObjectiveState.PendingStart] = 2;
+                return;
+            }
+            if (Actions.LichKingGuessRules.OpenNext(CurrentPlayer))
+            {
+                this[Objectives.ObjectiveState.PendingStart] = 2;
+                return;
+            }
 			if (History)
 				PowerHistory.Add(PowerHistoryBuilder.BlockStart(BlockType.TRIGGER, CurrentPlayer.Id, "", 8, 0, effectIndex: -1));
 
@@ -1398,6 +1421,7 @@ namespace SabberStoneCore.Model
 			DeathProcessingAndAuraUpdate();
             Actions.CardStateBoundary.ControllerEnd(CurrentPlayer);
             Actions.AuraSpellRules.ExpireEnd(this);
+            Actions.QuestRules.OnTurnEndAfterEffects(this);
 
 			if (History)
 				PowerHistory.Add(PowerHistoryBuilder.BlockEnd());
@@ -1474,7 +1498,8 @@ namespace SabberStoneCore.Model
 			// that turn.
 			CurrentPlayer.BoardZone.ForEach(m =>
 			{
-				if (m.IsFrozen && m.NumAttacksThisTurn == 0 && (!m.IsExhausted && !CardSets.Client.Sets.Isiset.FreezeGate(m) || OldGodRules.HasAbilities(m) && !m.Untouchable))
+				if (m.IsFrozen && m.NumAttacksThisTurn == 0 && (m.AuraEffects?.SetValue(GameTag.FROZEN) ?? 0) == 0 && (!m.IsExhausted && !CardSets.Client.Sets.Isiset.FreezeGate(m) || OldGodRules.HasAbilities(m) && !m.Untouchable)
+					&& !Actions.CombatRules.IsFreezeLocked(m))
 					m.IsFrozen = false;
 			});
 
@@ -1487,6 +1512,8 @@ namespace SabberStoneCore.Model
 			if (CurrentPlayer.Hero.Weapon != null)
 				CurrentPlayer.Hero.Weapon.IsExhausted = true;
 			CurrentPlayer.SecretZone.ForEach(p => p.IsExhausted = false);
+
+			Actions.FestivalHandRules.SwapRemixedInHand(CurrentPlayer);
 
 			if (History)
 				PowerHistory.Add(PowerHistoryBuilder.BlockEnd());
@@ -1505,6 +1532,7 @@ namespace SabberStoneCore.Model
 
 			// Ordered segments take precedence over the legacy alternating/extra-turn fallback.
             var previous = CurrentPlayer;
+            Actions.FestivalHandRules.SwapHarmonicInHand(previous);
             var scheduled = TurnQueueRules.Take(this,out long turnOperation);
             if (scheduled != null)
             {
@@ -1662,31 +1690,7 @@ namespace SabberStoneCore.Model
 					minion.LastBoardPosition = minion.ZonePosition;
 				var deathCosts = DeadMinions.ToDictionary(m => m.Id, m => m.Cost);
 				foreach (Minion minion in DeadMinions)
-				{
-					Log(LogLevel.INFO, BlockType.PLAY, "Game", !Logging ? "" : $"{minion} is Dead! Graveyard say 'Hello'!");
-					Actions.CorpseRules.RecordDeath(minion);
-					// Death event created
-					Facts.Died(minion, deathCosts[minion.Id]);
-					TriggerManager.OnDeathTrigger(minion);
-					bool reborn = minion[GameTag.REBORN] == 1 && minion[GameTag.HAS_BEEN_REBORN] == 0;
-
-					minion.Zone.Remove(minion);
-
-					if (minion.HasDeathrattle)
-						minion.ActivateTask(PowerActivation.DEATHRATTLE);
-
-					minion.Controller.GraveyardZone.Add(minion);
-					minion.Controller.NumFriendlyMinionsThatDiedThisTurn++;
-					CurrentPlayer.NumMinionsPlayerKilledThisTurn++;
-					NumMinionsKilledThisTurn++;
-					if (reborn)
-						_rebornMinions.Add(minion);
-
-					//minion.Damage = 0;
-					//minion.IsExhausted = false;
-
-					// should remove tags of dead cards for faster cloning
-				}
+					ProcessDeadMinion(minion, deathCosts[minion.Id]);
 
 				if (History)
 					PowerHistory.Add(PowerHistoryBuilder.BlockEnd());
@@ -1697,9 +1701,49 @@ namespace SabberStoneCore.Model
             CheckDeadHeroes();
 		}
 
-		private void ResolveReborns()
+		private void ProcessDeadMinion(Minion minion, int deathCost)
 		{
-			foreach (Minion source in _rebornMinions)
+			Log(LogLevel.INFO, BlockType.PLAY, "Game", !Logging ? "" : $"{minion} is Dead! Graveyard say 'Hello'!");
+			Actions.CorpseRules.RecordDeath(minion);
+			// Death event created
+			Facts.Died(minion, deathCost);
+			TriggerManager.OnDeathTrigger(minion);
+			bool reborn = minion[GameTag.REBORN] == 1 && minion[GameTag.HAS_BEEN_REBORN] == 0;
+
+			minion.Zone.Remove(minion);
+
+			if (Actions.StarshipRules.IsStarshipPiece(minion))
+				Actions.StarshipRules.EnqueuePieceDeath(this, minion);
+
+			if (minion.HasDeathrattle)
+				minion.ActivateTask(PowerActivation.DEATHRATTLE);
+
+			minion.Controller.GraveyardZone.Add(minion);
+			minion.Controller.NumFriendlyMinionsThatDiedThisTurn++;
+			CurrentPlayer.NumMinionsPlayerKilledThisTurn++;
+			NumMinionsKilledThisTurn++;
+			if (reborn)
+				_rebornMinions.Add(minion);
+		}
+
+		private (Minion[] Reborns, Dictionary<int, DarkGifts.Rebirth> DarkGifts) TakePendingReborns()
+		{
+			if (_rebornMinions.Count == 0)
+			{
+				DarkGiftRebirths.Clear();
+				return (Array.Empty<Minion>(), null);
+			}
+			var pending = _rebornMinions.ToArray();
+			_rebornMinions.Clear();
+			var darkGifts = DarkGiftRebirths.Count == 0 ? null : new Dictionary<int, DarkGifts.Rebirth>(DarkGiftRebirths);
+			DarkGiftRebirths.Clear();
+			return (pending, darkGifts);
+		}
+
+		private void ResolveReborns(Minion[] pending, Dictionary<int, DarkGifts.Rebirth> darkGifts)
+		{
+			if (pending.Length == 0) return;
+			foreach (Minion source in pending)
 			{
 				Controller controller = source.Controller;
 				if (controller.BoardZone.IsFull)
@@ -1718,14 +1762,13 @@ namespace SabberStoneCore.Model
 					if (death != null) HeraldRules.PreserveTier(death, minion);
 					else HeraldRules.PreserveTier(source, minion);
 				}
-				if (DarkGiftRebirths.TryGetValue(source.Id, out var gifts))
+				if (darkGifts != null && darkGifts.TryGetValue(source.Id, out var gifts))
                     DarkGifts.RestoreRebirth(minion, gifts, source);
                 else minion.Damage = Math.Max(0, minion.BaseHealth - 1);
 				int position = Math.Min(source.LastBoardPosition, controller.BoardZone.SlotCount);
 				using (Facts.Rebirth(source,minion)) Generic.SummonBlock.Invoke(this, minion, position, source);
+				CardSets.Client.WildEffectHooks.OnRebornSummoned?.Invoke(minion);
 			}
-			_rebornMinions.Clear();
-            DarkGiftRebirths.Clear();
 		}
 
 		/// <summary>
@@ -1746,6 +1789,8 @@ namespace SabberStoneCore.Model
             CardSets.Client.Sets.Isiset.Refresh(this);
             Actions.DormantRules.CheckConditions(this);
             Actions.CombatRules.RefreshIgnoreTaunt(this);
+            Actions.TitanRules.Refresh(this);
+            Actions.StarshipRules.Refresh(this);
             RefreshHistoryDisplays();
         }
 
@@ -1826,6 +1871,7 @@ namespace SabberStoneCore.Model
 				// Each deferred summon runs its own cleanup. An aura change can also leave new deaths.
 				Actions.Generic.ResolveDeferredSummons(this);
 			} while (!CycleBudgetExhausted && HasPendingDeaths());
+			CardSets.Client.WildEffectHooks.OnAuraUpdate?.Invoke(this);
 		}
 
 		private void ResolveDeathPhases()
@@ -1841,6 +1887,8 @@ namespace SabberStoneCore.Model
 						|| aura.Owner == Player1.Hero.Weapon || aura.Owner == Player2.Hero.Weapon).ToArray()
 					: Array.Empty<IAura>();
 				CreateDeaths();
+				// Detach this Death Phase's Reborn and Dark Gift state before Deathrattles can run nested cleanups.
+				var (pendingReborns, pendingDarkGifts) = TakePendingReborns();
 				// Flush only owners that left play; live auras keep their normal update timing.
 				var removedAuras = playAuras.Where(aura => (aura.Owner is Weapon
 					? aura.Owner != aura.Owner.Controller.Hero.Weapon
@@ -1856,7 +1904,7 @@ namespace SabberStoneCore.Model
                     // The shared death-resolution phase always finishes one Deathrattle's queued work before the next
                     // sibling, whichever board clear created the deaths (Poison Seeds and Twisting Nether alike).
                     DrainTasks(true); // Death Resolution Phase
-				ResolveReborns();
+				ResolveReborns(pendingReborns, pendingDarkGifts);
 				// The Death Phase ends: its Deathrattle and Reborn summons resolve before the next Death Creation Step.
 				if (SummonedMinions.Count != 0)
 				{

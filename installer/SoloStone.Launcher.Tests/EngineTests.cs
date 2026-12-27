@@ -685,19 +685,21 @@ static partial class Program
         var refused=NewFixture(temp,profile:preview,saveSchema:30);
         string refusedCode=refused.Code, refusedPath=Path.Combine(refused.Saves,"profile.xml");
         var result=Update(refused,"2.0.0",30);
-        Check(result.Outcome==UpdateOutcome.Refused && result.Message.Contains("Your saves need support for version 32. This update supports only version 30.")
+        Check(result.Outcome==UpdateOutcome.Refused && result.Message.Contains("Your saves need support for version 33. This update supports only version 30.")
             && refused.Host.HandOffs==0 && refused.Code==refusedCode && File.ReadAllText(refusedPath)==preview,
             "the current launcher refuses a newer release that cannot read the V30 Rewards Track preview");
         Check(Update(NewFixture(temp,profile:ordinary,saveSchema:30),"2.0.0",30).Outcome==UpdateOutcome.Swapped,
             "a newer V30 release still accepts an ordinary V30 save");
-        Check(Update(refused,"2.0.0",32).Outcome==UpdateOutcome.Swapped && File.ReadAllText(refusedPath)==preview,
-            "a V32 update can start with the untouched V30 preview save");
-        string laterPreview=preview.Replace("<Version>30</Version>","<Version>31</Version>");
-        Check(Update(NewFixture(temp,profile:laterPreview,saveSchema:31),"2.0.0",31).Outcome==UpdateOutcome.Refused
-            && Update(NewFixture(temp,profile:laterPreview,saveSchema:31),"2.0.0",32).Outcome==UpdateOutcome.Swapped,
-            "a V31 Rewards Track preview also needs a V32 release");
-        Check(Update(NewFixture(temp,profile:ProfileXml(31),saveSchema:31),"2.0.0",31).Outcome==UpdateOutcome.Swapped,
-            "a newer V31 release still accepts an ordinary V31 save");
+        Check(Update(refused,"2.0.0",33).Outcome==UpdateOutcome.Swapped && File.ReadAllText(refusedPath)==preview,
+            "a V33 update can start with the untouched V30 preview save");
+        foreach(int version in new[] {31,32}) {
+            string laterPreview=ProfileXml(version,extra:"<RewardTrack><Claimed><int>1</int></Claimed></RewardTrack>");
+            Check(Update(NewFixture(temp,profile:laterPreview,saveSchema:version),"2.0.0",version).Outcome==UpdateOutcome.Refused
+                && Update(NewFixture(temp,profile:laterPreview,saveSchema:version),"2.0.0",33).Outcome==UpdateOutcome.Swapped,
+                "a V"+version+" Rewards Track preview needs a V33 release");
+            Check(Update(NewFixture(temp,profile:ProfileXml(version),saveSchema:version),"2.0.0",version).Outcome==UpdateOutcome.Swapped,
+                "a newer V"+version+" release still accepts an ordinary V"+version+" save");
+        }
 
         var changed=NewFixture(temp,profile:ordinary,saveSchema:30);
         string changedCode=changed.Code, changedPath=Path.Combine(changed.Saves,"profile.xml");
@@ -1148,19 +1150,38 @@ static partial class Program
             && new Backups(advFeats.Root).Verified(advFeatsRollback.BackupId).SaveSchema==30
             && advFeats.Code==advFeatsCode && File.ReadAllText(advFeatsPath)==advFeatsSave,
             "manual rollback offers the V30 backup and leaves the V31 adventure feats save intact");
+
         advFeats.Engine().RestoreBackup(advFeatsRollback.BackupId);
         Check(File.ReadAllText(advFeatsPath)==ProfileXml(30) && advFeats.Engine().Rollback().Outcome==RollbackOutcome.Done,
             "the original V30 backup allows rollback");
-        // Rewards Track saves and their V30 and V31 previews require a V32 payload.
-        foreach(int version in new[] {30,31,32}) {
-            var rewardTrack=NewFixture(temp,profile:arenaGroupsSave,saveSchema:30);
-            Check(Update(rewardTrack,"2.2.0",32).Outcome==UpdateOutcome.Swapped,"swap from V30 Arena to Rewards Track V32");
+
+        var darkmoon=NewFixture(temp,profile:ProfileXml(31),saveSchema:31);
+        Check(Update(darkmoon,"2.3.0",32).Outcome==UpdateOutcome.Swapped,"swap from V31 to Darkmoon V32");
+        string darkmoonCode=darkmoon.Code, darkmoonPath=Path.Combine(darkmoon.Saves,"profile.xml");
+        string darkmoonSave=ProfileXml(32);
+        File.WriteAllText(darkmoonPath,darkmoonSave);
+        var darkmoonTimeout=darkmoon.Engine().ReportHealth(HealthOutcome.RetryLater,"First start timed out.");
+        Check(!darkmoonTimeout.Restored && darkmoon.Engine().JournalActive && darkmoon.Code==darkmoonCode && File.ReadAllText(darkmoonPath)==darkmoonSave,
+            "a V32 Darkmoon save blocks automatic rollback to V31");
+        var darkmoonRollback=darkmoon.Engine().Rollback();
+        Check(darkmoonRollback.Outcome==RollbackOutcome.SaveSchemaTooNew && darkmoonRollback.OffersBackup
+            && new Backups(darkmoon.Root).Verified(darkmoonRollback.BackupId).SaveSchema==31
+            && darkmoon.Code==darkmoonCode && File.ReadAllText(darkmoonPath)==darkmoonSave,
+            "manual rollback offers the V31 backup and leaves the V32 Darkmoon save intact");
+
+        // Rewards Track saves and their V30 through V32 previews require a V33 payload.
+        foreach(int version in new[] {30,31,32,33}) {
+            // A V32 preview backup can have the same manifest version as the ordinary Darkmoon backup.
+            int previousSchema=version==32?32:30;
+            string previousSave=version==32?darkmoonSave:arenaGroupsSave;
+            var rewardTrack=NewFixture(temp,profile:previousSave,saveSchema:previousSchema);
+            Check(Update(rewardTrack,"2.2.0",33).Outcome==UpdateOutcome.Swapped,"swap to Rewards Track V33");
             string rewardTrackCode=rewardTrack.Code, path=Path.Combine(rewardTrack.Saves,"profile.xml");
             string save=ProfileXml(version,extra:"<RewardTrack><Xp>130</Xp><Claimed><int>1</int></Claimed></RewardTrack>");
             File.WriteAllText(path,save);
             var backups=new Backups(rewardTrack.Root);
             var previewId=backups.Create(rewardTrack.Saves,Path.Combine(rewardTrack.Client,"BepInEx","config"),"2.2.0");
-            if(version<32) {
+            if(version<33) {
                 var manifest=backups.Verified(previewId);
                 manifest.SaveSchema=version;
                 Atomic.Save(Path.Combine(backups.PathOf(previewId),"backup.json"),manifest);
@@ -1168,19 +1189,19 @@ static partial class Program
             }
             var rewardTrackTimeout=rewardTrack.Engine().ReportHealth(HealthOutcome.RetryLater,"First start timed out.");
             Check(!rewardTrackTimeout.Restored && rewardTrack.Engine().JournalActive && rewardTrack.Code==rewardTrackCode && File.ReadAllText(path)==save,
-                "a Rewards Track save blocks automatic rollback to upstream V30");
+                "a Rewards Track save blocks automatic rollback to upstream V"+previousSchema);
             var rewardTrackRollback=rewardTrack.Engine().Rollback();
             Check(rewardTrackRollback.Outcome==RollbackOutcome.SaveSchemaTooNew && rewardTrackRollback.OffersBackup
-                && rewardTrackRollback.BackupId!=previewId && backups.Verified(rewardTrackRollback.BackupId).SaveSchema==30
+                && rewardTrackRollback.BackupId!=previewId && backups.Verified(rewardTrackRollback.BackupId).SaveSchema==previousSchema
                 && rewardTrack.Code==rewardTrackCode && File.ReadAllText(path)==save,
-                "manual rollback skips the Rewards Track backup and offers the original V30 Arena backup");
+                "manual rollback skips the Rewards Track backup and offers the original upstream backup");
             RejectsBecause(()=>rewardTrack.Engine().RestoreRollbackBackup(previewId),"no longer available for rollback",
-                "the verified Rewards Track backup cannot be selected for rollback to V30");
+                "the verified Rewards Track backup cannot be selected for rollback to V"+previousSchema);
             rewardTrack.Engine().RestoreBackup(previewId);
-            Check(File.ReadAllText(path)==save,"the V32 launcher restores the Rewards Track backup intact");
+            Check(File.ReadAllText(path)==save,"the V33 launcher restores the Rewards Track backup intact");
             rewardTrack.Engine().RestoreBackup(rewardTrackRollback.BackupId);
-            Check(File.ReadAllText(path)==arenaGroupsSave && rewardTrack.Engine().Rollback().Outcome==RollbackOutcome.Done,
-                "the original V30 Arena backup allows rollback");
+            Check(File.ReadAllText(path)==previousSave && rewardTrack.Engine().Rollback().Outcome==RollbackOutcome.Done,
+                "the original upstream backup allows rollback");
         }
         // The same number on both sides is what lets a rollback through: two releases sharing V21 roll back over each other's save.
         var sameNumber=NewFixture(temp,profile:ProfileXml(21),saveSchema:21);

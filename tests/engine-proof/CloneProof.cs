@@ -329,6 +329,23 @@ internal static class CloneProof
         Check(clone.PowerHistory == null || clone.PowerHistory.Full.Count == 0, "history-disabled clone retains no history");
     }
 
+    private static void SparseRegistry()
+    {
+        var game = new Game(new GameConfig { RandomSeed = 17, StartPlayer = 1, SkipMulligan = true });
+        game.StartGame();
+        for (int i = 0; i < 512; i++) _ = game.NextId;
+        var high = Entity.FromCard(game.Player1, Cards.FromId("CS2_231"), zone: game.Player1.HandZone);
+        foreach (var clone in new[] { game.CloneExact(), game.CloneForSimulation(23) })
+        {
+            Check(clone.IdEntityDic.Capacity == high.Id + 1 + 8, "sparse clone should allocate the occupied range plus action headroom");
+            Check(clone.IdEntityDic.Select(p => p.Key).SequenceEqual(game.IdEntityDic.Select(p => p.Key)), "sparse clone IDs");
+            var card = clone.IdEntityDic[high.Id];
+            Check(!ReferenceEquals(card, high) && ReferenceEquals(card, clone.Player1.HandZone.Single(c => c.Id == high.Id)),
+                "high-ID slot must reference the cloned zone actor");
+        }
+        SameFuture(game, game.CloneExact(history: game.History));
+    }
+
     private static void EnrageRemoval()
     {
         var game = new Game(new GameConfig { RandomSeed = 1, History = true, Logging = false });
@@ -388,6 +405,7 @@ internal static class CloneProof
         ChooseOneReferences();
         RegistrationOrder();
         CloneBookkeeping();
+        SparseRegistry();
         EnrageRemoval();
         // Enchantments, persistent triggers, positional auras, random effects and removal.
         string[] cards = { "EX1_604", "EX1_007", "NEW1_019", "NEW1_020", "EX1_162", "CS2_122",

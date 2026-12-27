@@ -21,18 +21,33 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 {
 	public class MagneticTask : SimpleTask
 	{
+        private readonly Race _additionalHostRace;
+        private readonly string _attachmentId;
+        public MagneticTask() : this(Race.INVALID) { }
+        public MagneticTask(Race additionalHostRace, string attachmentId = null) { _additionalHostRace=additionalHostRace; _attachmentId=attachmentId; }
+
+        internal static bool CanHost(Minion source, Minion host)
+        {
+            if(host==null || host.Untouchable || host.ToBeDestroyed || host.IsDead || host.Controller!=source.Controller) return false;
+            return host.IsRace(Race.MECHANICAL) ||
+                source.Power?.PowerTask is MagneticTask magnetic && magnetic._additionalHostRace != Race.INVALID && host.IsRace(magnetic._additionalHostRace);
+        }
+
+        private static readonly System.Collections.Generic.Dictionary<int, string> SparkbotAttachments = new System.Collections.Generic.Dictionary<int, string>();
+        internal static void RegisterSparkbot(int identity, string attachmentId) => SparkbotAttachments[identity] = attachmentId;
+
+        internal static bool IsSparkbot(Minion source) => source?.Card != null && SparkbotAttachments.ContainsKey(source.Card.Identity);
+
 		internal static bool CanAttach(Minion source) => source.Card.Modular && source.Power?.PowerTask is MagneticTask
-			&& source.Controller.BoardZone.AnyInteractable(IsMech);
+			&& source.Controller.BoardZone.AnyInteractable(host=>CanHost(source,host));
 
 		internal static Minion HostAt(Minion source, int slot)
 		{
 			var board = source.Controller.BoardZone;
 			return source.Card.Modular && slot >= 0 && slot < board.SlotCount
-				&& board.GetSlot(slot) is Minion host && IsMech(host) ? host : null;
+				&& board.GetSlot(slot) is Minion host && CanHost(source,host) ? host : null;
 		}
 
-		private static bool IsMech(Minion minion) => !minion.Untouchable && !minion.ToBeDestroyed
-			&& minion.IsRace(Race.MECHANICAL);
 
 		public override TaskState Process(in Game game, in Controller controller, in IEntity source,
 			in IPlayable target,
@@ -52,16 +67,21 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 			return TaskState.COMPLETE;
 		}
 
+        internal static Card AttachmentFor(Minion source) => SparkbotAttachments.TryGetValue(source.Card.Identity, out var id)
+            ? Cards.FromId(id)
+            : Cards.FromId((source.Power.PowerTask as MagneticTask)?._attachmentId ?? source.Card.Id + "e");
+
 		internal static void Attach(Game game, Minion s, Minion t)
 		{
 			if (game.History)
 				s[GameTag.TAG_SCRIPT_DATA_NUM_1] = t.Id;
 
-			Generic.AddEnchantmentBlock(game, Cards.FromId(s.Card.Id + "e"), s, t, s.AttackDamage,
+            Card attachment = AttachmentFor(s);
+            Generic.AddEnchantmentBlock(game, attachment, s, t, s.AttackDamage,
 				s.BaseHealth, 0);
 
 			// Aggregate triggers
-			if (s.Power.Trigger != null)
+			if (s.Power.Trigger != null && attachment.Power.Trigger == null)
 			{
 				if (t.ActivatedTrigger != null)
 				{
@@ -82,6 +102,7 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 			// Moves source to Setaside
 			if (s.Zone != null) s.Zone.Remove(s);
 			s.Controller.SetasideZone.Add(s);
+            CombatRules.OnMagnetized(game,s,t);
 		}
 	}
 }

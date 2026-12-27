@@ -76,7 +76,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
             {
                 PowerTask = new CustomTask((g, c, s, t, stack) =>
                 {
-                    if (ScholomanceRogueWarlockCards.DestroySoulFragment(c))
+                    if (ScholomanceRogueWarlockCards.DestroySoulFragment(c, s))
                         new DamageTask(3, EntityType.ALLMINIONS_NOSOURCE, spellDmg: true).Process(g, c, s, t, stack);
                 })
             });
@@ -133,7 +133,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
             {
                 PowerTask = new CustomTask((g, c, s, t, stack) =>
                 {
-                    if (ScholomanceRogueWarlockCards.DestroySoulFragment(c))
+                    if (ScholomanceRogueWarlockCards.DestroySoulFragment(c, s))
                         new AddEnchantmentTask("SCH_704e", EntityType.HERO).Process(g, c, s, t, stack);
                 })
             });

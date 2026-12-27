@@ -7,7 +7,7 @@ using SabberStoneCore.Model.Entities;
 
 namespace SabberStoneCore.Model
 {
-    public enum HandProgressMode { OwnerSpells, OwnerTurnEnds }
+    public enum HandProgressMode { OwnerSpells, OwnerTurnEnds, OwnerDeaths, OwnerHeroAttacks, OwnerCorpsesGained }
 }
 
 namespace SabberStoneCore.Actions
@@ -44,6 +44,7 @@ namespace SabberStoneCore.Actions
             card[Residence] = checked(card[Residence] + 1);
             card[PrivateAttachmentTarget] = card.Id;
             card[LastEnd] = 0;
+            if (definition.Mode == HandProgressMode.OwnerDeaths && InfuseRules.ConsumeDeckProgress(card)) return;
             card[GameTag.TAG_SCRIPT_DATA_NUM_1] = definition.Initial;
         }
 
@@ -86,12 +87,48 @@ namespace SabberStoneCore.Actions
                 }
         }
 
-        private static void Advance(IPlayable card)
+        /// <summary>Infuse ticks on a friendly minion's actual recorded death, before its Deathrattle
+        /// can draw or generate cards. A fresh hand residence starts at the full printed counter.</summary>
+        internal static void CaptureFriendlyDeath(Controller controller)
+        {
+            if (controller == null) return;
+            var held = controller.HandZone.Where(c => c.Card.HandProgress?.Mode == HandProgressMode.OwnerDeaths)
+                .Select(c => (c.Id, Generation: c[Residence])).ToArray();
+            foreach (var entry in held)
+                if (controller.Game.IdEntityDic.TryGetValue(entry.Id, out var card) && card.Controller == controller &&
+                    InHand(card) && card[Residence] == entry.Generation && card.Card.HandProgress?.Mode == HandProgressMode.OwnerDeaths)
+                    Advance(card);
+        }
+
+        internal static void CaptureHeroAttack(Controller controller)
+        {
+            if (controller == null) return;
+            var held = controller.HandZone.Where(c => c.Card.HandProgress?.Mode == HandProgressMode.OwnerHeroAttacks)
+                .Select(c => (c.Id, Generation: c[Residence])).ToArray();
+            foreach (var entry in held)
+                if (controller.Game.IdEntityDic.TryGetValue(entry.Id, out var card) && card.Controller == controller &&
+                    InHand(card) && card[Residence] == entry.Generation && card.Card.HandProgress?.Mode == HandProgressMode.OwnerHeroAttacks)
+                    Advance(card);
+        }
+
+        internal static void CaptureCorpsesGained(Controller controller, int amount)
+        {
+            if (controller == null || amount <= 0) return;
+            var held = controller.HandZone.Where(c => c.Card.HandProgress?.Mode == HandProgressMode.OwnerCorpsesGained)
+                .Select(c => (c.Id, Generation: c[Residence])).ToArray();
+            foreach (var entry in held)
+                if (controller.Game.IdEntityDic.TryGetValue(entry.Id, out var card) && card.Controller == controller &&
+                    InHand(card) && card[Residence] == entry.Generation && card.Card.HandProgress?.Mode == HandProgressMode.OwnerCorpsesGained)
+                    Advance(card, amount);
+        }
+
+        private static void Advance(IPlayable card, int steps = 1)
         {
             int remaining = card[GameTag.TAG_SCRIPT_DATA_NUM_1];
-            if (remaining <= 0) return;
-            card[GameTag.TAG_SCRIPT_DATA_NUM_1] = remaining - 1;
-            if (remaining == 1) Upgrade(card);
+            if (remaining <= 0 || steps <= 0) return;
+            int next = Math.Max(0, remaining - steps);
+            card[GameTag.TAG_SCRIPT_DATA_NUM_1] = next;
+            if (next == 0) Upgrade(card);
         }
 
         public static IPlayable Upgrade(IPlayable card)

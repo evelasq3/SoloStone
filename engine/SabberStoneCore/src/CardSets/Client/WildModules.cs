@@ -16,8 +16,35 @@ namespace SabberStoneCore.CardSets.Client
     /// </summary>
     internal static class WildEffectHooks
     {
+        internal delegate bool TryCounterMinionHook(Controller c, Minion minion, out Minion okani);
+        /// <summary>Blademaster Okani (TSC_032) counter hook so PlayCard avoids referencing CardSets.Client.Sets directly.</summary>
+        internal static TryCounterMinionHook TryCounterPlayedMinion;
         /// <summary>True while the controller's spells hit Poisonous (Professor Slate, SCH_539).</summary>
         internal static Func<Controller, bool> PoisonousSpells;
+        /// <summary>Called after HandZone stabilizes (Add/Remove/DrainCardState) for hand-adjacency collisions.</summary>
+        internal static Action<Controller> OnHandStabilized;
+        /// <summary>Called when a card enters HandZone to reset hand-only adjacency counters.</summary>
+        internal static Action<IPlayable> OnCardEnteredHand;
+        /// <summary>Called in PlayCard before removing a hand card to record adjacent plays and adjoining runs.</summary>
+        internal static Action<IPlayable> OnCaptureHandPlay;
+        /// <summary>Called in FinishCardPlay to clean up temporary hand-play markers.</summary>
+        internal static Action<IPlayable> OnFinishHandPlay;
+        /// <summary>Called when a minion is overhealed (excess &gt; 0) with (minion, source, excess).</summary>
+        internal static Action<Minion, IPlayable, int> OnMinionOverhealed;
+        /// <summary>Returns extra damage-doubling count for a minion hit (e.g. undamaged enemy minion doublers).</summary>
+        internal static Func<Minion, IPlayable, int> MinionDamageDoubleCount;
+        /// <summary>Returns school-specific Spell Damage bonus for (controller, spellSchool).</summary>
+        internal static Func<Controller, int, int> SchoolSpellPower;
+        /// <summary>Returns true if a DiscoverThenContinueTask should repeat immediately after resolution.</summary>
+        internal static Func<Controller, IEntity, Choice, int, bool> OnDiscoverRepeatCheck;
+        /// <summary>Called when a Combo minion consumes a next-combo-twice charge to clear display enchantment.</summary>
+        internal static Action<Controller> OnConsumeNextComboTwice;
+        /// <summary>Called after a Reborn minion is summoned onto BoardZone (e.g. Auchenai Death-Speaker, GDB_469).</summary>
+        internal static Action<Minion> OnRebornSummoned;
+        /// <summary>Called in PreDrawPhase when a player's deck is empty before Fatigue (e.g. Kil'jaeden portal refill).</summary>
+        internal static Action<Controller> OnPreDrawEmptyDeck;
+        /// <summary>Called at the end of cleanup/aura passes for Wild hand-reactive effects (e.g. Fortunes, Sandwich).</summary>
+        internal static Action<Game> OnAuraUpdate;
     }
 
     /// <summary>
@@ -54,6 +81,40 @@ namespace SabberStoneCore.CardSets.Client
                 or "BT_136" or "BT_197" or "BT_210" or "BT_309" or "BT_713")
             && generated.IsSameCardAs(Cards.FromId(source + "t"));
 
+        // Immutable Miniaturize (tag 3318) and Gigantify (tag 3399) form links (24 links across 23 parents).
+        // Kept under CardSets/ so CoreCouplingSourceCheck stays clean while remaining immediately readable before card load.
+        internal static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> MiniaturizeLinks =
+            new System.Collections.ObjectModel.ReadOnlyDictionary<string, IReadOnlyList<string>>(
+                new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
+                {
+                    ["MIS_006"] = Array.AsReadOnly(new[] { "MIS_006t" }),
+                    ["MIS_025"] = Array.AsReadOnly(new[] { "MIS_025t", "MIS_025t1" }), // Miniaturize + Gigantify
+                    ["MIS_300"] = Array.AsReadOnly(new[] { "MIS_300t" }),
+                    ["MIS_307"] = Array.AsReadOnly(new[] { "MIS_307t1" }),
+                    ["MIS_918"] = Array.AsReadOnly(new[] { "MIS_918t" }),
+                    ["TOY_307"] = Array.AsReadOnly(new[] { "TOY_307t" }),
+                    ["TOY_312"] = Array.AsReadOnly(new[] { "TOY_312t" }),
+                    ["TOY_340"] = Array.AsReadOnly(new[] { "TOY_340t1" }),
+                    ["TOY_341"] = Array.AsReadOnly(new[] { "TOY_341t" }),
+                    ["TOY_351"] = Array.AsReadOnly(new[] { "TOY_351t" }),
+                    ["TOY_375"] = Array.AsReadOnly(new[] { "TOY_375t" }),
+                    ["TOY_380"] = Array.AsReadOnly(new[] { "TOY_380t" }),
+                    ["TOY_501"] = Array.AsReadOnly(new[] { "TOY_501t" }),
+                    ["TOY_513"] = Array.AsReadOnly(new[] { "TOY_513t" }),
+                    ["TOY_521"] = Array.AsReadOnly(new[] { "TOY_521t1" }),
+                    ["TOY_601"] = Array.AsReadOnly(new[] { "TOY_601t" }),
+                    ["TOY_604"] = Array.AsReadOnly(new[] { "TOY_604t" }),
+                    ["TOY_652"] = Array.AsReadOnly(new[] { "TOY_652t" }),
+                    ["TOY_801"] = Array.AsReadOnly(new[] { "TOY_801t" }),
+                    ["TOY_811"] = Array.AsReadOnly(new[] { "TOY_811t" }),
+                    ["TOY_813"] = Array.AsReadOnly(new[] { "TOY_813t" }),
+                    ["TOY_828"] = Array.AsReadOnly(new[] { "TOY_828t" }),
+                    ["TOY_915"] = Array.AsReadOnly(new[] { "TOY_915t" }),
+                });
+
+        internal static readonly (string Key, Action<Game, Controller, IEntity, IPlayable, TaskStack> Run)[] ExtraBattlecryRecipes =
+            Sets.Wild.Barrens.BarrensKazakus.BattlecryRecipes;
+
         internal static void Apply(Action<int, string, Action<Card>> register)
         {
             Sets.Wild.UldQuests.Apply(register);
@@ -87,19 +148,47 @@ namespace SabberStoneCore.CardSets.Client
             Tasks.SpecificTask.ExtraUpgradedHeroPowers["HERO_10bp"] = "HERO_10bp2";
             Tasks.SpecificTask.ExtraUpgradedHeroPowers["HERO_11bp"] = "HERO_11bp2";
             Sets.Wild.WildDemonHunterCards.Apply(register);
+            Sets.Wild.SouleatersScythe.Apply(register);
             Sets.Wild.PathOfArthasCards.Apply(register);
+            Sets.Wild.MarchLichKingDeathCards.Apply(register);
+            Sets.Wild.MarchLichKingClassCards.Apply(register);
             Sets.Wild.WildDeathKnightCards.Apply(register);
             Sets.Wild.ScholomancePaladinCards.Apply(register);
             Sets.Wild.ScholomanceNeutralBCards.Apply(register);
             Sets.Wild.WildModernIconsCards.Apply(register);
             Sets.Wild.BlackTemple.BlackTempleCards.Apply(register);
+            Sets.Wild.DarkmoonFaireCards.Apply(register);
             Sets.Wild.Dragons.DragonsModules.Apply(register);
             Sets.Wild.WildQuickWinsCards.Apply(register);
             Sets.Wild.BarrensBattlecriesCards.Apply(register);
+            Sets.Wild.Barrens.BarrensNeutralCards.Apply(register);
+            Sets.Wild.Barrens.BarrensClassCardsA.Apply(register);
+            Sets.Wild.Barrens.BarrensClassCardsB.Apply(register);
             Sets.Wild.StormwindLowRiskCards.Apply(register);
+            Sets.Wild.Stormwind.StormwindModules.Apply(register);
             Sets.Wild.CastleNathriaLowRiskCards.Apply(register);
+            Sets.Wild.Nathria.NathriaCards.Apply(register);
             Sets.Wild.ThroneOfTheTidesDredge.Apply(register);
             Sets.Wild.BarrensRankedSpells.Apply(register);
+            Sets.Wild.BadlandsQuickdrawCards.Apply(register);
+            Sets.Wild.BadlandsRogueDemonHunterCards.Apply(register);
+            Sets.Wild.BadlandsExcavateCards.Apply(register);
+            Sets.Wild.BadlandsExcavateCollectibles.Apply(register);
+            Sets.Wild.BadlandsDeathKnightWarriorCards.Apply(register);
+            Sets.Wild.BadlandsDruidHunterCards.Apply(register);
+            Sets.Wild.BadlandsGuardianCards.Apply(register);
+            Sets.Wild.BadlandsDruidHunterHighlanderCards.Apply(register);
+            Sets.Wild.BadlandsCrossExpansionCards.Apply(register);
+            Sets.Wild.BadlandsReviewCards.Apply(register);
+            Sets.Wild.BadlandsDestructionCards.Apply(register);
+            Sets.Wild.BadlandsSmallCards.Apply(register);
+            Sets.Wild.BadlandsMageCards.Apply(register);
+            Sets.Wild.BadlandsNeutralCards.Apply(register);
+            Sets.Wild.BadlandsShamanWarlockCards.Apply(register);
+            Sets.Wild.BadlandsPriestPaladinCards.Apply(register);
+            Sets.Wild.BadlandsHighlanderCards.Apply(register);
+            Sets.Wild.BadlandsGangCards.Apply(register);
+            Sets.Wild.BadlandsHandCards.Apply(register);
             Sets.Wild.ScholomanceSpellburstPilot.Apply(register);
             Sets.Wild.ScholomanceSpellburst.Apply(register);
             Sets.Wild.ScholomanceDemonHunterCards.Apply(register);
@@ -108,7 +197,22 @@ namespace SabberStoneCore.CardSets.Client
             Sets.Wild.ScholomanceRogueWarlockCards.Apply(register);
             Sets.Wild.ScholomanceDruidShaman.Apply(register);
             Sets.Wild.ScholomanceHunterWarrior.Apply(register);
-            WildEffectHooks.PoisonousSpells = Sets.Wild.ScholomanceHunterWarrior.HasPoisonousSpells;
+            Sets.Wild.MarchLichKingRemainingCards.Apply(register);
+            Sets.Wild.StarcraftNonStarshipCards.Apply(register);
+            Sets.Wild.StarshipsCards.Apply(register);
+            Sets.Wild.GreatDarkBeyond.GdbCards.Apply(register);
+            Sets.Wild.WhizbangModules.Apply(register);
+            Sets.Wild.Festival.FestivalModules.Apply(register);
+            Sets.Wild.Paradise.ParadiseModules.Apply(register);
+            Sets.Wild.WondersReprints.Apply(register);
+            Sets.Wild.WondersCards.Apply(register);
+            Sets.Wild.WondersTotemCards.Apply(register);
+            Sets.Wild.SunkenCity.Apply(register);
+            Sets.Wild.Alterac.AlteracCards.Apply(register);
+            WildEffectHooks.TryCounterPlayedMinion = Sets.Wild.SunkenCity.TryCounterPlayedMinion;
+            WildEffectHooks.PoisonousSpells = c =>
+                Sets.Wild.ScholomanceHunterWarrior.HasPoisonousSpells(c)
+                || Sets.Wild.SunkenCity.HasPoisonousSpells(c);
         }
     }
 }

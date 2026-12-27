@@ -22,10 +22,13 @@ static void CheckCollection(LocalProfile profile, int classicCount, int classicC
         c.Rarity == Rarity.FREE).ToDictionary(c => c.Id, c => c.MaxAllowedInDeck);
     Check(freeClassic.All(entry => owned.TryGetValue(entry.Key, out int copies) && copies == entry.Value),
         "free Classic grants match the installed catalog");
-    var classic = owned.Where(entry => !LocalCardCatalog.IsCore(entry.Key) && !freeClassic.ContainsKey(entry.Key)).ToArray();
+    var freeLegacy = LocalDecks.FreeLegacyIds.ToDictionary(id => id, _ => 2, StringComparer.Ordinal);
+    Check(freeLegacy.All(entry => owned.TryGetValue(entry.Key, out int copies) && copies == entry.Value),
+        "free Legacy grants match the installed catalog");
+    var classic = owned.Where(entry => !LocalCardCatalog.IsCore(entry.Key) && !freeClassic.ContainsKey(entry.Key) && !freeLegacy.ContainsKey(entry.Key)).ToArray();
     var core = LocalCoreProgression.Owned(profile.ClassXp);
     Check(classic.Length == classicCount && classic.Sum(entry => entry.Value) == classicCopies
-        && owned.Count == classicCount + core.Count + freeClassic.Count
+        && owned.Count == classicCount + core.Count + freeClassic.Count + freeLegacy.Count
         && core.All(entry => owned.TryGetValue(entry.Key, out int copies) && copies == entry.Value), message);
 }
 static void Reject(Action action, string message)

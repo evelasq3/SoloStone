@@ -186,9 +186,10 @@ internal static class ClassicWildChecks
         {
             using var profile = new LocalProfile(path);
             Check(profile.Collection.Keys.All(id => LocalCardCatalog.IsStandardId(id) ||
+                LocalProfile.IsFreeLegacyCard(id) ||
                 (id.StartsWith("VAN_", StringComparison.Ordinal) && Cards.FromId(id).Rarity == Rarity.FREE &&
                  Cards.IsFormatLegal(Cards.FromId(id), FormatType.FT_CLASSIC))),
-                "a new profile grants only Standard and free Classic cards");
+                "a new profile grants only Standard and free Classic/Basic/Legacy cards");
             var commons = LocalCoreProgression.Unlocks.Where(unlock => Cards.FromId(unlock.Id).Rarity == Rarity.COMMON).ToArray();
             Check(commons.Length > 150 && commons.All(unlock => profile.Collection.TryGetValue(unlock.Id, out int count) && count == unlock.Copies),
                 "a new profile owns every Core common, class and neutral");

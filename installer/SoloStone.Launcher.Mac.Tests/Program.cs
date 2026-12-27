@@ -753,25 +753,32 @@ static class Program
             && File.ReadAllText(profile) == advFeats && File.ReadAllText(Path.Combine(r.Client, plugin)) == "payload-0.7",
             "a V30 bundle cannot replace the payload over a V31 adventure feats save");
 
-        string rewardTrack = arenaGroups.Replace("<Version>30</Version>", "<Version>32</Version>")
+        string darkmoon = advFeats.Replace("<Version>31</Version>", "<Version>32</Version>");
+        File.WriteAllText(profile, darkmoon);
+        string beforeDarkmoon = BundleDir(Path.Combine(temp, "bundle-v31"), "1.5.0", "payload-v31", 31);
+        Check(Saves.Scan(saves).MaxVersion == 32 && MacInstaller.SyncBundledPayloadIfNeeded(r.Root, beforeDarkmoon, saves) == null
+            && File.ReadAllText(profile) == darkmoon && File.ReadAllText(Path.Combine(r.Client, plugin)) == "payload-0.7",
+            "a V31 bundle cannot replace the payload over a V32 Darkmoon save");
+
+        string rewardTrack = arenaGroups.Replace("<Version>30</Version>", "<Version>33</Version>")
             .Replace("</LocalProfileData>", "<RewardTrack><Xp>130</Xp><Claimed><int>1</int></Claimed></RewardTrack></LocalProfileData>");
         File.WriteAllText(profile, rewardTrack);
-        string beforeRewardTrack = BundleDir(Path.Combine(temp, "bundle-v31"), "1.5.0", "payload-v31", 31);
-        Check(Saves.Scan(saves).MaxVersion == 32 && MacInstaller.SyncBundledPayloadIfNeeded(r.Root, beforeRewardTrack, saves) == null
+        string beforeRewardTrack = BundleDir(Path.Combine(temp, "bundle-v32"), "1.6.0", "payload-v32", 32);
+        Check(Saves.Scan(saves).MaxVersion == 33 && MacInstaller.SyncBundledPayloadIfNeeded(r.Root, beforeRewardTrack, saves) == null
             && File.ReadAllText(profile) == rewardTrack && File.ReadAllText(Path.Combine(r.Client, plugin)) == "payload-0.7",
-            "a V31 bundle cannot replace the payload over a V32 Rewards Track save");
+            "a V32 bundle cannot replace the payload over a V33 Rewards Track save");
         foreach (string marker in new[] {
             "<RewardTrack><Claimed><int>1</int></Claimed></RewardTrack>",
             "<Pending><RewardVersion>8</RewardVersion></Pending>",
             "<Matches><LocalMatchRecord><RewardVersion>8</RewardVersion><Result>Abandoned</Result></LocalMatchRecord></Matches>",
             "<Achievements><Unlocks><LocalAchievementUnlock><Unpaid>true</Unpaid></LocalAchievementUnlock></Unlocks></Achievements>"
         }) {
-            foreach (string source in new[] { arenaGroups, advFeats }) {
+            foreach (string source in new[] { arenaGroups, advFeats, darkmoon }) {
                 string preview = source.Replace("</LocalProfileData>", marker + "</LocalProfileData>");
                 File.WriteAllText(profile, preview);
-                Check(Saves.Scan(saves).MaxVersion == 32 && MacInstaller.SyncBundledPayloadIfNeeded(r.Root, beforeRewardTrack, saves) == null
+                Check(Saves.Scan(saves).MaxVersion == 33 && MacInstaller.SyncBundledPayloadIfNeeded(r.Root, beforeRewardTrack, saves) == null
                     && File.ReadAllText(profile) == preview && File.ReadAllText(Path.Combine(r.Client, plugin)) == "payload-0.7",
-                    "a V31 bundle cannot replace the payload over a preview V30 or V31 Rewards Track save");
+                    "a V32 bundle cannot replace the payload over a preview V30, V31 or V32 Rewards Track save");
             }
         }
     }

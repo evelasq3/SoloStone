@@ -39,6 +39,7 @@ internal static partial class NativeArena
     private static Reply delivering;
     private static ManualLogSource log;
     private static DraftManager loggedIn;
+    private static Option PremiumsDisabledOption => ClientEnum.Named<Option>(nameof(Option.HAS_DISABLED_PREMIUMS_THIS_DRAFT));
     // Packet ids come from the client's own enums so a client update cannot silently desync them.
     private const int SessionResponseId = (int)ArenaSessionResponse.PacketID.ID, BeginId = (int)DraftBeginning.PacketID.ID,
         RetiredId = (int)DraftRetired.PacketID.ID, ContentsId = (int)DraftChoicesAndContents.PacketID.ID,
@@ -242,11 +243,11 @@ internal static partial class NativeArena
             {
                 delivering = reply;
                 if (reply.Id == ContentsId)
-                    Options.Get().SetBool(Option.HAS_DISABLED_PREMIUMS_THIS_DRAFT, Read().PremiumsDisabled);
+                    Options.Get().SetBool(PremiumsDisabledOption, Read().PremiumsDisabled);
                 Network.Get().FakeHandleType(reply.Id);
                 // Retail marks every save as a premium opt-out. The active offline run owns that flag.
                 if (reply.Id == SaveId || reply.Id == PremiumsId)
-                    Options.Get().SetBool(Option.HAS_DISABLED_PREMIUMS_THIS_DRAFT, Read().PremiumsDisabled);
+                    Options.Get().SetBool(PremiumsDisabledOption, Read().PremiumsDisabled);
                 // FakeHandleType reports success even with no handler; a handler that took the reply read its accessor.
                 if (!reply.Consumed) log.LogWarning("NATIVE_ARENA reply=" + reply.Id + " was not read by any handler");
                 lastReplies.Add(reply.Id);

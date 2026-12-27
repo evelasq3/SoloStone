@@ -139,6 +139,33 @@ public static class PlanReuseTests
         throw new Exception("no seed produced a different Arcane Missiles split");
     }
 
+    // "End the turn" was planned for a companion that cannot attack, and Huffer
+    // stayed home. A plan's later steps are only valid for the roll the plan itself saw, on every step of it.
+    public static void TestReusedStepKeepsThePlansOwnRoll()
+    {
+        int followed = 0, replanned = 0;
+        foreach (int seed in Enumerable.Range(1, 40))
+        {
+            var g = Fixture(CardClass.HUNTER, CardClass.MAGE); g.Turn = 9; g.Player1.BaseMana = 10; g.Player1.UsedMana = 7; g.SetRandomSeed(seed);
+            var companion = Entity.FromCard(g.Player1, Cards.FromId("NEW1_031"), zone: g.Player1.HandZone);
+            Board(g, true, "CS2_120", true);
+            var pilot = Pilot(); Begin(pilot, g, 1, out var view);
+            var attack = view.Actions.First(a => a.Type == PlayerTaskType.MINION_ATTACK && a.Target == g.Player2.Hero.Id);
+            var cast = view.Actions.First(a => a.Source == companion.Id); var end = view.Actions.First(a => a.Type == PlayerTaskType.END_TURN);
+            string Rolled(FairFacts f) => f.Own.Board.Last().CardId;
+            string plannedRoll = Rolled(view.Apply(attack).Apply(cast).Facts);
+            pilot.Accept(view, new[] { attack, cast, end }, 0, LethalOutcome.None);
+            Act(g, attack);
+            var step = Decide(pilot, g, 2); Check(step.SearchInfo.Reused && step.Action.Equals(cast), "fixture: the plan continues to the spell: " + step.SearchInfo.Replan);
+            Act(g, cast);
+            Begin(pilot, g, 3, out var real);
+            bool same = Rolled(real.Facts) == plannedRoll;
+            if (same) followed++; else replanned++;
+            Check((pilot.ReplanReason == "reused") == same, $"seed {seed}: planned {plannedRoll}, rolled {Rolled(real.Facts)}: {pilot.ReplanReason}");
+        }
+        Check(followed > 0 && replanned > 0, "fixture: both outcomes occur");
+    }
+
     public static void TestReplanOnDivergence()
     {
         var g = Attackers(); var pilot = Pilot();

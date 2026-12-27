@@ -1105,7 +1105,7 @@ namespace SabberStoneCore.CardSets.Standard
 					{
 						if (minions.Length > 1) g.OnRandomHappened(true);
 						drawnMinion = minions[minions.Length == 1 ? 0 : g.Random.Next(minions.Length)];
-						Generic.Draw(c, drawnMinion);
+						drawnMinion = Generic.Draw(c, drawnMinion);
 					}
 
 					// The drawn minion's own triggers may have drawn more cards (e.g. EDR_260t), so the
@@ -1117,7 +1117,7 @@ namespace SabberStoneCore.CardSets.Standard
 					{
 						if (spells.Length > 1) g.OnRandomHappened(true);
 						drawnSpell = spells[spells.Length == 1 ? 0 : g.Random.Next(spells.Length)];
-						Generic.Draw(c, drawnSpell);
+						drawnSpell = Generic.Draw(c, drawnSpell);
 					}
 
 					if (drawnMinion != null && drawnSpell != null

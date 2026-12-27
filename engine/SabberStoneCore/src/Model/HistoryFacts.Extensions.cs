@@ -9,10 +9,10 @@ namespace SabberStoneCore.Model
 {
     public enum HistoryDeathCause { None, Combat, SpellOrEffect, Poisonous, Destroy }
     public enum HistoryDamageCause { Combat, SpellOrEffect, HeroPower, Fatigue }
-    public enum HistoryBurnReason { FullHand }
+    public enum HistoryBurnReason { FullHand, OffboardDestroy }
     public enum HistoryKeyword { Frozen }
     public enum HistoryBoardLeaveReason { Other }
-    public enum HistoryPlayerActionKind { PlayCard, MinionAttack, HeroAttack, HeroPower, TradeCard, PrepareCard, ActivateLocation, ActivateOldGod }
+    public enum HistoryPlayerActionKind { PlayCard, MinionAttack, HeroAttack, HeroPower, TradeCard, PrepareCard, ActivateLocation, ActivateOldGod, ForgeCard, ActivateTitan, LaunchStarship }
 
     public sealed class CardDiscardedFact : HistoryCardFact
     {
@@ -198,6 +198,24 @@ namespace SabberStoneCore.Model
             AttackDamage=damage;AttackerIncarnation=incarnation;AttackerDefinition=definition;TargetPreHitHealth=health;TargetPreHitArmor=armor;ResolutionId=resolution; }
         internal override string Payload()=>FormattableString.Invariant($"{AttackId},{AttackerId},{(int)AttackerType},{TargetId},{TargetControllerId},{(int)TargetType},{AttackDamage},{AttackerIncarnation},{AttackerDefinition.Data},{TargetPreHitHealth},{TargetPreHitArmor},{ResolutionId}");
     }
+    public sealed class StarshipLaunchedFact : HistoryFact
+    {
+        public int StarshipEntityId { get; }
+        public HistoryDefinition StarshipDefinition { get; }
+        public int LaunchCost { get; }
+        public bool Free { get; }
+        public string PieceCardIds { get; }
+        internal StarshipLaunchedFact(long s, int t, int c, int a, int starshipEntityId, HistoryDefinition starshipDefinition, int launchCost, bool free, string pieceCardIds)
+            : base(s, t, c, a)
+        {
+            StarshipEntityId = starshipEntityId;
+            StarshipDefinition = starshipDefinition;
+            LaunchCost = launchCost;
+            Free = free;
+            PieceCardIds = pieceCardIds ?? string.Empty;
+        }
+        internal override string Payload() => FormattableString.Invariant($"{StarshipEntityId},{StarshipDefinition.Data},{LaunchCost},{(Free ? 1 : 0)},{PieceCardIds}");
+    }
     public sealed partial class HistoryQuery
     {
         public IEnumerable<CardDiscardedFact> Discards(HistoryWindow? window=null) => Events<CardDiscardedFact>(window);
@@ -218,6 +236,7 @@ namespace SabberStoneCore.Model
         public IEnumerable<CardTransferredFact> Transfers(HistoryWindow? window=null)=>Events<CardTransferredFact>(window);
         public IEnumerable<PlayerActionFact> PlayerActions(HistoryWindow? window=null)=>Events<PlayerActionFact>(window);
         public IEnumerable<CombatStartedFact> CombatStarts(HistoryWindow? window=null)=>Events<CombatStartedFact>(window);
+        public IEnumerable<StarshipLaunchedFact> StarshipLaunches(HistoryWindow? window=null)=>Events<StarshipLaunchedFact>(window);
         public IEnumerable<CardPlayedFact> CompletedPlays(HistoryWindow? window=null)
         {
             var completed = new HashSet<long>(Events<CardPlayCompletedFact>(window).Select(f=>f.PlayId));
@@ -336,6 +355,11 @@ namespace SabberStoneCore.Model
             var source=_executingSource;Store.Append(new CardBurnedFact(Seq,Turn,card.Controller.Id,Active,card.Id,source?.Id??0,source?.Controller?.Id??0,
                 CastId(source as IPlayable),_game.Resolution.Current.SequenceId,HistoryBurnReason.FullHand));
         }
+        internal void CardDestroyedOffboard(IPlayable card,IEntity source=null)
+        {
+            var actual=HistorySource(source??_executingSource);Store.Append(new CardBurnedFact(Seq,Turn,card.Controller.Id,Active,card.Id,actual?.Id??0,actual?.Controller?.Id??0,
+                CastId(actual as IPlayable),_game.Resolution.Current.SequenceId,HistoryBurnReason.OffboardDestroy));
+        }
         internal void CorpsesSpent(Controller controller,int amount,IEntity source=null)
         {
             var actual=HistorySource(source);Store.Append(new CorpseSpentFact(Seq,Turn,controller.Id,Active,amount,actual?.Id??0,actual?.Controller?.Id??0,
@@ -421,6 +445,10 @@ namespace SabberStoneCore.Model
             if(Store.Query.Events<MatchTerminalFact>().Any()) return;
             Store.Append(new MatchTerminalFact(Seq,Turn,_game.CurrentPlayer.Id,Active,_game.Player1,_game.Player2));
         }
+        internal void StarshipLaunched(Controller owner, Minion starship, int launchCost, bool free, string pieceCardIds)
+        {
+            Store.Append(new StarshipLaunchedFact(Seq, Turn, owner.Id, Active, starship.Id, Store.Definition(starship.Card), launchCost, free, pieceCardIds));
+        }
         private PlayerActionScope _playerAction;
         internal PlayerActionScope BeginPlayerAction(PlayerTask task,bool enabled)
         {
@@ -442,6 +470,9 @@ namespace SabberStoneCore.Model
                 PlayCardTask=>HistoryPlayerActionKind.PlayCard,MinionAttackTask=>HistoryPlayerActionKind.MinionAttack,
                 HeroAttackTask=>HistoryPlayerActionKind.HeroAttack,HeroPowerTask=>HistoryPlayerActionKind.HeroPower,
                 TradeCardTask=>HistoryPlayerActionKind.TradeCard,PrepareCardTask=>HistoryPlayerActionKind.PrepareCard,
+                ForgeCardTask=>HistoryPlayerActionKind.ForgeCard,
+                ActivateTitanTask=>HistoryPlayerActionKind.ActivateTitan,
+                LaunchStarshipTask=>HistoryPlayerActionKind.LaunchStarship,
                 ActivateLocationTask=>HistoryPlayerActionKind.ActivateLocation,ActivateOldGodTask=>HistoryPlayerActionKind.ActivateOldGod,_=>null } : null;
                 _controller=task.Controller.Id;
                 _source=(task switch { HeroAttackTask=>task.Controller.Hero,HeroPowerTask=>task.Source??task.Controller.Hero.HeroPower,_=>task.Source })?.Id??0;

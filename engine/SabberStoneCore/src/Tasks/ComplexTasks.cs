@@ -385,7 +385,7 @@ namespace SabberStoneCore.Tasks
 			});
 		}
 
-		private static int FillableSlots(IPlayable[][] categories, int slot, HashSet<IPlayable> reserved)
+		internal static int FillableSlots(IPlayable[][] categories, int slot, HashSet<IPlayable> reserved)
 		{
 			if (slot == categories.Length) return 0;
 			int best = FillableSlots(categories, slot + 1, reserved);
@@ -485,27 +485,36 @@ namespace SabberStoneCore.Tasks
 			Create(new ConditionTask(EntityType.SOURCE, SelfCondition.IsHandFull),
 				new FlagTask(false, Secret(tasks)));
 
-        internal static ISimpleTask SecretResolution(ISimpleTask effect) =>
-            new CustomTask((game, controller, source, target, stack) =>
+        internal static ISimpleTask SecretResolution(ISimpleTask effect)
+        {
+            effect = Actions.SecretRules.Unwrap(effect);
+            return new CustomTask((game, controller, source, target, stack) =>
             {
-                bool repeat = source is Spell spell && spell.Zone == controller.SecretZone &&
-                    // Getaway Kodo only triggers once under Rhyssa even though CopyTask creates a new entity.
-                    // https://hearthstone.wiki.gg/wiki/Commander_Rhyssa#Notes
-                    spell.Card.Id != "CFM_800" &&
-                    controller.BoardZone.AnyInteractable(m => m.Card.Id == "DAL_573" && !m.IsSilenced && !m.IsDead);
-                effect.Process(game, controller, source, target, stack);
-                // Failed conditions leave the Secret armed. The second resolution shares the event,
-                // but gets new random selections and cannot reveal the same Secret a second time.
-                if (repeat && game.State != State.COMPLETE && source is Spell secret &&
-                    secret.Zone == controller.GraveyardZone && secret[GameTag.REVEALED] == 1)
-                    effect.Process(game, controller, source, target, new TaskStack());
-                // Deferred Secrets (Untimely Death) only record their pending target here and resolve later in
-                // LifecycleRules. Set the positive repeat flag so that resolution resummons twice under
-                // Rhyssa, while the Secret itself is still revealed and consumed exactly once.
-                else if (repeat && source is Spell deferred && deferred.Zone == controller.SecretZone &&
-                    deferred[LifecycleRules.DeathContinuationTarget] > 0)
-                    deferred[LifecycleRules.DeathContinuationTarget] |= LifecycleRules.DeathContinuationRepeatFlag;
+                var firing = game.FiringSecrets ??= new System.Collections.Generic.HashSet<int>();
+                if (!firing.Add(source.Id)) return;
+                try
+                {
+                    bool repeat = source is Spell spell && spell.Zone == controller.SecretZone &&
+                        // Getaway Kodo only triggers once under Rhyssa even though CopyTask creates a new entity.
+                        // https://hearthstone.wiki.gg/wiki/Commander_Rhyssa#Notes
+                        spell.Card.Id != "CFM_800" &&
+                        controller.BoardZone.AnyInteractable(m => m.Card.Id == "DAL_573" && !m.IsSilenced && !m.IsDead);
+                    effect.Process(game, controller, source, target, stack);
+                    // Failed conditions leave the Secret armed. The second resolution shares the event,
+                    // but gets new random selections and cannot reveal the same Secret a second time.
+                    if (repeat && game.State != State.COMPLETE && source is Spell secret &&
+                        secret.Zone == controller.GraveyardZone && secret[GameTag.REVEALED] == 1)
+                        effect.Process(game, controller, source, target, new TaskStack());
+                    // Deferred Secrets (Untimely Death) only record their pending target here and resolve later in
+                    // LifecycleRules. Set the positive repeat flag so that resolution resummons twice under
+                    // Rhyssa, while the Secret itself is still revealed and consumed exactly once.
+                    else if (repeat && source is Spell deferred && deferred.Zone == controller.SecretZone &&
+                        deferred[LifecycleRules.DeathContinuationTarget] > 0)
+                        deferred[LifecycleRules.DeathContinuationTarget] |= LifecycleRules.DeathContinuationRepeatFlag;
+                }
+                finally { firing.Remove(source.Id); }
             });
+        }
 
 		public static ISimpleTask Secret(params ISimpleTask[] list)
 		{

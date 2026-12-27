@@ -22,7 +22,8 @@ internal static class SummonTimingProof
         var failures = new List<string>();
         foreach (var test in new Action[] { TidecallerDeathrattle, TidecallerThreeMurlocs, BuzzardDeathrattle, BuzzardMortallyWoundedInSameDeathPhase,
             KabalMastermindDeathrattleDraw, CollapsingStarDeathrattleDemon, UndertakerReborn, KnifeJugglerStillPerSummon,
-            ImpfernalOverdrawFiresOnce, ReactionsAfterAllDeathrattlesOfThePhase, ReactionSummonGetsItsOwnPass })
+            ImpfernalOverdrawFiresOnce, ReactionsAfterAllDeathrattlesOfThePhase, ReactionSummonGetsItsOwnPass,
+            RebornBatchSurvivesNestedDeathrattleCleanup })
             try { test(); } catch (Exception e) { failures.Add(test.Method.Name + ": " + e.Message); }
         failures.AddRange(Sweep());
         Verify(failures.Count == 0, string.Join("\n", failures));
@@ -197,6 +198,66 @@ internal static class SummonTimingProof
         Verify(first.AttackDamage - a == 1 && second.AttackDamage - b == 1, "a second cleanup fires nothing more");
     }
 
+    // A Deathrattle may run a nested cleanup before sibling Deathrattles finish; it must not consume or clear the outer
+    // Death Phase's pending Reborns or captured Dark Gift rebirth state.
+    private static void RebornBatchSurvivesNestedDeathrattleCleanup()
+    {
+        var g = Fixture(); var p = g.Player1;
+        var first = Summon(p, "CS2_182"); // 4/5
+        new AddEnchantmentTask("EDR_100t9e", EntityType.TARGET).Process(g, p, first, first); // Reborn with full Health and enchantments
+        new AddEnchantmentTask("CS2_011o", EntityType.TARGET).Process(g, p, first, first); // +2 Attack this turn
+        Verify(first[GameTag.REBORN] == 1 && first.AttackDamage == 6, "first fixture has Dark Gift Reborn and +2 Attack");
+
+        static void AttachDeathrattle(Controller owner, Minion host, string id, CustomTask task) =>
+            Enchantment.GetInstance(owner, host, host, new Card(id, -100900 - host.Id,
+                new[] { new Tag(GameTag.CARDTYPE, (int)CardType.ENCHANTMENT) }, new Dictionary<PlayReq, int>(),
+                Array.Empty<string>(), Array.Empty<Tag>(), false)
+            {
+                Power = new SabberStoneCore.Enchants.Power { DeathrattleTask = task }
+            });
+
+        bool nestedRan = false, siblingRan = false;
+        Minion nestedReborn = null;
+        var nestedTrigger = Summon(p, "CS2_231");
+        AttachDeathrattle(p, nestedTrigger, "TEST_NESTED_DR", new CustomTask((game, c, s, t, k) =>
+        {
+            var victim = Summon(c, "CS2_231");
+            victim[GameTag.REBORN] = 1;
+            victim.ToBeDestroyed = true;
+            game.DeathProcessingAndAuraUpdate();
+            nestedReborn = c.BoardZone.FirstOrDefault(m => m.Card.Id == "CS2_231" && m[GameTag.HAS_BEEN_REBORN] == 1);
+            Verify(nestedReborn != null, "nested cleanup resolves its own Reborn minion");
+            Verify(!c.BoardZone.Any(m => m.Card.Id is "CS2_182" or "EX1_096" && m[GameTag.HAS_BEEN_REBORN] == 1),
+                "nested cleanup must not consume outer pending Reborns during a Deathrattle");
+            nestedRan = true;
+        }));
+
+        var second = Summon(p, "EX1_096");
+        second[GameTag.REBORN] = 1;
+
+        var sibling = Summon(p, "CS2_231");
+        AttachDeathrattle(p, sibling, "TEST_SIBLING_DR", new CustomTask((game, c, s, t, k) =>
+        {
+            Verify(nestedRan, "earlier Deathrattle ran first");
+            Verify(!c.BoardZone.Any(m => m.Card.Id is "CS2_182" or "EX1_096" && m[GameTag.HAS_BEEN_REBORN] == 1),
+                "outer Reborns wait until all sibling Deathrattles finish");
+            siblingRan = true;
+        }));
+
+        Die(g, first, nestedTrigger, second, sibling);
+        Verify(nestedRan && siblingRan, "both sibling Deathrattles ran");
+        var firstReborn = p.BoardZone.SingleOrDefault(m => m.Card.Id == "CS2_182");
+        var secondReborn = p.BoardZone.SingleOrDefault(m => m.Card.Id == "EX1_096");
+        Verify(firstReborn != null && firstReborn[GameTag.HAS_BEEN_REBORN] == 1, "first Reborn resolved after sibling Deathrattles");
+        Verify(firstReborn.AttackDamage == 6 && firstReborn.Damage == 0 && firstReborn.Health == firstReborn.BaseHealth,
+            $"Dark Gift rebirth survived nested cleanup with +2 Attack and full Health, got {firstReborn.AttackDamage}/{firstReborn.Health} (dmg {firstReborn.Damage})");
+        Verify(secondReborn != null && secondReborn[GameTag.HAS_BEEN_REBORN] == 1 && secondReborn.Health == 1,
+            "second Reborn resolved at 1 Health after sibling Deathrattles");
+        Verify(nestedReborn.OrderOfPlay < firstReborn.OrderOfPlay && firstReborn.OrderOfPlay < secondReborn.OrderOfPlay,
+            $"outer Reborns keep play order after nested cleanup, got nested={nestedReborn.OrderOfPlay}, first={firstReborn.OrderOfPlay}, second={secondReborn.OrderOfPlay}");
+        NothingLeft(g);
+    }
+
     // The innermost Hoarder/Buzzard block around each card entering the hand, in history order.
     private static List<int> DrawSources(Game g, int from, Controller p)
     {
@@ -252,7 +313,25 @@ internal static class SummonTimingProof
         }
     }
 
-    private enum Mode { Direct, Deathrattle, Reborn, MassDeath }
+    private enum Mode { Deathrattle, Reborn, MassDeath }
+
+    // Trigger counts of the reacting source on one direct summon, then after a second direct summon on the same source.
+    private static (int First, int Two) MeasureDirect(Card card, int seat, bool enemy, string candidate)
+    {
+        var g = Fixture();
+        var owner = seat == 1 ? g.Player1 : g.Player2;
+        var summoner = enemy ? owner.Opponent : owner;
+        var source = Install(g, owner, card);
+        if (source == null) return (-1, -1);
+        g.DeathProcessingAndAuraUpdate();
+        int from = g.PowerHistory.Full.Count;
+        Summon(summoner, candidate);
+        int first = Triggered(g, from, source);
+        if (first <= 0) return (first, first);
+        if (source is Spell q && q.Card.IsQuest) q.QuestProgress = 0;
+        Summon(summoner, candidate);
+        return (first, Triggered(g, from, source));
+    }
 
     // Trigger blocks of the reacting source in the one cleanup that ran the summons, then after a second cleanup.
     private static (int Same, int Later, IEntity Source) Measure(Card card, int seat, bool enemy, string candidate, Mode mode)
@@ -260,31 +339,26 @@ internal static class SummonTimingProof
         var g = Fixture();
         var owner = seat == 1 ? g.Player1 : g.Player2;
         var summoner = enemy ? owner.Opponent : owner;
+        var carriers = new List<Minion>();
+        for (int i = 0; i < (mode == Mode.MassDeath ? 2 : 1); i++)
+        {
+            var carrier = (Minion)Entity.FromCard(summoner, Cards.FromId(candidate));
+            Generic.SummonBlock(g, carrier, -1, null);
+            carriers.Add(carrier);
+        }
+        if (mode == Mode.MassDeath) carriers.Add((Minion)Entity.FromCard(summoner, Cards.FromId("CS2_182")));
+        if (carriers.Count == 3) Generic.SummonBlock(g, carriers[2], -1, null);
+        g.DeathProcessingAndAuraUpdate();
+        foreach (var carrier in carriers.Take(mode == Mode.MassDeath ? 2 : 1))
+            if (mode == Mode.Reborn) carrier[GameTag.REBORN] = 1;
+            else new AddEnchantmentTask("CS2_038e", EntityType.TARGET).Process(g, summoner, carrier, carrier);
         var source = Install(g, owner, card);
         if (source == null) return (-1, -1, null);
         g.DeathProcessingAndAuraUpdate();
+        if (source is Spell q && q.Card.IsQuest) q.QuestProgress = 0;
         int from = g.PowerHistory.Full.Count;
-        if (mode == Mode.Direct) Summon(summoner, candidate);
-        else
-        {
-            var carriers = new List<Minion>();
-            for (int i = 0; i < (mode == Mode.MassDeath ? 2 : 1); i++)
-            {
-                var carrier = (Minion)Entity.FromCard(summoner, Cards.FromId(candidate));
-                Generic.SummonBlock(g, carrier, -1, null);
-                carriers.Add(carrier);
-            }
-            if (mode == Mode.MassDeath) carriers.Add((Minion)Entity.FromCard(summoner, Cards.FromId("CS2_182")));
-            if (carriers.Count == 3) Generic.SummonBlock(g, carriers[2], -1, null);
-            g.DeathProcessingAndAuraUpdate();
-            foreach (var carrier in carriers.Take(mode == Mode.MassDeath ? 2 : 1))
-                if (mode == Mode.Reborn) carrier[GameTag.REBORN] = 1;
-                else new AddEnchantmentTask("CS2_038e", EntityType.TARGET).Process(g, summoner, carrier, carrier);
-            if (source is Spell q && q.Card.IsQuest) q.QuestProgress = 0;
-            from = g.PowerHistory.Full.Count;
-            foreach (var carrier in carriers) carrier.ToBeDestroyed = true;
-            g.DeathProcessingAndAuraUpdate();
-        }
+        foreach (var carrier in carriers) carrier.ToBeDestroyed = true;
+        g.DeathProcessingAndAuraUpdate();
         int same = Triggered(g, from, source);
         g.DeathProcessingAndAuraUpdate();
         return (same, Triggered(g, from, source), source);
@@ -302,16 +376,16 @@ internal static class SummonTimingProof
             string label = $"{card.Id} ({card.Name}) seat={seat} {(enemy ? "enemy" : "friendly")} summon";
             try
             {
-                string match = null; int perSummon = 0;
+                string match = null; int perSummon = 0, perPair = 0;
                 foreach (string candidate in Candidates)
                 {
-                    var (direct, _, _) = Measure(card, seat, enemy, candidate, Mode.Direct);
+                    var (direct, pair) = MeasureDirect(card, seat, enemy, candidate);
                     if (direct < 0) break;
-                    if (direct > 0) { match = candidate; perSummon = direct; break; }
+                    if (direct > 0) { match = candidate; perSummon = direct; perPair = pair; break; }
                 }
                 if (match == null) { skipped++; Console.WriteLine($"SUMMON-SWEEP {label} SKIP no candidate triggers it"); continue; }
-                var modes = new[] { (Mode.Deathrattle, 1), (Mode.Reborn, 1), (Mode.MassDeath, 2) };
-                var results = modes.Select(m => (m.Item1, Expected: perSummon * m.Item2, Got: Measure(card, seat, enemy, match, m.Item1))).ToArray();
+                var modes = new[] { (Mode.Deathrattle, perSummon), (Mode.Reborn, perSummon), (Mode.MassDeath, perPair) };
+                var results = modes.Select(m => (m.Item1, Expected: m.Item2, Got: Measure(card, seat, enemy, match, m.Item1))).ToArray();
                 var bad = results.Where(r => r.Got.Same != r.Expected || r.Got.Later != r.Expected).ToArray();
                 string detail = string.Join(" ", results.Select(r => $"{r.Item1}={r.Got.Same}/{r.Got.Later}of{r.Expected}"));
                 if (bad.Length == 0) { pass++; Console.WriteLine($"SUMMON-SWEEP {label} via {match} PASS {detail}"); }

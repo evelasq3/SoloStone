@@ -5,6 +5,7 @@ NativeTestControl.CheckBoardTrace();
 NativeTestControl.CheckSandboxStageProtocol();
 NativeTestControl.CheckAdventureStageProtocol();
 NativeTestControl.CheckShopViewportProtocol();
+BoardActorFaultTests.Run();
 
 foreach (string command in new[] { "emote", "npc-emote" })
 {

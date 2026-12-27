@@ -196,5 +196,108 @@ internal static partial class Program
             "Forefather deck/fallback minimum wire entity ID must not identify correct answer across 20 seeds: " + string.Join(",", minimumIdWins.Cast<int>()));
         Console.WriteLine("PASS Forefather minimum-ID guesses per 20 seeds (human/bot, deck/fallback): " + string.Join(",", minimumIdWins.Cast<int>()));
         Console.WriteLine("PASS real entity native projection: both choosers, 8 cards, private identities/state, bound movement");
+        MurlocHolmesGuessNative();
+    }
+
+    private static void MurlocHolmesGuessNative()
+    {
+        foreach (bool wrongOnFirst in new[] { false, true })
+        {
+            string label = wrongOnFirst ? "REV_022 wrong guess on Clue 1" : "REV_022 Clue 1 -> 2 -> 3 right chain";
+            var capture = new Capture();
+            var scenario = DebugScenario.Parse("humanHand=REV_022\nhumanSeat=first");
+            var match = new NativeMatch(capture.Send, "mage", "warrior", 1691)
+            {
+                DebugScenario = scenario,
+                StartingPlayer = scenario.FirstPlayer,
+                NativeHumanInputReady = () => true
+            };
+            match.Start();
+            match.SendChoices(capture.Last<EntityChoices>(17).Id, new List<int>());
+            var game = match.Game;
+            var player = game.Player1;
+            player.BaseMana = 10;
+            player.UsedMana = 0;
+            var holmes = player.HandZone.Single(c => c.Card.Id == "REV_022");
+            int handBefore = player.HandZone.Count;
+            FlushFieldHistory(match);
+            Invoke0(match, "SendHumanOptions");
+            var options = capture.Last<AllOptions>(14);
+            int play = options.Options.FindIndex(o => o.MainOption?.Id == match.WireReturnId(holmes.Id));
+            Check(play >= 0, label + ": REV_022 playable");
+            match.SendOption(options.Id, play, 0, -1, 1);
+
+            int expectedClues = wrongOnFirst ? 1 : 3;
+            var clueOfferWindows = new List<(int CursorBeforePick, int ChosenAt, List<int> Offers, int Correct)>();
+            for (int clue = 0; clue < expectedClues; clue++)
+            {
+                Check(player.Choice != null, $"{label}: clue {clue + 1} open");
+                var offer = capture.Last<EntityChoices>(17);
+                Check(offer.Source == holmes.Id && offer.Entities.Count == 3, $"{label}: clue {clue + 1} offers 3 choices from REV_022");
+
+                var correctIds = offer.Entities.Where(id => game.IdEntityDic[id][DiscoverRealRules.CorrectAnswer] == 1).ToArray();
+                Check(correctIds.Length == 1, $"{label}: clue {clue + 1} marks exactly 1 correct answer");
+                int correct = correctIds[0];
+
+                // CorrectAnswer and suspended answer state must be stripped from FairBotState: answering even the
+                // real offer on a fair clone must score as a miss (Choice == null, 0 bonus cards) rather than leaking.
+                var fair = FairBotState.Create(game, player.PlayerId, 777 + clue, DeckStyle.Control);
+                var projected = (RealEngineGame)typeof(FairBotState).GetField("game", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(fair);
+                Check(offer.Entities.All(id => projected.IdEntityDic[id][DiscoverRealRules.CorrectAnswer] == 0),
+                    $"{label}: FairBotState strips CorrectAnswer before clue {clue + 1}");
+                var projPlayer = projected.Player1.PlayerId == player.PlayerId ? projected.Player1 : projected.Player2;
+                int projHandBefore = projPlayer.HandZone.Count;
+                var projDecision = projected.GetPendingDecisions().Single();
+                Check(projected.TryAnswer(new DecisionAnswer(projDecision.Id, projDecision.ControllerId, new[] { correct }), out var projErr),
+                    $"{label}: fair clone answer accepted ({projErr})");
+                Check(projPlayer.Choice == null && projPlayer.HandZone.Count == projHandBefore,
+                    $"{label}: fair clone cannot distinguish real answer on clue {clue + 1} (no TaskStack.Number1/payload leak)");
+
+                int cursor = capture.Packets.Count;
+                Check(!capture.Packets.Take(cursor).Select(p => p.Message).OfType<PowerHistory>().SelectMany(p => p.List)
+                    .Any(r => r.HasMetaData && r.MetaData.Type == HistoryMeta.Type.TARGET
+                        && r.MetaData.Info.Count == 1 && offer.Entities.Contains(r.MetaData.Info[0])),
+                    $"{label}: no META_DATA TARGET before clue {clue + 1} pick");
+
+                int pick = wrongOnFirst ? offer.Entities.First(id => id != correct) : correct;
+                match.SendChoices(offer.Id, new List<int> { pick });
+                int chosenAt = capture.Packets.FindIndex(cursor, p => p.Id == 13);
+                Check(chosenAt >= 0, $"{label}: clue {clue + 1} EntitiesChosen sent");
+                int metaPacket = capture.Packets.FindIndex(cursor, p => p.Id == 19
+                    && ((PowerHistory)p.Message).List.Any(r => r.HasMetaData
+                        && r.MetaData.Type == HistoryMeta.Type.TARGET
+                        && r.MetaData.Data == holmes.Id
+                        && r.MetaData.Info.Count == 1
+                        && r.MetaData.Info[0] == correct));
+                Check(metaPacket > chosenAt, $"{label}: clue {clue + 1} emits META_DATA TARGET naming real answer {correct} after EntitiesChosen");
+                clueOfferWindows.Add((cursor, chosenAt, offer.Entities.ToList(), correct));
+
+                // Scan ALL captured wire history after every response (including final/wrong guesses).
+                var allRowsSoFar = capture.Packets.Select(p => p.Message).OfType<PowerHistory>().SelectMany(p => p.List).ToArray();
+                foreach (var row in allRowsSoFar)
+                {
+                    Check(!row.HasTagChange || !DiscoverRealRules.IsInternalTag((GameTag)row.TagChange.Tag),
+                        $"{label}: no DiscoverRealRules internal tag change on wire after clue {clue + 1}");
+                    foreach (var e in new[] { row.FullEntity, row.ShowEntity, row.ChangeEntity }.Where(e => e != null))
+                        Check(e.Tags.All(t => !DiscoverRealRules.IsInternalTag((GameTag)t.Name)),
+                            $"{label}: no DiscoverRealRules internal snapshot tag on wire after clue {clue + 1}");
+                }
+            }
+
+            // Re-verify across the entire final wire log that no clue's META_DATA TARGET ever preceded its EntitiesChosen.
+            foreach (var win in clueOfferWindows)
+            {
+                bool leakedEarly = capture.Packets.Take(win.ChosenAt).Select(p => p.Message).OfType<PowerHistory>()
+                    .SelectMany(p => p.List).Any(r => r.HasMetaData && r.MetaData.Type == HistoryMeta.Type.TARGET
+                        && r.MetaData.Info.Count == 1 && win.Offers.Contains(r.MetaData.Info[0]));
+                Check(!leakedEarly, $"{label}: META_DATA TARGET never disclosed before EntitiesChosen");
+            }
+
+            Check(player.Choice == null, label + ": REV_022 choice sequence settled");
+            int expectedHand = wrongOnFirst ? handBefore - 1 : handBefore - 1 + 3;
+            Check(player.HandZone.Count == expectedHand, $"{label}: hand count {player.HandZone.Count} == {expectedHand}");
+            capture.SerializeAll();
+        }
+        Console.WriteLine("PASS Murloc Holmes native guess: META_DATA TARGET emitted on Clue 1 -> 2 -> 3 and wrong guess; CorrectAnswer stripped from wire/FairBotState");
     }
 }

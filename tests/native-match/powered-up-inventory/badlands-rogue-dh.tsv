@@ -1,0 +1,27 @@
+id	class	reason	inventory	name
+DEEP_013	N	unconditional, triggered effect or token	existing	Fel Fissure
+DEEP_013t	N	unconditional, triggered effect or token	existing	Fel Fissure
+DEEP_022	N	unconditional, triggered effect or token	existing	Fool's Gold
+WW_006	N	unconditional, triggered effect or token	existing	Dart Throw
+WW_364	N	unconditional, triggered effect or token	existing	Velarok Windblade
+WW_364t	N	unconditional, triggered effect or token	existing	Velarok, the Deceiver
+WW_364te	N	unconditional, triggered effect or token	existing	Velarok, the Deceiver
+WW_400	N	unconditional, triggered effect or token	existing	Snake Eyes
+WW_401	G	starting deck singleton	existing	Gunslinger Kurtrus
+WW_402	N	unconditional, triggered effect or token	existing	Blindeye Sharpshooter
+WW_403	G	fresh Quickdraw	existing	Pocket Sand
+WW_403e	N	unconditional, triggered effect or token	existing	Sand In Your Eyes
+WW_404	G	Naga played during held residence	existing	Oasis Outlaws 
+WW_405	N	unconditional, triggered effect or token	existing	Fan the Hammer
+WW_406	O	Outcast edge	existing	Midnight Wolf
+WW_407	G	cast while held	existing	Parched Desperado
+WW_407e	N	unconditional, triggered effect or token	existing	*GULP*
+WW_408	N	unconditional, triggered effect or token	existing	Bartend-O-Bot
+WW_409	N	unconditional, triggered effect or token	existing	Load the Chamber
+WW_409e	N	unconditional, triggered effect or token	existing	Loaded Naga
+WW_409e2	N	unconditional, triggered effect or token	existing	Loaded Fel Spell
+WW_409e3	N	unconditional, triggered effect or token	existing	Loaded Weapon
+WW_410	N	unconditional, triggered effect or token	existing	Triple Sevens
+WW_411	N	unconditional, triggered effect or token	existing	Stick Up
+WW_415	N	unconditional, triggered effect or token	existing	Wishing Well
+WW_416	N	unconditional, triggered effect or token	existing	Shell Game

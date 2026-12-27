@@ -11,71 +11,189 @@ using MiniJSON;
 // One BOARD_ACTOR_INVARIANT episode = a stretch of drained samples where a board actor differs from the engine. A bare
 // failed/recovered pair cannot tell a 3 s animation lag from a fault that stayed: every episode ends in exactly one of
 // recovered, ended-unrecovered (match over or replaced first) or, while it lasts, persisting. No Unity types.
+// An episode's Seconds measures whole-board drained settlement (episode start -> confirming drained sample). Actor
+// absence is tracked separately: absence faults (':missing'/':hidden') may resolve while presentation is still busy,
+// and a later busy animation cascade must not inflate them. ActorSeconds is additive and never replaces Seconds.
 internal sealed class BoardActorFaultEvent
 {
     internal string Status, Match, Faults;
     internal int Frames;
     internal float Seconds;
+    // Total time within this episode when at least one flagged actor was missing or hidden.
+    internal float ActorSeconds;
+
+    internal string Format(int frame) =>
+        "BOARD_ACTOR_INVARIANT match=" + Match + " frame=" + frame + " status=" + Status + " episodeFrames=" + Frames
+        + " episodeSeconds=" + Seconds.ToString("0.0", CultureInfo.InvariantCulture)
+        + " actorAbsenceSeconds=" + ActorSeconds.ToString("0.0", CultureInfo.InvariantCulture) + " differences=" + Faults;
 }
 internal sealed class BoardActorFaultTracker
 {
     internal const float PersistSeconds = 5f;
-    private string match, faults;
+    private const string BoardActorMark = ":boardActor:";
+    private string faults, lastLiveFaults;
     private int sinceFrame;
     private float sinceTime;
     private bool persistLogged;
+    private bool absenceOpen;
+    private float absenceSinceTime, actorSeconds;
+    private string currentMatch;
     internal int Episodes, Recovered, Unrecovered, Persisting, Changes;
-    internal float LongestRecoveredSeconds;
+    internal float LongestRecoveredSeconds, LongestActorAbsenceSeconds;
     internal bool Active => faults != null;
 
     // Called with every view sample. `drained` = no client queue blocker (only then is a board difference a verdict);
-    // `matchOver` = terminal engine or no longer in gameplay. Returns the line to log now, if any.
-    internal BoardActorFaultEvent Observe(string matchId, bool drained, bool matchOver, string current, int frame, float time)
+    // `matchOver` = terminal engine or no longer in gameplay. `liveActor`, when given, reports the live actor state the
+    // client shows right now for (playerId, entityId) — consulted only while presentation is busy, where the drained
+    // fault string is stale. A match transition can produce an event for each match.
+    internal (BoardActorFaultEvent Ended, BoardActorFaultEvent Sample) Observe(
+        string matchId, bool drained, bool matchOver, string current, int frame, float time,
+        Func<int, int, TestControlProtocol.BoardActorState> liveActor = null)
     {
-        if (faults != null && (matchOver || matchId != match))
+        bool matchChanged = matchId != currentMatch;
+        BoardActorFaultEvent ended = null;
+        if (faults != null && (matchOver || matchChanged))
         {
-            var ended = Event("ended-unrecovered", frame, time);
-            Unrecovered++; faults = null; match = null;
-            return ended;
+            UpdateAbsence(null, time);
+            ended = Event("ended-unrecovered", frame, time);
+            Unrecovered++; faults = null; lastLiveFaults = null;
         }
-        if (matchOver) return null;
+        if (matchChanged) { currentMatch = matchId; ResetScoreboard(); }
+        return (ended, matchOver ? null : ObserveSample(drained, current, frame, time, liveActor));
+    }
+
+    private BoardActorFaultEvent ObserveSample(bool drained, string current, int frame, float time,
+        Func<int, int, TestControlProtocol.BoardActorState> liveActor)
+    {
         if (!drained)
         {
-            if (faults == null || persistLogged || time - sinceTime < PersistSeconds) return null;
+            if (faults == null) return null;
+            string live;
+            if (liveActor != null)
+            {
+                live = VisibleFaults(liveActor);
+                lastLiveFaults = live;
+                UpdateAbsence(live, time);
+            }
+            else live = lastLiveFaults;
+            if (live == null || persistLogged || time - sinceTime < PersistSeconds) return null;
             persistLogged = true; Persisting++;
-            return Event("persisting", frame, time);
+            var persisting = Event("persisting", frame, time);
+            if (live != faults) persisting.Faults = live; // actors seen live: stop re-emitting resolved faults
+            return persisting;
         }
         current = string.IsNullOrEmpty(current) ? null : current;
         if (current == faults)
         {
+            lastLiveFaults = current;
+            if (faults != null) UpdateAbsence(current, time);
             if (faults == null || persistLogged || time - sinceTime < PersistSeconds) return null;
             persistLogged = true; Persisting++;
             return Event("persisting", frame, time);
         }
         if (faults == null)
         {
-            faults = current; match = matchId; sinceFrame = frame; sinceTime = time; persistLogged = false; Episodes++;
+            faults = current; lastLiveFaults = current; sinceFrame = frame; sinceTime = time; persistLogged = false;
+            actorSeconds = 0f;
+            UpdateAbsence(current, time); Episodes++;
             return Event("failed", frame, time);
         }
         if (current == null)
         {
+            UpdateAbsence(null, time);
             var recovered = Event("recovered", frame, time);
-            Recovered++; LongestRecoveredSeconds = Math.Max(LongestRecoveredSeconds, recovered.Seconds);
-            faults = null; match = null;
+            Recovered++;
+            LongestRecoveredSeconds = Math.Max(LongestRecoveredSeconds, recovered.Seconds);
+            faults = null; lastLiveFaults = null;
             return recovered;
         }
         // A different fault set inside the same episode: not a second failure and not a recovery.
-        faults = current; Changes++;
+        faults = current; lastLiveFaults = current; Changes++;
+        UpdateAbsence(current, time);
         return Event("changed", frame, time);
     }
+    private void ResetScoreboard()
+    {
+        Episodes = Recovered = Unrecovered = Persisting = Changes = 0;
+        LongestRecoveredSeconds = LongestActorAbsenceSeconds = 0f;
+    }
+    private void UpdateAbsence(string live, float time)
+    {
+        bool absent = live != null && live.Split('|').Any(IsAbsence);
+        if (absent == absenceOpen) return;
+        if (absent) absenceSinceTime = time;
+        else
+        {
+            actorSeconds += time - absenceSinceTime;
+            LongestActorAbsenceSeconds = Math.Max(LongestActorAbsenceSeconds, actorSeconds);
+        }
+        absenceOpen = absent;
+    }
+    private IEnumerable<string> Faults() => (faults ?? "").Split('|');
+    private static bool IsAbsence(string fault) =>
+        fault.EndsWith(":missing", StringComparison.Ordinal) || fault.EndsWith(":hidden", StringComparison.Ordinal);
+    // The faults that still describe reality: any board-actor mismatch now satisfied by the live visible actor is dropped.
+    private string VisibleFaults(Func<int, int, TestControlProtocol.BoardActorState> liveActor)
+    {
+        string live = string.Join("|", Faults().Where(fault =>
+        {
+            var part = FaultParts(fault);
+            return part.id == 0 || !ResolvedLive(liveActor(part.player, part.id), part.detail);
+        }));
+        return live.Length == 0 ? null : live;
+    }
+    private static (int player, int id, string detail) FaultParts(string fault)
+    {
+        if (fault == null || !fault.StartsWith("player", StringComparison.Ordinal)) return (-1, 0, null);
+        int mark = fault.IndexOf(BoardActorMark, 6, StringComparison.Ordinal);
+        if (mark <= 6 || !int.TryParse(fault.Substring(6, mark - 6), NumberStyles.None, CultureInfo.InvariantCulture, out int player))
+            return (-1, 0, null);
+        int start = mark + BoardActorMark.Length;
+        int end = fault.IndexOf(':', start);
+        if (end < 0 || !int.TryParse(fault.Substring(start, end - start), NumberStyles.None, CultureInfo.InvariantCulture, out int id) || id == 0)
+            return (-1, 0, null);
+        return (player, id, fault.Substring(end + 1));
+    }
+    private static bool ResolvedLive(TestControlProtocol.BoardActorState actor, string detail)
+    {
+        if (actor == null || !actor.Visible) return false;
+        if (detail == "missing" || detail == "hidden") return true;
+        if (detail.StartsWith("card:", StringComparison.Ordinal))
+            return ExpectedAfter(detail, out string expected) && actor.CardId == expected;
+        if (detail.StartsWith("position:", StringComparison.Ordinal))
+            return ExpectedIntAfter(detail, out int expected) && actor.Position == expected;
+        if (detail.StartsWith("attack:", StringComparison.Ordinal))
+            return ExpectedIntAfter(detail, out int expected) && actor.Attack == expected;
+        if (detail.StartsWith("health:", StringComparison.Ordinal))
+            return ExpectedIntAfter(detail, out int expected) && actor.Health == expected;
+        return false;
+    }
+    private static bool ExpectedAfter(string detail, out string expected)
+    {
+        int colon = detail.IndexOf(':');
+        int sep = colon < 0 ? -1 : detail.IndexOf("!=", colon + 1, StringComparison.Ordinal);
+        if (sep < 0) { expected = null; return false; }
+        expected = detail.Substring(sep + 2);
+        return true;
+    }
+    private static bool ExpectedIntAfter(string detail, out int expected)
+    {
+        expected = 0;
+        return ExpectedAfter(detail, out string raw)
+            && int.TryParse(raw, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out expected);
+    }
     private BoardActorFaultEvent Event(string status, int frame, float time) => new BoardActorFaultEvent {
-        Status = status, Match = match, Faults = faults, Frames = frame - sinceFrame, Seconds = time - sinceTime };
+        Status = status, Match = currentMatch, Faults = faults, Frames = frame - sinceFrame, Seconds = time - sinceTime,
+        ActorSeconds = ActorAbsenceSeconds(time) };
+    private float ActorAbsenceSeconds(float time) => actorSeconds + (absenceOpen ? time - absenceSinceTime : 0f);
     // Whole-match totals for the state/report: unrecovered must be zero in a healthy playtest.
     internal string Summary(int frame, float time) =>
         "episodes=" + Episodes + " recovered=" + Recovered + " changed=" + Changes + " unrecovered=" + Unrecovered
         + " persisting=" + Persisting + " longestRecoveredSeconds=" + LongestRecoveredSeconds.ToString("0.0", CultureInfo.InvariantCulture)
+        + " longestActorAbsenceSeconds=" + LongestActorAbsenceSeconds.ToString("0.0", CultureInfo.InvariantCulture)
         + (faults == null ? " active=false" : " active=true activeFrames=" + (frame - sinceFrame) + " activeSeconds="
-            + (time - sinceTime).ToString("0.0", CultureInfo.InvariantCulture));
+            + (time - sinceTime).ToString("0.0", CultureInfo.InvariantCulture)
+            + " actorAbsenceSeconds=" + ActorAbsenceSeconds(time).ToString("0.0", CultureInfo.InvariantCulture));
 }
 
 // No Unity/client types: the test-control suite compiles its request validation (tests/test-control/extract_protocol.py),
@@ -104,6 +222,7 @@ internal static class TestControlProtocol
         internal string CardId;
         internal int Position, Attack, Health;
         internal bool Present, Live, Shown;
+        internal bool Visible => Present && Live && Shown;
     }
 
     internal static IEnumerable<string> BoardDifferences(int player, int id, BoardActorState expected, BoardActorState actual)

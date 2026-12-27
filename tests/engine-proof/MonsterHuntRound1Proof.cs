@@ -151,6 +151,7 @@ internal static class MonsterHuntRound1Proof
         var budget = BotBudget.ForStars(0).WithoutClock();
         var playerOptions = BotDriver.ForBoss();
         int bossDecisions = 0, hunterDecisions = 0;
+        int lastRewindTurn = -1;
         for (int step = 0; step < actionLimit && game.State == State.RUNNING; step++)
         {
             var actor = game.Player1.Choice != null ? game.Player1 : game.Player2.Choice != null ? game.Player2 : game.CurrentPlayer;
@@ -161,6 +162,14 @@ internal static class MonsterHuntRound1Proof
             Check(task != null && (actor != game.Player2 || trace.Kind != "fallback"),
                 label + " selected an action on turn " + game.Turn + " (" + trace.FallbackReason + ")");
             if (actor == game.Player1 && hunterAction != null) task = hunterAction(actor, task);
+            // Drink Blood can refresh Temporal Loop, which restores Drink Blood to hand.
+            // Let the simulated hunter rewind once per turn, then pass if it repeats the cycle.
+            if (actor == game.Player1 && task is HeroPowerTask &&
+                (task.Source?.Card.Id ?? actor.Hero.HeroPower.Card.Id) == "GILA_900p")
+            {
+                if (lastRewindTurn == game.Turn) task = EndTurnTask.Any(actor);
+                else lastRewindTurn = game.Turn;
+            }
             if (task is ChooseTask choose)
             {
                 var pending = game.GetPendingDecisions().Single(d => d.ControllerId == actor.Id);

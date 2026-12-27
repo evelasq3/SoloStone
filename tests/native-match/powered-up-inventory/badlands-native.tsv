@@ -1,0 +1,120 @@
+id	class	reason	inventory	name
+DEEP_999t1	N	unconditional treasure effect or token	existing	Heartblossom
+DEEP_999t1e	N	unconditional treasure effect or token	existing	Heartblossom
+DEEP_999t2	N	unconditional treasure effect or token	existing	Deepholm Geode
+DEEP_999t3	N	unconditional treasure effect or token	existing	World Pillar Fragment
+DEEP_999t4	N	unconditional treasure effect or token	existing	The Azerite Dragon
+DEEP_999t4e	N	unconditional treasure effect or token	existing	Azerite Sheen
+DEEP_999t5	N	unconditional treasure effect or token	existing	The Azerite Murloc
+DEEP_999t5e	N	unconditional treasure effect or token	existing	Azerite Shimmer
+WW_001t11	N	unconditional treasure effect or token	existing	Ogrefist Boulder
+WW_001t11e	N	unconditional treasure effect or token	existing	Good Stats
+WW_001t12	N	unconditional treasure effect or token	existing	Collapse!
+WW_001t13	N	unconditional treasure effect or token	existing	Steelhide Mole
+WW_001t14	N	unconditional treasure effect or token	existing	Azerite Gem
+WW_001t14e	N	unconditional treasure effect or token	existing	Azerite Glow
+WW_001t16	N	unconditional treasure effect or token	existing	Living Stone
+WW_001t17	N	unconditional treasure effect or token	existing	Motherlode Drake
+WW_001t18	N	unconditional treasure effect or token	existing	Pouch of Coins
+WW_001t2	N	unconditional treasure effect or token	existing	Water Source
+WW_001t23	N	unconditional treasure effect or token	existing	The Azerite Scorpion
+WW_001t23e	N	unconditional treasure effect or token	existing	Scorpion's Sting
+WW_001t25	N	unconditional treasure effect or token	existing	The Azerite Snake
+WW_001t25e	N	unconditional treasure effect or token	existing	Azerite Deficiency
+WW_001t25e2	N	unconditional treasure effect or token	existing	Azerite Strength
+WW_001t26	N	unconditional treasure effect or token	existing	The Azerite Rat
+WW_001t26e	N	unconditional treasure effect or token	existing	Azerite Soul
+WW_001t27	N	unconditional treasure effect or token	existing	The Azerite Ox
+WW_001t3	N	unconditional treasure effect or token	existing	Fool's Azerite
+WW_001t4	N	unconditional treasure effect or token	existing	Escaping Trogg
+WW_001t5	N	unconditional treasure effect or token	existing	Falling Stalactite
+WW_001t7	N	unconditional treasure effect or token	existing	Canary
+WW_001t8	N	unconditional treasure effect or token	existing	Glowing Glyph
+WW_001t8e	N	unconditional treasure effect or token	existing	Glowing Glyph
+WW_001t9	N	unconditional treasure effect or token	existing	Azerite Chunk
+WW_360	G	Quickdraw: same-turn hand entry	existing	Azerite Chain Gang
+WW_363	G	Quickdraw: same-turn hand entry	existing	Bounty Wrangler
+WW_377	G	Quickdraw: same-turn hand entry	existing	Heat Wave
+WW_434	G	Quickdraw: same-turn hand entry	existing	Sunspot Dragon
+WW_436	G	Quickdraw: same-turn hand entry	existing	Trolley Problem
+WW_437t	N	unconditional treasure effect or token	existing	Tram Car
+WW_808	G	Quickdraw: same-turn hand entry	existing	Silver Serpent
+WW_808e	N	unconditional treasure effect or token	existing	Silver Fangs
+WW_823	G	Quickdraw: same-turn hand entry	existing	Rehydrate
+WW_900	G	Quickdraw: same-turn hand entry	existing	Horseshoe Slinger
+WW_325	G	Quickdraw fresh-entry cost	existing	Dehydrate
+DEEP_002	N	unconditional effect or token	existing	Elemental Companion
+DEEP_002t	N	unconditional effect or token	existing	Hiffar
+DEEP_002t2	N	unconditional effect or token	existing	Luekk
+DEEP_002t3	N	unconditional effect or token	existing	Me'sho
+DEEP_014	N	unconditional effect or token	existing	Quick Pick
+DEEP_023	N	unconditional effect or token	existing	Hidden Gem
+WW_090	N	unconditional effect or token	existing	Giant Tumbleweed!!!
+WW_090t	N	unconditional effect or token	existing	Tumbleweed
+WW_331	N	unconditional effect or token	existing	Miracle Salesman
+WW_332	N	unconditional effect or token	existing	Snake Oil Seller
+WW_331t	N	unconditional effect or token	existing	Snake Oil
+WW_336	N	unconditional effect or token	existing	Prismatic Beam
+WW_366	N	unconditional effect or token	existing	Living Horizon
+WW_382	N	unconditional effect or token	existing	Walking Mountain
+WW_342	N	unconditional effect or token	existing	Lawful Longarm
+WW_342e	N	unconditional effect or token	existing	Law Abiding
+WW_344	N	unconditional effect or token	existing	Hi Ho Silverwing
+WW_351	N	unconditional effect or token	existing	Cattle Rustler
+WW_351e	N	unconditional effect or token	existing	Rustled
+DEEP_005	N	unconditional effect or token	existing	Obsidian Revenant
+DEEP_000	N	unconditional effect, passive cost or secret	existing	Summoning Ward
+DEEP_004	N	unconditional effect, passive cost or secret	existing	Mantle Shaper
+WW_422	N	unconditional effect, passive cost or secret	existing	Azerite Vein
+WW_424	N	unconditional effect, passive cost or secret	existing	Overflow Surger
+WW_025	N	unconditional effect, passive cost or secret	existing	Azerite Giant
+WW_026	N	unconditional effect, passive cost or secret	existing	Skarr, the Catastrophe
+WW_427	N	unconditional effect, passive cost or secret	existing	Sunset Volley
+WW_430	N	unconditional effect, passive cost or secret	existing	Tae'thelan Bloodwatcher
+WW_430e	N	unconditional effect, passive cost or secret	existing	Reliquary Findings
+WW_422e	N	unconditional effect, passive cost or secret	existing	Fractured
+WW_422e2	N	unconditional effect, passive cost or secret	existing	Fractured
+WW_429	N	unconditional effect, passive cost or secret	existing	Mes'Adune the Fractured
+DEEP_034	G	conditional Battlecry	existing	Shale Spider
+WW_024	G	conditional Battlecry	existing	Living Prairie
+WW_024t	N	unconditional effect or enchantment	existing	Startled Cow
+DEEP_035	N	unconditional effect or enchantment	existing	Iridescent Gyreworm
+WW_397	N	unconditional effect or enchantment	existing	Dang-Blasted Elemental
+WW_423	N	unconditional effect or enchantment	existing	Saloon Brewmaster
+WW_423e	N	unconditional effect or enchantment	existing	Order Up!
+WW_433	G	conditional Battlecry	existing	Linedance Partner
+WW_435	N	unconditional effect or enchantment	existing	Bunny Stomper
+WW_435e	N	unconditional effect or enchantment	existing	Stomping
+WW_440	N	unconditional effect or enchantment	existing	Thunderbringer
+WW_901	G	conditional Battlecry	existing	Greedy Partner
+WW_906	G	conditional Battlecry	existing	Rowdy Partner
+WW_027	N	unconditional effect or enchantment	existing	Trusty Companion
+WW_027e	N	unconditional effect or enchantment	existing	Sidekick's Sidearm
+WW_080	N	unconditional effect or enchantment	existing	Amphibious Elixir
+WW_326	G	conditional Overload	existing	Minecart Cruiser
+WW_327	N	unconditional effect or enchantment	existing	Cactus Cutter
+WW_327e	N	unconditional effect or enchantment	existing	Cactus Cutter
+WW_327e2	N	unconditional effect or enchantment	existing	Cactus Cutter
+DEEP_032	N	unconditional effect or enchantment	existing	Soulfreeze
+WW_092	N	unconditional effect or enchantment	existing	Fracking
+WW_383	N	unconditional effect or enchantment	existing	Dryscale Deputy
+WW_383e	N	unconditional effect or enchantment	existing	Dryscale Deputy
+WW_399	N	unconditional effect or enchantment	existing	High Noon Duelist
+WW_010	G	conditional Battlecry	existing	Doctor Holli'dae
+WW_010hexfrog	N	unconditional effects or tokens	existing	Frog
+WW_010t	N	unconditional effects or tokens	existing	Staff of the Nine Frogs
+DEEP_037	G	conditional Battlecry	existing	Maruut Stonebinder
+WW_300	N	unconditional effects or tokens	existing	Trapdoor Spider
+WW_359	G	conditional Battlecry	existing	Sheriff Barrelbrim
+WW_359t	N	unconditional effects or tokens	existing	Badlands Jail
+WW_418	N	unconditional effects or tokens	existing	Ogre-Gang Outlaw
+WW_419	N	unconditional effects or tokens	existing	Ogre-Gang Rider
+WW_419e	N	unconditional effects or tokens	existing	It's All Ogre
+WW_420	N	unconditional effects or tokens	existing	Ogre-Gang Ace
+WW_421	N	unconditional effects or tokens	existing	Kingpin Pud
+WW_431	N	unconditional effects or tokens	existing	Gattlesnake
+WW_431e	N	unconditional effects or tokens	existing	Loaded Bullet
+WW_428	G	conditional Battlecry	existing	Eroded Sediment
+WW_333	N	unconditional hand reaction or enchantment	existing	Howdyfin
+WW_379	N	unconditional hand reaction or enchantment	existing	Flint Firearm
+WW_379e	N	unconditional hand reaction or enchantment	existing	Flint Firearm

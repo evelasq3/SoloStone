@@ -46,12 +46,13 @@ namespace SabberStoneCore.Actions
 				}
 
                 bool completedDiscover = c.Choice.HistoryDiscoverId != 0;
+                bool deferredHandDiscover = completedDiscover && c.Choice.ChoiceAction == ChoiceAction.HAND;
 				g.Facts.Discover(c.Choice, choice);
 				IPlayable playable = g.IdEntityDic[choice];
 				g.Facts.AdmitDefinition(playable.Card);
                 bool gifted = DarkGifts.IsGiftChoice(c.Choice);
                 DarkGifts.ApplyChosen(c.Choice, playable);
-                if (completedDiscover) DiscoverRealRules.Completed(c.Choice, choice);
+                if (completedDiscover && !deferredHandDiscover) DiscoverRealRules.Completed(c.Choice, choice);
 
 				g.Log(LogLevel.INFO, BlockType.ACTION, "ChoicePick", !g.Logging? "":$"{c.Name} Picks {playable.Card.Name} as choice!");
 
@@ -96,8 +97,22 @@ namespace SabberStoneCore.Actions
                         }
 						if (RemoveFromZone(c, playable))
 						{
-							AddHandPhase.Invoke(c, playable);
-                            if (gifted) DarkGifts.ResolveSweetDreams(playable);
+                            // Keep Shatter parents intact until Discover completion listeners apply discounts;
+                            // advance Discover Quest only after Shatter drains so its reward cannot burn a split half.
+                            bool advanceQuestAfterShatter = false;
+                            using (c.HandZone.DeferCardStateEntry())
+                            {
+                                AddHandPhase.Invoke(c, playable);
+                                if (gifted) DarkGifts.ResolveSweetDreams(playable);
+                                if (deferredHandDiscover)
+                                {
+                                    AutoPlayRules.CaptureDiscover(c.Choice, choice);
+                                    DiscoverRealRules.NotifyCompletionListeners(c, playable);
+                                    advanceQuestAfterShatter = true;
+                                    deferredHandDiscover = false;
+                                }
+                            }
+                            if (advanceQuestAfterShatter) AutoPlayRules.AdvanceDiscoverQuest(c);
 						}
 						//if (RemoveFromZone(c, playable))
 						//{
@@ -277,6 +292,11 @@ namespace SabberStoneCore.Actions
 					default:
 						throw new NotImplementedException();
 				}
+
+                if (deferredHandDiscover)
+                {
+                    DiscoverRealRules.Completed(c.Choice, choice);
+                }
 
 				//if (c.Choice.EnchantmentCard != null)
 				//	AddEnchantmentBlock.Invoke(c, c.Choice.EnchantmentCard, g.IdEntityDic[c.Choice.SourceId], playable, 0, 0, 0);

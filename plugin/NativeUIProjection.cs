@@ -318,7 +318,8 @@ internal static class NativeUIProjection
     // entry for each id. Cards outside it exist natively only once owned (from the collection packet) and only in the
     // owned version, so they never list as missing and CanUpgradeCardToGolden answers NotUpgradable.
     internal static List<string> NativeCollectiblePool(IEnumerable<string> craftable, IEnumerable<LocalCardCount> owned = null) => Supported.Concat(CosmeticHeroPool)
-        .Concat(LocalDecks.ClassicCards.Value.Select(card => card.Id)).Concat(LocalDecks.WildCards.Value.Select(card => card.Id)).Concat((craftable ?? Enumerable.Empty<string>()).Where(id => !LocalDecks.HiddenClassicCard(id))).Concat(OwnedGrantOnlyIds(owned))
+        .Concat(LocalDecks.ClassicCards.Value.Select(card => card.Id)).Concat(LocalDecks.WildCards.Value.Select(card => card.Id))
+        .Concat(LocalDecks.FreeLegacyIds).Concat((craftable ?? Enumerable.Empty<string>()).Where(id => !LocalDecks.HiddenClassicCard(id))).Concat(OwnedGrantOnlyIds(owned))
         .Distinct(StringComparer.Ordinal).OrderBy(id => id).ToList();
     private static bool AdmittedGrantOnly(string id) => LocalWelcomeGift.HistoricalCardIds.Contains(id)
         && LocalProfile.KnownLedgerCard(id) && LocalCardCatalog.InActiveMeta(SabberStoneCore.Model.Cards.FromId(id));
@@ -327,7 +328,7 @@ internal static class NativeUIProjection
     // Deck-slot collectibility: native EvaluateSlot checks it before ownership, so narrowing it turns missing cards
     // (blue ghosts) into invalid ones. Keep the historical predicate and only add owned admitted grants.
     internal static bool IsNativeCollectible(string id, LocalProfile profile) =>
-        LocalDecks.IsLegalClassicCard(id) || LocalDecks.IsAdmittedWildCard(id) || Supported.Contains(id) || LocalDecks.TestStandardCardIds.Contains(id) || CosmeticHeroPool.Contains(id)
+        LocalDecks.IsLegalClassicCard(id) || LocalDecks.IsAdmittedWildCard(id) || LocalDecks.IsFreeLegacyCard(id) || Supported.Contains(id) || LocalDecks.TestStandardCardIds.Contains(id) || CosmeticHeroPool.Contains(id)
         || (AdmittedGrantOnly(id) && profile.TotalOwnedCount(id) > 0);
     internal static readonly HashSet<string> Supported = new HashSet<string>(LocalEconomy.Catalog.Select(c => c.Id)
 #if STANDARD_PROOF
@@ -347,6 +348,8 @@ internal static class NativeUIProjection
         .Concat(LocalCardCatalog.CardStateGeneratedIds.Select(SabberStoneCore.Model.Cards.FromId))
         .Concat(LocalCardCatalog.SupplementalGeneratedIds.Select(SabberStoneCore.Model.Cards.FromId).Where(card => card != null))
         .Concat(LocalCardCatalog.LegacyGeneratedPublicIds.Select(SabberStoneCore.Model.Cards.FromId).Where(card => card != null))
+        .Append(SabberStoneCore.Model.Cards.FromId("EX1_323"))
+        .Where(card => card != null)
         .GroupBy(card => card.Id, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
     private static readonly HashSet<SabberStoneCore.Enums.GameTag> DefinitionTags = new HashSet<SabberStoneCore.Enums.GameTag> {
         SabberStoneCore.Enums.GameTag.COLLECTIBLE, SabberStoneCore.Enums.GameTag.CLASS,
@@ -384,6 +387,26 @@ internal static class NativeUIProjection
 #if STANDARD_PROOF
     internal static bool UseOriginalProofDefinition(string id) => StandardProofNative.CollectibleIds.Contains(id);
 #endif
+    // Retail 37.0 stores EX1_323 as a Hero card while SoloStone's engine plays the legacy 9-mana 3/15 minion (VAN_EX1_323).
+    // CORE_EX1_323 remains the modern Core Hero card everywhere.
+    internal static string LegacyPresentationId(string cardId) =>
+        cardId == "EX1_323" ? "VAN_EX1_323" : cardId;
+    internal static string PackPresentationId(string packType, string cardId) =>
+        packType != FairPackRules.Classic ? LegacyPresentationId(cardId) : cardId;
+    internal static string ReceiptCardIdFromPresentation(string packType, string presentedId) =>
+        packType != FairPackRules.Classic && presentedId == "VAN_EX1_323" ? "EX1_323" : presentedId;
+    internal static string[] NormalizedBatchReceipt(string packType, IEnumerable<(string CardId, int Premium)> presented, int packs) =>
+        BatchReceipt(presented.Select(card => LocalPackCard.ReceiptKey(
+            ReceiptCardIdFromPresentation(packType, card.CardId), card.Premium)).ToArray(), packs);
+    internal static bool TryGetLegacyDisplayText(bool active, string cardId, Func<string, string> defaultVariant, out string text)
+    {
+        text = null;
+        if (!active || cardId != "EX1_323" || defaultVariant == null) return false;
+        var card = SabberStoneCore.Model.Cards.FromId(cardId);
+        if (card == null || string.IsNullOrEmpty(card.Text)) return false;
+        text = defaultVariant(card.Text);
+        return !string.IsNullOrEmpty(text);
+    }
     internal static bool SupportsPreview(string id) => id != null && PreviewCards.ContainsKey(id);
     internal static bool TryGetDefinitionTag(bool definitionContext, bool definitionsLoaded,
         bool canonicalDefinition, string id, int nativeTag, out int value)
@@ -395,6 +418,7 @@ internal static class NativeUIProjection
 #if ENGINE_SOURCE
         if ((nativeTag == 2352 || nativeTag == 2353) && card.Type != SabberStoneCore.Enums.CardType.LOCATION) return false;
 #endif
+        if (engineTag == SabberStoneCore.Enums.GameTag.ARMOR && card.Id == "EX1_323") { value = 0; return true; }
         if (!DefinitionTags.Contains(engineTag) && !IsModernQuestDefinitionTag(card, engineTag)) return false;
         if (engineTag == SabberStoneCore.Enums.GameTag.HEALTH && card.Type == SabberStoneCore.Enums.CardType.WEAPON)
             engineTag = SabberStoneCore.Enums.GameTag.DURABILITY;
@@ -409,6 +433,7 @@ internal static class NativeUIProjection
 #if ENGINE_SOURCE
         if ((nativeTag == 2352 || nativeTag == 2353) && card.Type != SabberStoneCore.Enums.CardType.LOCATION) return false;
 #endif
+        if (engineTag == SabberStoneCore.Enums.GameTag.ARMOR && card.Id == "EX1_323") { value = 0; return true; }
         if (!DefinitionTags.Contains(engineTag) && !FlattenedDbfTags.Contains(engineTag)
             && !IsModernQuestDefinitionTag(card, engineTag)) return false;
         if (engineTag == SabberStoneCore.Enums.GameTag.HEALTH && card.Type == SabberStoneCore.Enums.CardType.WEAPON)

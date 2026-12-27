@@ -1,0 +1,98 @@
+id	class	reason	inventory	name
+TTN_042	N	Forge is a separate paid hand action, not a conditional play effect	existing	Cyclopian Crusher
+TTN_042t	N	Forge is a separate paid hand action, not a conditional play effect	existing	Cyclopian Crusher
+TTN_060t	N	fixed crafted weapon body or component choice	existing	Runic Shortsword
+TTN_060t1	N	fixed crafted weapon body or component choice	existing	Runic Axe
+TTN_060t10	N	fixed crafted weapon body or component choice	existing	Genius of Mimiron
+TTN_060t10t	N	fixed crafted weapon body or component choice	existing	Genius of Mimiron
+TTN_060t10t1	N	fixed crafted weapon body or component choice	existing	Genius of Mimiron
+TTN_060t12	N	fixed crafted weapon body or component choice	existing	Pain of Jotun
+TTN_060t12t	N	fixed crafted weapon body or component choice	existing	Pain of Jotun
+TTN_060t12t1	N	fixed crafted weapon body or component choice	existing	Pain of Jotun
+TTN_060t13	N	fixed crafted weapon body or component choice	existing	Wisdom of Freya
+TTN_060t13t	N	fixed crafted weapon body or component choice	existing	Wisdom of Freya
+TTN_060t13t1	N	fixed crafted weapon body or component choice	existing	Wisdom of Freya
+TTN_060t2	N	fixed crafted weapon body or component choice	existing	Runic Greatmace
+TTN_060t3	N	fixed crafted weapon body or component choice	existing	Deceit of Loken
+TTN_060t4	N	fixed crafted weapon body or component choice	existing	Hope of Sif
+TTN_060t5	N	fixed crafted weapon body or component choice	existing	Storm of Thorim
+TTN_060t6	N	fixed crafted weapon body or component choice	existing	Flame of Odyn
+TTN_060t7	N	fixed crafted weapon body or component choice	existing	Chill of Hodir
+TTN_060t7t	N	fixed crafted weapon body or component choice	existing	Chill of Hodir
+TTN_060t7t1	N	fixed crafted weapon body or component choice	existing	Chill of Hodir
+TTN_060t8	N	fixed crafted weapon body or component choice	existing	Light of Tyr
+TTN_060t8t	N	fixed crafted weapon body or component choice	existing	Light of Tyr
+TTN_060t8t1	N	fixed crafted weapon body or component choice	existing	Light of Tyr
+TTN_060t9	N	fixed crafted weapon body or component choice	existing	Spark of Ra-den
+TTN_075	N	Titan body and ability actor; not conditional hand play	existing	Norgannon
+TTN_075t	N	Titan body and ability actor; not conditional hand play	existing	Progenitor's Power
+TTN_075t2	N	Titan body and ability actor; not conditional hand play	existing	Ancient Knowledge
+TTN_075t3	N	Titan body and ability actor; not conditional hand play	existing	Unlimited Potential
+TTN_092	N	Titan card or ability actor; no conditional hand play effect	existing	Aggramar, the Avenger
+TTN_092e	N	Titan card or ability actor; no conditional hand play effect	existing	Scouring
+TTN_092e2	N	Titan card or ability actor; no conditional hand play effect	existing	Commanding
+TTN_092e2t	N	Titan card or ability actor; no conditional hand play effect	existing	Vry'kul Enforcer
+TTN_092e3	N	Titan card or ability actor; no conditional hand play effect	existing	Swiftness
+TTN_092t	N	Titan card or ability actor; no conditional hand play effect	existing	Taeshalach
+TTN_092t1	N	Titan card or ability actor; no conditional hand play effect	existing	Maintain Order
+TTN_092t2	N	Titan card or ability actor; no conditional hand play effect	existing	Commanding Presence
+TTN_092t3	N	Titan card or ability actor; no conditional hand play effect	existing	Swift Slash
+TTN_415	N	Titan card or ability actor; no conditional hand play effect	existing	Khaz'goroth
+TTN_415e	N	Titan card or ability actor; no conditional hand play effect	existing	Heat Treatment
+TTN_415t	N	Titan card or ability actor; no conditional hand play effect	existing	Titanforge
+TTN_415t2	N	Titan card or ability actor; no conditional hand play effect	existing	Tempering
+TTN_415t3	N	Titan card or ability actor; no conditional hand play effect	existing	Heart of Flame
+TTN_429	N	Titan body and ability actor; not conditional hand play	existing	Aman'Thul
+TTN_429t	N	Titan body and ability actor; not conditional hand play	existing	Shape the Stars
+TTN_429t2	N	Titan body and ability actor; not conditional hand play	existing	Strike from History
+TTN_429t3	N	Titan body and ability actor; not conditional hand play	existing	Vision of Heroes
+TTN_717	N	Algalon and private hero power choice, not conditional hand play	existing	Algalon the Observer
+TTN_717t	N	Algalon and private hero power choice, not conditional hand play	existing	Algalon's Vision
+TTN_717t2	N	Algalon and private hero power choice, not conditional hand play	existing	Keep on Top!
+TTN_717t3	N	Algalon and private hero power choice, not conditional hand play	existing	Put on Bottom!
+TTN_719	N	unconditional Sparkbot generation	existing	From the Scrapheap
+TTN_719t	N	Magnetic is a placement action, not a conditional hand play effect	existing	Sparkbot
+TTN_719t1	N	Magnetic is a placement action, not a conditional hand play effect	existing	Sparkbot
+TTN_719t2	N	Magnetic is a placement action, not a conditional hand play effect	existing	Sparkbot
+TTN_719t3	N	Magnetic is a placement action, not a conditional hand play effect	existing	Sparkbot
+TTN_719t4	N	Magnetic is a placement action, not a conditional hand play effect	existing	Sparkbot
+TTN_719t5	N	Magnetic is a placement action, not a conditional hand play effect	existing	Sparkbot
+TTN_719t6	N	Magnetic is a placement action, not a conditional hand play effect	existing	Sparkbot
+TTN_719t7	N	Magnetic is a placement action, not a conditional hand play effect	existing	Sparkbot
+TTN_721	N	Titan card or ability actor; no conditional hand play effect	existing	V-07-TR-0N Prime
+TTN_721t	N	Titan card or ability actor; no conditional hand play effect	existing	Attach the Cannons!
+TTN_721t1	N	Titan card or ability actor; no conditional hand play effect	existing	Full Power!
+TTN_721t2	N	Titan card or ability actor; no conditional hand play effect	existing	Maximize Defenses!
+TTN_737	N	Titan body and ability actor; not conditional hand play	existing	The Primus
+TTN_737t	N	Titan body and ability actor; not conditional hand play	existing	Runes of Blood
+TTN_737t1	N	Titan body and ability actor; not conditional hand play	existing	Runes of the Unholy
+TTN_737t3	N	Titan body and ability actor; not conditional hand play	existing	Runes of Frost
+TTN_751	G	owner has performed a Forge action this game	existing	Ignis, the Eternal Flame
+TTN_800	N	Titan body and ability actor; not conditional hand play	existing	Golganneth, the Thunderer
+TTN_800t	N	Titan body and ability actor; not conditional hand play	existing	Roaring Oceans
+TTN_800t2	N	Titan body and ability actor; not conditional hand play	existing	Lord of Skies
+TTN_800t3	N	Titan body and ability actor; not conditional hand play	existing	Shargahn's Wrath
+TTN_858	N	Titan body and ability actor; not conditional hand play	existing	Amitus, the Peacekeeper
+TTN_858t1	N	Titan body and ability actor; not conditional hand play	existing	Reinforced
+TTN_858t2	N	Titan body and ability actor; not conditional hand play	existing	Empowered
+TTN_858t3	N	Titan body and ability actor; not conditional hand play	existing	Pacified
+TTN_862	N	Titan body and ability actor; not conditional hand play	existing	Argus, the Emerald Star
+TTN_862t1	N	Titan body and ability actor; not conditional hand play	existing	Crystal Carving
+TTN_862t2	N	Titan body and ability actor; not conditional hand play	existing	Show of Force
+TTN_862t3	N	Titan body and ability actor; not conditional hand play	existing	Argunite Army
+TTN_903	N	Titan card or ability actor; no conditional hand play effect	existing	Eonar, the Life-Binder
+TTN_903t	N	Titan card or ability actor; no conditional hand play effect	existing	Spontaneous Growth
+TTN_903t2	N	Titan card or ability actor; no conditional hand play effect	existing	Bountiful Harvest
+TTN_903t3	N	Titan card or ability actor; no conditional hand play effect	existing	Flourish
+TTN_903t4	N	Titan card or ability actor; no conditional hand play effect	existing	Timeless Ancient
+TTN_960	N	Titan body and ability actor; not conditional hand play	existing	Sargeras, the Destroyer
+TTN_960t	N	Titan body and ability actor; not conditional hand play	existing	The Twisting Nether
+TTN_960t2	N	Titan body and ability actor; not conditional hand play	existing	To the Void!
+TTN_960t3	N	Titan body and ability actor; not conditional hand play	existing	Inferno!
+TTN_960t4	N	Titan body and ability actor; not conditional hand play	existing	Legion Invasion!
+TTN_960t4e	N	Titan body and ability actor; not conditional hand play	existing	Fel Fueled
+TTN_960t6	N	Titan body and ability actor; not conditional hand play	existing	Felblaze Imp
+YOG_516	N	Titan body and ability actor; not conditional hand play	existing	Yogg-Saron, Unleashed
+YOG_516t	N	Titan body and ability actor; not conditional hand play	existing	Reign of Chaos
+YOG_516t2	N	Titan body and ability actor; not conditional hand play	existing	Induce Insanity
+YOG_516t3	N	Titan body and ability actor; not conditional hand play	existing	Tentacle Swarm

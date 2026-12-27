@@ -190,12 +190,23 @@ internal static partial class MonsterHuntHeroesProof
         var offers = DiscoverOffers(game);
         Check(offers.Length == 3 && offers.All(c => c.Card.Type == CardType.SPELL && c.Card.Class == CardClass.MAGE),
             "Primalist offers Toki three eligible spells to cast");
-        var chosen = offers[0];
+        // Future Wild sets can shift offers[0] onto a board wipe (e.g. CFM_065), so pick the first offer that leaves GILA_907 intact.
+        int assistantId = owner.BoardZone.Single(m => m.Card.Id == "GILA_907").Id;
+        var chosen = offers.FirstOrDefault(offer =>
+        {
+            var probe = game.CloneExact(history: true);
+            PickDiscover(probe, offer.Id);
+            var probeAssistant = probe.Player1.BoardZone.SingleOrDefault(m => m.Id == assistantId);
+            return probeAssistant != null && probeAssistant.AttackDamage == 2
+                && probe.Player1.BoardZone.Count(m => m.Card.Id == "GILA_907") == 1;
+        });
+        Check(chosen != null,
+            "at least one Primalist offer leaves Clockwork Assistant intact at 2 Attack: " + string.Join(", ", offers.Select(c => c.Card.Id)));
         PickDiscover(game, chosen.Id);
-        Check(chosen.Zone != owner.HandZone && offers.Skip(1).All(c => c.Zone != owner.HandZone) &&
+        Check(chosen.Zone != owner.HandZone && offers.Where(c => c.Id != chosen.Id).All(c => c.Zone != owner.HandZone) &&
             game.HistoryFacts.Query.Casts().Any(f => f.EntityId == chosen.Id && f.Outcome == HistoryCastOutcome.Started),
             "the picked spell is cast directly and no offer enters hand");
-        Check(owner.BoardZone.Single(m => m.Card.Id == "GILA_907").AttackDamage == 2,
+        Check(owner.BoardZone.Single(m => m.Id == assistantId).AttackDamage == 2,
             "the Primalist's automatic cast triggers Clockwork Assistant exactly once");
         Console.WriteLine("PASS M7 mechanic UNG_088: class-filtered spell choice and one automatic cast");
     }

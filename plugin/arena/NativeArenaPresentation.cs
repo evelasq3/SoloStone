@@ -134,9 +134,9 @@ internal static partial class NativeArena
     private static System.Collections.IEnumerator SkipFtue(ArenaLandingPageManager landing)
     {
         var options = Options.Get();
-        options.SetBool(Option.HAS_SEEN_FORGE, true);
-        options.SetBool(Option.HAS_SEEN_FORGE_REVAMP, true);
-        options.SetBool(Option.HAS_SEEN_FORGE_REVAMP_UNDERGROUND, true);
+        options.SetBool(ClientEnum.Named<Option>(nameof(Option.HAS_SEEN_FORGE)), true);
+        options.SetBool(ClientEnum.Named<Option>(nameof(Option.HAS_SEEN_FORGE_REVAMP)), true);
+        options.SetBool(ClientEnum.Named<Option>(nameof(Option.HAS_SEEN_FORGE_REVAMP_UNDERGROUND)), true);
         yield return null;
         AccessTools.Field(typeof(ArenaLandingPageManager), "m_FTUECoroutine").SetValue(landing, null);
     }

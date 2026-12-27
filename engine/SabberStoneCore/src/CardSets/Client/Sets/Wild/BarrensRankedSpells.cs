@@ -203,7 +203,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
             if (game.History) game.PowerHistory.SelectTargets(new IPlayable[] { chosen });
 
             var drawn = Generic.Draw(controller, chosen);
-            if (drawn != null && drawn.Zone == controller.HandZone)
+            if (drawn is Minion && drawn.Card.IsRace(Race.BEAST) && drawn.Zone == controller.HandZone)
                 Generic.AddEnchantmentBlock(game, Cards.FromId(enchantId), (IPlayable)source, drawn);
         }
 

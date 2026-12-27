@@ -78,6 +78,223 @@ plugin that drive it) adapts work from OpenHS Server, a Hearthstone server proje
 SoloStone contributors adapted the encounter scripts and run data to SoloStone's offline rules engine, run saves
 and encounter handling; the adaptations are licensed like the rest of our own files (see section 1).
 
+The Great Dark Beyond (SPACE, set 1935) Starship engine mechanics and card scripts in
+engine/SabberStoneCore/src/Actions/StarshipRules.cs,
+engine/SabberStoneCore/src/Tasks/PlayerTasks/LaunchStarshipTask.cs, and
+engine/SabberStoneCore/src/CardSets/Client/Sets/Wild/StarshipsCards.cs were written natively for SoloStone
+with reference to OpenHS Server:
+
+  Project:     https://github.com/Renovice/OpenHS-Server
+  Copyright:   Renovice and OpenHS Server contributors
+  Licence:     GNU Affero General Public License version 3 (or later). The licence text is in LICENSE.
+  Taken from:  commit 0907834, specifically:
+               Server/src/HsServer.Rules/src/Actions/Starship.cs
+               Server/src/HsServer.Rules/src/Tasks/PlayerTasks/StarshipLaunchTask.cs
+               Server/src/HsServer.Rules/src/CardSets/HsServer/SpaceCardsGenHs.cs
+               Server/src/HsServer.Rules/src/CardSets/HsServer/SpaceCardsGenHs2.cs
+               Server/src/HsServer.Rules/src/CardSets/HsServer/SpaceCardsGenHs3.cs
+               Server/src/HsServer.Rules/src/CardSets/HsServer/SpaceCardsGenHs4.cs
+               Server/src/HsServer.Rules/src/CardSets/HsServer/SpaceCardsGenHs5.cs
+
+SoloStone contributors implemented Starship piece storage via uncapped PayloadRules, immutable launch history
+via StarshipLaunchedFact, native SpellburstRules integration, DecisionBattlecryTask protocols, and fresh
+plugin wiring. Files inside engine/ are licensed under AGPL-3.0.
+
+The Great Dark Beyond (non-Starship GDB_*) card scripts in
+engine/SabberStoneCore/src/CardSets/Client/Sets/Wild/GreatDarkBeyond/ reference OpenHS Server card logic.
+
+  Project:     https://github.com/Renovice/OpenHS-Server
+  Copyright:   Renovice and OpenHS Server contributors
+  Licence:     GNU Affero General Public License version 3 (or later). The licence text is in LICENSE.
+  Taken from:  commit 0907834, specifically:
+               Server/src/HsServer.Rules/src/CardSets/HsServer/CorpseCardsGenHs.cs
+               Server/src/HsServer.Rules/src/CardSets/HsServer/SpaceCardsGenHs.cs
+               Server/src/HsServer.Rules/src/CardSets/HsServer/SpaceCardsGenHs2.cs
+               Server/src/HsServer.Rules/src/CardSets/HsServer/SpaceCardsGenHs3.cs
+               Server/src/HsServer.Rules/src/CardSets/HsServer/SpaceCardsGenHs4.cs
+               Server/src/HsServer.Rules/src/CardSets/HsServer/SpaceCardsGenHs5.cs
+
+SoloStone contributors implemented these cards natively on SoloStone's engine APIs (BoardZone.Interactable,
+OfflineCardPools, CostRules, DormantRules, AuraSpellRules, SpellburstRules, DecisionBattlecryTask, DecisionSpellTask,
+and PayloadRules). Files inside engine/ are licensed under AGPL-3.0.
+
+Whizbang's Workshop and Dr. Boom's Incredible Inventions card scripts in
+engine/SabberStoneCore/src/CardSets/Client/Sets/Wild/Whizbang/ reference OpenHS Server card logic.
+
+  Project:     https://github.com/Renovice/OpenHS-Server
+  Copyright:   Renovice and OpenHS Server contributors
+  Licence:     GNU Affero General Public License version 3 (or later). The licence text is in LICENSE.
+  Taken from:  commit 0907834547dacf083204319e119675be99b1d7cb (2026-11-21), specifically:
+               Server/src/HsServer.Rules/src/CardSets/HsServer/WhizbangCardsGenHs.cs
+               Server/src/HsServer.Rules/src/CardSets/HsServer/WhizbangCardsGenHs2.cs
+               Server/src/HsServer.Rules/src/CardSets/HsServer/WhizbangCardsGenHs3.cs
+               Server/src/HsServer.Rules/src/CardSets/HsServer/WhizbangCardsGenHs4.cs
+               Server/src/HsServer.Rules/src/CardSets/HsServer/CorpseCardsGenHs.cs
+
+SoloStone contributors adapted these card scripts to native SoloStone APIs (BoardZone.Interactable,
+MiniaturizeRules, ShudderblockRules, DecisionBattlecryTask, DecisionSpellTask, AuraSpellRules, DormantRules,
+TemporaryRules, PayloadRules, LocationRules, and HistoryFacts). Files inside engine/ are licensed under AGPL-3.0.
+
+Wild expansion foundation helpers in engine/SabberStoneCore/src/Actions/ (PoweredAim.cs, StayInHandRules.cs,
+KeptCostTransform.cs, SecretRules.cs) adapt small SoloStone-idiomatic helpers from ChronoClash.
+
+  Project:     ChronoClash (AGPL-3.0-or-later; its LICENSE-ADDITIONAL-PERMISSION.md explicitly excludes engine/)
+  Taken from:  commit 461a3e62fc7313a93ee8e4473415864e7073bdec (2026-12-23), specifically:
+               engine/SabberStoneCore/src/Actions/PoweredAim.cs
+               engine/SabberStoneCore/src/Actions/StayInHandRules.cs
+               engine/SabberStoneCore/src/Actions/KeptCostTransform.cs
+               engine/SabberStoneCore/src/Actions/SecretRules.cs
+
+SoloStone contributors adapted these helpers to native SoloStone APIs (PoweredUp.IsMet, Generic.AddHandPhaseAt,
+Generic.ChangeEntityBlock, and non-serialized Game.FiringSecrets). Files inside engine/ are licensed under AGPL-3.0.
+
+The Heroes of StarCraft mini-set non-Starship cards in engine/SabberStoneCore/src/CardSets/Client/Sets/Wild/StarcraftNonStarshipCards.cs
+used OpenHS Server (AGPL-3.0-or-later) as an engine/ rules reference only, adapted natively to SoloStone APIs:
+
+  Project:     https://github.com/Renovice/OpenHS-Server
+  Taken from:  commit 0907834 (HsServer/SpaceCardsGenHs2.cs, HsServer/SpaceCardsGenHs3.cs,
+               HsServer/SpaceCardsGenHs4.cs, HsServer/SpaceCardsGenHs5.cs).
+
+Festival of Legends and Audiopocalypse card scripts and rules helpers in engine/SabberStoneCore/src/
+(Actions/FinaleRules.cs, Actions/OverhealRules.cs, Actions/FestivalHandRules.cs, and
+CardSets/Client/Sets/Wild/Festival/) reference OpenHS Server for card mechanics and edge cases.
+
+  Project:     https://github.com/Renovice/OpenHS-Server
+  Copyright:   Renovice and OpenHS Server contributors
+  Licence:     GNU Affero General Public License version 3 (or later). The licence text is in LICENSE.
+  Taken from:  commit 0907834547dacf083204319e119675be99b1d7cb, specifically:
+               Server/src/HsServer.Rules/src/Actions/Festival.cs
+               Server/src/HsServer.Rules/src/CardSets/HsServer/FestivalCardsGenHs.cs
+               Server/src/HsServer.Rules/src/CardSets/HsServer/FestivalCardsGenHs2.cs
+               Server/src/HsServer.Rules/src/CardSets/HsServer/FestivalCardsGenHs3.cs
+               Server/src/HsServer.Rules/src/CardSets/HsServer/CorpseCardsGenHs.cs
+               Server/src/HsServer.Rules/src/CardSets/HsServer/LocationsCardsGenHs.cs
+
+SoloStone contributors implemented these mechanics natively on SoloStone engine APIs (FinaleRules, OverhealRules,
+FestivalHandRules, BoardZone.Interactable, DecisionBattlecryTask, DecisionSpellTask, LocationRules, PayloadRules,
+CostRules, PoweredUp/PoweredAim, HistoryFacts). Files inside engine/ are licensed under AGPL-3.0.
+
+Perils in Paradise + The Traveling Travel Agency (ISLAND_VACATION, set 1905) Wild card scripts in
+engine/SabberStoneCore/src/CardSets/Client/Sets/Wild/Paradise/ adapt engine-only card rule references from
+OpenHS Server.
+
+  Project:     https://github.com/Renovice/OpenHS-Server
+  Copyright:   Renovice and OpenHS Server contributors
+  Licence:     GNU Affero General Public License version 3 (or later). The licence text is in LICENSE.
+  Taken from:  commit 0907834547dacf083204319e119675be99b1d7cb (2026-12-24), specifically:
+               Server/src/HsServer.Rules/src/Actions/Paradise.cs
+               Server/src/HsServer.Rules/src/Actions/WildWest.cs
+               Server/src/HsServer.Rules/src/CardSets/HsServer/IslandCardsGenHs.cs
+               Server/src/HsServer.Rules/src/CardSets/HsServer/IslandCardsGenHs2.cs
+               Server/src/HsServer.Rules/src/CardSets/HsServer/IslandCardsGenHs3.cs
+               Server/src/HsServer.Rules/src/CardSets/HsServer/IslandCardsGenHs4.cs
+               Server/src/HsServer.Rules/src/CardSets/HsServer/IslandCardsGenHs5.cs
+               Server/src/HsServer.Rules/src/CardSets/HsServer/CorpseCardsGenHs.cs
+               Server/src/HsServer.Rules/src/CardSets/HsServer/WildPoolCardsGen.cs
+
+SoloStone contributors adapted these card scripts to native SoloStone APIs (BoardZone.Interactable,
+LocationRules, StayInHandRules, CombatRules, PayloadRules, DecisionBattlecryTask, DecisionSpellTask,
+and WildEffectHooks.OnAuraUpdate). Files inside engine/ are licensed under AGPL-3.0.
+
+Caverns of Time (WONDERS, set 1898) card scripts in engine/SabberStoneCore/src/CardSets/Client/Sets/Wild/
+(WondersCards.cs, WondersReprints.cs) reference OpenHS-Server commit 0907834 (AGPL-3.0, engine/ reference only):
+  HsServer/WondersCardsGenHs2.cs, HsServer/WondersCardsGenHs3.cs, HsServer/WondersCardsGenHs4.cs,
+  HsServer/WondersCardsGenHs5.cs, HsServer/HeroCardsGenHs.cs.
+All implementations were written natively against SoloStone's engine APIs. Files inside engine/ are AGPL-3.0.
+
+Forged in the Barrens + Wailing Caverns card implementations in engine/SabberStoneCore/src/CardSets/Client/Sets/Wild/Barrens/
+reference rule logic from OpenHS-Server (AGPL-3.0):
+
+  Project:     https://github.com/Renovice/OpenHS-Server
+  Taken from:  commit 0907834, specifically:
+               HsServer/BarrensCardsGenHs.cs
+               HsServer/CurrentCoreCardsGen.cs
+
+SoloStone contributors wrote native SoloStone engine implementations using FrenzyRules, SigilRules, DormantRules,
+PayloadRules, CostRules, BoardZone.Interactable, and DecisionBattlecryTask/DecisionSpellTask. Files inside engine/
+are licensed under AGPL-3.0.
+
+Voyage to the Sunken City and Throne of the Tides card scripts in
+engine/SabberStoneCore/src/CardSets/Client/Sets/Wild/SunkenCity/ consult OpenHS-Server as a rules reference.
+
+  Project:     https://github.com/Renovice/OpenHS-Server
+  Copyright:   Renovice and OpenHS Server contributors
+  Licence:     GNU Affero General Public License version 3 (or later).
+  Taken from:  commit 0907834, specifically:
+               HsServer/SunkenCityCardsGenHs.cs
+               HsServer/SunkenCityCardsGenHs2.cs
+               HsServer/SunkenCityCardsGenHs3.cs
+
+SoloStone contributors implemented these card scripts natively against SoloStone's HistoryFacts, DredgeRules, ColossalRules,
+DormantRules, TaughtSpellRules, TemporaryRules, CostRules, PoweredUp, and PoweredAim APIs. Files inside engine/ are licensed under AGPL-3.0.
+
+Fractured in Alterac Valley + Onyxia's Lair (engine/SabberStoneCore/src/CardSets/Client/Sets/Wild/Alterac/) references:
+  - OpenHS-Server (AGPL-3.0-or-later), commit 0907834:
+      Server/src/HsServer.Rules/src/CardSets/HsServer/AlteracCardsGenHs.cs
+      Server/src/HsServer.Rules/src/CardSets/HsServer/HeroCardsGenHs.cs
+      Server/src/HsServer.Rules/src/CardSets/HsServer/WildPoolCardsGen.cs
+      Server/src/HsServer.Rules/src/CardSets/HsServer/UldumCardsGenHs.cs
+  - ChronoClash (AGPL-3.0-or-later), commit 461a3e62fc:
+      Client/Sets/CORE/CoreBoomkin.cs
+      Client/Sets/CORE/HunterRogue/CoreHunterRogueCards.cs
+      Client/Sets/ALTERAC_VALLEY/ScaleOfOnyxia.cs
+
+All Alterac Valley / Onyxia's Lair implementations were written natively for SoloStone's engine APIs (HonorableKillRules,
+ObjectiveRules, HeroSwapRules, BoardZone.Interactable, DecisionBattlecryTask/DecisionSpellTask, HistoryFacts). Files
+inside engine/ are licensed under AGPL-3.0.
+
+
+
+
+
+
+United in Stormwind and Deadmines card scripts in engine/SabberStoneCore/src/CardSets/Client/Sets/Wild/Stormwind/
+reference card-rule behavior from OpenHS Server and ChronoClash.
+
+  Project:     https://github.com/Renovice/OpenHS-Server
+  Copyright:   Renovice and OpenHS Server contributors
+  Licence:     GNU Affero General Public License version 3 (or later). The licence text is in LICENSE.
+  Taken from:  commit 0907834, specifically:
+               HsServer/StormwindCardsGenHs.cs
+               HsServer/QuestlinesCardsGenHs.cs
+               HsServer/CoreRotationsCardsGenHs.cs
+               HsServer/CurrentCoreCardsGen.cs
+               HsServer/WildPoolCardsGen.cs
+
+  Project:     ChronoClash (AGPL-3.0-or-later with LICENSE-ADDITIONAL-PERMISSION.md)
+  Taken from:  commit 461a3e62fc7313a93ee8e4473415864e7073bdec (2026-12-24), specifically:
+               Client/Sets/REMIX_KIT/RemixEighthOdds.cs
+               Client/Sets/STORMWIND/RemixStormwindDeeds.cs
+
+SoloStone contributors implemented all United in Stormwind and Deadmines card modules natively on SoloStone's
+QuestRules, TradeRules, DormantRules, SigilRules, RepeatRules, CombatRules, SpellDamageRules, PlayLockRules,
+and DecisionBattlecryTask/DecisionSpellTask infrastructure. Files inside engine/ are licensed under AGPL-3.0.
+
+Murder at Castle Nathria + Maw and Disorder (REVENDRETH, set 1691) native Wild card scripts in
+engine/SabberStoneCore/src/CardSets/Client/Sets/Wild/Nathria/ and Infuse support in
+engine/SabberStoneCore/src/Actions/InfuseRules.cs consulted:
+
+  Project:     https://github.com/Renovice/OpenHS-Server (AGPL-3.0-or-later)
+  Taken from:  commit 0907834, specifically:
+               Server/src/HsServer.Rules/src/CardSets/HsServer/NathriaCardsGenHs.cs
+               Server/src/HsServer.Rules/src/CardSets/HsServer/NathriaClassCardsGenHs.cs
+               Server/src/HsServer.Rules/src/CardSets/HsServer/LocationsCardsGenHs.cs
+
+  Project:     ChronoClash (AGPL-3.0-or-later for engine/)
+  Taken from:  commit 461a3e62fc7313a93ee8e4473415864e7073bdec (2026-12-23), specifically:
+               engine/SabberStoneCore/src/CardSets/Client/Sets/NATHRIA/RemixNathria.cs
+               engine/SabberStoneCore/src/CardSets/Client/Sets/NATHRIA/RemixNathriaDeeds.cs
+               engine/SabberStoneCore/src/CardSets/Client/Sets/NATHRIA/RemixNathriaRest.cs
+               engine/SabberStoneCore/src/CardSets/Client/Sets/NATHRIA/RemixNathriaSkipped.cs
+
+SoloStone contributors wrote these card scripts natively against SoloStone's engine rules (BoardZone.Interactable,
+InfuseRules, LocationRules, DormantRules, SwapRules, SecretRules, PlayLockRules, PayloadRules, LichKingGuessRules,
+and DecisionBattlecryTask/DecisionSpellTask). Files inside engine/ are licensed under AGPL-3.0.
+
+`WON_091` (Totally Totems), `CS2_058` (Strength Totem), and `CS2_058e` (Strength of Earth) reference the retail
+summon order and `REQ_NUM_MINION_SLOTS` behavior documented in OpenHS Server `WondersCardsGenHs5.cs`
+(commit 0907834, AGPL-3.0).
+
 Inherited notices inside the engine:
   - engine/SabberStoneCore/src/Config/DeckSerializer.cs comes from HearthDb (https://github.com/HearthSim/HearthDb),
     MIT licence, Copyright (c) 2016 HearthSim. The licence text is in that file's header; the same wording is in

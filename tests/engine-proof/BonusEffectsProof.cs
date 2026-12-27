@@ -6,6 +6,7 @@ using SabberStoneCore.Enums;
 using SabberStoneCore.Kettle;
 using SabberStoneCore.Model;
 using SabberStoneCore.Model.Entities;
+using SabberStoneCore.Tasks.PlayerTasks;
 using static Core2026Proof;
 
 internal static class BonusEffectsProof
@@ -37,8 +38,47 @@ internal static class BonusEffectsProof
         Unpinned_PairReplacement();
         Unpinned_DeathRemovesGrantActors();
         BonusCopyRegressionProof.Run();
+        SparkbotMagnetic();
         Console.WriteLine("PASS Bonus Effects facility: eight, Rush, uniform draws, saturation, spent regrant, theft, pair replacement, wire, clone/snapshot/copy, Silence/bounce");
     }
+    private static void SparkbotMagnetic()
+    {
+        var variants = new[] { "TTN_719t", "TTN_719t1", "TTN_719t2", "TTN_719t3",
+            "TTN_719t4", "TTN_719t5", "TTN_719t6", "TTN_719t7" };
+        var tags = new[] { GameTag.DIVINE_SHIELD, GameTag.TAUNT, GameTag.RUSH, GameTag.WINDFURY,
+            GameTag.POISONOUS, BonusEffects.Elusive, GameTag.REBORN, GameTag.LIFESTEAL };
+        for (int i = 0; i < variants.Length; i++)
+        foreach (bool full in new[] { false, true })
+        {
+            var g = NewGame(); var p = g.CurrentPlayer; p.BaseMana = 10;
+            // Starving Buzzard does not test Mech summons; Knife Juggler does.
+            Summon(p, "NEW1_019");
+            var host = Summon(p, "GVG_082");
+            if (full) while (!p.BoardZone.IsFull) Summon(p, "CS2_182");
+            var part = (Minion)Add(p, variants[i]);
+            int count = p.BoardZone.Count, heroDamage = p.Opponent.Hero.Damage, attack = host.AttackDamage, health = host.BaseHealth;
+            Core2026Proof.Check(g.Process(PlayCardTask.Any(p,part,zonePosition:host.ZonePosition)), "Sparkbot Magnetic accepted");
+            Core2026Proof.Check(p.BoardZone.Count == count && part.Zone == p.SetasideZone && p.Opponent.Hero.Damage == heroDamage
+                && host.AttackDamage == attack + 1 && host.BaseHealth == health + 1 && Active(host,tags[i]),
+                "Sparkbot attaches without summon, with stats and keyword");
+            Core2026Proof.Check(host.AppliedEnchantments.Any(e => e.Card.Id == variants[i].Replace("TTN_719t", "TTN_719e")
+                && e.ScriptTag1 == 1 && e.ScriptTag2 == 1), "native Sparkbot attachment actor");
+            foreach (var next in new[] { g.CloneExact(history:false), Game.LoadSnapshot(g.SaveSnapshot()) })
+            {
+                var loaded = (Minion)next.IdEntityDic[host.Id];
+                Core2026Proof.Check(loaded.AttackDamage == attack + 1 && loaded.BaseHealth == health + 1 && Active(loaded,tags[i]),
+                    "Sparkbot keyword and stats survive clone/snapshot");
+                loaded.Silence();
+                Core2026Proof.Check(loaded.AttackDamage == attack && loaded.BaseHealth == health && !Active(loaded,tags[i]),
+                    "Sparkbot stats and keyword removed by silence");
+            }
+        }
+        var sourceGame = NewGame(); var owner = sourceGame.CurrentPlayer; owner.BaseMana = 10;
+        var spell = Add(owner, "TTN_719");
+        Core2026Proof.Check(sourceGame.Process(PlayCardTask.Any(owner, spell)), "From the Scrapheap accepted");
+        Core2026Proof.Check(owner.HandZone.Count(c => variants.Contains(c.Card.Id)) == 3, "From the Scrapheap generates three Sparkbots");
+    }
+
     private static void Unpinned_DeathRemovesGrantActors()
     {
         var g = NewGame(false); var p = g.Player1; var m = Summon(p, "CS2_182");

@@ -73,9 +73,20 @@ namespace SabberStoneCore.Model.Entities
 
         internal ReadOnlySpan<IPlayable> Entries => _list;
 
-        // Raw slot access (null = absent) for scans that would otherwise copy Values.
-        internal int Capacity => _list.Length;
-        internal IPlayable At(int id) => _list[id];
+        /// <summary>Number of addressable slots, including absent IDs.</summary>
+        public int Capacity => _list.Length;
+        /// <summary>Returns the actor at an in-range slot, or null if the slot is empty.</summary>
+        public IPlayable At(int id) => _list[id];
+
+        internal int UsedLength
+        {
+            get
+            {
+                int length = _list.Length;
+                while (length > 0 && _list[length - 1] == null) length--;
+                return length;
+            }
+        }
 
 		public ReadOnlySpan<IPlayable> GetSpan()
 		{

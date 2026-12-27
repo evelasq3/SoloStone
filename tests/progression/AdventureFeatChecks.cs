@@ -490,17 +490,23 @@ internal static class AdventureFeatChecks
                 && reloaded.PackInventory.Where(p => p.PackType == "WILD").Sum(p => p.Count) == 2,
                 "Reloading upgraded save does not double-grant legacy consumables");
         }
-        // A released V31 save already went through this upgrade; an unreleased V31 Rewards Track save did not.
+        // Only the V31 track preview missed the original adventure feat grants.
+        foreach (int version in new[] { 31, 32 })
         foreach (bool preview in new[] { false, true })
         {
-            string v31Path = Path.Combine(root, preview ? "v31-track-preview.xml" : "v31-released.xml");
-            legacy.Version = 31;
+            string label = "v" + version + (preview ? "-track-preview" : "-released");
+            string path = Path.Combine(root, label + ".xml");
+            legacy.Version = version;
             legacy.RewardTrack = preview ? new LocalRewardTrack() : null;
-            Write(v31Path, legacy);
-            using var upgraded = new LocalProfile(v31Path);
-            Check(upgraded.StoredGoldBalance == (preview ? 350 : 0) && upgraded.DustBalance == (preview ? 400 : 0),
-                preview ? "a V31 Rewards Track preview receives the legacy feat consumables once"
-                    : "V31->V32 upgrade does not grant the legacy feat consumables again");
+            Write(path, legacy);
+            bool pay = version == 31 && preview;
+            for (int opening = 1; opening <= 2; opening++)
+            {
+                using var upgraded = new LocalProfile(path);
+                Check(upgraded.StoredGoldBalance == (pay ? 350 : 0) && upgraded.DustBalance == (pay ? 400 : 0)
+                    && upgraded.UnopenedPacks == (pay ? 8 : 0),
+                    label + " legacy feat consumables on opening " + opening);
+            }
         }
         legacy.RewardTrack = null;
 

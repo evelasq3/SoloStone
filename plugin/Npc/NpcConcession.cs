@@ -378,7 +378,7 @@ public static class NpcConcession
     private static bool CanAttackNextTurn(Minion minion, int attack, int health) =>
         !minion.Untouchable && minion[GameTag.UNTOUCHABLE] == 0 && minion[GameTag.DORMANT] == 0
         && !minion.IsFrozen && !minion.CantAttack && minion[GameTag.CANT_ATTACK] == 0
-        && attack > 0 && health > 0 && !minion.ToBeDestroyed && !OldGodRules.BlocksAttack(minion);
+        && attack > 0 && health > 0 && !minion.ToBeDestroyed && !OldGodRules.BlocksAttack(minion) && !TitanRules.BlocksAttack(minion);
 
     private static bool CanHitHero(Minion minion) => minion[GameTag.CANNOT_ATTACK_HEROES] == 0;
     private static int AttackCount(Minion minion) => minion[GameTag.MEGA_WINDFURY] > 0 ? 4 : minion.HasWindfury ? 2 : 1;

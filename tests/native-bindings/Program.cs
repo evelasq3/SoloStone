@@ -932,9 +932,29 @@ foreach (string option in new[] { "HAS_SEEN_MULLIGAN", "HAS_SEEN_THE_COIN", "HAS
 if (TryEnumValue(gameMetadata, "ServerOptionFlag", "HAS_REMOVED_CARD_FROM_DECK") is not null
     && TryEnumValue(gameMetadata, "ServerOptionFlag", "HAS_REMOVED_CARD_FROM_DECK") != 68)
     failures.Add("ServerOptionFlag::HAS_REMOVED_CARD_FROM_DECK is no longer flag 68: re-check the remove-card tip persistence");
-foreach (string option in new[] { "HAS_SEEN_FORGE", "HAS_SEEN_FORGE_REVAMP", "HAS_SEEN_FORGE_REVAMP_UNDERGROUND" })
-    if (TryEnumValue(gameMetadata, "Option", option) == null)
-        failures.Add("Option::" + option + " missing (Arena first-visit slides are suppressed through it)");
+// #779: Option numbers differ between the client lines, so the plugin looks each option up by name (ClientEnum.Named).
+var pluginStrings = UserStrings(pluginMetadata);
+foreach (string option in new[] { "GFX_WIDTH", "GFX_HEIGHT", "GFX_TARGET_FRAME_RATE", "LAST_CUSTOM_DECK_CHOSEN", "FORMAT_TYPE",
+    "SPECTATOR_OPEN_JOIN", "HAS_DISABLED_PREMIUMS_THIS_DRAFT", "HAS_SEEN_FORGE", "HAS_SEEN_FORGE_REVAMP", "HAS_SEEN_FORGE_REVAMP_UNDERGROUND" })
+{
+    if (TryEnumValue(gameMetadata, "Option", option) == null) failures.Add("Option::" + option + " missing from the client");
+    if (!pluginStrings.Contains(option)) failures.Add("Option::" + option + " is not looked up by name in the built plugin");
+}
+foreach (var method in pluginMetadata.MethodDefinitions.Select(pluginMetadata.GetMethodDefinition).Where(method => method.RelativeVirtualAddress != 0))
+{
+    int lookups = 0;
+    foreach (var (op, target) in Instructions(plugin, method))
+    {
+        if (op != OpCodes.Call && op != OpCodes.Callvirt) continue;
+        if (GivesOption(pluginMetadata, target, pairSignatures)) lookups++;
+        else if (TakesOption(pluginMetadata, target, pairSignatures) && --lookups < 0)
+        {
+            failures.Add(pluginMetadata.GetString(pluginMetadata.GetTypeDefinition(method.GetDeclaringType()).Name) + "."
+                + pluginMetadata.GetString(method.Name) + " passes the client an Option number baked in at build time; use ClientEnum.Named");
+            break;
+        }
+    }
+}
 var finalizer = Method(pluginMetadata, "NativeUIProbe", "FinishLocalReorder");
 var finalizerSignature = finalizer.DecodeSignature(signatures, (object)null);
 var finalizerParameters = Parameters(pluginMetadata, finalizer);
@@ -2383,6 +2403,25 @@ static FieldDefinitionHandle FieldHandle(MetadataReader reader, string typeName,
 {
     return reader.TypeDefinitions.Select(reader.GetTypeDefinition).Where(t => reader.GetString(t.Name) == typeName)
         .SelectMany(type => type.GetFields()).Single(field => reader.GetString(reader.GetFieldDefinition(field).Name) == fieldName);
+}
+// A plugin call that returns an Option: ClientEnum.Named<Option>, or a plugin member that wraps it.
+static bool GivesOption(MetadataReader reader, EntityHandle call, TypeNames signatures) => call.Kind switch {
+    HandleKind.MethodSpecification => reader.GetMethodSpecification((MethodSpecificationHandle)call) is var generic
+        && generic.Method.Kind == HandleKind.MethodDefinition
+        && reader.GetString(reader.GetMethodDefinition((MethodDefinitionHandle)generic.Method).Name) == "Named"
+        && generic.DecodeSignature(signatures, (object)null).SequenceEqual(new[] { "Option" }),
+    HandleKind.MethodDefinition => reader.GetMethodDefinition((MethodDefinitionHandle)call).DecodeSignature(signatures, (object)null).ReturnType == "Option",
+    _ => false
+};
+// A client call that takes an Option: a parameter of that type, or an entry of a map keyed by it.
+static bool TakesOption(MetadataReader reader, EntityHandle call, TypeNames signatures)
+{
+    if (call.Kind == HandleKind.MethodSpecification) call = reader.GetMethodSpecification((MethodSpecificationHandle)call).Method;
+    if (call.Kind != HandleKind.MemberReference) return false;
+    var member = reader.GetMemberReference((MemberReferenceHandle)call);
+    var parameters = member.DecodeMethodSignature(signatures, (object)null).ParameterTypes;
+    return parameters.Contains("Option") || parameters.Contains("!0") && member.Parent.Kind == HandleKind.TypeSpecification
+        && signatures.GetTypeFromSpecification(reader, null, (TypeSpecificationHandle)member.Parent, 0).Contains("<Option,");
 }
 static HashSet<string> UserStrings(MetadataReader reader)
 {

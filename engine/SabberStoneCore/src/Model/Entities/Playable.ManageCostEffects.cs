@@ -112,6 +112,7 @@ namespace SabberStoneCore.Model.Entities
 			public void ActivateAdaptiveEffect(AdaptiveCostEffect adaptiveCostEffect)
 			{
 				_adaptiveCostEffect = adaptiveCostEffect;
+				_toBeUpdated = true;
 			}
 
 			/// <summary>
@@ -128,6 +129,7 @@ namespace SabberStoneCore.Model.Entities
 			public void DeactivateAdaptiveEffect()
 			{
 				_adaptiveCostEffect = null;
+				_toBeUpdated = true;
 			}
 
 			/// <summary>

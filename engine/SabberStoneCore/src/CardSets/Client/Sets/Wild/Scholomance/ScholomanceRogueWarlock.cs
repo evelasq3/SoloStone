@@ -148,7 +148,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
                 {
                     PowerTask = new CustomTask((g, c, s, t, stack) =>
                     {
-                        if (DestroySoulFragment(c))
+                        if (DestroySoulFragment(c, s))
                             new AddEnchantmentTask("SCH_343e", EntityType.SOURCE).Process(g, c, s, t, stack);
                     })
                 };
@@ -170,7 +170,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
                 {
                     PowerTask = new CustomTask((g, c, s, t, stack) =>
                     {
-                        if (DestroySoulFragment(c))
+                        if (DestroySoulFragment(c, s))
                             new DamageTask(3, EntityType.TARGET, spellDmg: true).Process(g, c, s, t, stack);
                     })
                 };
@@ -217,12 +217,12 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
         }
 
         // Destroy a random Soul Fragment in the controller's deck; false when there is none.
-        internal static bool DestroySoulFragment(Controller c)
+        internal static bool DestroySoulFragment(Controller c, IEntity source = null)
         {
             var fragments = c.DeckZone.Where(p => p.Card.IsSameCardAs(Cards.FromId(SoulFragment))).ToArray();
             if (fragments.Length == 0) return false;
             var fragment = fragments[c.Game.Random.Next(fragments.Length)];
-            c.GraveyardZone.Add(c.DeckZone.Remove(fragment));
+            DrawReplacementRules.DestroyOffboardCard(fragment, source);
             return true;
         }
 

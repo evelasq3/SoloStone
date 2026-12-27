@@ -74,6 +74,35 @@ public static class SearchMemoryTests
             Check(GoldenPublicKey.For(line.State) == key && line.Holds, "rebuilt clone equals the scored child: " + action);
         }
     }
+
+    public static void TestResolveAllocatesZeroBytesForLegalLists()
+    {
+        var legal = Wide().CurrentPlayer.Options();
+        var action = BotAction.From(legal.Last());
+        var one = new[] { legal.Last() };
+        var many = legal.ToArray();
+        long Allocated(IReadOnlyList<SabberStoneCore.Tasks.PlayerTasks.PlayerTask> tasks)
+        {
+            _ = action.Resolve(tasks);
+            long start = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 32; i++) _ = action.Resolve(tasks);
+            return GC.GetAllocatedBytesForCurrentThread() - start;
+        }
+        Check(many.Length > 10 && ReferenceEquals(action.Resolve(many), one[0]), "resolve fixture needs many legal tasks");
+        long singleBytes = Allocated(one), arrayBytes = Allocated(many), listBytes = Allocated(legal);
+        Check(singleBytes == 0 && arrayBytes == 0 && listBytes == 0,
+            $"Resolve allocated {singleBytes} bytes for a single task, {arrayBytes} for an array and {listBytes} for a list");
+    }
+
+    public static void TestUnchangedDeckKnowledgeIsShared()
+    {
+        var root = View(Wide());
+        var parent = root.Facts.OwnDeckKnowledge;
+        var attack = root.Actions.First(a => a.Type == SabberStoneCore.Tasks.PlayerTasks.PlayerTaskType.MINION_ATTACK);
+        var child = root.Apply(attack);
+        Check(parent.Count > 0 && ReferenceEquals(child.Facts.OwnDeckKnowledge, parent),
+            "an attack with no draw should share the immutable deck knowledge");
+    }
     // Fix Wo's offers to Ancestral Healing: expanding the real Past pool must not remove this cap regression.
     private static Game FreeSpellLoop()
     {

@@ -22,6 +22,51 @@ public static class ResistanceTests
         var spent = new TurnLine { Survival = .99, Resistance = 10000, FaceDamage = 100, UnusedResources = -1 };
         Check(TurnLine.Rank(new[] { loss, spent }).First() == spent, "unused resources ignored");
     }
+    // A lost Shaman cast Rockbiter Weapon on a minion that could not attack.
+    public static void TestLostTurnKeepsTemporaryAttackItCannotUse()
+    {
+        foreach (bool usable in new[] { false, true }) {
+            var game = Fixture(CardClass.SHAMAN); game.Player1.Hero.Damage = 29; game.Player1.UsedMana = 8;
+            game.Player1.Hero.HeroPower.IsExhausted = true;
+            Board(game, false, "CS2_182", true).HasTaunt = !usable;
+            Board(game, true, "CS2_182", usable);
+            var buff = Entity.FromCard(game.Player1, Cards.FromId("CS2_045"), zone: game.Player1.HandZone);
+            var plan = PlanLost(game);
+            Check(plan.Candidates.All(c => c.Value < -998000), "fixture premise: every line loses");
+            Check(plan.Line.Any(a => a.Source == buff.Id) == usable, (usable ? "usable" : "unusable") + " Rockbiter: "
+                + string.Join(";", plan.Line) + " of " + string.Join(", ", plan.Candidates.Select(c => c.Key + "=" + c.Value)));
+        }
+    }
+    // A lost bot cast Conceal with no minion in play. With one it still may.
+    public static void TestLostTurnKeepsASpellThatDoesNothing()
+    {
+        foreach (bool minion in new[] { false, true }) {
+            var game = Fixture(CardClass.ROGUE, CardClass.PALADIN); game.Player1.Hero.Damage = 29; game.Player1.UsedMana = 8;
+            game.Player1.Hero.HeroPower.IsExhausted = true;
+            for (int i = 0; i < 3; i++) Board(game, false, "CS2_182", true);
+            if (minion) Board(game, true, "CS2_182");
+            var conceal = Entity.FromCard(game.Player1, Cards.FromId("EX1_128"), zone: game.Player1.HandZone);
+            var plan = PlanLost(game);
+            Check(plan.Candidates.All(c => c.Value < -998000), "fixture premise: every line loses");
+            Check(plan.Line.Any(a => a.Source == conceal.Id) == minion, (minion ? "with" : "without") + " a minion: " + string.Join(";", plan.Line));
+        }
+    }
+    public static void TestOnlyASpellWithoutAnyEffectChangesNothing()
+    {
+        // Conceal without a minion, a Sigil that waits for the next turn, and a buff for minions in the deck.
+        foreach (var (id, nothing) in new[] { ("EX1_128", true), ("CATA_528", false), ("DRG_315", false) }) {
+            var game = Fixture(CardClass.ROGUE, CardClass.PALADIN);
+            Entity.FromCard(game.Player1, Cards.FromId("CS2_182"), zone: game.Player1.DeckZone);
+            var spell = Entity.FromCard(game.Player1, Cards.FromId(id), zone: game.Player1.HandZone);
+            var state = View(game);
+            Check(DeckPlanEvaluator.ChangesNothing(state, state.OrderedActions.First(a => a.Source == spell.Id)) == nothing, id);
+        }
+    }
+    private static PlannedTurn PlanLost(Game game)
+    {
+        var job = TurnPlanner.Job(View(game), NpcCatalog.All[0], DeckPlans.DragonWarrior, 71, 10000);
+        Run(job); return job.Result;
+    }
     public static void TestTerminalRepliesRetainSurvivalAndResistance()
     {
         var game = Fixture(); game.Player1.Hero.Damage = 29;
@@ -89,5 +134,19 @@ public static class ResistanceTests
         Check(result.Action.Type == PlayerTaskType.MINION_ATTACK && result.Stop == "Clock" && result.FallbackReason == null,
             "clock cut ignored best in-progress beam");
         Check(job.IsDone && pilot.RemainingLethalNodes == lethalLeft, "clock cut ran extra lethal search");
+    }
+    // A lost turn played Azure Drake last, so the drawn card could not be used.
+    public static void TestLostTurnDrawsFirstOnExactTie()
+    {
+        var game = Fixture(); game.Player1.Hero.Damage = 29;
+        Board(game, false, "CS2_182", true); Board(game, false, "CS2_182", true); Board(game, false, "CS2_182", true);
+        var body = Entity.FromCard(game.Player1, Cards.FromId("CS2_182"), zone: game.Player1.HandZone);
+        var draw = Entity.FromCard(game.Player1, Cards.FromId("EX1_284"), zone: game.Player1.HandZone);
+        var job = TurnPlanner.Job(View(game), NpcCatalog.All[0], DeckPlans.DragonWarrior, 71, 10000); Run(job);
+        var plan = job.Result;
+        string text = string.Join(";", plan.Line) + " of " + string.Join(", ", plan.Candidates.Select(c => c.Key + "=" + c.Value));
+        Check(plan.Candidates.All(c => c.Value < -998000), "fixture premise: every line loses: " + text);
+        Check(plan.Line.Any(a => a.Source == body.Id), "fixture premise: the other card is played too: " + text);
+        Check(plan.Line[0].Source == draw.Id, "draw first: " + text);
     }
 }

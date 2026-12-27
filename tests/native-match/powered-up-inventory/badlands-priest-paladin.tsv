@@ -1,0 +1,39 @@
+id	class	reason	inventory	name
+DEEP_024	G	Quickdraw	existing	Glowstone Gyreworm
+DEEP_024t	N	unconditional play, triggered effect or static token	existing	Glowstone Gyreworm
+DEEP_025	N	unconditional play, triggered effect or static token	existing	Shattered Reflections
+DEEP_026	N	unconditional play, triggered effect or static token	existing	Pendant of Earth
+WW_051	N	unconditional play, triggered effect or static token	existing	Showdown!
+WW_051t	N	unconditional play, triggered effect or static token	existing	Outlaw
+WW_052	N	unconditional play, triggered effect or static token	existing	Swarm of Lightbugs
+WW_052t	N	unconditional play, triggered effect or static token	existing	Lightbug
+WW_052t2	N	unconditional play, triggered effect or static token	existing	Bottled Lightbugs
+WW_053	N	unconditional play, triggered effect or static token	existing	Tram Heist
+WW_335	N	unconditional play, triggered effect or static token	existing	Holy Cowboy
+WW_335e	N	unconditional play, triggered effect or static token	existing	Holy Cowboy
+WW_337	G	deck started without duplicates	existing	Spirit of the Badlands
+WW_337e	N	unconditional play, triggered effect or static token	existing	Mirage
+WW_337t	N	unconditional play, triggered effect or static token	existing	Mirage
+WW_341	N	unconditional play, triggered effect or static token	existing	Deputization Aura
+WW_341e	N	unconditional play, triggered effect or static token	existing	My Favorite Deputy
+WW_345	N	unconditional play, triggered effect or static token	existing	The Badlands Bandits
+WW_345t1	N	unconditional play, triggered effect or static token	existing	Crusty
+WW_345t2	N	unconditional play, triggered effect or static token	existing	Rusty
+WW_345t3	N	unconditional play, triggered effect or static token	existing	Sandy Red
+WW_345t4	N	unconditional play, triggered effect or static token	existing	Pearly
+WW_345t5	N	unconditional play, triggered effect or static token	existing	Surly
+WW_345t6	N	unconditional play, triggered effect or static token	existing	Dusty
+WW_345t7	N	unconditional play, triggered effect or static token	existing	Moe
+WW_345t8	N	unconditional play, triggered effect or static token	existing	Burly
+WW_381	N	unconditional play, triggered effect or static token	existing	Injured Hauler
+WW_384	G	Quickdraw	existing	Benevolent Banker
+WW_387	N	unconditional play, triggered effect or static token	existing	Thirsty Drifter
+WW_392	G	deck started without duplicates	existing	Elise, Badlands Savior
+WW_392e	N	unconditional play, triggered effect or static token	existing	Honorary Outlaw
+WW_393	N	unconditional play, triggered effect or static token	existing	Invasive Shadeleaf
+WW_393t	N	unconditional play, triggered effect or static token	existing	Bottled Shadeleaf
+WW_394	N	unconditional play, triggered effect or static token	existing	Pip the Potent
+WW_395	N	unconditional play, triggered effect or static token	existing	Holy Springwater
+WW_395t	N	unconditional play, triggered effect or static token	existing	Bottled Springwater
+WW_600	N	unconditional play, triggered effect or static token	existing	Posse Possession
+WW_600e	N	unconditional play, triggered effect or static token	existing	Possessed, Y'all

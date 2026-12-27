@@ -278,9 +278,9 @@ internal static class ScholomanceNeutralAProof
         var t1 = token.Player1;
         int tokenHand = t1.HandZone.Count;
         Play(t1, "SCH_199t");
-        Check(t1.HandZone.Count == tokenHand + 1, "the token's Battlecry adds a card to the hand");
-        Check(System.Numerics.BitOperations.PopCount((uint)OfflineCardPools.PrintedClassMask(t1.HandZone.Last().Card)) == 2,
-            "the token's added card is Dual-Class too");
+        Check(t1.HandZone.Count == tokenHand, "SCH_199t has no Battlecry and does not add a card to hand");
+        var summoned = t1.BoardZone.FirstOrDefault(m => m.Card.Id == "SCH_199t");
+        Check(summoned != null && summoned.HasDivineShield, "SCH_199t has Divine Shield on board");
     }
 
     private static void TransferStudentVariant()

@@ -141,6 +141,20 @@ namespace SabberStoneCore.Actions
 				return true;
 			};
 
+        /// <summary>Cross-controller bounce. If the destination is full, leave the original board entity untouched.</summary>
+        internal static bool ReturnToOtherHand(Controller receiver, Minion minion, IEntity source)
+        {
+            var owner = minion.Controller;
+            if (owner == receiver || minion.Zone != owner.BoardZone || receiver.HandZone.IsFull
+                || CoopRules.IsTrackedBoss(receiver.Game, minion)) return false;
+            DarkGifts.RemoveForBackwardMove(minion, Zone.PLAY, Zone.HAND);
+            if (!RemoveFromZone(owner, minion)) return false;
+            minion.Reset();
+            using var transfer = receiver.Game.Facts.CardTransfer(minion, owner.Id, Zone.PLAY, source);
+            SwapRules.TransferController(minion, receiver);
+            return AddHandPhase(receiver, minion);
+        }
+
 		public static Func<Controller, IPlayable, bool> RemoveFromZone
 			=> delegate (Controller c, IPlayable playable)
 			{
@@ -330,7 +344,8 @@ namespace SabberStoneCore.Actions
                 alreadyHidden: alreadyHidden, shufflePrefab: shufflePrefab, shuffleSourceId: shuffleSourceId);
 
         internal static bool ShuffleIntoDeck(Controller c, IEntity sender, IPlayable playable, bool animateGenerated,
-            bool revealGenerated, bool alreadyHidden, string shufflePrefab = null, int? shuffleSourceId = null)
+            bool revealGenerated, bool alreadyHidden, string shufflePrefab = null, int? shuffleSourceId = null,
+            string shuffleEffectCard = null)
 			{
 				using var operation = c.Game.Facts.EnsureShuffle(sender?.Controller.Id ?? 0);
 				if (c.DeckZone.IsFull)
@@ -345,7 +360,8 @@ namespace SabberStoneCore.Actions
 				// don't activate powers when shuffling cards back into the deck
 				//c.DeckZone.Add(playable, c.DeckZone.Count == 0 ? -1 : Util.Random.Next(c.DeckZone.Count + 1));
 				c.DeckZone.AddAtRandomPosition(playable);
-				bool presented = c.Game.History && animateGenerated && c.Game.PowerHistory.GeneratedShuffle(playable, revealGenerated, shufflePrefab, shuffleSourceId);
+                PlagueRules.AfterShuffle(c,playable);
+				bool presented = c.Game.History && animateGenerated && c.Game.PowerHistory.GeneratedShuffle(playable, revealGenerated, shufflePrefab, shuffleSourceId, shuffleEffectCard);
 
 				if (sender is IPlayable p && c.Game.TriggerManager.HasShuffleIntoDeckTrigger)
 				{
@@ -457,7 +473,7 @@ namespace SabberStoneCore.Actions
             // Jailbird's retained discount needs its actor even without presentation history.
             // Escrow marker enchantments carry bookkeeping metadata (batch ids and restore order)
             // that must survive even when no power history is recorded.
-			if (g.History || spellPower || power.RetainEnchantmentActor || EscrowRules.RetainActor(enchantmentCard) || StatGainRules.RetainActor(enchantmentCard) || LifecycleRules.RetainActor(enchantmentCard) || BonusEffects.RetainActor(enchantmentCard) || CombatRules.RetainActor(enchantmentCard) || target.Card.Shatter != null || target.Card.HandProgress != null || target.Card.Id == "CATA_615" || target.Card.Id == "CATA_615t" || power.Aura != null || power.Trigger != null || power.DeathrattleTask != null || enchantmentCard.Modular || enchantmentCard[GameTag.IS_NIGHTMARE_BONUS] == 1 || enchantmentCard.Id == "JAIL_453e" || enchantmentCard.Id == "DINO_407e2")
+			if (g.History || spellPower || power.RetainEnchantmentActor || EscrowRules.RetainActor(enchantmentCard) || StatGainRules.RetainActor(enchantmentCard) || LifecycleRules.RetainActor(enchantmentCard) || BonusEffects.RetainActor(enchantmentCard) || CombatRules.RetainActor(enchantmentCard) || StarshipRules.RetainActor(enchantmentCard) || target.Card.Shatter != null || target.Card.HandProgress != null || target.Card.Id == "CATA_615" || target.Card.Id == "CATA_615t" || power.Aura != null || power.Trigger != null || power.DeathrattleTask != null || enchantmentCard.Modular || enchantmentCard[GameTag.IS_NIGHTMARE_BONUS] == 1 || enchantmentCard.Id == "JAIL_453e" || enchantmentCard.Id == "DINO_407e2")
 			{	// Create Enchantment instance Only when it is needed.
 				// As an owner entity for Auras, Triggers or Deathrattle tasks.
 				// We also maintain Modular (Magnetic) Enchantments for Kangor's Endless Army.
@@ -465,8 +481,11 @@ namespace SabberStoneCore.Actions
 					entityId > 0 && PayloadRules.UsesReferenceTag(enchantmentCard) ? entityId : 0);
                 costEnchantmentId = enchantment.Id;
 
-				power.Aura?.Activate(enchantment);
-				power.Trigger?.Activate(enchantment);
+				if (!(target is Minion ship && (ship.IsLaunchpad || (StarshipRules.RetainActor(enchantmentCard) && ship.Zone != ship.Controller.BoardZone))))
+				{
+					power.Aura?.Activate(enchantment);
+					power.Trigger?.Activate(enchantment);
+				}
 
 				if (power.Enchant?.RemoveWhenPlayed ?? false)
 					Enchant.RemoveWhenPlayedTrigger.Activate(enchantment);
@@ -483,7 +502,17 @@ namespace SabberStoneCore.Actions
 
 			DarkGifts.TrackKeywordGrants(target, enchantmentCard);
 			//	no indicator enchantment entities when History option is off
-			power.Enchant?.ActivateBoundTo(target, num1, num2, costEnchantmentId, enchantmentCard[GameTag.TAG_ONE_TURN_EFFECT] == 1);
+            if (BonusEffects.IsSparkbotAttachment(enchantmentCard) && num1 < 0)
+                BonusEffects.ActivateKeywordGrant(enchantmentCard, target);
+            else
+                power.Enchant?.ActivateBoundTo(target, num1, num2, costEnchantmentId, enchantmentCard[GameTag.TAG_ONE_TURN_EFFECT] == 1);
+            if (creator is HeroPower && target is Hero attackedHero && ReferenceEquals(attackedHero.Controller.Hero, attackedHero)
+                && power.Enchant != null && Array.Exists(power.Enchant.Effects, e => e.Tag == GameTag.ATK && e.Operator == EffectOperator.ADD && e.Value > 0))
+            {
+                int extraHeroPowerAttack = attackedHero.Controller[FestivalHandRules.HeroPowerExtraAttack];
+                if (extraHeroPowerAttack > 0)
+                    Effects.Attack_N(extraHeroPowerAttack).ApplyTo(attackedHero, power.Enchant.IsOneTurnEffect || enchantmentCard[GameTag.TAG_ONE_TURN_EFFECT] == 1);
+            }
             if (spellPower && g.History && previousSpellPower != target[GameTag.SPELLPOWER])
                 g.PowerHistory.Add(PowerHistoryBuilder.TagChange(target.Id, GameTag.SPELLPOWER, target[GameTag.SPELLPOWER]));
 		}
@@ -526,6 +555,8 @@ namespace SabberStoneCore.Actions
 				//	throw new InvalidOperationException($"{p} is not in Hand. ({p.Zone})");
 
                 OldGodRules.Reset(p);
+                TitanRules.Reset(p as Minion);
+                StarshipRules.ChangingDefinition(p as Minion, newCard);
                 PayloadRules.Clear(p);
                 SwapRules.ChangingDefinition(p);
                 if (p.Card.Shatter != null || newCard.Shatter != null) ShatterRules.ChangingDefinition(p, newCard);
@@ -544,7 +575,7 @@ namespace SabberStoneCore.Actions
 					// 12.0 Game Mechanics Update: Clear all applied enchantments when shifting
 					if (p.AppliedEnchantments != null)
 						for (int i = p.AppliedEnchantments.Count - 1; i >= 0; i--)
-							if (p.Zone is HandZone && (p.AppliedEnchantments[i].Card.Id == "GBL_999e" || p.AppliedEnchantments[i].Card.Id == "CATA_EVENT_001e")) continue;
+							if (p.Zone is HandZone && (p.AppliedEnchantments[i].Card.Id == "GBL_999e" || p.AppliedEnchantments[i].Card.Id == "CATA_EVENT_001e" || ShiftPreservedHandEnchantments.Includes(p.AppliedEnchantments[i].Card))) continue;
                             else
                             {
                                 // A transform consumes a control lease; the new body stays with its current controller (#520).
@@ -587,7 +618,8 @@ namespace SabberStoneCore.Actions
 				else if
 					(board != null && p is Minion)
 				{
-					board.Auras.ForEach(a => a.DeApply(p));
+					for (int i = board.Auras.Count - 1; i >= 0; i--)
+						board.Auras[i].DetachOnBoardTransform(p);
 
 					if (p.Card.Untouchable)
 					{
@@ -837,6 +869,7 @@ namespace SabberStoneCore.Actions
                 if (hand != null)
                 {
                     if (p.Card.HandProgress != null) HandProgressRules.OnHandEntry(p, p[HandProgressRules.Residence] == 0);
+                    if (InfuseRules.HasInfuse(p.Card)) InfuseRules.OnHandEntry(p, p[InfuseRules.Residence] == 0);
                     if (p.Card.Shatter != null) { p[ShatterRules.Residence]++; ShatterRules.AfterHandEntry(p); }
                     ShatterRules.StabilizeHand(c);
                     QuestRules.CombineHeldRewards(hand.Controller);
@@ -847,12 +880,22 @@ namespace SabberStoneCore.Actions
 				return p;
 			}
 
+        private static readonly CardDefinitionSet ShiftPreservedHandEnchantments = new CardDefinitionSet();
+        public static void DeclareShiftPreservedHandEnchantment(Card card) => ShiftPreservedHandEnchantments.Add(card);
+
+        private static readonly CardDefinitionSet OverloadSuppressorEnchantments = new CardDefinitionSet();
+        public static void DeclareOverloadSuppressorEnchantment(Card card) => OverloadSuppressorEnchantments.Add(card);
+
 		public static void OverloadBlock(Controller controller, IPlayable source, bool history)
 		{
-			if (!source.Card.HasOverload)
+			if (!source.Card.HasOverload || source.Card.IsOverloadExempt(source))
 				return;
 
 			if (source is Spell s && s.IsCountered)
+				return;
+
+			if (!OverloadSuppressorEnchantments.IsEmpty && controller.AppliedEnchantments != null
+				&& controller.AppliedEnchantments.Any(e => OverloadSuppressorEnchantments.Includes(e.Card)))
 				return;
 
 			if (history)

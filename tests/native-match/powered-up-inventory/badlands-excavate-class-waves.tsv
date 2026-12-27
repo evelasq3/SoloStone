@@ -1,0 +1,127 @@
+id	class	reason	inventory	name
+DEEP_001	N	unconditional play, keyword, triggered effect or token	existing	Mismatched Fossils
+DEEP_001e	N	unconditional play, keyword, triggered effect or token	existing	A "New" Species!
+DEEP_003	N	unconditional play, keyword, triggered effect or token	existing	Shimmer Shot
+DEEP_007	G	excavated twice	existing	Sir Finley, the Intrepid
+DEEP_009	N	unconditional play, keyword, triggered effect or token	existing	Digging Straight Down
+DEEP_010	G	spell cast previous turn	existing	Aftershocks
+DEEP_011	N	unconditional play, keyword, triggered effect or token	existing	Burning Heart
+DEEP_011e	N	unconditional play, keyword, triggered effect or token	existing	Heart of Fire
+DEEP_015	N	unconditional play, keyword, triggered effect or token	existing	Prosthetic Hand
+DEEP_015e	N	unconditional play, keyword, triggered effect or token	existing	Prosthetic Hand
+DEEP_016	N	unconditional play, keyword, triggered effect or token	existing	Quartzite Crusher
+DEEP_017	N	unconditional play, keyword, triggered effect or token	existing	Mining Casualties
+DEEP_017e	N	unconditional play, keyword, triggered effect or token	existing	Unfortunate Fate
+DEEP_018	N	unconditional play, keyword, triggered effect or token	existing	Shroomscavate
+DEEP_019	N	unconditional play, keyword, triggered effect or token	existing	Crimson Expanse
+DEEP_019e	N	unconditional play, keyword, triggered effect or token	existing	Crimson Containment
+DEEP_020	G	starting singleton	existing	Deepminer Brann
+DEEP_020e	N	unconditional play, keyword, triggered effect or token	existing	Deepmining
+DEEP_027	N	unconditional play, keyword, triggered effect or token	existing	Gloomstone Guardian
+DEEP_027a	N	unconditional play, keyword, triggered effect or token	existing	Splintered Form
+DEEP_027b	N	unconditional play, keyword, triggered effect or token	existing	Mana Disintegration
+DEEP_027t	N	unconditional play, keyword, triggered effect or token	existing	Gloomstone Guardian
+DEEP_029	N	unconditional play, keyword, triggered effect or token	existing	Trogg Gemtosser
+DEEP_033	N	unconditional play, keyword, triggered effect or token	existing	Fossilized Kaleidosaur
+WW_001	N	unconditional play, keyword, triggered effect or token	existing	Kobold Miner
+WW_001t24	N	unconditional play, keyword, triggered effect or token	existing	The Azerite Hawk
+WW_002	N	unconditional play, keyword, triggered effect or token	existing	Burrow Buster
+WW_003	N	unconditional play, keyword, triggered effect or token	existing	Bounty Board
+WW_003e	N	unconditional play, keyword, triggered effect or token	existing	Bull Market
+WW_009	N	unconditional play, keyword, triggered effect or token	existing	Cryopreservation
+WW_0700	G	starting singleton	existing	Reno, Lone Ranger
+WW_0700e1	N	unconditional play, keyword, triggered effect or token	existing	Alone Ranger
+WW_0700p	N	unconditional play, keyword, triggered effect or token	existing	Reno's Handcannon
+WW_0700p1	N	unconditional play, keyword, triggered effect or token	existing	Arcane Bullet
+WW_0700p2	N	unconditional play, keyword, triggered effect or token	existing	Frost Bullet
+WW_0700p3	N	unconditional play, keyword, triggered effect or token	existing	Fire Bullet
+WW_0700p4	N	unconditional play, keyword, triggered effect or token	existing	Holy Bullet
+WW_0700p4e1	N	unconditional play, keyword, triggered effect or token	existing	Holy Bullet Buff
+WW_0700p5	N	unconditional play, keyword, triggered effect or token	existing	Nature Bullet
+WW_0700p6	N	unconditional play, keyword, triggered effect or token	existing	Shadow Bullet
+WW_0700p7	N	unconditional play, keyword, triggered effect or token	existing	Fel Bullet
+WW_322	N	unconditional play, keyword, triggered effect or token	existing	Skeleton Crew
+WW_324	N	unconditional play, keyword, triggered effect or token	existing	Pile of Bones
+WW_324e	N	unconditional play, keyword, triggered effect or token	existing	Pile of Bones
+WW_329	N	unconditional play, keyword, triggered effect or token	existing	Detonation Juggernaut
+WW_334	N	unconditional play, keyword, triggered effect or token	existing	Reinforced Plating
+WW_346	N	unconditional play, keyword, triggered effect or token	existing	Blast Tortoise
+WW_347	N	unconditional play, keyword, triggered effect or token	existing	Battlepickaxe
+WW_347e	N	unconditional play, keyword, triggered effect or token	existing	Back in the Mine
+WW_348	G	Quickdraw	existing	Misfire
+WW_349	G	excavated twice	existing	Badlands Brawler
+WW_352	N	unconditional play, keyword, triggered effect or token	existing	Reap What You Sow
+WW_354	N	unconditional play, keyword, triggered effect or token	existing	Fistful of Corpses
+WW_356	G	excavated twice	existing	Harrowing Ox
+WW_356e	N	unconditional play, keyword, triggered effect or token	existing	Ox Chill
+WW_357	N	unconditional play, keyword, triggered effect or token	existing	Maw and Paw
+WW_357e	N	unconditional play, keyword, triggered effect or token	existing	Family Values
+WW_358	G	Quickdraw	existing	Farm Hand
+WW_358e	N	unconditional play, keyword, triggered effect or token	existing	Handy
+WW_367	N	unconditional play, keyword, triggered effect or token	existing	Unlucky Powderman
+WW_367e	N	unconditional play, keyword, triggered effect or token	existing	Coal Dust
+WW_368	N	unconditional play, keyword, triggered effect or token	existing	Crop Rotation
+WW_368t	N	unconditional play, keyword, triggered effect or token	existing	Gnome on the Range
+WW_372	N	unconditional play, keyword, triggered effect or token	existing	Boomboss Tho'grun
+WW_372t	N	unconditional play, keyword, triggered effect or token	existing	T.N.T.
+WW_373	N	unconditional play, keyword, triggered effect or token	existing	Reska, the Pit Boss
+WW_374	G	available Corpses	existing	Corpse Farm
+WW_375	N	unconditional play, keyword, triggered effect or token	existing	Slagmaw the Slumbering
+WW_375e	N	unconditional play, keyword, triggered effect or token	existing	Slumbering
+WW_375e2	N	unconditional play, keyword, triggered effect or token	existing	Slagging
+WW_378	N	unconditional play, keyword, triggered effect or token	existing	Smokestack
+WW_380	N	unconditional play, keyword, triggered effect or token	existing	Blast Charge
+WW_412	N	unconditional play, keyword, triggered effect or token	existing	Bloodrock Co. Shovel
+WW_413	G	excavated twice	existing	Antique Flinger
+WW_417	G	Quickdraw	existing	Drilly the Kid
+WW_426	N	unconditional play, keyword, triggered effect or token	existing	Blastmage Miner
+WW_432	G	excavated twice	existing	Reliquary Researcher
+WW_437	G	excavated twice	existing	Tram Conductor Gerry
+WW_442	N	unconditional play, keyword, triggered effect or token	existing	Mo'arg Drillfist
+WW_806	N	unconditional play, keyword, triggered effect or token	existing	Sneaky Snakes
+WW_806t	N	unconditional play, keyword, triggered effect or token	existing	Sidewinder
+WW_807	N	unconditional play, keyword, triggered effect or token	existing	Messenger Buzzard
+WW_807e	N	unconditional play, keyword, triggered effect or token	existing	A Message
+WW_809	N	unconditional play, keyword, triggered effect or token	existing	Bovine Skeleton
+WW_810	N	unconditional play, keyword, triggered effect or token	existing	Camouflage Mount
+WW_810t1	N	unconditional play, keyword, triggered effect or token	existing	Chameleon
+WW_810t1e1	N	unconditional play, keyword, triggered effect or token	existing	On a Chameleon
+WW_810t2	N	unconditional play, keyword, triggered effect or token	existing	Chameleon
+WW_810t2e1	N	unconditional play, keyword, triggered effect or token	existing	On a Chameleon
+WW_810t3	N	unconditional play, keyword, triggered effect or token	existing	Chameleon
+WW_810t3e1	N	unconditional play, keyword, triggered effect or token	existing	On a Chameleon
+WW_810t4	N	unconditional play, keyword, triggered effect or token	existing	Chameleon
+WW_810t4e1	N	unconditional play, keyword, triggered effect or token	existing	On a Chameleon
+WW_810t5	N	unconditional play, keyword, triggered effect or token	existing	Chameleon
+WW_810t5e1	N	unconditional play, keyword, triggered effect or token	existing	On a Chameleon
+WW_810t6	N	unconditional play, keyword, triggered effect or token	existing	Chameleon
+WW_810t6e1	N	unconditional play, keyword, triggered effect or token	existing	On a Chameleon
+WW_810t7	N	unconditional play, keyword, triggered effect or token	existing	Chameleon
+WW_810t7e1	N	unconditional play, keyword, triggered effect or token	existing	On a Chameleon
+WW_810t8	N	unconditional play, keyword, triggered effect or token	existing	Chameleon
+WW_810t8e1	N	unconditional play, keyword, triggered effect or token	existing	On a Chameleon
+WW_811	N	unconditional play, keyword, triggered effect or token	existing	Ten Gallon Hat
+WW_811e	N	unconditional play, keyword, triggered effect or token	existing	Ten Gallon Hat
+WW_812	N	unconditional play, keyword, triggered effect or token	existing	Saddle Up!
+WW_812e	N	unconditional play, keyword, triggered effect or token	existing	Saddled Up
+WW_813	N	unconditional play, keyword, triggered effect or token	existing	Starshooter
+WW_814	N	unconditional play, keyword, triggered effect or token	existing	Spurfang
+WW_815	G	starting singleton	existing	Theldurin the Lost
+WW_815e	N	unconditional play, keyword, triggered effect or token	existing	Theldurin's Rage
+WW_816	N	unconditional play, keyword, triggered effect or token	existing	Take to the Skies
+WW_816e	N	unconditional play, keyword, triggered effect or token	existing	Soaaaring, Flyyyying
+WW_816t	N	unconditional play, keyword, triggered effect or token	existing	Happy Whelp
+WW_818	N	unconditional play, keyword, triggered effect or token	existing	Cactus Construct
+WW_818e	N	unconditional play, keyword, triggered effect or token	existing	Wittle
+WW_819	G	holding another Dragon	existing	Splish-Splash Whelp
+WW_820	G	holding another Dragon	existing	Spinetail Drake
+WW_821	N	unconditional play, keyword, triggered effect or token	existing	Dragon Tales
+WW_821t1	N	unconditional play, keyword, triggered effect or token	existing	Short Stories
+WW_821t2	N	unconditional play, keyword, triggered effect or token	existing	Tall Tales
+WW_822	N	unconditional play, keyword, triggered effect or token	existing	Dragon Golem
+WW_824	G	starting singleton	existing	Rheastrasza
+WW_824e	N	unconditional play, keyword, triggered effect or token	existing	Happily Hatched
+WW_824t	N	unconditional play, keyword, triggered effect or token	existing	Purified Dragon Nest
+WW_825	N	unconditional play, keyword, triggered effect or token	existing	Fye, the Setting Sun
+WW_826	G	holding another Dragon	existing	Desert Nestmatron
+WW_827	N	unconditional play, keyword, triggered effect or token	existing	Whelp Wrangler

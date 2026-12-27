@@ -148,6 +148,7 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 			PayloadRules.CopyState(minionTarget, minionSource);
 			OldGodRules.CopyState(minionTarget, minionSource);
 			OldGodRules.FinishCopy(minionSource);
+			StarshipRules.CopyState(minionTarget, minionSource, copiedAttachments: true);
             if (preserveBoardState)
             {
                 int? cost = CostRules.CopyableScalar(minionTarget);

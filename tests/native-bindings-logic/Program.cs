@@ -19,6 +19,7 @@ StatusRoutineTests.Run();
 TurnBannerHoldTests.Run();
 TrackerSizingTests.Run();
 LocalOptionsRecoveryTests.Run();
+ClientEnumTests.Run();
 BoardCornerListsTests.Run();
 BoardSceneTests.Run();
 NativeVisualOwnershipTests.Run();

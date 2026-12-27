@@ -39,17 +39,7 @@ namespace SabberStoneCore.Model
             {
                 if (entity is BoardObject location) { RetireBoardObject(location); continue; }
                 var minion = (Minion)entity;
-                Actions.CorpseRules.RecordDeath(minion);
-                Facts.Died(minion, deathCosts[minion.Id]);
-                TriggerManager.OnDeathTrigger(minion);
-                bool reborn = minion[GameTag.REBORN] == 1 && minion[GameTag.HAS_BEEN_REBORN] == 0;
-                minion.Zone.Remove(minion);
-                if (minion.HasDeathrattle) minion.ActivateTask(PowerActivation.DEATHRATTLE);
-                minion.Controller.GraveyardZone.Add(minion);
-                minion.Controller.NumFriendlyMinionsThatDiedThisTurn++;
-                CurrentPlayer.NumMinionsPlayerKilledThisTurn++;
-                NumMinionsKilledThisTurn++;
-                if (reborn) _rebornMinions.Add(minion);
+                ProcessDeadMinion(minion, deathCosts[minion.Id]);
                 DeadMinions.Remove(minion);
             }
             if (History) PowerHistory.Add(PowerHistoryBuilder.BlockEnd());

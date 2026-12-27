@@ -210,8 +210,8 @@ namespace SabberStoneCore.Model.Events
             if (step is DiscoverEntitiesWithDarkGiftThenContinueTask)
             {
                 var chosen = game.IdEntityDic[selected];
-                Actions.Generic.Draw(game.ControllerById(frame.ControllerId), chosen);
-                DarkGifts.ResolveSweetDreams(chosen);
+                chosen = Actions.Generic.Draw(game.ControllerById(frame.ControllerId), chosen);
+                if (chosen != null) DarkGifts.ResolveSweetDreams(chosen);
             }
             frame.Choose(game, selected);
             if (repeat) frame.NextStep--;

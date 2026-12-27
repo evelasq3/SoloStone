@@ -58,6 +58,13 @@ namespace SabberStoneCore.Actions
         {
             foreach (var entry in Entries(c, GeneratedDecision)) Remove(entry);
         }
+        private static readonly HashSet<string> DeathTrackingConsumers = new HashSet<string>(StringComparer.Ordinal);
+        private static readonly CardDefinitionSet CaptureOnCopyCards = new CardDefinitionSet();
+        private static readonly CardDefinitionSet ModifiedAtkLedgerCards = new CardDefinitionSet();
+        internal static void RegisterDeathTrackingConsumer(string cardId) => DeathTrackingConsumers.Add(cardId);
+        internal static void DeclareCaptureOnCopy(Card card) => CaptureOnCopyCards.Add(card);
+        internal static void DeclareModifiedAtkLedger(Card card) => ModifiedAtkLedgerCards.Add(card);
+
         public static bool IsInternalTag(GameTag tag) => (int)tag >= 32300 && (int)tag <= 32321 || (int)tag >= CopyPlayHistory.TagBase;
         internal static void ReplaceCoin(IPlayable card)
         {
@@ -80,19 +87,33 @@ namespace SabberStoneCore.Actions
         {
             if ((copy.Game[Tracking] & 2) != 0) copy[CopySourceController] = sourceController.PlayerId;
         }
+        private static readonly CardDefinitionSet DeathCaptureCards = new CardDefinitionSet();
+        private static readonly CardDefinitionSet WeaponEquipTrackingCards = new CardDefinitionSet();
+
+        public static void DeclareDeathCapture(Card card) => DeathCaptureCards.Add(card);
+        public static void DeclareWeaponEquipTracking(Card card) => WeaponEquipTrackingCards.Add(card);
+        internal static bool TracksWeaponEquips(Game game) => (game[Tracking] & 4) != 0;
+
         internal static void CaptureTracking(Game game)
         {
             // Decide before any copy/death: a later generated consumer needs the earlier events too.
+            int tracking = 0;
+            if (game.PoolFormat == Config.GenerationFormat.Wild)
+            {
+                if (!DeathCaptureCards.IsEmpty) tracking |= 1;
+                if (!WeaponEquipTrackingCards.IsEmpty) tracking |= 4;
+            }
             var pending = new Stack<Card>(game.Player1.DeckCards.Concat(game.Player2.DeckCards));
             var seen = new HashSet<string>(StringComparer.Ordinal);
-            int tracking = 0;
             while (pending.Count > 0)
             {
+                if (tracking == 7) break;
                 var card = pending.Pop();
                 if (!seen.Add(card.Id)) continue;
-                if (card.Id == "EDR_491") tracking |= 1;
-                if (card.Id == "JAIL_430" || card.Id == "JAIL_432" || card.Id == "JAIL_433" || card.Id == "JAIL_434") tracking |= 2;
-                if (tracking == 3) break;
+                if (IsDeathTrackingConsumer(card.Id) || DeathCaptureCards.Includes(card)) tracking |= 1;
+                if (IsCopyTrackingConsumer(card.Id)) tracking |= 2;
+                if (WeaponEquipTrackingCards.Includes(card)) tracking |= 4;
+                if (tracking == 7) break;
                 foreach (string id in card.Entourage) pending.Push(Cards.FromId(id));
                 var declaration = OfflinePoolDeclarations.Cards.FirstOrDefault(source => source.CardId == card.Id);
                 if (declaration == null) continue;
@@ -102,6 +123,18 @@ namespace SabberStoneCore.Actions
                 foreach (var owner in new[] { game.Player1, game.Player2 })
                 foreach (var candidate in OfflineCardPools.Candidates(game.OfflinePools, owner.HeroClass, pool.Filter, card.AssetId, pool.Destination, OfflineCardPools.PrintedClassMask(card), GenerationBans.Groups.All))
                     if (!seen.Contains(candidate.Id)) pending.Push(candidate);
+            }
+            if ((tracking & 3) != 3 && game.PoolFormat == Config.GenerationFormat.Wild && game.OfflinePools != null
+                && (game.Player1.DeckCards.Any(c => c.Power != null) || game.Player2.DeckCards.Any(c => c.Power != null)))
+            {
+                foreach (var member in Loader.WildCatalog.PoolMembers(game.OfflinePools))
+                {
+                    if ((tracking & 1) == 0 && IsDeathTrackingConsumer(member.CardId))
+                        tracking |= 1;
+                    if ((tracking & 2) == 0 && IsCopyTrackingConsumer(member.CardId))
+                        tracking |= 2;
+                    if ((tracking & 3) == 3) break;
+                }
             }
             // No zero marker/history entry in matches without consumers (including pinned replays).
             if (tracking != 0) game[Tracking] = tracking;
@@ -141,12 +174,29 @@ namespace SabberStoneCore.Actions
         // and whose script tag 2 therefore carries an entity id; the value is the DBF builder type. Immutable
         // declaration: tests/native-match/entity-text-builders.tsv fails when an implemented card of that kind is
         // neither declared here nor explicitly classified.
-        private const string MerchantDiscard = "ULD_163e", Shadow = "ULD_286t";
+        private const string MerchantDiscard = "ULD_163e", Shadow = "ULD_286t", SkulkerWeapon = "DEEP_012e", DevourerSoul = "RLK_538e";
         private static readonly Dictionary<string, int> EntityReferenceCards = new Dictionary<string, int>(StringComparer.Ordinal)
             { [Horror] = 23, ["MEND_046t"] = 23, ["TIME_704t"] = 23, ["BE_055t"] = 23, ["EDR_454t"] = 20,
               ["CATA_563e2"] = 23, ["CATA_897e3"] = 19, ["EDR_494e"] = 19, ["EDR_259e1"] = 19, ["TLC_841e"] = 19,
               ["CATA_567e"] = 19, ["EDR_491e"] = 19, ["BE_731e"] = 19, ["BE_044e"] = 23,
-              ["GIL_614e2"] = 19, ["ICC_314t1e"] = 19, [MerchantDiscard] = 19, [Shadow] = 19, ["DALA_BOSS_59t3"] = 19 };
+              ["GIL_614e2"] = 19, ["ICC_314t1e"] = 19, [MerchantDiscard] = 19, [Shadow] = 19, ["DALA_BOSS_59t3"] = 19,
+              ["TTN_717t2"] = 19, ["TTN_717t3"] = 19, [SkulkerWeapon] = 19, [DevourerSoul] = 19, ["RLK_540e"] = 19 };
+        private static readonly HashSet<string> CopyTrackingConsumers = new HashSet<string>(StringComparer.Ordinal);
+        private static readonly HashSet<string> PublicEntityReferenceCards = new HashSet<string>(StringComparer.Ordinal);
+
+        internal static void RegisterCopyTrackingConsumer(string cardId) => CopyTrackingConsumers.Add(cardId);
+        private static bool IsDeathTrackingConsumer(string cardId) =>
+            cardId == "EDR_491" || DeathTrackingConsumers.Contains(cardId);
+        private static bool IsCopyTrackingConsumer(string cardId) =>
+            cardId == "JAIL_430" || cardId == "JAIL_432" || cardId == "JAIL_433" || cardId == "JAIL_434"
+            || CopyTrackingConsumers.Contains(cardId);
+
+        public static void RegisterEntityReferenceCard(string cardId, int builderType, bool referenceTag = false, bool namesPublicEntity = false)
+        {
+            EntityReferenceCards[cardId] = builderType;
+            if (referenceTag) ReferenceTagCards.Add(cardId);
+            if (namesPublicEntity) PublicEntityReferenceCards.Add(cardId);
+        }
         /// <summary>
         /// Entity an enchantment's tag 2 projects to the client when its engine tag 2 means something else (Feed Me!'s
         /// tag 2 is the meal's Attack, Overcast's a dbfId the engine keeps). Set at creation so first snapshots carry it.
@@ -156,19 +206,20 @@ namespace SabberStoneCore.Actions
         // Overcast, Hoarded Gemstone, Feed Me! (reference passed at creation) and the four grants whose engine tag 2 is a dbfId or a
         // never-written value: Ascended and Assembled name a stored copy of the card, the two Deathrattle grants name their donor minion.
         private static readonly HashSet<string> ReferenceTagCards = new HashSet<string>(StringComparer.Ordinal) {
-            "CATA_563e2", "CATA_897e3", "EDR_494e", "CATA_567e", "EDR_491e", "BE_731e", "BE_044e" };
+            "CATA_563e2", "CATA_897e3", "EDR_494e", "CATA_567e", "EDR_491e", "BE_731e", "BE_044e", SkulkerWeapon, DevourerSoul };
         // Engine-defined cards whose client builder resolves tag 2 as an entity (dbf builder 19/20/23) but that do not (yet)
         // send one: their tag 2 holds a dbfId or a stat, so it is never sent. All are Wild-only legacy cards outside the offline
         // pool catalog (the native test fails when one appears there). tests/native-match/entity-text-builders.tsv
         // must list exactly these plus the declared hosts.
         private static readonly HashSet<string> MaskedEntityBuilderCards = new HashSet<string>(StringComparer.Ordinal) {
             "BOT_243e", "BT_126e", "BT_212e", "DRG_031e", "DRG_308e", "KAR_041e", "LOE_019e", "LOOT_161e",
-            "LOOT_520e", "SCH_162e", "TRL_409e", "BOTA_231e", "GILA_411e" };
+            "LOOT_520e", "SCH_162e", "TRL_409e", "BOTA_231e", "GILA_411e", "TTN_754e" };
         /// <summary>
         /// References to originals that can leave storage or move out of public view. Name them only while the viewer can see the entity.
         /// </summary>
         public static bool NamesPublicEntity(Card card) => card?.Id is "EDR_491e" or "BE_731e" or "GIL_614e2" or "ICC_314t1e"
-            or MerchantDiscard or Shadow or "DALA_BOSS_59t3";
+            or MerchantDiscard or Shadow or "DALA_BOSS_59t3" or "TTN_717t2" or "TTN_717t3" or SkulkerWeapon or DevourerSoul
+            || (card != null && PublicEntityReferenceCards.Contains(card.Id));
         public static bool MasksReference(Card card) => card != null && MaskedEntityBuilderCards.Contains(card.Id);
         public static IReadOnlyCollection<string> MaskedEntityBuilderCardIds => MaskedEntityBuilderCards;
         public static bool ReferencesEntity(Card card, GameTag tag) =>
@@ -286,7 +337,7 @@ namespace SabberStoneCore.Actions
             foreach (var tag in new[] { DeathContextRules.CaptureDeath, DeathContextRules.PositionAnchor })
                 if (effectDefinition[tag] != 0) definition.Tags[tag] = effectDefinition[tag];
             var actor=Enchantment.GetInstance(recipient.Controller,recipient,recipient,definition,0,0,reference);
-            actor.CapturedCard=original?.CapturedCard;
+            actor.CapturedCard=original?.CapturedCard ?? (CaptureOnCopyCards.Includes(effectDefinition) ? effectDefinition : null);
             // A captured Herald Deathrattle (Ascendance's return) keeps the tier its resummon must restore (#192).
             if(original != null) HeraldRules.CaptureFactor(actor, original[HeraldRules.CapturedFactor]);
             actor[CapturedEffect]=1;
@@ -296,7 +347,14 @@ namespace SabberStoneCore.Actions
                 actor[(GameTag)(32312+i)]=original != null && original[CapturedEffect]!=0 ? original[(GameTag)(32312+i)] : donor?[Scripts[i]] ?? 0;
                 actor[(GameTag)(32315+i)]=original != null && original[CapturedEffect]!=0 ? original[(GameTag)(32315+i)] : original?[Scripts[i]] ?? 0;
             }
-            if (donor != null) CopyState(original ?? donor,actor);
+            if (donor != null)
+            {
+                CopyState(original ?? donor, actor);
+                // Enchantment-borne Deathrattles whose payloads live on the host minion (e.g. REV_373e Shade,
+                // REV_828e Kidnapper's Sack) need those host payloads copied onto the captured effect too.
+                if (original != null && RawEntries(original).Length == 0 && RawEntries(donor).Length > 0)
+                    CopyState(donor, actor);
+            }
             recipient.HasDeathrattle=true;
         }
         internal static void CaptureDeaths(Game game)
@@ -311,15 +369,32 @@ namespace SabberStoneCore.Actions
                     if (donor.Power?.DeathrattleTask != null) donor.Controller[(GameTag)(SuppressedDeathTagBase+incarnation)]=1;
                     continue;
                 }
+                int donorAtk = donor is Minion dm ? DamageArithmetic.Cap((long)(dm._modifiedATK ?? dm.Card.ATK) + (dm.AuraEffects?.ATK ?? 0)) : 0;
+                bool atkChanged = donor is Minion dm2 && dm2.Card.Type == CardType.MINION && donorAtk != dm2.Card.ATK;
+                bool modifiedAtk = atkChanged && !ModifiedAtkLedgerCards.IsEmpty && (ModifiedAtkLedgerCards.Includes(donor.Card)
+                    || donor.AppliedEnchantments?.Any(e => ModifiedAtkLedgerCards.Includes(e.CapturedCard)) == true);
                 // Immutable death facts already retain stateless printed recipes; do not allocate a duplicate body.
                 bool simple=!donor.IsSilenced && donor.Power?.DeathrattleTask != null
                     && donor.AppliedEnchantments?.Any(a=>a.Power?.DeathrattleTask != null) != true
-                    && Scripts.All(tag=>donor[tag]==0) && RawEntries(donor).Length==0;
+                    && Scripts.All(tag=>donor[tag]==0) && RawEntries(donor).Length==0 && !modifiedAtk;
                 if(simple) continue;
                 var ledger=StoreCard(donor.Controller,DeathLedgerKey,donor.Card,0);
                 ledger[Value]=game.Turn; ledger[Link]=incarnation;
+                if (ledger is Minion lm && modifiedAtk) lm._modifiedATK = donorAtk;
                 GainDeathrattles(ledger,donor,"EDR_491e");
             }
+        }
+        public static void GainDeath(IPlayable recipient, MinionDiedFact death, string helper)
+        {
+            if (recipient == null || death == null) return;
+            var c = recipient.Controller;
+            int incarnation = checked((int)death.Incarnation);
+            var ledger = RawEntries(c, DeathLedgerKey).FirstOrDefault(e => e[Link] == incarnation);
+            if (ledger != null)
+                GainDeathrattles(recipient, ledger, helper, printed: false);
+            else if (c[(GameTag)(SuppressedDeathTagBase + incarnation)] == 0
+                && death.Definition.ReadDefinition().Power?.DeathrattleTask != null)
+                CaptureEffect(recipient, null, null, helper, death.Definition.Materialize(), death.EntityId);
         }
         public static void GainDeathsThisTurn(IPlayable recipient,string helper)
         {
@@ -331,6 +406,87 @@ namespace SabberStoneCore.Actions
                 else if(c[(GameTag)(SuppressedDeathTagBase+checked((int)death.Incarnation))]==0
                     && death.Definition.ReadDefinition().Power?.DeathrattleTask != null)
                     CaptureEffect(recipient,null,null,helper,death.Definition.Materialize(),death.EntityId);
+        }
+
+        public static void ReplayDeathsThisGame(Controller c, IEntity source)
+        {
+            var game = c.Game;
+            var ledgers = RawEntries(c, DeathLedgerKey).ToDictionary(e => e[Link]);
+            foreach (var death in game.HistoryFacts.Query.Deaths().Where(d => d.ControllerId == c.Id).OrderBy(d => d.Sequence))
+            {
+                int inc = checked((int)death.Incarnation);
+                if (ledgers.TryGetValue(inc, out var ledger))
+                {
+                    if (ledger.AppliedEnchantments != null)
+                        foreach (var actor in ledger.AppliedEnchantments.ToArray())
+                            if (actor.Power?.DeathrattleTask is SabberStoneCore.Tasks.ISimpleTask task)
+                                game.TaskQueue.Enqueue(in task, c, ledger, actor, triggerKeyword: (int)GameTag.DEATHRATTLE);
+                }
+                else if (c[(GameTag)(SuppressedDeathTagBase + inc)] == 0
+                    && death.DefinitionKnown
+                    && death.Definition.ReadDefinition() is Card def
+                    && def.Type == CardType.MINION
+                    && def.Power?.DeathrattleTask is SabberStoneCore.Tasks.ISimpleTask printed)
+                {
+                    var proxy = Entity.FromCard(c, def, new EntityData { [GameTag.CREATOR] = source.Id }, zone: c.SetasideZone);
+                    game.TaskQueue.Enqueue(in printed, c, proxy, null, triggerKeyword: (int)GameTag.DEATHRATTLE);
+                }
+            }
+        }
+
+        public static bool HasDeathrattleDeathThisGame(Controller c)
+        {
+            if (c == null) return false;
+            var ledgers = RawEntries(c, DeathLedgerKey).ToDictionary(e => e[Link]);
+            foreach (var death in c.Game.HistoryFacts.Query.FriendlyDeaths(c.Id))
+            {
+                int inc = checked((int)death.Incarnation);
+                if (ledgers.TryGetValue(inc, out var ledger))
+                {
+                    if (ledger.AppliedEnchantments?.Any(a => a.Power?.DeathrattleTask != null) == true) return true;
+                }
+                else if (c[(GameTag)(SuppressedDeathTagBase + inc)] == 0
+                    && death.Definition.ReadDefinition()?.Power?.DeathrattleTask != null)
+                    return true;
+            }
+            return false;
+        }
+
+        public static bool TriggerAndGainRandomDeathThisGame(IPlayable recipient, string helper, Func<bool> beforeTrigger = null)
+        {
+            if (recipient == null) return false;
+            var c = recipient.Controller;
+            var g = recipient.Game;
+            var ledgers = RawEntries(c, DeathLedgerKey).ToDictionary(e => e[Link]);
+            var candidates = new List<(MinionDiedFact Death, IPlayable Ledger)>();
+            foreach (var death in g.HistoryFacts.Query.FriendlyDeaths(c.Id))
+            {
+                int inc = checked((int)death.Incarnation);
+                if (ledgers.TryGetValue(inc, out var ledger))
+                {
+                    if (ledger.AppliedEnchantments?.Any(a => a.Power?.DeathrattleTask != null) == true)
+                        candidates.Add((death, ledger));
+                }
+                else if (c[(GameTag)(SuppressedDeathTagBase + inc)] == 0
+                    && death.Definition.ReadDefinition()?.Power?.DeathrattleTask != null)
+                    candidates.Add((death, null));
+            }
+            if (candidates.Count == 0) return false;
+            if (beforeTrigger != null && !beforeTrigger()) return false;
+            var chosen = candidates[g.Random.Next(candidates.Count)];
+            int before = recipient.AppliedEnchantments?.Count ?? 0;
+            if (chosen.Ledger != null)
+                GainDeathrattles(recipient, chosen.Ledger, helper, printed: false);
+            else
+                CaptureEffect(recipient, null, null, helper, chosen.Death.Definition.Materialize(), chosen.Death.EntityId);
+            var added = recipient.AppliedEnchantments == null || recipient.AppliedEnchantments.Count <= before
+                ? Array.Empty<Enchantment>()
+                : recipient.AppliedEnchantments.Skip(before).ToArray();
+            foreach (var actor in added)
+                if (actor.Power?.DeathrattleTask != null)
+                    g.TaskQueue.Enqueue(actor.Power.DeathrattleTask, c, recipient, actor,
+                        historyTrigger: true, triggerKeyword: (int)GameTag.DEATHRATTLE);
+            return true;
         }
 
         public static IPlayable Store(IEntity owner, int key, IPlayable source, PayloadPolicy policy = PayloadPolicy.Copy | PayloadPolicy.Silence)
@@ -348,12 +504,12 @@ namespace SabberStoneCore.Actions
         }
 
         /// <summary>Retain an already detached original instead of capturing a copy.</summary>
-        internal static void Retain(IEntity owner, int key, IPlayable entry)
+        internal static void Retain(IEntity owner, int key, IPlayable entry, PayloadPolicy policy = 0)
         {
             Validate(owner, key);
             if (entry.Game != owner.Game || entry.Zone != null || entry.Controller != owner.Controller)
                 throw new System.ArgumentException("Retained payload must be detached and belong to its host controller.");
-            Attach(owner, key, entry, 0);
+            Attach(owner, key, entry, policy);
         }
 
         public static IPlayable StoreCard(IEntity owner, int key, Card card, PayloadPolicy policy = PayloadPolicy.Copy | PayloadPolicy.Silence)
@@ -424,7 +580,16 @@ namespace SabberStoneCore.Actions
             foreach (var entry in entries)
             {
                 if (((PayloadPolicy)entry[Policy] & PayloadPolicy.Copy) == 0) continue;
-                var duplicate = Generic.Copy(entry.Controller, copy, entry, Zone.SETASIDE, preserveCapturedState: true);
+                bool liveExpiry = entry.Game.OneTurnEffects.Any(e => e.entityId == entry.Id)
+                    || entry.AppliedEnchantments?.Any(a => a.IsOneTurnActive) == true;
+                var duplicate = Generic.Copy(copy.Controller, copy, entry,
+                    liveExpiry ? Zone.INVALID : Zone.SETASIDE, preserveCapturedState: true);
+                if (liveExpiry)
+                {
+                    if (entry[CopySourceController] != 0) duplicate[CopySourceController] = entry[CopySourceController];
+                    else duplicate.NativeTags.Remove(CopySourceController);
+                    copy.Controller.SetasideZone.Add(duplicate);
+                }
                 Attach(copy, entry[Key], duplicate, (PayloadPolicy)entry[Policy]);
                 foreach (var tag in new[] { Link, Generation, Value, Recipient }) duplicate[tag] = entry[tag];
                 if (entry[OriginPlayer] != 0) duplicate[OriginPlayer] = entry[OriginPlayer];

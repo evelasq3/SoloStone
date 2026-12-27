@@ -118,7 +118,7 @@ namespace SabberStoneCore.Actions
 		    => (c, game, spell, target, chooseOne) => CastAutomaticSpell(c, game, spell, target, chooseOne);
 
         internal static void CastAutomaticSpell(Controller c, Game game, Spell spell, ICharacter target, int chooseOne,
-            bool lockedTarget = false)
+            bool lockedTarget = false, IEntity caster = null)
         {
             // Standalone reactivation keeps its resumable API. Nested casts must not
             // overwrite a caller's choice (Tracking attaches a draw to the current choice).
@@ -130,6 +130,7 @@ namespace SabberStoneCore.Actions
                 || pending?.ChoiceAction is ChoiceAction.CAST or ChoiceAction.SPELL_RANDOM;
             if (inline || pending != null) c[AutomaticDecisionTag] = 1;
             if (inline) c.Choice = null;
+            int shudderCast = ShudderblockRules.PropagateAutomaticCast(c, spell, caster);
             try
             {
                 ResolveSpell(c, game, spell, target, chooseOne, true, automatic: true,
@@ -137,6 +138,7 @@ namespace SabberStoneCore.Actions
             }
             finally
             {
+                ShudderblockRules.ClearCast(spell, shudderCast);
                 if (inline) c.Choice = pending;
                 c[AutomaticDecisionTag] = previous;
             }
@@ -205,7 +207,7 @@ namespace SabberStoneCore.Actions
                 bool failedQuest = spell.IsQuest && !QuestRules.CanInstall(c, spell.Card);
                 var targeting = automatic || lockedTarget ? SpellTargetingProfile(spell, chooseOne) : spell;
                 if (failedSecret || failedQuest
-                    || automatic && !lockedTarget && targeting.Card.MustHaveTargetToPlay && !targeting.HasAnyValidPlayTargets)
+                    || automatic && !lockedTarget && targeting.Card.MustHaveTargetToPlay && !PoweredAim.Dropped(targeting) && !targeting.HasAnyValidPlayTargets)
                 {
                     OverloadBlock(c, spell, game.History);
                     // DECK/HAND exits already freeze a SHOW snapshot in that zone (Entity ZONE setter), the
@@ -260,7 +262,8 @@ namespace SabberStoneCore.Actions
                             subOption: spell.ChooseOne && chooseOne > 0 && !UsesChooseBoth(spell) ? chooseOne - 1 : -1);
                     else if (repeat && spell.ChooseOne && (chooseOne > 0 || spell[RepeatRules.ChooseBoth] != 0) &&
                         spell.Card.Id != "EX1_165" && spell.Card.Id != "BRM_010" && spell.Card.Id != "AT_042" &&
-                        spell.Card.Id != "UNG_101" && spell.Card.Id != "ICC_051" && spell.Card.Id != "ICC_047")
+                        spell.Card.Id != "UNG_101" && spell.Card.Id != "ICC_051" && spell.Card.Id != "ICC_047" &&
+                        !(spell.Card.Id=="YOG_529" && spell[RepeatRules.ChooseBoth]!=0))
                     {
                         if (spell[RepeatRules.ChooseBoth] != 0)
                             foreach (var option in Loader.ChooseOneOptions.CombinedOrder(spell.Card, spell.ChooseOnePlayables)) option.ActivateTask(PowerActivation.POWER,target,chooseOne,spell);

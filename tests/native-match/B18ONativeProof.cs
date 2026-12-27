@@ -37,6 +37,7 @@ internal static partial class Program
         IllusionChoicesFollowHotSeat();
         IllusionChoicesSurviveRewindReplaySilence();
         OpponentPrepareShowsManaSpent();
+        ForgeAndTitanNativeContract();
         Unpinned_TimeoutChoice();
         Unpinned_DelayedNativeTurn();
     }
@@ -369,6 +370,81 @@ internal static partial class Program
             "hidden opponent Prepare reports four mana inside its DECK_ACTION");
         Check(rows.SelectMany(row => new[] { row.FullEntity, row.ShowEntity, row.ChangeEntity }).All(entity =>
             entity == null || entity.Entity != card.Id || string.IsNullOrEmpty(entity.Name)), "Prepare keeps the opponent card hidden");
+        capture.SerializeAll();
+    }
+
+    private static void ForgeAndTitanNativeContract()
+    {
+        var g = NativeTailGame();
+        var capture = new Capture();
+        var match = new NativeMatch(capture.Send);
+        typeof(NativeMatch).GetProperty(nameof(NativeMatch.Game)).SetValue(match, g);
+        g.Player1.BaseMana = 10;
+        var humanCard = Generic.DrawCard(g.Player1, Cards.FromId("TTN_042"));
+        FlushHistory(match);
+        g.PowerHistory.Last.Clear();
+        capture.Packets.Clear();
+
+        Check(g.Process(ForgeCardTask.Any(g.Player1, humanCard)) && humanCard.Card.Id == "TTN_042t", "human Forge upgrades card in hand");
+        FlushHistory(match);
+        var humanRows = NativeHistory(capture).ToArray();
+        Check(humanRows.Any(row => row.HasPowerStart && (int)row.PowerStart.Type == (int)BlockType.DECK_ACTION
+            && row.PowerStart.Source == humanCard.Id), "human Forge emits DECK_ACTION block");
+        Check(humanRows.All(row => !row.HasTagChange || (!PlagueRules.IsInternalTag((GameTag)row.TagChange.Tag)
+            && !TitanRules.IsInternalTag((GameTag)row.TagChange.Tag) && !CombatRules.IsInternalTag((GameTag)row.TagChange.Tag))),
+            "internal Forge/Titan/Plague/Combat tags never leak");
+        capture.SerializeAll();
+
+        Check(g.Process(EndTurnTask.Any(g.Player1)), "opponent turn for Forge");
+        g.Player2.BaseMana = 10;
+        var oppCard = Generic.DrawCard(g.Player2, Cards.FromId("TTN_042"));
+        FlushHistory(match);
+        g.PowerHistory.Last.Clear();
+        capture.Packets.Clear();
+
+        Check(g.Process(ForgeCardTask.Any(g.Player2, oppCard)) && oppCard.Card.Id == "TTN_042t", "opponent Forge upgrades card in hand");
+        FlushHistory(match);
+        var oppRows = NativeHistory(capture).ToArray();
+        Check(oppRows.Any(row => row.HasPowerStart && (int)row.PowerStart.Type == (int)BlockType.DECK_ACTION
+            && row.PowerStart.Source == oppCard.Id), "opponent Forge emits DECK_ACTION block");
+        Check(oppRows.SelectMany(row => new[] { row.FullEntity, row.ShowEntity, row.ChangeEntity }).All(entity =>
+            entity == null || entity.Entity != oppCard.Id || string.IsNullOrEmpty(entity.Name)),
+            "opponent Forge keeps hidden hand card identity anonymous");
+        capture.SerializeAll();
+
+        Check(g.Process(EndTurnTask.Any(g.Player2)), "human turn for Titan");
+        g.Player1.BaseMana = 10;
+        var eonar = (Minion)Generic.DrawCard(g.Player1, Cards.FromId("TTN_903"));
+        Check(g.Process(PlayCardTask.Any(g.Player1, eonar)), "play Eonar");
+        FlushHistory(match);
+        var allOptions = SabberStoneCore.Kettle.PowerOptionsBuilder.AllOptions(g, g.Player1.Options());
+        var titanOption = allOptions.PowerOptionList.Single(o => o.MainOption?.EntityId == eonar.Id);
+        var actorIds = Enumerable.Range(1, 3).Select(n => TitanRules.Actor(eonar, n).Id).ToArray();
+        Check(titanOption.SubOptions.Count == 3
+            && titanOption.SubOptions.Select(s => s.EntityId).SequenceEqual(actorIds),
+            "Titan exposes three ordered SubOption ability actors");
+        Check(NativeHistory(capture).All(row => !row.HasTagChange || !TitanRules.IsInternalTag((GameTag)row.TagChange.Tag)),
+            "Titan actor link tags stay hidden from wire history");
+        var reset = SabberStoneCore.Kettle.PowerHistoryBuilder.ResetGame(g);
+        Check(actorIds.All(id => !reset.RetiredChooseOneOptions().Contains(id)),
+            "Rewind reset keeps live Titan ability actors out of RetiredChooseOneIds");
+        var resetBatch = new List<SabberStoneCore.Kettle.IPowerHistoryEntry> { reset };
+        resetBatch.AddRange(actorIds.Select(id => SabberStoneCore.Kettle.PowerHistoryBuilder.FullEntity(g.IdEntityDic[id], reset: true)));
+        capture.Packets.Clear();
+        SendHistoryEntries(match, resetBatch);
+        var restoredActors = NativeHistory(capture).Where(r => r.HasFullEntity && actorIds.Contains(r.FullEntity.Entity))
+            .Select(r => r.FullEntity).ToArray();
+        Check(restoredActors.Length == 3 && restoredActors.All(a => a.Tags.Any(t => t.Name == (int)GameTag.PARENT_CARD && t.Value == eonar.Id)),
+            "Rewind reset preserves PARENT_CARD link on all three Titan ability actors");
+        Check(restoredActors.All(a => a.Tags.All(t => !TitanRules.IsInternalTag((GameTag)t.Name))),
+            "Rewind reset keeps internal Titan tags filtered");
+        typeof(NativeMatch).GetMethod("SendHumanOptions", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(match, null);
+        var optionsMsg = capture.Last<AllOptions>(14);
+        int eonarIdx = optionsMsg.Options.FindIndex(o => o.MainOption?.Id == eonar.Id);
+        Check(eonarIdx >= 0 && optionsMsg.Options[eonarIdx].SubOptions.Count == 3,
+            "Restored Titan option still exposes three native SubOptions");
+        match.SendOption(optionsMsg.Id, eonarIdx, 0, 2, 0);
+        Check(TitanRules.UsedAbilities(eonar) == 1, "Titan ability activates through restored native SubOptions");
         capture.SerializeAll();
     }
 

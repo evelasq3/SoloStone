@@ -208,7 +208,7 @@ namespace SabberStoneCore.EffectSystem
         {
             var opponent = Controller.Opponent;
             foreach (var card in opponent.HandZone.ToArray())
-                if (!DrawReplacementRules.DestroyOffboard(card)) opponent.GraveyardZone.Add(opponent.HandZone.Remove(card));
+                DrawReplacementRules.DestroyOffboardCard(card, Source);
             return TaskState.COMPLETE;
         }
 

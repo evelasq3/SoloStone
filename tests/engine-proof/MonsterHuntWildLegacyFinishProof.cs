@@ -211,7 +211,7 @@ internal static partial class MonsterHuntHeroesProof
     {
         foreach (int previous in new[] { 0, 1, 2 })
         {
-            var game = HeroFight("GILA_900h", seed: 13, wildPool: true);
+            var game = HeroFight("GILA_900h", seed: 14, wildPool: true);
             var owner = game.Player1;
             var enemy = owner.Opponent;
             Check(game.Process(EndTurnTask.Any(owner)), "begin the opposing spell turn");

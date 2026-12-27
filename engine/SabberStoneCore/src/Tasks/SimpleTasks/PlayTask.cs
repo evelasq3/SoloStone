@@ -130,7 +130,7 @@ namespace SabberStoneCore.Tasks.SimpleTasks
                         {
                             using var repeat = source.Card.Id == "BOT_411e" ? game.Facts.Cast(spell, HistoryCastKind.Repeat) : null;
                             if (repeat != null) repeat.AllowBodyClaim = true;
-                            Generic.CastAutomaticSpell(c, game, spell, cardTarget, mode, lockedTarget: _targetType != EntityType.INVALID);
+                            Generic.CastAutomaticSpell(c, game, spell, cardTarget, mode, lockedTarget: _targetType != EntityType.INVALID, caster: source);
                             repeat?.Complete();
 
 							while (c.Choice != null)

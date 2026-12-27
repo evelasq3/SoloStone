@@ -812,10 +812,11 @@ public sealed partial class LocalProfile : IDisposable
     // every V29 save upgrades with a .v29.bak backup.
     // V31: Dalaran Heist, Tombs of Terror, Dungeon Run boss, and Co-op feats/skins/card backs and run tie/debug
     // markers; a V30 build rejects those hero skin IDs and ledgers. Every V30 save upgrades with a .v30.bak backup.
-    // V32: Rewards Track, version 8 match receipts and deferred feat grants; a V31 build cannot read them.
-    // Every V31 save upgrades with a .v31.bak backup.
-    private const int TrackProfileVersion = 32;
-    private const int CurrentVersion = 32; // the installer builds read this number from the source
+    // V32 persists Darkmoon Faire pack types and shop product IDs unknown to V31.
+    // V33: Rewards Track, version 8 match receipts and deferred feat grants; a V32 build cannot read them.
+    // V31 and V32 saves upgrade with .v31.bak and .v32.bak backups respectively.
+    private const int TrackProfileVersion = 33;
+    private const int CurrentVersion = 33; // the installer builds read this number from the source
     internal const int SaveVersion = CurrentVersion;
     internal const string ClassicFormat = "Classic";
     internal const string StandardFormat = "Standard";
@@ -1032,7 +1033,7 @@ public sealed partial class LocalProfile : IDisposable
 
     // Versions the constructor loads (older ones are upgraded in place). The startup preflight shares this so the two cannot drift.
     internal static bool IsSupportedVersion(int version) =>
-        version == 13 || version == 14 || version == 15 || version == ClassicMigrationVersion || version == 17 || version == 18 || version == 19 || version == 20 || version == 21 || version == 22 || version == 23 || version == 24 || version == 25 || version == 26 || version == 27 || version == 28 || version == 29 || version == 30 || version == AdventureFeatsVersion || version == CurrentVersion;
+        version == 13 || version == 14 || version == 15 || version == ClassicMigrationVersion || version == 17 || version == 18 || version == 19 || version == 20 || version == 21 || version == 22 || version == 23 || version == 24 || version == 25 || version == 26 || version == 27 || version == 28 || version == 29 || version == 30 || version == AdventureFeatsVersion || version == 32 || version == CurrentVersion;
 
     public LocalProfile(string path) : this(path, false) { }
 
@@ -1088,7 +1089,7 @@ public sealed partial class LocalProfile : IDisposable
                             .Any(match => match.Pet != null || match.PetXpBefore.HasValue || match.PetXpAfter.HasValue))
                         throw new InvalidOperationException("V13 cannot contain pet state.");
                 }
-                // Unreleased Rewards Track builds wrote V30 and V31 before the track became V32.
+                // Unreleased Rewards Track builds wrote V30 through V32 before the track became V33.
                 bool trackPreview = false;
                 if (fromVersion < TrackProfileVersion)
                 {
@@ -1098,7 +1099,7 @@ public sealed partial class LocalProfile : IDisposable
                     var unlocks = loaded.Achievements?.Unlocks ?? Enumerable.Empty<LocalAchievementUnlock>();
                     // Preserve preview state and let the current validators check it before making a backup or
                     // writing the save.
-                    trackPreview = (fromVersion == 30 || fromVersion == AdventureFeatsVersion)
+                    trackPreview = (fromVersion >= 30 && fromVersion <= 32)
                         && (loaded.RewardTrack != null || hasTrackMatch || unlocks.Any(unlock => unlock?.Unpaid == true));
                     if (!trackPreview)
                     {
@@ -1115,8 +1116,8 @@ public sealed partial class LocalProfile : IDisposable
                 bool adventureCosmeticsBackfilled = BackfillAdventureFeatCosmetics(loaded);
                 bool classicLegendBackRestored = RestoreClassicLegendCardBack(loaded);
                 if (fromVersion < RunLayoutVersion) MigrateRunLayout(loaded);
-                // A V31 preview save never went through the adventure feats upgrade.
-                if (fromVersion < AdventureFeatsVersion || trackPreview)
+                // Only V31 previews missed the adventure feats upgrade. Both V32 formats already include it.
+                if (fromVersion < AdventureFeatsVersion || (fromVersion == AdventureFeatsVersion && trackPreview))
                 {
                     MigrateRunDebugProvenance(loaded);
                     BackfillLegacyAdventureConsumables(loaded);
@@ -2466,6 +2467,8 @@ public sealed partial class LocalProfile : IDisposable
     private static Dictionary<string, int> XpMap(LocalProfileData profile) => profile.ClassXp
         .ToDictionary(entry => entry.Hero, entry => entry.Xp, StringComparer.Ordinal);
 
+    internal static bool IsFreeLegacyCard(string id) => LocalDecks.IsFreeLegacyCard(id);
+
     internal static Dictionary<string, int> OwnedCollection(LocalProfileData profile, bool availableOnly = true)
     {
         var owned = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -2476,6 +2479,8 @@ public sealed partial class LocalProfile : IDisposable
         foreach (var card in LocalDecks.ClassicCards.Value.Where(c => c.Rarity == SabberStoneCore.Enums.Rarity.FREE))
             foreach (string id in LocalDecks.VisibleCollectionPrintings(card.Id))
                 owned[id] = Math.Max(owned.TryGetValue(id, out int copies) ? copies : 0, card.MaxAllowedInDeck);
+        foreach (string id in LocalDecks.FreeLegacyIds)
+            owned[id] = Math.Max(owned.TryGetValue(id, out int copies) ? copies : 0, 2);
         foreach (var card in profile.CoreGrants)
             if (!availableOnly || LocalCoreProgression.IsAvailable(card.Id))
                 owned[card.Id] = card.Count;

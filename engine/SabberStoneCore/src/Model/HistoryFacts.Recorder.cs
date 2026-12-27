@@ -107,6 +107,8 @@ namespace SabberStoneCore.Model
 			Store.Append(new MinionDiedFact(Seq,Turn,e.Controller.Id,Active,e.Id,Store.Definition(e.Card),e.Card,Original(e),board.Incarnation,board.PlayId,board.PlayedTurn,e.Card.Name=="Treant",costAtDeath,e.HasDeathrattle,Actions.HeraldRules.SoldierFactor(e),
 				e.HistoryDeathSourceId,e.HistoryDeathSourceControllerId,e.PendingHistoryDeathCause,e.HistoryDeathCastId,e.HistoryDeathResolutionId,e.HistoryDeathDamageSequence));
 			Store.RemoveBoard(e.Id);e.ClearHistoryDeathCause();
+            Actions.HandProgressRules.CaptureFriendlyDeath(e.Controller);
+            Actions.InfuseRules.CaptureFriendlyDeath(e);
 		}
 		internal IDisposable HandEntry(IPlayable e,HistoryHandEntryKind kind,Zone from=Zone.INVALID)
 		{

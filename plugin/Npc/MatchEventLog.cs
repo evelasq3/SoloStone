@@ -179,7 +179,7 @@ internal sealed class MatchEventLog
             newest = Math.Max(newest, fact.Sequence);
             switch (fact)
             {
-                case CardBurnedFact burn: facts.Burned.Add(burn.CardId); break;
+                case CardBurnedFact burn when burn.Reason == HistoryBurnReason.FullHand: facts.Burned.Add(burn.CardId); break;
                 case CardDiscardedFact discard: facts.Discarded.Add(discard.EntityId); break;
                 case SpellCastFact cast when cast.Outcome == HistoryCastOutcome.Started:
                     if (!facts.Casts.TryGetValue(cast.EntityId, out var list)) facts.Casts[cast.EntityId] = list = new List<HistoryCastKind>();

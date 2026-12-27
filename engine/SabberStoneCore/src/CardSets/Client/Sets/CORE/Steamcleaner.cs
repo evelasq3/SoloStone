@@ -15,7 +15,9 @@ namespace SabberStoneCore.CardSets.Client.Sets
                 // shortcut: preserve unknown fair-view origins; add deck-origin beliefs if bot evaluation needs them.
                 foreach(var owner in new[]{c,c.Opponent})
                     foreach(var entity in owner.DeckZone.Where(e=>g.HistoryFacts.Origin(e.Id,owner.Id)==false).ToArray())
-                        owner.GraveyardZone.Add(owner.DeckZone.Remove(entity));
+                        if (entity.Zone == owner.DeckZone)
+                            Actions.DrawReplacementRules.DestroyOffboardCard(entity, s);
+                g.DeathProcessingAndAuraUpdate();
             }) };
         }
     }
