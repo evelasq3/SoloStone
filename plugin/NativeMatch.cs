@@ -816,7 +816,15 @@ public sealed class NativeMatch
 
     internal static bool SupportsAchievementEvidence => LocalAchievementCollector.SupportsAuthoritativeFacts;
 
-    internal LocalAchievementMatchEvidence AchievementEvidence(LocalAchievementPendingContext pending)
+    // A legacy opponent has no world context. Its terminal ledger still counts for action quests.
+    internal LocalAchievementMatchEvidence SettlementEvidence(LocalMatchRecord active)
+    {
+        if (active.AchievementContext != null) return AchievementEvidence(active.AchievementContext);
+        if (active.RewardVersion != LocalEconomy.TrackRewardVersion) return null;
+        return AchievementEvidence(new LocalAchievementPendingContext { MatchId = active.Id, StartingHero = active.DeckHero }, questOnly: true);
+    }
+
+    internal LocalAchievementMatchEvidence AchievementEvidence(LocalAchievementPendingContext pending, bool questOnly = false)
     {
         if (!SupportsAchievementEvidence) return null;
         if (Game == null || Game.State != State.COMPLETE)
@@ -825,8 +833,8 @@ public sealed class NativeMatch
             throw new InvalidOperationException("Achievement pending context does not match the native match.");
         if (achievementEvidence == null)
             achievementEvidence = LocalAchievementCollector.From(Game, Game.Player1.Id, pending)
-                .WithConcessions(HumanConceded, OpponentConceded);
-        else if (!string.Equals(achievementEvidence.ContextBinding, LocalAchievementContextBinding.Create(pending), StringComparison.Ordinal))
+                .WithConcessions(HumanConceded, OpponentConceded, questOnly);
+        else if (achievementEvidence.QuestOnly != questOnly || !string.Equals(achievementEvidence.ContextBinding, LocalAchievementContextBinding.Create(pending), StringComparison.Ordinal))
             throw new InvalidOperationException("Achievement retry context changed after terminal collection.");
         return achievementEvidence;
     }

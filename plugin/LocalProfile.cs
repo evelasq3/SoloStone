@@ -1368,6 +1368,16 @@ public sealed partial class LocalProfile : IDisposable
             Commit(dropped);
             return unsettled;
         }
+        // A legacy opponent has no world eligibility. Route its ledger exclusively
+        // to track quests, keeping the achievement receipt and retry rules intact.
+        LocalAchievementMatchEvidence questEvidence = null;
+        if (achievementEvidence?.QuestOnly == true)
+        {
+            if (achievementEvidence.MatchId != id || achievementEvidence.Result != result)
+                throw new InvalidOperationException("Quest evidence does not match the terminal result.");
+            questEvidence = achievementEvidence;
+            achievementEvidence = null;
+        }
         var suppliedFacts = Copy(facts ?? DefaultFacts());
         LocalEconomy.ValidateFacts(suppliedFacts);
         var old = data.Matches.SingleOrDefault(match => match.Id == id);
@@ -1409,7 +1419,9 @@ public sealed partial class LocalProfile : IDisposable
         // #602: the bonus drop reads every earlier grant in this commit (class rewards, achievements) as owned.
         GrantBonusDrop(next, match);
         match.RivalGold = ArenaRules.IsArena(match.Mode) || match.RewardVersion == LocalEconomy.TrackRewardVersion ? 0 : RivalGoldFor(next.Matches, match);
-        SettleTrack(next, match, achievementEvidence);
+        if (questEvidence != null && (match.AchievementContext != null || match.RewardVersion != LocalEconomy.TrackRewardVersion))
+            throw new InvalidOperationException("Quest evidence does not match this legacy opponent result.");
+        SettleTrack(next, match, achievementEvidence ?? questEvidence);
         next.GoldBalance = checked(next.GoldBalance + match.Gold + match.RivalGold);
         if (match.PackReward) {
             // V1/V2 keep the newest set; V3 weights the Standard sets by missing copies (LocalEconomy.RewardPackSet).

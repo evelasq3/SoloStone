@@ -231,6 +231,7 @@ internal static partial class Program
         if (args.Contains("--ai-sequencing-only")) { AiSequencingTests(); return; }
         if (args.Contains("--ai-recovery-only")) { AiRecoveryTests(); return; }
         if (args.Contains("--achievement-toast-only")) { AchievementToastQueue(); return; }
+        if (args.Contains("--legacy-quests-only")) { LegacyOpponentQuest(); return; }
         if (args.Contains("--achievement-evidence-only")) { AchievementEvidenceIsTerminalAndRetryStable(); return; }
         if (args.Contains("--coin-skins-only")) { CoinSkinTests.Run(); return; }
         if (args.Contains("--deck-cosmetics-only")) { DeckCosmeticsSaveTests.Run(); return; }
@@ -413,6 +414,7 @@ internal static partial class Program
         DeathKnightNativeChecks();
         AchievementToastQueue();
         QuestNativeProof.Run();
+        LegacyOpponentQuest();
         DragonsFxHistory();
         FairViewHiddenOfferProof.Run();
         DeckDiscoverHandActor();
@@ -485,6 +487,42 @@ internal static partial class Program
         AuraCorrectionsRespectReplayVisibility();
         EventLogFollowsTransportCorrections();
         Console.WriteLine("PASS native match contract");
+    }
+
+    private static void LegacyOpponentQuest()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "legacy-quest-" + Guid.NewGuid());
+        Directory.CreateDirectory(root);
+        try
+        {
+            using var profile = new LocalProfile(Path.Combine(root, "profile.xml"));
+            profile.CommitChange(data => {
+                data.RewardTrack = new LocalRewardTrack { Daily = new List<LocalTrackQuest> {
+                    new LocalTrackQuest { Id = "hero-power-5", Progress = 4 } } };
+                return true;
+            });
+            var pending = profile.Begin("mage", "priest", 77);
+            var capture = new Capture();
+            var match = new NativeMatch(capture.Send, "mage", "priest", 77) { MatchId = pending.Id, StartingPlayer = 1 };
+            match.Start();
+            match.SendChoices(capture.Last<EntityChoices>(17).Id, new List<int>());
+            var game = match.Game;
+            var human = game.Player1;
+            human.BaseMana = 10;
+            Check(game.Process(HeroPowerTask.Any(human, game.Player2.Hero)), "legacy quest power");
+            for (int i = 0; i < 5; i++) Check(game.Process(EndTurnTask.Any(game.CurrentPlayer)), "legacy turn");
+            Check(game.Process(ConcedeTask.Any(game.Player2)), "legacy concession");
+            var facts = match.SettlementEvidence(pending);
+            Check(pending.AchievementContext == null && facts != null && ReferenceEquals(facts, match.SettlementEvidence(pending)), "legacy ledger retry");
+            for (int i = 0; i < 2; i++)
+            {
+                var result = profile.Settle(pending.Id, "Won", game.Turn, false, achievementEvidence: facts);
+                Check(result.Track.Quests.Count(q => q == "hero-power-5") == 1 && result.AchievementEvidenceFingerprint == null,
+                    "legacy hero power counts once without granting world achievements");
+            }
+            Console.WriteLine("PASS legacy opponent action quest and retry");
+        }
+        finally { Directory.Delete(root, true); }
     }
 
     private static void AchievementEvidenceIsTerminalAndRetryStable()
