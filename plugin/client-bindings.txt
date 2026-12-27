@@ -2190,10 +2190,14 @@ M	Assembly-CSharp	Hearthstone.DataModels.RewardTrackDataModel	get_Name	System.St
 M	Assembly-CSharp	Hearthstone.DataModels.RewardTrackDataModel	get_Season	System.Int32()
 M	Assembly-CSharp	Hearthstone.DataModels.RewardTrackDataModel	get_Unclaimed	System.Int32()
 M	Assembly-CSharp	Hearthstone.DataModels.RewardTrackDataModel	set_SeasonLastSeen	System.Void(System.Int32)
+M	Assembly-CSharp	Hearthstone.DataModels.RewardTrackNodeDataModel	get_FreeRewards	Hearthstone.DataModels.RewardTrackNodeRewardsDataModel()
+M	Assembly-CSharp	Hearthstone.DataModels.RewardTrackNodeListDataModel	get_Nodes	Hearthstone.UI.DataModelList`1<Hearthstone.DataModels.RewardTrackNodeDataModel>()
 M	Assembly-CSharp	Hearthstone.DataModels.RewardTrackNodeRewardsDataModel	get_Items	Hearthstone.DataModels.RewardListDataModel()
 M	Assembly-CSharp	Hearthstone.DataModels.RewardTrackNodeRewardsDataModel	get_Level	System.Int32()
 M	Assembly-CSharp	Hearthstone.DataModels.RewardTrackNodeRewardsDataModel	get_PaidType	PegasusShared.RewardTrackPaidType()
 M	Assembly-CSharp	Hearthstone.DataModels.RewardTrackNodeRewardsDataModel	get_RewardTrackId	System.Int32()
+M	Assembly-CSharp	Hearthstone.DataModels.RewardTrackNodeRewardsDataModel	set_IsClaimable	System.Void(System.Boolean)
+M	Assembly-CSharp	Hearthstone.DataModels.RewardTrackNodeRewardsDataModel	set_IsClaimed	System.Void(System.Boolean)
 M	Assembly-CSharp	Hearthstone.DataModels.RewardTrackNodeRewardsDataModel	set_Summary	System.Void(System.String)
 M	Assembly-CSharp	Hearthstone.DataModels.ShopBrowserButtonDataModel	get_DisplayProduct	Hearthstone.DataModels.ProductDataModel()
 M	Assembly-CSharp	Hearthstone.DataModels.ShopButtonDataModel	get_HasNewItems	System.Boolean()
@@ -2251,9 +2255,11 @@ M	Assembly-CSharp	Hearthstone.Progression.RewardScroll	ApplyFavoriteRequest	()
 M	Assembly-CSharp	Hearthstone.Progression.RewardScroll	ApplyFavoriteRequest	*
 M	Assembly-CSharp	Hearthstone.Progression.RewardScroll	Hide	System.Void(System.Boolean)
 M	Assembly-CSharp	Hearthstone.Progression.RewardScroll	ShowFakeRewardWidget	Hearthstone.UI.Widget(Hearthstone.DataModels.RewardScrollDataModel,System.Action,System.Action`1<Hearthstone.Progression.RewardScroll>)
+M	Assembly-CSharp	Hearthstone.Progression.RewardTrack	ApplyRewardTrackStateToNodes	System.Void()
 M	Assembly-CSharp	Hearthstone.Progression.RewardTrack	HandleRewardTrackStateUpdate	System.Void(PegasusUtil.PlayerRewardTrackState)
 M	Assembly-CSharp	Hearthstone.Progression.RewardTrack	Reset	System.Void()
 M	Assembly-CSharp	Hearthstone.Progression.RewardTrack	get_IsValid	System.Boolean()
+M	Assembly-CSharp	Hearthstone.Progression.RewardTrack	get_NodesDataModel	Hearthstone.DataModels.RewardTrackNodeListDataModel()
 M	Assembly-CSharp	Hearthstone.Progression.RewardTrack	get_RewardTrackId	System.Int32()
 M	Assembly-CSharp	Hearthstone.Progression.RewardTrack	get_TrackDataModel	Hearthstone.DataModels.RewardTrackDataModel()
 M	Assembly-CSharp	Hearthstone.Progression.RewardTrackDisplay	Awake	*
@@ -4364,6 +4370,8 @@ T	Assembly-CSharp	Hearthstone.DataModels.RewardItemDataModel
 T	Assembly-CSharp	Hearthstone.DataModels.RewardListDataModel		
 T	Assembly-CSharp	Hearthstone.DataModels.RewardScrollDataModel		
 T	Assembly-CSharp	Hearthstone.DataModels.RewardTrackDataModel		
+T	Assembly-CSharp	Hearthstone.DataModels.RewardTrackNodeDataModel		
+T	Assembly-CSharp	Hearthstone.DataModels.RewardTrackNodeListDataModel		
 T	Assembly-CSharp	Hearthstone.DataModels.RewardTrackNodeRewardsDataModel		
 T	Assembly-CSharp	Hearthstone.DataModels.ShopBrowserButtonDataModel		
 T	Assembly-CSharp	Hearthstone.DataModels.ShopButtonDataModel		

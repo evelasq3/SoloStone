@@ -550,7 +550,7 @@ internal static class NativeAchievements
             var manager = AchievementManager.Get() ?? throw new InvalidOperationException("AchievementManager unavailable");
             var snapshot = LocalAchievementFeats.Create(profile.Achievements, profile.FeatsSnapshot());
             Install(manager, snapshot);
-            bool track = NativeRewardTrack.Refresh();
+            bool track = NativeRewardTrack.Refresh(journal: true);
             JournalTrayDisplay.SetActiveTabForTrackType(Global.RewardTrackType.GLOBAL, JournalTrayDisplay.JournalTab.Achievment);
             var meta = journal = new JournalMetaDataModel { TabIndex = FeatsTab, DoneChangingTabs = false, HidingAllBadges = false,
                 HasSeenWelcomeApprentice = true, HasPassedTavernGuideButtonIntro = true,

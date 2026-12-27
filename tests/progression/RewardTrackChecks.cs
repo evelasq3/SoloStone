@@ -321,11 +321,27 @@ internal static class RewardTrackChecks
         {
             profile.CommitChange(data => { data.RewardTrack.Xp = Math.Max(data.RewardTrack.Xp, rules.TotalXpAt(level) - 1); return true; });
             var held = Play(profile, "mage", "Won");
+            var full = profile.RewardTrackView();
+            var journal = full.ForJournal();
+            var pending = journal.Levels[level - 1];
+            Check(journal.JournalSoftCap == 0 && journal.Levels.Count == journal.Level + 1
+                && full.Levels.Count > journal.Levels.Count && full.Contents != journal.Contents
+                && pending.Reward.Gold == 200 && pending.AutomaticPending && !profile.ClaimTrackLevel(level)
+                && RewardTrackText.PendingSummary(level) == "Level " + level
+                && RewardTrackText.Describe(pending.Reward) == "This bonus pays automatically after the pack reveal.",
+                "the Journal keeps every deferred level visible with an inspectable gold icon and no claim");
             Check(held.Result == "Won" && held.Track.LevelCards.Count == 0 && held.Track.LevelGold == 0, "the match is saved and its level waits");
         }
         Check(profile.Gold == gold, "nothing is paid yet");
         Check(!profile.ClaimTrackLevel(101), "a deferred bonus level cannot be claimed for gold");
-        var waiting = profile.RewardTrackView();
+        var waiting = profile.RewardTrackView().ForJournal();
+        foreach (var reachedEnd in Enumerable.Range(rules.LastLevel - 2, 3))
+        {
+            var finalRows = Enumerable.Range(1, rules.LastLevel).Select(n => new TrackLevelView { Level = n, AutomaticPending = n == reachedEnd }).ToArray();
+            var end = new TrackView { Level = reachedEnd, Levels = finalRows, LastListedLevel = rules.ListedLevels }.ForJournal();
+            Check(end.JournalSoftCap == 0 && end.Levels.Last().Level == Math.Min(rules.LastLevel, reachedEnd + 1),
+                "keep the final node and at most one preview");
+        }
         Check(waiting.Levels[100].AutomaticPending && !waiting.Levels[100].Claimed && waiting.Levels[100].Reward.Text.Contains("after the pack reveal")
             && waiting.Levels[waiting.Level].Cosmetic?.RandomCard != null && !waiting.Levels[waiting.Level].AutomaticPending,
             "the earned bonus waits, and the next unearned level still previews a card");
@@ -336,6 +352,8 @@ internal static class RewardTrackChecks
         int beforeXp = profile.RewardTrackView().Xp;
         profile.Dispose();
         using var resumed = new LocalProfile(path);
+        Check(resumed.RewardTrackView().ForJournal().JournalSoftCap == waiting.JournalSoftCap,
+            "the expanded Journal survives a restart with the pack open");
         byte[] beforeAck = File.ReadAllBytes(path);
         Check(Throws(() => resumed.CompleteNativePackReveal(sequence + 1, keys, out _))
             && resumed.PackRevealPending && beforeAck.SequenceEqual(File.ReadAllBytes(path)), "a stale acknowledgement cannot pay queued rewards");
@@ -357,6 +375,8 @@ internal static class RewardTrackChecks
             == owned.Where(pair => !pair.Key.Contains(":")).Sum(pair => pair.Value) + cards.Values.Sum()
             && cards.All(pair => after.GetValueOrDefault(pair.Key) == owned.GetValueOrDefault(pair.Key) + pair.Value),
             "acknowledging adds exactly the deferred normal copies");
+        Check(resumed.RewardTrackView().ForJournal().JournalSoftCap == rules.ListedLevels,
+            "after payout the Journal goes back to one bonus preview");
         Check(bonus.LevelGold == 200 * (reached - 100) && resumed.Gold == gold + bonus.LevelGold
             && resumed.RewardTrackView().Levels.Skip(100).Take(reached - 100).All(level => level.Claimed && !level.AutomaticPending),
             "acknowledging pays and claims every deferred level");

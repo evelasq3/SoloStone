@@ -103,5 +103,21 @@ internal sealed class TrackView
     // Changes when any level would pay something else.
     internal string Contents;
     internal int Level, Xp, LastListedLevel;
+
+    // A soft cap collapses all earned bonuses into the next preview. Only in the
+    // Journal, disable that collapse and supply exactly one future row ourselves.
+    // The XP animation must retain the full track even with an interrupted pack.
+    private bool expanded;
+    internal int JournalSoftCap => expanded ? 0 : LastListedLevel;
+
+    internal TrackView ForJournal()
+    {
+        if (expanded || !Levels.Any(row => row.AutomaticPending)) return this;
+        var journal = (TrackView)MemberwiseClone();
+        journal.expanded = true;
+        journal.Levels = Levels.Take(Level + 1).ToList();
+        journal.Contents += "|journal:" + Level;
+        return journal;
+    }
     internal IReadOnlyList<TrackLevelView> Levels;
 }

@@ -44,6 +44,38 @@ var featCalls = Calls(plugin, pluginMetadata, Method(pluginMetadata, "NativeAchi
 int refusePack = featCalls.IndexOf(("NativeJournal", "FinishPackFirst"));
 if (refusePack < 0 || featCalls.IndexOf(("FeatReveal", "Show")) <= refusePack)
     throw new Exception("A pending pack must be handled before presenting feat rewards.");
+if (!Calls(plugin, pluginMetadata, Method(pluginMetadata, "NativeRewardTrack", "Install")).Contains(("TrackView", "get_JournalSoftCap")))
+    throw new Exception("The native track must use the pending-aware Journal limit.");
+void RequireBooleanCall(string type, string method, string target, OpCode expected)
+{
+    var instructions = Instructions(plugin, Method(pluginMetadata, type, method)).ToList();
+    int call = instructions.FindIndex(i => i.Op == OpCodes.Call || i.Op == OpCodes.Callvirt
+        ? (i.Target.Kind switch {
+            HandleKind.MethodDefinition => pluginMetadata.GetString(pluginMetadata.GetMethodDefinition((MethodDefinitionHandle)i.Target).Name),
+            HandleKind.MemberReference => pluginMetadata.GetString(pluginMetadata.GetMemberReference((MemberReferenceHandle)i.Target).Name),
+            _ => null }) == target : false);
+    if (call < 1 || instructions[call - 1].Op != expected)
+        throw new Exception(type + "." + method + " lost the expected " + target + " argument.");
+}
+RequireBooleanCall("NativeAchievements", "Open", "Refresh", OpCodes.Ldc_I4_1);
+if (!Calls(plugin, pluginMetadata, Method(pluginMetadata, "NativeUIProbe", "Initialize")).Contains(("NativeRewardTrack", "Initialize")))
+    throw new Exception("Probe initialization no longer installs the native rewards track.");
+var trackInit = Method(pluginMetadata, "NativeRewardTrack", "Initialize");
+var trackHooks = File.ReadAllText(Path.Combine(root, "plugin/NativeRewardTrack.cs"));
+if (!trackHooks.Contains("AccessTools.Method(typeof(NativeTrack), \"ApplyRewardTrackStateToNodes\", Type.EmptyTypes)")
+    || !trackHooks.Contains("harmony.Patch(apply, postfix: new HarmonyMethod(typeof(NativeRewardTrack), nameof(RestorePendingNodes)))")
+    || IlCalls.Calls(plugin.GetMethodBody(trackInit.RelativeVirtualAddress).GetILBytes(), pluginMetadata).Count(call => call == "Harmony.Patch") < 5)
+    throw new Exception("Register the pending bonus postfix alongside the four existing reward track hooks.");
+foreach (string caller in new[] { "DescribeNode", "RestorePendingNodes" })
+    if (!Calls(plugin, pluginMetadata, Method(pluginMetadata, "NativeRewardTrack", caller)).Contains(("NativeRewardTrack", "ShowPending")))
+        throw new Exception(caller + " must keep pending bonuses disabled and unchecked.");
+RequireBooleanCall("NativeRewardTrack", "ShowPending", "set_IsClaimable", OpCodes.Ldc_I4_0);
+RequireBooleanCall("NativeRewardTrack", "ShowPending", "set_IsClaimed", OpCodes.Ldc_I4_0);
+if (!Calls(plugin, pluginMetadata, Method(pluginMetadata, "NativeRewardTrack", "ShowPending")).Contains(("RewardTrackText", "PendingSummary")))
+    throw new Exception("The pending bonus summary must identify its level separately from the list description.");
+if (!Calls(plugin, pluginMetadata, Method(pluginMetadata, "NativeRewardTrack", "Refresh")).Contains(("TrackView", "ForJournal"))
+    || !Calls(plugin, pluginMetadata, Method(pluginMetadata, "LocalLadder", "Observe")).Contains(("NativeMatch", "SettlementEvidence")))
+    throw new Exception("Missing Journal projection or terminal quest evidence at the native call site.");
 var signatures = new TypeNames();
 var versionConstant = gameMetadata.GetConstant(Field(gameMetadata, "Network", "CosmeticVersion").GetDefaultValue());
 var versionBlob = gameMetadata.GetBlobReader(versionConstant.Value);

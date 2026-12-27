@@ -95,7 +95,7 @@ public sealed partial class LocalProfile
             Text = premium == 0 ? "A random card you are missing from the newest expansion" : "A random Golden card you are missing from the newest expansion" };
     }
 
-    // The Journal lists only the next bonus level. Every earned bonus is paid automatically.
+    // Bonus levels pay automatically, including those held for a pack reveal.
     private static void PayBonusLevels(LocalProfileData next, LocalRewardTrack track, LocalTrackReceipt receipt)
     {
         var rules = RewardTrackRules.Current;
@@ -319,17 +319,25 @@ public sealed partial class LocalProfile
         string PendingText(int level) => !deferred.Contains(level) ? "This bonus pays automatically after another match."
             : data.PackRevealPending ? "This bonus pays automatically after the pack reveal." : "This bonus pays automatically when available.";
         bool Pending(int level) => level > rules.ListedLevels && level <= reached && !claimed.Contains(level);
+        TrackReward DisplayReward(int level)
+        {
+            var reward = LevelReward(level);
+            if (!Pending(level)) return reward;
+            // A text-only list has no icon to open the pending description.
+            var held = track.DeferredBonuses.FirstOrDefault(row => row.Level == level);
+            return new TrackReward { Gold = held?.Gold ?? reward.Gold, Text = PendingText(level) };
+        }
         string Item(KeyValuePair<int, TrackReward> pair) => pair.Key + ":" + pair.Value.Contents();
         int lastDisplayed = Math.Max(next + LevelsAhead, cosmetics.Keys.DefaultIfEmpty(0).Max());
         var levels = Enumerable.Range(1, Math.Min(rules.LastLevel, lastDisplayed)).Select(level => new TrackLevelView {
             Level = level, XpToNext = rules.XpToNext(level),
-            Reward = Pending(level) ? new TrackReward { Text = PendingText(level) } : LevelReward(level),
+            Reward = DisplayReward(level),
             Claimed = claimed.Contains(level), AutomaticPending = Pending(level),
             Cosmetic = cosmetics.TryGetValue(level, out var second) ? second : null, CosmeticClaimed = track.Cosmetics.Any(item => item.Level == level),
         }).ToList();
         return new TrackView {
             Contents = data.GrindTier + "|" + next + "|" + bonus?.Contents() + "|" + string.Join(";", cosmetics.Select(Item))
-                + "|" + string.Join(";", levels.Where(level => level.AutomaticPending).Select(level => level.Level + ":" + level.Reward.Text)),
+                + "|" + string.Join(";", levels.Where(level => level.AutomaticPending).Select(level => level.Level + ":" + level.Reward.Contents())),
             Name = "Rewards Track", Level = reached, Xp = rules.XpInLevel(track.Xp), LastListedLevel = rules.ListedLevels,
             Levels = levels
         };

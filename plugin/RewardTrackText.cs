@@ -3,6 +3,8 @@ using System.Globalization;
 
 internal static class RewardTrackText
 {
+    internal static string PendingSummary(int level) => "Level " + level.ToString(CultureInfo.InvariantCulture);
+
     internal static string Describe(TrackReward reward, string packName = null)
     {
         if (reward.Text != null) return reward.Text;

@@ -29,7 +29,7 @@ internal static class NativeRewardTrack
     private static Dictionary<int, TrackReward> cosmeticOffers = new Dictionary<int, TrackReward>();
     private static ConditionalWeakTable<RewardTrackNodeRewardsDataModel, TrackReward> displayedOffers =
         new ConditionalWeakTable<RewardTrackNodeRewardsDataModel, TrackReward>();
-    private static Dictionary<int, string> pendingBonuses = new Dictionary<int, string>();
+    private static HashSet<int> pendingBonuses = new HashSet<int>();
 
     internal static Func<TrackView> Source;
     internal static Func<int, TrackReward> Claimer;
@@ -51,17 +51,21 @@ internal static class NativeRewardTrack
         var second = AccessTools.Method(typeof(ProgressUtils), "HasOwnedRewardTrackPaidType", new[] { typeof(RewardTrackDbfRecord), typeof(RewardTrackPaidType) })
             ?? throw new MissingMethodException("ProgressUtils", "HasOwnedRewardTrackPaidType");
         var node = AccessTools.Method(typeof(RewardTrackFactory), nameof(RewardTrackFactory.CreateRewardTrackNodeRewardsDataModel)) ?? throw new MissingMethodException("RewardTrackFactory", "CreateRewardTrackNodeRewardsDataModel");
+        var apply = AccessTools.Method(typeof(NativeTrack), "ApplyRewardTrackStateToNodes", Type.EmptyTypes)
+            ?? throw new MissingMethodException("RewardTrack", "ApplyRewardTrackStateToNodes");
         DustGlow.Initialize(harmony);
+        harmony.Patch(apply, postfix: new HarmonyMethod(typeof(NativeRewardTrack), nameof(RestorePendingNodes)));
         harmony.Patch(node, postfix: new HarmonyMethod(typeof(NativeRewardTrack), nameof(DescribeNode)));
         harmony.Patch(second, prefix: new HarmonyMethod(typeof(NativeRewardTrack), nameof(SecondRowIsOpen)));
         harmony.Patch(page, postfix: new HarmonyMethod(typeof(NativeRewardTrack), nameof(DressPage)));
         harmony.Patch(claim, prefix: new HarmonyMethod(typeof(NativeRewardTrack), nameof(ClaimLocally)));
     }
 
-    internal static bool Refresh()
+    internal static bool Refresh(bool journal = false)
     {
         var view = Source?.Invoke();
         if (view == null || Track == null) return false;
+        if (journal) view = view.ForJournal();
         if (installed != view.Contents || !Ready) Install(view);
         ApplyState(view);
         return true;
@@ -90,7 +94,7 @@ internal static class NativeRewardTrack
         GameDbf.RewardList.RemoveRecordsWhere(row => row.ID >= ListIds && row.ID < ItemIds);
         GameDbf.RewardItem.RemoveRecordsWhere(row => row.ID >= ItemIds && row.ID < TokenSetIds);
         Add(GameDbf.RewardTrack, new RewardTrackDbfRecord(), TrackId, "NAME", Text(view.Name), "VERSION", 1, "SEASON", 1,
-            "REWARD_TRACK_TYPE", (int)Global.RewardTrackType.GLOBAL, "LEVEL_CAP_SOFT", view.LastListedLevel);
+            "REWARD_TRACK_TYPE", (int)Global.RewardTrackType.GLOBAL, "LEVEL_CAP_SOFT", view.JournalSoftCap);
         int lists = ListIds, items = ItemIds;
         int List(TrackReward reward)
         {
@@ -106,7 +110,7 @@ internal static class NativeRewardTrack
             Add(GameDbf.RewardTrackLevel, row, LevelIds + level.Level);
         }
         cosmeticOffers = view.Levels.Where(level => level.Cosmetic != null).ToDictionary(level => level.Level, level => level.Cosmetic);
-        pendingBonuses = view.Levels.Where(level => level.AutomaticPending).ToDictionary(level => level.Level, level => level.Reward.Text);
+        pendingBonuses = new HashSet<int>(view.Levels.Where(level => level.AutomaticPending).Select(level => level.Level));
         var bonus = view.Levels.SelectMany(level => new[] { level.Cosmetic, level.Reward }).FirstOrDefault(reward => reward?.RandomCard != null);
         bonusSummary = bonus == null ? null : RewardTrackText.BonusSummary(bonus, view.LastListedLevel);
         lastListed = view.LastListedLevel;
@@ -209,10 +213,10 @@ internal static class NativeRewardTrack
                     return false;
                 }
             }
-            else if (node.PaidType != RewardTrackPaidType.RTPT_FREE || pendingBonuses.ContainsKey(node.Level) || (paid = Claimer?.Invoke(node.Level)) == null)
+            else if (node.PaidType != RewardTrackPaidType.RTPT_FREE || pendingBonuses.Contains(node.Level) || (paid = Claimer?.Invoke(node.Level)) == null)
                 return false;
             // Keep the open page's rows in place. The next refresh rebuilds them from the new collection.
-            ApplyState(Source());
+            ApplyState(Source().ForJournal());
             installed = null;
             string title = GameStrings.Format("GLUE_PROGRESSION_REWARD_TRACK_REWARD_SCROLL_TITLE", node.Level);
             var scroll = new RewardScrollDataModel { DisplayName = title, Description = Describe(paid),
@@ -226,6 +230,27 @@ internal static class NativeRewardTrack
         return false;
     }
 
+    // Page changes and state updates copy ACKED back into the visible nodes after creation.
+    private static void RestorePendingNodes(NativeTrack __instance)
+    {
+        if (pendingBonuses.Count == 0 || __instance.RewardTrackId != TrackId) return;
+        var nodes = __instance.NodesDataModel?.Nodes;
+        if (nodes == null) return;
+        for (int i = 0; i < nodes.Count; i++)
+        {
+            var free = nodes[i]?.FreeRewards;
+            if (free != null && pendingBonuses.Contains(free.Level)) ShowPending(free);
+        }
+    }
+
+    private static void ShowPending(RewardTrackNodeRewardsDataModel node)
+    {
+        // The list description explains the delay. ACKED suppresses the native claim prompt.
+        node.Summary = RewardTrackText.PendingSummary(node.Level);
+        node.IsClaimed = false;
+        node.IsClaimable = false;
+    }
+
     private static void DescribeNode(RewardTrackNodeRewardsDataModel __result)
     {
         if (__result?.RewardTrackId != TrackId) return;
@@ -237,8 +262,8 @@ internal static class NativeRewardTrack
         }
         // Past the listed levels the client words every reward as an amount of gold.
         if (__result.Level <= lastListed) return;
-        if (__result.PaidType == RewardTrackPaidType.RTPT_FREE && pendingBonuses.TryGetValue(__result.Level, out string pending))
-            __result.Summary = pending;
+        if (__result.PaidType == RewardTrackPaidType.RTPT_FREE && pendingBonuses.Contains(__result.Level))
+            ShowPending(__result);
         else if (__result.Items?.Items?.FirstOrDefault()?.ItemType == RewardItemType.RANDOM_CARD)
             __result.Summary = bonusSummary;
     }
