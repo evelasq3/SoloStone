@@ -172,7 +172,9 @@ internal static class CasualPickerLayout
     // In the selected tray the hero frame reaches 585 design units above Play.
     // Stack the name and settings in the gap below the format selector.
     internal const float SettingsY = 638, SlotY = 720, SlotWidth = 278, SlotHeight = 76, DragStart = 14;
-    internal static float LabelScale(float width) => width > SlotWidth - 30 ? (SlotWidth - 30) / width : 1f;
+    // Allow for the gold border and glyph overhang beyond the measured text span.
+    private const float LabelWidth = SlotWidth - 2 * 28;
+    internal static float LabelScale(float width) => width > LabelWidth ? LabelWidth / width : 1f;
     internal const float DialInner = 111, DialOuter = 137;
 
     internal static float DialFraction(float x, float y) => y < 0

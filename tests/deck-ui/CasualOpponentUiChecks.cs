@@ -37,7 +37,8 @@ internal static class CasualOpponentUiChecks
             check(!CasualPickerLayout.OnSlot(0, CasualPickerLayout.SettingsY), "button clicks cannot start deck drags");
         }
         check(CasualPickerLayout.LabelScale(0) == 1 && CasualPickerLayout.LabelScale(110) == 1
-            && CasualPickerLayout.LabelScale(480) * 480 <= CasualPickerLayout.SlotWidth - 29,
+            && CasualPickerLayout.LabelScale(248) * 248 <= CasualPickerLayout.SlotWidth - 55
+            && CasualPickerLayout.LabelScale(480) * 480 <= CasualPickerLayout.SlotWidth - 55,
             "long opponent names stay inside the slot without stretching short names");
 
         var dial = CasualArt.Dial();
