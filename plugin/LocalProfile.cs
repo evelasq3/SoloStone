@@ -1100,13 +1100,7 @@ public sealed partial class LocalProfile : IDisposable
                     // writing the save.
                     trackPreview = (fromVersion == 30 || fromVersion == AdventureFeatsVersion)
                         && (loaded.RewardTrack != null || hasTrackMatch || unlocks.Any(unlock => unlock?.Unpaid == true));
-                    if (trackPreview)
-                    {
-                        if (loaded.RewardTrack == null && loaded.Matches.Any(match =>
-                            match.RewardVersion == LocalEconomy.TrackRewardVersion && match.Result != "Abandoned"))
-                            throw new InvalidOperationException("A settled rewards track match requires a rewards track ledger.");
-                    }
-                    else
+                    if (!trackPreview)
                     {
                         if (hasTrackMatch)
                             throw new InvalidOperationException("A rewards track match requires a V" + TrackProfileVersion + " profile.");
@@ -2804,6 +2798,11 @@ public sealed partial class LocalProfile : IDisposable
         GrindTiers.Find(profile?.GrindTier);
         if (profile?.NpcDifficulty != null && !NpcDifficultyIds.IsSelectable(profile.NpcDifficulty))
             throw new InvalidOperationException("Invalid NPC difficulty.");
+        // A new, pending-only or abandoned-only profile may legitimately have no track.
+        // Every completed V8 settlement creates its ledger, even when it grants zero XP.
+        if (profile.RewardTrack == null && profile.Matches?.Any(match =>
+            match?.RewardVersion == LocalEconomy.TrackRewardVersion && match.Result != "Abandoned") == true)
+            throw new InvalidOperationException("A settled rewards track match requires a rewards track ledger.");
         ValidateRewardTrack(profile.RewardTrack);
         ValidateV8(profile, allCosmetics, legendRating, allDecks);
         ValidateArena(profile);

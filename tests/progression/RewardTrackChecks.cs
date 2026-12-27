@@ -637,6 +637,17 @@ internal static class RewardTrackChecks
             Check(rejection == expected
                 && invalid.SequenceEqual(File.ReadAllBytes(invalidPath)) && !File.Exists(invalidPath + backup),
                 label + " refuses an incompatible track match before any migration write");
+            if (version >= 30)
+            {
+                withTrackMatch.Root.Element("Version").Value = "32";
+                withTrackMatch.Save(invalidPath);
+                invalid = File.ReadAllBytes(invalidPath);
+                rejection = null;
+                try { new LocalProfile(invalidPath).Dispose(); }
+                catch (InvalidOperationException error) { rejection = error.Message; }
+                Check(rejection == expected && invalid.SequenceEqual(File.ReadAllBytes(invalidPath)),
+                    "current saves cannot silently reset a settled rewards track with a missing ledger");
+            }
         }
     }
 
