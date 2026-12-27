@@ -112,7 +112,7 @@ internal sealed class TrackView
 
     internal TrackView ForJournal()
     {
-        if (expanded || !Levels.Any(row => row.AutomaticPending)) return this;
+        if (expanded || Level <= LastListedLevel) return this;
         var journal = (TrackView)MemberwiseClone();
         journal.expanded = true;
         journal.Levels = Levels.Take(Level + 1).ToList();

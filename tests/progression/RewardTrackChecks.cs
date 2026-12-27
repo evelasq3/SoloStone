@@ -375,8 +375,11 @@ internal static class RewardTrackChecks
             == owned.Where(pair => !pair.Key.Contains(":")).Sum(pair => pair.Value) + cards.Values.Sum()
             && cards.All(pair => after.GetValueOrDefault(pair.Key) == owned.GetValueOrDefault(pair.Key) + pair.Value),
             "acknowledging adds exactly the deferred normal copies");
-        Check(resumed.RewardTrackView().ForJournal().JournalSoftCap == rules.ListedLevels,
-            "after payout the Journal goes back to one bonus preview");
+        var paidJournal = resumed.RewardTrackView().ForJournal();
+        Check(paidJournal.JournalSoftCap == 0 && paidJournal.Levels.Count == reached + 1
+            && paidJournal.Levels[reached - 1].Claimed && !paidJournal.Levels[reached - 1].AutomaticPending
+            && resumed.RewardTrackView().JournalSoftCap == rules.ListedLevels,
+            "after payout keep earned checkmarks and one preview in the Journal only");
         Check(bonus.LevelGold == 200 * (reached - 100) && resumed.Gold == gold + bonus.LevelGold
             && resumed.RewardTrackView().Levels.Skip(100).Take(reached - 100).All(level => level.Claimed && !level.AutomaticPending),
             "acknowledging pays and claims every deferred level");
