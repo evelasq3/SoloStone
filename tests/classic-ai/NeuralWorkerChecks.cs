@@ -97,6 +97,23 @@ internal static class NeuralWorkerChecks
                 "a bounded worker queued beyond either window cannot begin inference");
         }
 
+        foreach (int duration in new[] { 49, 50, 80 })
+        {
+            now = 0;
+            var fault = new NeuralDecisionFailure("worker test");
+            var failing = Wrap(view, end, new Search(end, () => {
+                Interlocked.Add(ref now, duration);
+                throw fault;
+            }), clock: () => Interlocked.Read(ref now));
+            failing.StartOffload(50, false, 50);
+            Wait(() => !failing.OffloadRunning);
+            Exception observed = null;
+            try { failing.PollOffload(); }
+            catch (Exception error) { observed = error; }
+            Check(duration < 50 ? observed == fault : observed is BoundedOffloadTimeout && observed.InnerException == fault,
+                "only a fault within the watchdog may hand off the turn");
+        }
+
         using (var entered = new ManualResetEventSlim())
         using (var release = new ManualResetEventSlim())
         {

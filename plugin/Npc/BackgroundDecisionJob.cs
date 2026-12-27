@@ -22,7 +22,7 @@ internal interface IBoundedOffloadDecision
 
 internal sealed class BoundedOffloadTimeout : TimeoutException
 {
-    internal BoundedOffloadTimeout() : base("Inference exceeded its watchdog.") { }
+    internal BoundedOffloadTimeout(Exception cause = null) : base("Inference exceeded its watchdog.", cause) { }
 }
 
 internal sealed class BackgroundDecisionJob : IGoldenDecisionJob, INpcThinkingCandidates,
@@ -366,11 +366,12 @@ internal sealed class BackgroundDecisionJob : IGoldenDecisionJob, INpcThinkingCa
             }
             else
             {
-                if (Volatile.Read(ref workerState) != StateAbandoned && finalState != StateFaulted
+                if (Volatile.Read(ref workerState) != StateAbandoned
                     && finishedAt >= Math.Min(BitConverter.Int64BitsToDouble(Volatile.Read(ref deadlineBits)),
                         BitConverter.Int64BitsToDouble(Volatile.Read(ref nominalDeadlineBits))))
                 {
-                    Volatile.Write(ref workerError, new BoundedOffloadTimeout());
+                    // An overdue fault has the same decision-only cutoff as an overdue result.
+                    Volatile.Write(ref workerError, new BoundedOffloadTimeout(Volatile.Read(ref workerError)));
                     finalState = StateFaulted;
                 }
                 Interlocked.CompareExchange(ref workerFinishedAtBits, BitConverter.DoubleToInt64Bits(finishedAt),
