@@ -57,8 +57,8 @@ internal sealed class LocalResultsReceipt
     internal bool TrackXpPresented { get; set; }
     // A match that earned nothing keeps its card, which says why. An Arena run pays at its end.
     internal bool CanSkipEmptyRewards(bool arena, int rewardVersion) =>
-        rewardVersion == LocalEconomy.TrackRewardVersion ? TrackXpPresented || arena && !HasTrackXp : arena;
-    public bool HasTrackXp => TrackXpGained > 0 && TrackXpBefore < TrackRules.TotalXpAt(TrackRules.LastLevel);
+        rewardVersion == LocalEconomy.TrackRewardVersion ? TrackXpPresented || arena && TrackXpGained <= 0 : arena;
+    public bool HasTrackXp => TrackXpGained > 0 && (long)TrackXpBefore + TrackXpGained <= TrackRules.TotalXpAt(TrackRules.LastLevel);
     public bool HasXpBar => LocalCoreProgression.Heroes.Contains(HeroClass) && ClassXpBefore.HasValue && ClassXpAfter.HasValue && ClassXpAfter > ClassXpBefore;
     public bool Classic, Wild;
     // Direction of the last star move before this match; picks the native 0/3-vs-3/3 form (LadderRules.Medal).

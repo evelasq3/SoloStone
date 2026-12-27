@@ -30,8 +30,11 @@ internal sealed class LocalRewardSummary
     public string Body { get; }
     public IReadOnlyList<LocalRewardItem> Items { get; }
 
-    public LocalRewardSummary(string header, string body, IReadOnlyList<LocalRewardItem> items)
+    internal int TotalXp { get; }
+
+    public LocalRewardSummary(string header, string body, IReadOnlyList<LocalRewardItem> items, int totalXp = 0)
     {
+        TotalXp = totalXp;
         Header = header;
         Body = body;
         Items = items;
@@ -260,6 +263,7 @@ internal static class LocalRewardPresentation
     // The compact no-items card shows only why nothing was earned; the full breakdown waits behind DETAILED RESULTS.
     internal static string NoItemsText(LocalRewardSummary summary)
     {
+        if (summary?.TotalXp > 0) return "Total earned: " + summary.TotalXp + " XP";
         string body = summary?.Body ?? "";
         int end = body.IndexOf('\n');
         return end < 0 ? body : body.Substring(0, end);
@@ -276,7 +280,7 @@ internal static class LocalRewardPresentation
         string header = match.Result == "Won" ? "VICTORY" : match.Result == "Tied" ? "DRAW" : "DEFEAT";
         string progression = profile?.ProgressionSummary(match) ?? "";
         if (ArenaRules.IsArena(match.Mode) && !(match.AchievementGrants?.Count > 0))
-            return new LocalRewardSummary(header, (match.Track?.XpGained > 0 ? "Match reward: " + (match.Track.XpGained - match.Track.QuestXp) + " XP\n" : "") + "Arena rewards are paid when the run ends." + LocalProfile.LevelText(match.Track) + (match.Track == null ? "" : LocalProfile.QuestText(match.Track)) + progression, Array.Empty<LocalRewardItem>());
+            return new LocalRewardSummary(header, (match.Track?.XpGained > 0 ? "Match reward: " + (match.Track.XpGained - match.Track.QuestXp) + " XP\n" : "") + "Arena rewards are paid when the run ends." + LocalProfile.LevelText(match.Track) + (match.Track == null ? "" : LocalProfile.QuestText(match.Track)) + progression, Array.Empty<LocalRewardItem>(), match.Track?.XpGained ?? 0);
         if (LocalEconomy.IsRolled(match.RewardVersion)) return CurrentSummary(match, header, progression);
         var items = new List<LocalRewardItem>();
         if (match.Gold > 0) items.Add(new LocalRewardItem(LocalRewardKind.Gold, match.Gold));
@@ -356,7 +360,7 @@ internal static class LocalRewardPresentation
             + (achievements.Count <= InlineAchievementDetailLimit ? achievements.Details
                 : achievements.Count + " achievement rewards saved.\n"
                     + "Open Feats from the home screen to inspect every condition and exact reward.");
-        return new LocalRewardSummary(header, reason + achievementText + progression, items);
+        return new LocalRewardSummary(header, reason + achievementText + progression, items, match.Track?.XpGained ?? 0);
     }
 
     // Rivals-lite: the one-time gold for settling a rivalry; an NPC the world cannot name is "your rival".

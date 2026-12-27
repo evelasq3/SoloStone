@@ -823,6 +823,36 @@ internal static class RewardTrackChecks
         Check(LocalPetXpEvent.TryFromTrack(result, out move) && move.Quests.Length == 0 && Total(move.NewLevel, move.NewXp) == 700,
             "an inconsistent breakdown uses the committed total");
 
+        receipt.RewardVersion = LocalEconomy.TrackRewardVersion;
+        receipt.Result = "Won";
+        receipt.RewardFacts = new LocalRewardFacts();
+        receipt.Track.Quests = new List<string> { "ladder-bronze-5" };
+        receipt.Track.QuestXpAmounts = new List<int> { 1000 };
+        receipt.Track.XpGained = receipt.Track.QuestXp = 1000;
+        Check(LocalRewardPresentation.NoItemsText(LocalRewardPresentation.Summary(receipt)) == "Total earned: 1000 XP",
+            "compact result includes a floor quest even with no base XP");
+        receipt.Track.Quests = new List<string> { "games-3", "games-druid-hunter-mage", "ladder-bronze-5" };
+        receipt.Track.QuestXpAmounts = new List<int> { 900, 1000, 1000 };
+        receipt.Track.QuestXp = 2900;
+        receipt.Track.XpGained = 2920;
+        var capped = new LocalResultsReceipt { TrackXpBefore = rules.TotalXpAt(rules.LastLevel), TrackXpGained = 2920 };
+        Check(!capped.HasTrackXp && !capped.CanSkipEmptyRewards(true, LocalEconomy.TrackRewardVersion),
+            "an Arena reward at the cap still needs its compact XP total");
+        capped.TrackXpBefore -= capped.TrackXpGained;
+        Check(capped.HasTrackXp, "the bar can reach the cap exactly");
+        capped.TrackXpGained++;
+        Check(!capped.HasTrackXp && !capped.CanSkipEmptyRewards(false, LocalEconomy.TrackRewardVersion)
+            && !capped.CanSkipEmptyRewards(true, LocalEconomy.TrackRewardVersion),
+            "overflow uses the compact total instead of clamping the last quest to zero");
+        capped.TrackXpGained = 0;
+        Check(capped.CanSkipEmptyRewards(true, LocalEconomy.TrackRewardVersion), "empty Arena results still skip the card");
+        foreach (var mode in new[] { ArenaRules.Mode, CasualRules.WildRanked })
+        {
+            receipt.Mode = mode;
+            var summary = LocalRewardPresentation.Summary(receipt);
+            Check(LocalRewardPresentation.NoItemsText(summary) == "Total earned: 2920 XP" && summary.Body.StartsWith("Match reward: 20 XP"),
+                "compact result includes all quests while details retain the base XP");
+        }
     }
 
     private static void FinishedQuestOwnership()
@@ -882,6 +912,9 @@ internal static class RewardTrackChecks
             xp = match.Track.XpGained;
             Check(xp > 0 && !LocalProfile.ShouldDiscardUnavailableFormatPresentation(match, true, false),
                 "a missing Wild catalog does not suppress the committed V8 XP-only result");
+            match.Track.XpBefore = RewardTrackRules.Current.TotalXpAt(RewardTrackRules.Current.LastLevel);
+            Check(!LocalProfile.ShouldDiscardUnavailableFormatPresentation(match, true, false),
+                "the compact XP total at the cap requires no Wild catalog");
             match.Track.LevelGold = 200;
             Check(LocalProfile.ShouldDiscardUnavailableFormatPresentation(match, true, false),
                 "the missing Wild catalog still suppresses a result with an item grant");

@@ -1170,7 +1170,6 @@ public sealed partial class LocalProfile : IDisposable
 
     internal static bool CanResumeTrackXpWithoutFormat(LocalMatchRecord match) =>
         match.RewardVersion == LocalEconomy.TrackRewardVersion && match.Track?.XpGained > 0
-        && match.Track.XpBefore < RewardTrackRules.Current.TotalXpAt(RewardTrackRules.Current.LastLevel)
         && !ArenaRules.IsArena(match.Mode) && match.ArenaMode != ArenaMode.Classic
         && match.Gold == 0 && match.RivalGold == 0 && match.DustReward == 0 && !match.PackReward && !(match.Packs?.Count > 0)
         && match.BonusCardId == null && match.BonusCardBackId == 0 && match.BonusHeroSkinId == null
