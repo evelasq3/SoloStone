@@ -117,6 +117,7 @@
   "picker.opponent-more-classes": "更多职业",
   "picker.opponent-neural": "神经网络",
   "picker.opponent-previous-classes": "上一页职业",
+  "picker.opponent-save-failed": "无法保存对手设置。请重试。",
   "picker.opponent-settings": "对手设置",
   "picker.opponent-slot-help": "将套牌拖到这里",
   "picker.opponent-stale": "所选套牌已不可用。请选择一套可在此模式使用的完整套牌。",

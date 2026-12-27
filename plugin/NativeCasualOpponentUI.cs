@@ -124,6 +124,18 @@ internal static class NativeCasualOpponentUI
         }
     }
 
+    internal static bool SaveSettings(LocalProfile profile, string mode, int strength)
+    {
+        try { profile.SetCasualAi(mode, strength); return true; }
+        catch (Exception error)
+        {
+            log?.LogWarning("NATIVE_CASUAL_OPPONENT settings save failed: " + error);
+            try { Notice(Word("picker.opponent-save-failed", "Could not save opponent settings. Try again.")); }
+            catch (Exception popup) { log?.LogWarning("NATIVE_CASUAL_OPPONENT notice failed: " + popup); }
+            return false;
+        }
+    }
+
     internal static void ClearDeck()
     {
         if (shownDeck != null) UnityEngine.Object.Destroy(shownDeck);
@@ -415,7 +427,7 @@ internal static class NativeCasualOpponentUI
             {
                 held = -1;
                 lastInteractionFrame = Time.frameCount;
-                owner.SetCasualAi(owner.CasualAiMode, value);
+                SaveSettings(owner, owner.CasualAiMode, value);
             }
         }
         else if (movingDeck != null)

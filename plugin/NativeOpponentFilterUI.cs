@@ -154,7 +154,7 @@ internal sealed class NativeOpponentFilterUI : ButtonListMenu
             string mode = neural ? Word("neural", "Neural") : Word("heuristic", "Heuristic");
             Row("ai-mode", LocalUiText.Format("picker.opponent-ai-mode", "AI mode · {0}", mode), () =>
             {
-                profile.SetCasualAi(neural ? NpcAiPolicy.Heuristic : NpcAiPolicy.Neural, profile.CasualAiStrength);
+                if (!NativeCasualOpponentUI.SaveSettings(profile, neural ? NpcAiPolicy.Heuristic : NpcAiPolicy.Neural, profile.CasualAiStrength)) return;
 #if ENGINE_SOURCE
                 NpcWorldBoot.WarmNeuralModels();
 #endif
@@ -195,11 +195,11 @@ internal sealed class NativeOpponentFilterUI : ButtonListMenu
             {
                 int value = Math.Max(0, Math.Min(100, strength + amount));
                 string label = amount.ToString("+0;-0", System.Globalization.CultureInfo.InvariantCulture);
-                Row("strength-" + label, label, () => { profile.SetCasualAi(NpcAiPolicy.Neural, value); Strength(); }, value != strength);
+                Row("strength-" + label, label, () => { if (NativeCasualOpponentUI.SaveSettings(profile, NpcAiPolicy.Neural, value)) Strength(); }, value != strength);
             }
             if (suggested >= 0)
                 Row("suggested-strength", LocalUiText.Format("picker.opponent-use-suggestion", "Use suggested strength · {0}", suggested), () =>
-                { profile.SetCasualAi(NpcAiPolicy.Neural, suggested); Strength(); });
+                { if (NativeCasualOpponentUI.SaveSettings(profile, NpcAiPolicy.Neural, suggested)) Strength(); });
             Row("back", BackLabel(), Main);
         });
     }

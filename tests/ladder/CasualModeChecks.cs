@@ -38,6 +38,11 @@ internal static class CasualModeChecks
                 "previous save defaults to heuristic and has an independent starting dial");
             Check(!profile.SetCasualAi(NpcAiPolicy.Heuristic, NpcAiPolicy.DefaultStrength) && File.ReadAllBytes(path).SequenceEqual(before),
                 "unchanged settings do not write to disk");
+            profile.CommitFailure = stage => { if (stage == "replace") throw new IOException("test settings write"); };
+            try { Reject(() => profile.SetCasualAi(NpcAiPolicy.Neural, 20), "replace failure"); }
+            finally { profile.CommitFailure = null; }
+            Check(profile.CasualAiMode == NpcAiPolicy.Heuristic && profile.CasualAiStrength == NpcAiPolicy.DefaultStrength
+                && File.ReadAllBytes(path).SequenceEqual(before), "a refused write leaves the dial, mode and disk unchanged");
             Reject(() => profile.SetCasualAi(NpcAiPolicy.Neural, 101), "dial is bounded");
             Reject(() => profile.SetCasualAi("unknown", 0), "mode is known");
             Check(profile.SetCasualAi(NpcAiPolicy.Neural, 0) && profile.SetNpcDifficulty(NpcDifficultyIds.Extreme)
