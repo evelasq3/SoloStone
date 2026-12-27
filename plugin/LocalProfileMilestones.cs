@@ -78,10 +78,12 @@ public sealed partial class LocalProfile
         profile.ClassicLadderState?.LegendReached == true
         || profile.ClassicLadderState?.FloorsRewarded?.Contains(ClassicLegendMilestone) == true;
 
+    internal static bool ClassicLegendBackAvailable(LocalProfileData profile) =>
+        profile.OwnedCardBacks != null && !profile.OwnedCardBacks.Contains(LegendCardBack);
+
     private static bool RestoreClassicLegendCardBack(LocalProfileData profile)
     {
-        if (!EarnedClassicLegend(profile) || profile.OwnedCardBacks == null
-            || profile.OwnedCardBacks.Contains(LegendCardBack)) return false;
+        if (!EarnedClassicLegend(profile) || !ClassicLegendBackAvailable(profile)) return false;
         profile.OwnedCardBacks.Add(LegendCardBack);
         return true;
     }

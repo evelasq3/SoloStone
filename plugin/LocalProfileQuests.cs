@@ -100,7 +100,7 @@ public sealed partial class LocalProfile
                 && state?.FloorsRewarded.Contains(Floor(row)) != true)
             .Select(row => (Milestone: row, Rule: TrackQuestRules.Current.ForMilestone(row.Id))).Where(row => row.Rule != null).Take(ChainLength).ToList();
         return quests.Select((row, index) => {
-            bool cardBack = classic ? row.Milestone.Id == "legend" : !wild && row.Milestone.Grants.Any(grant => grant.Kind == "CardBack");
+            bool cardBack = classic ? row.Milestone.Id == "legend" && ClassicLegendBackAvailable(data) : !wild && row.Milestone.Grants.Any(grant => grant.Kind == "CardBack");
             int xp = RewardTrackRules.Current.AtPace(row.Rule.Xp, data.GrindTier);
             return new QuestView { Id = row.Rule.Number, Pool = QuestPoolKind.Ladder, Quota = row.Rule.Quota, Xp = xp, Name = row.Rule.Name,
                 Icons = new[] { row.Rule.Icon }, Waiting = index > 0, Next = index + 1 < quests.Count ? quests[index + 1].Rule.Number : 0,

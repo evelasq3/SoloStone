@@ -846,6 +846,10 @@ internal static class RewardTrackChecks
             "overflow uses the compact total instead of clamping the last quest to zero");
         capped.TrackXpGained = 0;
         Check(capped.CanSkipEmptyRewards(true, LocalEconomy.TrackRewardVersion), "empty Arena results still skip the card");
+        var ownership = new LocalProfileData();
+        Check(LocalProfile.ClassicLegendBackAvailable(ownership), "Classic first offers the Legend back");
+        ownership.OwnedCardBacks.Add(LocalProfile.LegendCardBack);
+        Check(!LocalProfile.ClassicLegendBackAvailable(ownership), "Standard first suppresses the duplicate Legend offer");
         foreach (var mode in new[] { ArenaRules.Mode, CasualRules.WildRanked })
         {
             receipt.Mode = mode;
