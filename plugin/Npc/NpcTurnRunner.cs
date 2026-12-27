@@ -943,8 +943,8 @@ public sealed class NpcTurnRunner
         if (!FallbackFromUnvalidatedPass(chooseFallback))
         {
             if (decision == null && (job as INpcPassValidation)?.Validating != true) decision = chooseFallback("clock-cut");
-            if (continuation != null && decision?.FallbackReason == "clock-cut") decision = chooseFallback("clock-cut");
-            if (!cutWork && decision?.FallbackReason == "turn-nodes") decision = chooseFallback("turn-nodes");
+            else if (continuation != null && decision?.FallbackReason == "clock-cut") decision = chooseFallback("clock-cut");
+            else if (!cutWork && decision?.FallbackReason == "turn-nodes") decision = chooseFallback("turn-nodes");
         }
     }
     private bool FallbackFromUnvalidatedPass(Func<string, GoldenDecision> chooseFallback)

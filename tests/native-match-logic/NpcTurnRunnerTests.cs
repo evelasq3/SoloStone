@@ -887,8 +887,26 @@ internal static class NpcTurnRunnerTests
             decision => acted++, () => true);
         fallbackRunner.Start(); fallbackRunner.RunSynchronously();
         Check(fallback == 1 && acted == 1, "empty clock-cut continuation uses host safe fallback");
+
+        // A bounded worker abandoned at the clock returns no decision. The host fallback itself
+        // reports clock-cut, which must not be mistaken for another failed continuation.
+        now = 0; acted = 0; fallback = 0;
+        GoldenDecision first = null;
+        var abandoned = new NpcTurnRunner(profile, "cut-abandoned", () => now, () => acted < 1,
+            () => new GoldenContext(2, 1, 7, profile),
+            ctx => new AbandonedJob(action, () => now += 30000),
+            reason => { fallback++; return first ??= new GoldenDecision(action, 0, 0, 0, "Clock", reason, null, "fallback"); },
+            decision => { Check(ReferenceEquals(first, decision), "keep the host choice"); acted++; }, () => true);
+        abandoned.Start(); abandoned.RunSynchronously();
+        Check(fallback == 1 && acted == 1, "a null continuation spends the fallback reserve once");
     }
-    private sealed class ContinuationJob : IGoldenDecisionJob, INpcSearchContinuation
+
+    private sealed class AbandonedJob : ContinuationJob
+    {
+        internal AbandonedJob(BotAction action, Action expand) : base(action, expand, () => { }) { }
+        public override GoldenDecision StopSearch(SearchStop reason) => null;
+    }
+    private class ContinuationJob : IGoldenDecisionJob, INpcSearchContinuation
     {
         private readonly BotAction action;
         private readonly Action expand, stop; private readonly bool empty;
@@ -898,7 +916,7 @@ internal static class NpcTurnRunnerTests
         public string LethalResult => "incomplete";
         public bool PlanReused => true;
         public void StepNode() { expand(); }
-        public GoldenDecision StopSearch(SearchStop reason)
+        public virtual GoldenDecision StopSearch(SearchStop reason)
         { stop(); IsDone = true; return Result = new GoldenDecision(action, 0, 1, 1, reason.ToString(), empty ? "clock-cut" : null, null, empty ? "fallback" : "search"); }
     }
 
