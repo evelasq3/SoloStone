@@ -857,6 +857,17 @@ internal static class RewardTrackChecks
             Check(LocalRewardPresentation.NoItemsText(summary) == "Total earned: 2920 XP" && summary.Body.StartsWith("Match reward: 20 XP"),
                 "compact result includes all quests while details retain the base XP");
         }
+        foreach (var (mode, name) in new[] { (CasualRules.WildRanked, "Wild"), (CasualRules.ClassicRanked, "Classic"), (null, "Ranked") })
+        {
+            receipt.Mode = mode;
+            result = LocalResultsReceipt.FromHistory(new[] { receipt }, receipt);
+            Check(LocalPetXpEvent.TryFromTrack(result, out move) && move.Quests.Length == 3
+                && move.Quests[0].Quest.Name == "Regular" && move.Quests[0].Quest.Xp == 900
+                && move.Quests[1].Quest.Name == "Wild and Wise" && move.Quests[1].Quest.Xp == 1000
+                && move.Quests[2].Quest.Text == "Reach Bronze 5 in " + name + " for 1000 XP.",
+                "the XP bar receives the paid quest names, amounts and ladder format");
+        }
+
     }
 
     private static void FinishedQuestOwnership()

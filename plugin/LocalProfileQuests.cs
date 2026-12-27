@@ -169,8 +169,12 @@ public sealed partial class LocalProfile
     internal QuestView FinishedQuest(int number) =>
         TrackQuestRules.Current.Finished(number, RewardTrackRules.Current, data.GrindTier, QuestName);
 
-    internal static QuestView FinishedQuest(string id, int xp) =>
-        TrackQuestRules.Finished(TrackQuestRules.Current.Find(id), xp, QuestName);
+    internal static QuestView FinishedQuest(string id, int xp, bool wild, bool classic)
+    {
+        var rule = TrackQuestRules.Current.Find(id);
+        string ladder = wild ? "Wild" : classic ? "Classic" : QuestName;
+        return TrackQuestRules.Finished(rule, xp, rule.Pool == QuestPoolKind.Ladder ? ladder : QuestName);
+    }
 
     private static string[] ClassIcons(IEnumerable<string> classes) => new[] { "Default" }.Concat(classes.Select(name => "Class_" + name.Replace(" ", ""))).ToArray();
 

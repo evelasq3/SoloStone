@@ -252,7 +252,7 @@ internal struct LocalPetXpEvent
             && LocalProfile.CanDescribeQuestXp(receipt.TrackQuestXp, receipt.TrackQuests, receipt.TrackQuestXpAmounts);
         result = Move(receipt.TrackXpGained - (named ? receipt.TrackQuestXp : 0), null);
         result.Quests = named ? receipt.TrackQuests.Zip(receipt.TrackQuestXpAmounts, (id, xp) => (Id: id, Xp: xp))
-            .Where(quest => quest.Xp > 0).Select(quest => Move(quest.Xp, LocalProfile.FinishedQuest(quest.Id, quest.Xp))).ToArray() : Array.Empty<LocalPetXpEvent>();
+            .Where(quest => quest.Xp > 0).Select(quest => Move(quest.Xp, LocalProfile.FinishedQuest(quest.Id, quest.Xp, receipt.Wild, receipt.Classic))).ToArray() : Array.Empty<LocalPetXpEvent>();
         return true;
     }
 }
