@@ -1,0 +1,11 @@
+{
+ "schemaVersion": 1,
+ "id": "cataclysm-35.6.0",
+ "label": "Cataclysm (2026), patch 35.6.0",
+ "date": "2026-06-02",
+ "cardsAsOf": "35.6.0",
+ "basedOn": "cataclysm-35.4.2",
+ "standardAdd": [
+  "JAIL_407"
+ ]
+}

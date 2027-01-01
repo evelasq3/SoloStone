@@ -275,7 +275,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
                     Condition = SelfCondition.IsRace(Race.BEAST),
                     SingleTask = new CustomTask((g, c, s, t, k) =>
                     {
-                        var pool = PastCards(g, x => x.Type == CardType.MINION && x.Rarity == Rarity.LEGENDARY && x.IsRace(Race.BEAST)).ToArray();
+                        var pool = PastCards(g, c, x => x.Type == CardType.MINION && x.Rarity == Rarity.LEGENDARY && x.IsRace(Race.BEAST)).ToArray();
                         var got = GiveCard(c, s, Pick(g, pool));
                         if (got != null && got.Zone == c.HandZone) Buff(g, s, got, "TOY_355e2");
                     })

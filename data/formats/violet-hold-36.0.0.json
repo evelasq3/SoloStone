@@ -1,0 +1,37 @@
+{
+ "schemaVersion": 1,
+ "id": "violet-hold-36.0.0",
+ "label": "Escape from Violet Hold (2026), patch 36.0.0",
+ "date": "2026-07-07",
+ "cardsAsOf": "36.0.0",
+ "basedOn": "cataclysm-35.6.2",
+ "standardSets": [
+  "CORE",
+  "EMERALD_DREAM",
+  "THE_LOST_CITY",
+  "TIME_TRAVEL",
+  "CATACLYSM",
+  "ESCAPEFROM_VIOLET_HOLD",
+  "EVENT"
+ ],
+ "standardAdd": [],
+ "standardBan": [],
+ "wildAdd": [],
+ "wildBan": [
+  "EDR_271"
+ ],
+ "newestSet": "ESCAPEFROM_VIOLET_HOLD",
+ "packs": [
+  "EMERALD_DREAM",
+  "THE_LOST_CITY",
+  "TIME_TRAVEL",
+  "CATACLYSM",
+  "ESCAPEFROM_VIOLET_HOLD"
+ ],
+ "trialSets": [],
+ "starterDecks": "violet-hold",
+ "opponents": [
+  "violet-hold",
+  "wild-2026"
+ ]
+}

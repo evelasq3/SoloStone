@@ -211,6 +211,8 @@ compiled hooks against your client. That needs `references/bepinex/BepInEx.dll` 
 | `goldens-rerecord` | `goldens rerecord` restores only the changed games and leaves the rest of a golden file byte-identical |
 | `card-versions` | Past patches (`facts/patches/`): each patch loads in a run of its own, its costs, stats, texts and classes match the patch files and an independent sample, and scenes play the changed effects. Today's date keeps every registered script |
 | `card-versions-next-patch` | A made-up later patch changes only the cards it names and leaves their older versions as they were |
+| `campaigns` | The campaign and its 17 formats (`data/campaigns/`, `data/formats/`): legal card counts, random pools, card versions, opponents and starter decks of each format, each selected in a run of its own, and clear errors for broken data files. See [CAMPAIGNS.md](CAMPAIGNS.md) |
+| `era-checks` | Every deck of the first Cataclysm and Violet Hold formats is legal, and five seeded games in each finish and generate only legal cards |
 | `fuzz` | 200 random games: no crash, the same result twice, no broken invariant |
 | `launcher` | The launcher and installer logic. The runner builds the release launcher first, so its scans run. Some checks skip without a Hearthstone client, and so does the scan of the release plugin (that build needs the client's libraries; `installer/test-all.sh` builds and scans it) |
 | `run-tool` | This runner: `--client` refuses `references/game` itself, a link to it, or files that link into it, and a failed copy keeps the earlier copy |

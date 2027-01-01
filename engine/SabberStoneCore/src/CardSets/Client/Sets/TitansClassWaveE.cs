@@ -18,7 +18,7 @@ namespace SabberStoneCore.CardSets.Client.Sets
 {
     internal static class TitansClassWaveE
     {
-        private static OfflinePoolFilter Nature=>OfflinePoolFilter.Discover(type:CardType.SPELL,spellSchool:4,scope:PoolScope.Wild);
+        private static OfflinePoolFilter Nature=>OfflinePoolFilter.Discover(type:CardType.SPELL,spellSchool:4,scope:Loader.DatedRules.MatchScope);
         [OfflinePool("TTN_317",96077)] internal static PoolRequirement[] NaturePools()=>new[]{new PoolRequirement("nature-spell",Nature,new[]{"SHAMAN"})};
         internal static void Apply(Action<int,string,Action<Card>> register)
         {

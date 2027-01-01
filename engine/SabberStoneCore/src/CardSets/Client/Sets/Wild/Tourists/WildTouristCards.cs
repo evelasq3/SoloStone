@@ -258,9 +258,11 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild.Tourists
         private static Card[] MaestraHeroOffers(Game game, Controller owner, IEntity source, TaskStack stack)
         {
             var unlocked = GenerationBans.Unlocked(owner);
-            var candidates = Cards.All
-                .Where(c => c.Collectible && c.Implemented && c.Type == CardType.HERO && c.Cost > 0
-                    && !StandardSets.CollectibleIds.Contains(c.Id)
+            IEnumerable<Card> sourceCards = Loader.CampaignFormats.Past != null
+                ? (game.OfflinePools ?? OfflinePoolManifest.Active).Past.Select(OfflinePoolManifest.Definition)
+                : Cards.All.Where(c => c.Collectible && c.Implemented && !StandardSets.CollectibleIds.Contains(c.Id));
+            var candidates = sourceCards
+                .Where(c => c != null && c.Collectible && c.Implemented && c.Type == CardType.HERO && c.Cost > 0
                     && c.Class != CardClass.NEUTRAL && c.Class != CardClass.INVALID
                     && !CardClassRules.IsAllowedInDeck(c, owner.HeroClass)
                     && !GenerationBans.Banned(c, unlocked))

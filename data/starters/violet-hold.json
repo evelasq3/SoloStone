@@ -1,0 +1,936 @@
+{
+  "schemaVersion": 1,
+  "id": "violet-hold",
+  "decks": [
+    {
+      "id": "blizzard-evh-death-doctor",
+      "name": "Death Doctor",
+      "class": "deathknight",
+      "hero": "HERO_11",
+      "style": "Tempo",
+      "strategy": "Collect Corpses with cheap Undead; Thal'ena's second Hero Power and Corpse Cannon use them.",
+      "powerTier": 3,
+      "sourceId": "blizzard-evh-death-doctor",
+      "source": "https://hearthstone.wiki.gg/wiki/Violet_Hold_Recipe!",
+      "cards": [
+        {
+          "id": "CORE_ULD_723",
+          "count": 2
+        },
+        {
+          "id": "EDR_813",
+          "count": 2
+        },
+        {
+          "id": "JAIL_442",
+          "count": 2
+        },
+        {
+          "id": "JAIL_441",
+          "count": 2
+        },
+        {
+          "id": "JAIL_445",
+          "count": 2
+        },
+        {
+          "id": "JAIL_450",
+          "count": 2
+        },
+        {
+          "id": "CORE_EDR_003",
+          "count": 1
+        },
+        {
+          "id": "RLK_708",
+          "count": 2
+        },
+        {
+          "id": "JAIL_440",
+          "count": 2
+        },
+        {
+          "id": "JAIL_446",
+          "count": 1
+        },
+        {
+          "id": "JAIL_444",
+          "count": 2
+        },
+        {
+          "id": "JAIL_454",
+          "count": 2
+        },
+        {
+          "id": "TLC_436",
+          "count": 2
+        },
+        {
+          "id": "JAIL_443",
+          "count": 1
+        },
+        {
+          "id": "TIME_610",
+          "count": 2
+        },
+        {
+          "id": "END_004",
+          "count": 2
+        },
+        {
+          "id": "CATA_465",
+          "count": 1
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "blizzard-evh-embrace-the-void",
+      "name": "Embrace the Void",
+      "class": "demonhunter",
+      "hero": "HERO_10",
+      "style": "Tempo",
+      "strategy": "Cast Void Souls: each one summons a Demon and makes the next ones better.",
+      "powerTier": 3,
+      "sourceId": "blizzard-evh-embrace-the-void",
+      "source": "https://hearthstone.wiki.gg/wiki/Violet_Hold_Recipe!",
+      "cards": [
+        {
+          "id": "TIME_020t2",
+          "count": 1
+        },
+        {
+          "id": "CATA_528",
+          "count": 2
+        },
+        {
+          "id": "CORE_YOP_001",
+          "count": 2
+        },
+        {
+          "id": "JAIL_732",
+          "count": 2
+        },
+        {
+          "id": "TLC_900",
+          "count": 2
+        },
+        {
+          "id": "EDR_840",
+          "count": 2
+        },
+        {
+          "id": "END_007",
+          "count": 2
+        },
+        {
+          "id": "JAIL_206",
+          "count": 2
+        },
+        {
+          "id": "JAIL_891",
+          "count": 2
+        },
+        {
+          "id": "TIME_020",
+          "count": 1
+        },
+        {
+          "id": "TLC_902",
+          "count": 2
+        },
+        {
+          "id": "EDR_820",
+          "count": 2
+        },
+        {
+          "id": "JAIL_733",
+          "count": 2
+        },
+        {
+          "id": "TIME_020t1",
+          "count": 1
+        },
+        {
+          "id": "CORE_BT_187",
+          "count": 1
+        },
+        {
+          "id": "JAIL_730",
+          "count": 2
+        },
+        {
+          "id": "JAIL_721",
+          "count": 1
+        },
+        {
+          "id": "JAIL_407",
+          "count": 1
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "blizzard-evh-arachni-ramp",
+      "name": "Arachni-ramp",
+      "class": "druid",
+      "hero": "HERO_06",
+      "style": "Value",
+      "strategy": "Every card costs 3 or less, so Chef Neth'rek sets your Mana to 10 after five turns; then play your whole hand at once.",
+      "powerTier": 3,
+      "sourceId": "blizzard-evh-arachni-ramp",
+      "source": "https://hearthstone.wiki.gg/wiki/Violet_Hold_Recipe!",
+      "cards": [
+        {
+          "id": "JAIL_201",
+          "count": 2
+        },
+        {
+          "id": "CATA_136",
+          "count": 2
+        },
+        {
+          "id": "Core_LOE_115",
+          "count": 1
+        },
+        {
+          "id": "EDR_273",
+          "count": 2
+        },
+        {
+          "id": "JAIL_202",
+          "count": 2
+        },
+        {
+          "id": "TIME_701",
+          "count": 2
+        },
+        {
+          "id": "CATA_135",
+          "count": 2
+        },
+        {
+          "id": "EDR_105",
+          "count": 2
+        },
+        {
+          "id": "EDR_270",
+          "count": 2
+        },
+        {
+          "id": "END_007",
+          "count": 2
+        },
+        {
+          "id": "JAIL_861",
+          "count": 2
+        },
+        {
+          "id": "CATA_EVENT_400",
+          "count": 2
+        },
+        {
+          "id": "JAIL_507",
+          "count": 2
+        },
+        {
+          "id": "JAIL_860",
+          "count": 1
+        },
+        {
+          "id": "JAIL_866",
+          "count": 2
+        },
+        {
+          "id": "MEND_043",
+          "count": 2
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "blizzard-evh-tricky-tripwires",
+      "name": "Tricky Tripwires",
+      "class": "hunter",
+      "hero": "HERO_05",
+      "style": "Value",
+      "strategy": "Shuffle Tripwires into the enemy deck and let them go off while Sylvanas and her sisters fight.",
+      "powerTier": 3,
+      "sourceId": "blizzard-evh-tricky-tripwires",
+      "source": "https://hearthstone.wiki.gg/wiki/Violet_Hold_Recipe!",
+      "cards": [
+        {
+          "id": "CATA_558",
+          "count": 2
+        },
+        {
+          "id": "CORE_DS1_184",
+          "count": 2
+        },
+        {
+          "id": "CORE_DS1_185",
+          "count": 2
+        },
+        {
+          "id": "DINO_434",
+          "count": 2
+        },
+        {
+          "id": "JAIL_380",
+          "count": 2
+        },
+        {
+          "id": "MEND_300",
+          "count": 2
+        },
+        {
+          "id": "TLC_249",
+          "count": 2
+        },
+        {
+          "id": "JAIL_877",
+          "count": 2
+        },
+        {
+          "id": "JAIL_878",
+          "count": 1
+        },
+        {
+          "id": "JAIL_881",
+          "count": 2
+        },
+        {
+          "id": "JAIL_882",
+          "count": 1
+        },
+        {
+          "id": "TIME_609",
+          "count": 1
+        },
+        {
+          "id": "TIME_609t1",
+          "count": 1
+        },
+        {
+          "id": "TIME_609t2",
+          "count": 1
+        },
+        {
+          "id": "CATA_560",
+          "count": 2
+        },
+        {
+          "id": "JAIL_879",
+          "count": 2
+        },
+        {
+          "id": "MEND_301",
+          "count": 2
+        },
+        {
+          "id": "JAIL_831",
+          "count": 1
+        }
+      ],
+      "sideboards": [
+        {
+          "owner": "JAIL_831",
+          "cards": [
+            {
+              "id": "CORE_TTN_866",
+              "count": 1
+            },
+            {
+              "id": "EDR_471",
+              "count": 1
+            },
+            {
+              "id": "EDR_527",
+              "count": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "blizzard-evh-violet-manastorm",
+      "name": "Violet Manastorm",
+      "class": "mage",
+      "hero": "HERO_08",
+      "style": "Tempo",
+      "strategy": "Cast cheap spells first: after three of them, Code Violet summons a second 8-Cost minion.",
+      "powerTier": 3,
+      "sourceId": "blizzard-evh-violet-manastorm",
+      "source": "https://hearthstone.wiki.gg/wiki/Violet_Hold_Recipe!",
+      "cards": [
+        {
+          "id": "JAIL_125",
+          "count": 2
+        },
+        {
+          "id": "JAIL_319",
+          "count": 1
+        },
+        {
+          "id": "CORE_DAL_575",
+          "count": 1
+        },
+        {
+          "id": "JAIL_312",
+          "count": 2
+        },
+        {
+          "id": "MEND_504",
+          "count": 2
+        },
+        {
+          "id": "MEND_506",
+          "count": 2
+        },
+        {
+          "id": "END_025",
+          "count": 1
+        },
+        {
+          "id": "MEND_501",
+          "count": 2
+        },
+        {
+          "id": "MEND_500",
+          "count": 2
+        },
+        {
+          "id": "MEND_503",
+          "count": 2
+        },
+        {
+          "id": "JAIL_122",
+          "count": 1
+        },
+        {
+          "id": "JAIL_123",
+          "count": 2
+        },
+        {
+          "id": "JAIL_321",
+          "count": 2
+        },
+        {
+          "id": "JAIL_453",
+          "count": 2
+        },
+        {
+          "id": "MEND_502",
+          "count": 2
+        },
+        {
+          "id": "MEND_505",
+          "count": 1
+        },
+        {
+          "id": "JAIL_407",
+          "count": 1
+        },
+        {
+          "id": "JAIL_735",
+          "count": 2
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "blizzard-evh-beatrixs-bruisers",
+      "name": "Beatrix's Bruisers",
+      "class": "paladin",
+      "hero": "HERO_04",
+      "style": "Tempo",
+      "strategy": "Ten Scarlet Bruisers join the deck through Commander Beatrix, and the Auras make them bigger.",
+      "powerTier": 2,
+      "sourceId": "blizzard-evh-beatrixs-bruisers",
+      "source": "https://hearthstone.wiki.gg/wiki/Violet_Hold_Recipe!",
+      "cards": [
+        {
+          "id": "CORE_ICC_038",
+          "count": 2
+        },
+        {
+          "id": "END_011",
+          "count": 2
+        },
+        {
+          "id": "JAIL_377",
+          "count": 2
+        },
+        {
+          "id": "MEND_802",
+          "count": 2
+        },
+        {
+          "id": "TIME_706",
+          "count": 1
+        },
+        {
+          "id": "TLC_438",
+          "count": 2
+        },
+        {
+          "id": "CORE_CS2_093",
+          "count": 2
+        },
+        {
+          "id": "END_013",
+          "count": 2
+        },
+        {
+          "id": "JAIL_035",
+          "count": 2
+        },
+        {
+          "id": "JAIL_327",
+          "count": 2
+        },
+        {
+          "id": "CATA_479",
+          "count": 2
+        },
+        {
+          "id": "EDR_257",
+          "count": 2
+        },
+        {
+          "id": "CATA_473",
+          "count": 1
+        },
+        {
+          "id": "EDR_258",
+          "count": 1
+        },
+        {
+          "id": "JAIL_397",
+          "count": 1
+        },
+        {
+          "id": "JAIL_516",
+          "count": 2
+        },
+        {
+          "id": "JAIL_329",
+          "count": 2
+        }
+      ],
+      "sideboards": [
+        {
+          "owner": "JAIL_397",
+          "cards": [
+            {
+              "id": "JAIL_328",
+              "count": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "blizzard-evh-decksteal",
+      "name": "Decksteal",
+      "class": "priest",
+      "hero": "HERO_09",
+      "style": "Value",
+      "strategy": "A deck of 20 cards plus 20 copied from the enemy: play their best cards, made stronger, against them.",
+      "powerTier": 4,
+      "sourceId": "blizzard-evh-decksteal",
+      "source": "https://hearthstone.wiki.gg/wiki/Violet_Hold_Recipe!",
+      "cards": [
+        {
+          "id": "EDR_449",
+          "count": 2
+        },
+        {
+          "id": "JAIL_432",
+          "count": 2
+        },
+        {
+          "id": "JAIL_434",
+          "count": 2
+        },
+        {
+          "id": "JAIL_941",
+          "count": 2
+        },
+        {
+          "id": "EDR_970",
+          "count": 2
+        },
+        {
+          "id": "TIME_432",
+          "count": 2
+        },
+        {
+          "id": "CORE_EX1_197",
+          "count": 1
+        },
+        {
+          "id": "JAIL_433",
+          "count": 2
+        },
+        {
+          "id": "EDR_476",
+          "count": 2
+        },
+        {
+          "id": "JAIL_430",
+          "count": 1
+        },
+        {
+          "id": "JAIL_912",
+          "count": 2
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "blizzard-evh-black-market-kingpin",
+      "name": "Black Market Kingpin",
+      "class": "rogue",
+      "hero": "HERO_03",
+      "style": "Combo",
+      "strategy": "Save up Coins; Aya turns them into something better, and Garona hunts King Llane.",
+      "powerTier": 3,
+      "sourceId": "blizzard-evh-black-market-kingpin",
+      "source": "https://hearthstone.wiki.gg/wiki/Violet_Hold_Recipe!",
+      "cards": [
+        {
+          "id": "CORE_CS2_072",
+          "count": 2
+        },
+        {
+          "id": "CORE_EX1_145",
+          "count": 2
+        },
+        {
+          "id": "CORE_RLK_567",
+          "count": 1
+        },
+        {
+          "id": "CATA_200",
+          "count": 2
+        },
+        {
+          "id": "EDR_528",
+          "count": 2
+        },
+        {
+          "id": "JAIL_720",
+          "count": 2
+        },
+        {
+          "id": "TIME_711",
+          "count": 2
+        },
+        {
+          "id": "TIME_875t1",
+          "count": 1
+        },
+        {
+          "id": "TLC_515",
+          "count": 2
+        },
+        {
+          "id": "CATA_EVENT_402",
+          "count": 2
+        },
+        {
+          "id": "JAIL_503",
+          "count": 2
+        },
+        {
+          "id": "TIME_875t",
+          "count": 1
+        },
+        {
+          "id": "JAIL_851",
+          "count": 1
+        },
+        {
+          "id": "JAIL_909",
+          "count": 2
+        },
+        {
+          "id": "TIME_875",
+          "count": 1
+        },
+        {
+          "id": "TIME_713",
+          "count": 1
+        },
+        {
+          "id": "JAIL_504",
+          "count": 1
+        },
+        {
+          "id": "JAIL_407",
+          "count": 1
+        },
+        {
+          "id": "JAIL_718",
+          "count": 2
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "blizzard-evh-mugs-magical-spells",
+      "name": "Mug's Magical Spells",
+      "class": "shaman",
+      "hero": "HERO_02",
+      "style": "Tempo",
+      "strategy": "Mug'Zee is the only minion in the deck, so you start with Mug's Hero Power and win with spells.",
+      "powerTier": 2,
+      "sourceId": "blizzard-evh-mugs-magical-spells",
+      "source": "https://hearthstone.wiki.gg/wiki/Violet_Hold_Recipe!",
+      "cards": [
+        {
+          "id": "TIME_218",
+          "count": 2
+        },
+        {
+          "id": "CORE_BOT_451",
+          "count": 2
+        },
+        {
+          "id": "CORE_GIL_836",
+          "count": 2
+        },
+        {
+          "id": "JAIL_987",
+          "count": 2
+        },
+        {
+          "id": "TIME_EVENT_999",
+          "count": 2
+        },
+        {
+          "id": "TLC_464",
+          "count": 2
+        },
+        {
+          "id": "CATA_561",
+          "count": 2
+        },
+        {
+          "id": "TIME_215",
+          "count": 2
+        },
+        {
+          "id": "CORE_EX1_246",
+          "count": 2
+        },
+        {
+          "id": "JAIL_801",
+          "count": 2
+        },
+        {
+          "id": "CATA_569",
+          "count": 2
+        },
+        {
+          "id": "JAIL_458",
+          "count": 1
+        },
+        {
+          "id": "JAIL_803",
+          "count": 2
+        },
+        {
+          "id": "JAIL_800",
+          "count": 1
+        },
+        {
+          "id": "JAIL_805",
+          "count": 2
+        },
+        {
+          "id": "CATA_568",
+          "count": 2
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "blizzard-evh-hand-of-the-demon",
+      "name": "Hand of the Demon",
+      "class": "warlock",
+      "hero": "HERO_07",
+      "style": "Control",
+      "strategy": "Draw a lot: cards that do not fit into your hand come back cheaper through Godfrey, and Voidlords hold the board.",
+      "powerTier": 3,
+      "sourceId": "blizzard-evh-hand-of-the-demon",
+      "source": "https://hearthstone.wiki.gg/wiki/Violet_Hold_Recipe!",
+      "cards": [
+        {
+          "id": "TLC_451",
+          "count": 2
+        },
+        {
+          "id": "CORE_ICC_055",
+          "count": 2
+        },
+        {
+          "id": "EDR_483",
+          "count": 2
+        },
+        {
+          "id": "JAIL_515",
+          "count": 2
+        },
+        {
+          "id": "CORE_CS2_062",
+          "count": 2
+        },
+        {
+          "id": "JAIL_399",
+          "count": 2
+        },
+        {
+          "id": "JAIL_513",
+          "count": 2
+        },
+        {
+          "id": "JAIL_509",
+          "count": 1
+        },
+        {
+          "id": "TIME_031",
+          "count": 2
+        },
+        {
+          "id": "JAIL_511",
+          "count": 2
+        },
+        {
+          "id": "JAIL_887",
+          "count": 1
+        },
+        {
+          "id": "CORE_SW_068",
+          "count": 1
+        },
+        {
+          "id": "DINO_132",
+          "count": 2
+        },
+        {
+          "id": "JAIL_510",
+          "count": 2
+        },
+        {
+          "id": "CORE_LOOT_368",
+          "count": 2
+        },
+        {
+          "id": "JAIL_906",
+          "count": 1
+        },
+        {
+          "id": "JAIL_514",
+          "count": 2
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "blizzard-evh-chained-legendaries",
+      "name": "Chained Legendaries",
+      "class": "warrior",
+      "hero": "HERO_01",
+      "style": "Control",
+      "strategy": "Hogger doubles every other Legendary in the deck, Lo'Gosh and his friends included.",
+      "powerTier": 3,
+      "sourceId": "blizzard-evh-chained-legendaries",
+      "source": "https://hearthstone.wiki.gg/wiki/Violet_Hold_Recipe!",
+      "cards": [
+        {
+          "id": "CATA_585",
+          "count": 1
+        },
+        {
+          "id": "CORE_REV_990",
+          "count": 2
+        },
+        {
+          "id": "JAIL_386",
+          "count": 1
+        },
+        {
+          "id": "CATA_582",
+          "count": 2
+        },
+        {
+          "id": "JAIL_387",
+          "count": 2
+        },
+        {
+          "id": "JAIL_455",
+          "count": 2
+        },
+        {
+          "id": "JAIL_456",
+          "count": 2
+        },
+        {
+          "id": "TIME_750",
+          "count": 2
+        },
+        {
+          "id": "TLC_245",
+          "count": 2
+        },
+        {
+          "id": "CORE_BT_781",
+          "count": 1
+        },
+        {
+          "id": "CORE_EX1_007",
+          "count": 2
+        },
+        {
+          "id": "EDR_856",
+          "count": 1
+        },
+        {
+          "id": "JAIL_311",
+          "count": 2
+        },
+        {
+          "id": "JAIL_421",
+          "count": 1
+        },
+        {
+          "id": "JAIL_307",
+          "count": 2
+        },
+        {
+          "id": "TIME_850",
+          "count": 1
+        },
+        {
+          "id": "TIME_850t",
+          "count": 1
+        },
+        {
+          "id": "TIME_850t1",
+          "count": 1
+        },
+        {
+          "id": "DINO_401",
+          "count": 1
+        },
+        {
+          "id": "JAIL_384",
+          "count": 1
+        }
+      ],
+      "sideboards": []
+    }
+  ]
+}

@@ -1356,7 +1356,7 @@ public sealed class FairBotState
     // A public aura can still refresh onto a neighbour while that neighbour is masked (the hidden card's id is reused),
     // leaving an enchantment whose Target is Unknown: its presence and counters describe a hidden card. Retire every
     // such enchantment the same way Mask retires attachments (structural Unknown, references redacted).
-    private static readonly Dictionary<CardClass, string[]> secretPools = new Dictionary<CardClass, string[]>();
+    private static readonly Dictionary<(bool Wild, CardClass Class), string[]> secretPools = new Dictionary<(bool, CardClass), string[]>();
     private static bool IsClassicSecret(EngineCard card) => Cards.IsFormatLegal(card, FormatType.FT_CLASSIC);
 
     // Overlay candidates come only from the public hero and match format, never the boss's live deck.
@@ -1382,15 +1382,16 @@ public sealed class FairBotState
     {
         if (format == SabberStoneCore.Config.GenerationFormat.Classic)
             return ClassicSecrets.Value.Where(card => card.Class == cardClass).Select(card => card.Id).ToArray();
+        var members = OfflinePoolManifest.Active;
+        bool wild = format == SabberStoneCore.Config.GenerationFormat.Wild && members.Wild != null;
         lock (secretPools)
         {
             string[] pool;
-            if (secretPools.TryGetValue(cardClass, out pool)) return pool;
-            var policy = OfflinePoolPolicy.Load();
-            pool = SabberStoneCore.CardSets.Client.StandardSets.CollectibleIds.Select(Cards.FromId)
-                .Where(card => card != null && card.Implemented && card.IsSecret && card.Class == cardClass && policy.AllowsCard(card))
-                .Select(card => card.Id).Distinct(StringComparer.Ordinal).OrderBy(id => id, StringComparer.Ordinal).ToArray();
-            secretPools.Add(cardClass, pool);
+            if (secretPools.TryGetValue((wild, cardClass), out pool)) return pool;
+            pool = (wild ? members.Wild : members.Standard).Select(member => Cards.FromId(member.CardId))
+                .Where(card => card.IsSecret && card.Class == cardClass)
+                .Select(card => card.Id).OrderBy(id => id, StringComparer.Ordinal).ToArray();
+            secretPools.Add((wild, cardClass), pool);
             return pool;
         }
     }

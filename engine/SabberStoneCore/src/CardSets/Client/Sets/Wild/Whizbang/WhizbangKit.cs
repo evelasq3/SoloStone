@@ -172,12 +172,14 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
                 && predicate(x));
         }
 
-        internal static IEnumerable<Card> PastCards(Game g, Func<Card, bool> predicate)
+        internal static IEnumerable<Card> PastCards(Game g, Controller c, Func<Card, bool> predicate)
         {
-            var past = g.OfflinePools?.Past?.Select(e => Cards.FromAssetId(e.DbfId)).Where(c => c != null && c.Implemented).ToArray();
+            var past = g.OfflinePools?.Past?.Select(e => Cards.FromAssetId(e.DbfId)).Where(x => x != null && x.Implemented).ToArray();
             if (past != null && past.Length > 0)
             {
                 var matched = past.Where(predicate).ToArray();
+                if (Loader.CampaignFormats.Past != null)
+                    return matched.Where(x => !GenerationBans.Banned(x, GenerationBans.Unlocked(c))).ToArray();
                 if (matched.Length > 0) return matched;
             }
             return Cards.All.Where(x => x != null && x.Implemented && x.Collectible && predicate(x));

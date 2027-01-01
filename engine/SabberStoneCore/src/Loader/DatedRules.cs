@@ -2,6 +2,12 @@ namespace SabberStoneCore.Loader
 {
     internal static class DatedRules
     {
+        internal static Model.PoolScope MatchScope => CardVersions.Date < CardVersions.MainFile
+            ? Model.PoolScope.Standard : Model.PoolScope.Wild;
+
+        internal static bool RecordsForRetiredCards(Model.Game game) =>
+            game.PoolFormat == Config.GenerationFormat.Wild || CardVersions.Date < CardVersions.MainFile;
+
         // Retail counts only the first card of a keep-all Discover since 31.0.3. Today's game still counts all of them.
         internal static bool SingleKeepAllCompletion => CardVersions.Date < CardVersions.MainFile;
 

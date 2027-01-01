@@ -233,6 +233,7 @@ namespace SabberStoneCore.CardSets.Client
                     Card original = defs[baseId];
                     mirror.UseBehaviourFrom(original);
                     PoweredUp.CopyFrom(original, mirror);
+                    Actions.AuraSpellRules.CopyRecipe(original, mirror);
                     if (Actions.SpellDamageRules.IsEnemyHealingBlocker(original))
                         Actions.SpellDamageRules.DeclareEnemyHealingBlocker(mirror);
                     mirror.ExcludeFromLegacyRandomPools = true;

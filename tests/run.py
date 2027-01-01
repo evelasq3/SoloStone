@@ -172,6 +172,9 @@ SUITES = [
           'tests/card-versions/CardVersionTests.csproj'),
     Suite('card-versions-next-patch', 'dotnet', 'a retail patch laid over today\'s game changes only the cards it names and keeps every older version',
           'tests/card-versions/CardVersionTests.csproj', args=['--next-patch']),
+    Suite('era-checks', 'dotnet', 'legal decks and five seeded games per era', 'tests/era-checks/EraChecks.csproj'),
+    Suite('campaigns', 'dotnet', 'campaign and format loader, legal cards, pools, card versions, opponents, starters and negative validation checks',
+          'tests/campaigns/CampaignTests.csproj'),
     Suite('facts-drift', 'python', 'the card drift file (facts/drift/) is well formed and agrees with the card file', folder='tests/facts-drift'),
     Suite('installer-python', 'python', 'the installer build tools (stage and loader checks; not on Windows)', folder='installer',
           unix_only=True),
@@ -479,6 +482,10 @@ class Runner:
             Path(log).write_bytes(Path(log).read_bytes() + f'missing build output {program}\n'.encode())
             return False
         command = [self.dotnet, program, *suite.args]
+        if suite.name == 'era-checks':
+            results = [self.step(log, [*command, fmt, '--decks', '--games', '--count', '5'], fmt)
+                       for fmt in ('cataclysm-35.0.0', 'violet-hold-36.0.0')]
+            return all(results)
         if suite.name == 'transport-invariants' and os.name != 'nt':
             import fcntl
 

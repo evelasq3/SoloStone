@@ -16,10 +16,10 @@ namespace SabberStoneCore.CardSets.Client.Sets
 {
     internal static class TitansClassWaveA
     {
-        private static OfflinePoolFilter PriestLegend=>new OfflinePoolFilter(PoolScope.Wild,PoolClassMode.Exact,CardClass.PRIEST,CardType.MINION,rarity:Rarity.LEGENDARY);
-        private static OfflinePoolFilter OtherSpell=>new OfflinePoolFilter(PoolScope.Wild,PoolClassMode.OtherClass,type:CardType.SPELL,maxCost:3);
-        private static OfflinePoolFilter OtherMech=>new OfflinePoolFilter(PoolScope.Wild,PoolClassMode.OtherClass,type:CardType.MINION,race:Race.MECHANICAL);
-        private static OfflinePoolFilter Overload=>OfflinePoolFilter.Random(keyword:GameTag.OVERLOAD,scope:PoolScope.Wild);
+        private static OfflinePoolFilter PriestLegend=>new OfflinePoolFilter(Loader.CardVersions.Date < Loader.CardVersions.MainFile ? PoolScope.Past : PoolScope.Wild,PoolClassMode.Exact,CardClass.PRIEST,CardType.MINION,rarity:Rarity.LEGENDARY);
+        private static OfflinePoolFilter OtherSpell=>new OfflinePoolFilter(Loader.DatedRules.MatchScope,PoolClassMode.OtherClass,type:CardType.SPELL,maxCost:3);
+        private static OfflinePoolFilter OtherMech=>new OfflinePoolFilter(Loader.DatedRules.MatchScope,PoolClassMode.OtherClass,type:CardType.MINION,race:Race.MECHANICAL);
+        private static OfflinePoolFilter Overload=>OfflinePoolFilter.Random(keyword:GameTag.OVERLOAD,scope:Loader.DatedRules.MatchScope);
         [OfflinePool("TTN_484",98252)] internal static PoolRequirement[] DisciplePools()=>new[]{new PoolRequirement("past-legendary",PriestLegend,new[]{"PRIEST"})};
         [OfflinePool("TTN_925",97640)] internal static PoolRequirement[] KajaPools()=>new[]{new PoolRequirement("other-class-cheap-spell",OtherSpell,new[]{"ROGUE"})};
         [OfflinePool("YOG_410",101696)] internal static PoolRequirement[] AssemblyPools()=>new[]{new PoolRequirement("other-class-mech",OtherMech,new[]{"ROGUE"})};

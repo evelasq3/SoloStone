@@ -1,0 +1,140 @@
+# Campaigns and formats
+
+A campaign describes an ordered list of playable game states (**formats**), grouped into **eras**.
+Each format defines which cards are legal in Standard and Wild, which patch version of every card is
+loaded, which opponent decks may appear, and which starter decks belong to it.
+
+The rules live in plain JSON data files under `data/`. The engine loads them through
+`SabberStoneCore.Loader.CampaignFormats` without changing today's game unless a format is explicitly
+selected before any card is read.
+
+## File layout
+
+| File | Path |
+| --- | --- |
+| Campaign | `data/campaigns/<campaign-id>.json` |
+| Format | `data/formats/<format-id>.json` |
+| Set table | `data/cards/set-table.json` |
+| Cards excluded from random pools | `data/cards/never-random.json` |
+| Opponent deck library | `data/opponents/<library-id>.json` |
+| Starter deck file | `data/starters/<starter-id>.json` |
+
+Every file starts with `"schemaVersion": 1` and is strict JSON (no comments, trailing commas, or
+duplicate keys). IDs contain only `a-z`, `0-9`, `.` and `-`, and match their filename stem (except
+the three built-in IDs for today's game listed below). Unknown fields fail validation.
+
+## Campaign files
+
+`data/campaigns/era-mode.json` lists eight Cataclysm patches, eight Escape from Violet Hold
+patches and today's game (`violet-hold-live`), in that order. The first patch is `cataclysm-35.0.0`.
+The last historical patch is `violet-hold-36.6.3`.
+
+Concatenating the two eras' `formats` lists must reproduce the campaign order exactly.
+Each era has a `start` in its own list. The campaign default (`newSaveStart`) and every offer
+target (`to`) must belong to the campaign. Each era lists offers at levels 12, 25, 37, 50,
+62, 75, 87 and 100. The last offer in the first era points to the start of Violet Hold.
+These are data fields only. Loading a format does not advance a player or change a save.
+
+## Format files
+
+Non-inherited fields describe the format itself:
+
+| Field | Meaning |
+| --- | --- |
+| `id`, `label` | Identifier and display name |
+| `date` | Release date (`yyyy-mm-dd`), for display |
+| `cardsAsOf` | Retail patch version (2 to 4 numeric parts) or `"latest"` |
+| `setsAsOf` | Retail patch used to query the set table (defaults to `cardsAsOf` and is required with `"latest"`) |
+| `basedOn` | Optional parent format ID for inheritance (must not form a cycle) |
+
+Inherited fields are resolved through `basedOn`. Present fields replace the inherited value
+completely. Omitted fields inherit from the parent.
+
+| Field | Meaning |
+| --- | --- |
+| `modes` | `["standard"]` or `["standard", "wild"]` |
+| `classes` | Lowercase playable class names |
+| `standardSets` | Set-table names legal in Standard |
+| `standardAdd`, `standardBan` | Collectible card IDs added to or banned from Standard |
+| `wildSets` | Additional set-table names entering Wild from this format onward |
+| `wildAdd`, `wildBan` | Collectible card IDs added to or banned from Wild |
+| `newestSet` | Newest expansion set (must be in `standardSets`) |
+| `packs`, `trialSets` | Sets for packs and trial cards |
+| `starterDecks` | Starter file ID (or the format's own ID for `"latest"`) |
+| `opponents` | Opponent library IDs |
+
+At most one format in a campaign may set `"cardsAsOf": "latest"`, and only in `era-mode`. That
+format keeps today's card definitions and random pools verbatim while taking its deck-legality sets
+from the campaign files.
+
+## Set table and legal cards
+
+`data/cards/set-table.json` records each collectible card's stay in a set as `{ card, set, from,
+until? }`. Rows for the same card may not overlap. A row is active at `setsAsOf` when
+`from <= setsAsOf` and either `until` is omitted or `setsAsOf < until`. Rows for cards missing from
+the engine's card file are skipped unless the card would be legal in a format of the campaign, which
+is an error.
+
+For a format `F` after inheritance:
+
+```text
+Standard(F) = cards of F.standardSets + F.standardAdd - F.standardBan
+S(F)        = union of standardSets and wildSets for F and every format before F in campaign order
+Wild(F)     = cards of S(F) + F.standardAdd + F.wildAdd - F.wildBan
+```
+
+- Bans are mode-specific and name individual printings. Bans override adds.
+- Random pools for past formats take the legal cards of the mode, remove printings listed in
+  `data/cards/never-random.json`, keep each card once (`CORE` first, then earliest `from`), and
+  apply the engine's normal generation bans.
+- Cards "from the past" are taken from `Wild(F)` without bans, excluding any printing whose
+  identity appears in `Standard(F)` without bans, minus `never-random.json`. They are computed for
+  Standard games as well.
+- The `"latest"` format keeps today's installed random pools unchanged.
+
+## Deck legality
+
+`CampaignFormats.IsDeckLegal` checks decks by card identity. Reprints share legality and copy
+limits. The reprint link between `REV_990` and `CORE_REV_990` counts for deck checks even
+when one name has a trailing space. This leaves the installed random pools alone. Non-collectible cards such as Fabled companions
+and Zilliax modules are skipped. Deck size, Fabled bundles, runes, tourists, and sideboards are
+validated with the engine's existing deckbuilding rules.
+
+## Opponents and starter decks
+
+- Opponent libraries live in `data/opponents/<id>.json` with `schemaVersion`, `id`, and `decks`.
+  Each deck has `id`, `name`, lowercase `class`, `mode` (`"standard"` or `"wild"`), `cards`,
+  optional `sideboards`, and optional `patches`. Notes on a deck's source (`hero`, `tags`,
+  `version`, `origin`, `admission`, `source`) are allowed but not read.
+- A format selects every opponent deck from its `opponents` libraries that matches the mode,
+  matches `setsAsOf` (when `patches` is present), and is legal in that mode. Other decks are skipped.
+- Every class in `classes` must have at least one legal opponent deck in every mode of the format.
+- Starter files live in `data/starters/<id>.json` with the same deck shape, without `mode` or
+  `patches`; `hero`, `source`, `sourceId`, `style`, `strategy` and `powerTier` are allowed but not
+  read. Each class must have exactly one starter deck, legal in Standard.
+- For the `"latest"` format only, `"npc-standard"` refers to `data/npc/decks-v1.json`,
+  `"npc-wild"` refers to `data/npc/wild-decks-v1.json`, and setting `starterDecks` to the format's
+  own ID refers to the built-in core starter decks.
+
+## Using the loader
+
+Call `CampaignFormats.Select("<format-id>")` once per process, before any card is read. It parses
+the format header, calls `CardVersions.LoadPast` for past formats, checks the whole campaign structure and
+validates the selected format's decks against the loaded cards, then installs the format's random pool manifest (unless `"latest"`). Without a selection, `Selected` stays null and the engine uses the installed card rules.
+
+Use a fresh process for each selection. `CampaignFormats.Load` validates all decks against
+one set of loaded card definitions. A malformed file stops loading with the file name and
+the offending field or location. The loader reads embedded data by default. For local checks,
+pass a directory containing `data/` as `dataRoot`.
+
+## Checking changes
+
+1. Keep the set table and [card versions](CARD-VERSIONS.md) in sync with each new patch.
+2. Add a format that inherits from its predecessor. Repeat any still-active bans when
+   replacing a ban list. Add the format to the campaign and its era.
+3. Update expected counts and patch boundaries in `tests/campaigns/`. Run
+   `python3 tests/run.py --suite campaigns --suite era-checks`.
+
+The campaign checks select every format separately, including today's game, and exercise
+invalid files. The era checks validate decks and play five seeded Standard and Wild games
+in total at the start of each era. They check the cards offered and sampled during play.

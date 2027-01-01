@@ -907,8 +907,8 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild.Barrens
                 var picked = minions.Length == 1 ? minions[0] : minions[g.Random.Next(minions.Length)];
                 if (minions.Length > 1) g.OnRandomHappened(true);
                 var filter = OfflinePoolFilter.Union(
-                    OfflinePoolFilter.Random(type: CardType.MINION, race: Race.PIRATE, scope: PoolScope.Wild),
-                    OfflinePoolFilter.Random(type: CardType.MINION, keyword: GameTag.STEALTH, scope: PoolScope.Wild));
+                    OfflinePoolFilter.Random(type: CardType.MINION, race: Race.PIRATE, scope: Loader.DatedRules.MatchScope),
+                    OfflinePoolFilter.Random(type: CardType.MINION, keyword: GameTag.STEALTH, scope: Loader.DatedRules.MatchScope));
                 var into = BarrensShared.RandomPoolCard(g, p, s, filter, PoolDestination.Hand);
                 if (into != null)
                     Generic.ChangeEntityBlock(p, picked, into, true);

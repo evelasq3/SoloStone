@@ -1,0 +1,2464 @@
+{
+  "schemaVersion": 1,
+  "id": "cataclysm",
+  "decks": [
+    {
+      "id": "cataclysm-f9a05dcf2d03e9b3",
+      "name": "Herald Death Knight",
+      "class": "deathknight",
+      "hero": "HERO_11",
+      "mode": "standard",
+      "tags": {
+        "archetype": "control",
+        "powerTier": 4,
+        "pilotDifficulty": 3,
+        "annoyance": 1,
+        "fun": 3,
+        "bands": [
+          "silver",
+          "legend"
+        ]
+      },
+      "source": {
+        "kind": "Archive",
+        "date": "2026-04-15",
+        "window": "change-2026-04-14",
+        "weekOne": false,
+        "url": "https://hearthstone-decks.net/bbu-herald-death-knight-79-legend-unknown-score-16-7/",
+        "title": "BBU Herald Death Knight #79 Legend - Unknown (Score: 16-7)"
+      },
+      "cards": [
+        {
+          "id": "CATA_155",
+          "count": 1
+        },
+        {
+          "id": "CATA_156",
+          "count": 2
+        },
+        {
+          "id": "CATA_190h",
+          "count": 1
+        },
+        {
+          "id": "CATA_497",
+          "count": 1
+        },
+        {
+          "id": "CATA_722",
+          "count": 2
+        },
+        {
+          "id": "CATA_780",
+          "count": 2
+        },
+        {
+          "id": "CORE_KAR_061",
+          "count": 1
+        },
+        {
+          "id": "CORE_REV_023",
+          "count": 1
+        },
+        {
+          "id": "CORE_RLK_066",
+          "count": 2
+        },
+        {
+          "id": "DINO_417",
+          "count": 2
+        },
+        {
+          "id": "EDR_105",
+          "count": 1
+        },
+        {
+          "id": "EDR_813",
+          "count": 2
+        },
+        {
+          "id": "EDR_814",
+          "count": 2
+        },
+        {
+          "id": "EDR_846",
+          "count": 1
+        },
+        {
+          "id": "EDR_856",
+          "count": 1
+        },
+        {
+          "id": "END_004",
+          "count": 1
+        },
+        {
+          "id": "RLK_708",
+          "count": 1
+        },
+        {
+          "id": "TIME_616",
+          "count": 2
+        },
+        {
+          "id": "TIME_618",
+          "count": 1
+        },
+        {
+          "id": "TLC_100",
+          "count": 1
+        },
+        {
+          "id": "TLC_436",
+          "count": 2
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "cataclysm-642015c4b30e364e",
+      "name": "Unholy Death Knight",
+      "class": "deathknight",
+      "hero": "HERO_11",
+      "mode": "standard",
+      "tags": {
+        "archetype": "aggro",
+        "powerTier": 2,
+        "pilotDifficulty": 3,
+        "annoyance": 1,
+        "fun": 3,
+        "bands": [
+          "silver",
+          "legend"
+        ]
+      },
+      "source": {
+        "kind": "Archive",
+        "date": "2026-03-19",
+        "window": "release",
+        "weekOne": true,
+        "url": "https://hearthstone-decks.net/unholy-death-knight-380-legend-unknown-score-8-4/",
+        "title": "Unholy Death Knight #380 Legend - Unknown (Score: 8-4)"
+      },
+      "cards": [
+        {
+          "id": "CATA_465",
+          "count": 2
+        },
+        {
+          "id": "CATA_467",
+          "count": 1
+        },
+        {
+          "id": "CATA_471",
+          "count": 2
+        },
+        {
+          "id": "CATA_556",
+          "count": 1
+        },
+        {
+          "id": "CORE_EDR_003",
+          "count": 1
+        },
+        {
+          "id": "CORE_REV_308",
+          "count": 2
+        },
+        {
+          "id": "CORE_RLK_062",
+          "count": 2
+        },
+        {
+          "id": "CORE_ULD_723",
+          "count": 2
+        },
+        {
+          "id": "EDR_816",
+          "count": 2
+        },
+        {
+          "id": "END_004",
+          "count": 2
+        },
+        {
+          "id": "RLK_061",
+          "count": 1
+        },
+        {
+          "id": "RLK_707",
+          "count": 2
+        },
+        {
+          "id": "TIME_059",
+          "count": 2
+        },
+        {
+          "id": "TIME_610",
+          "count": 2
+        },
+        {
+          "id": "TLC_245",
+          "count": 2
+        },
+        {
+          "id": "TLC_436",
+          "count": 2
+        },
+        {
+          "id": "TLC_443",
+          "count": 2
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "cataclysm-1cdd6f0eb2b1fec9",
+      "name": "No Minion Demon Hunter",
+      "class": "demonhunter",
+      "hero": "HERO_10",
+      "mode": "standard",
+      "tags": {
+        "archetype": "tempo",
+        "powerTier": 1,
+        "pilotDifficulty": 3,
+        "annoyance": 1,
+        "fun": 4,
+        "bands": [
+          "silver",
+          "legend"
+        ]
+      },
+      "source": [
+        {
+          "kind": "Archive",
+          "date": "2026-04-11",
+          "window": "change-2026-04-02",
+          "weekOne": false,
+          "url": "https://hearthstone-decks.net/no-minion-demon-hunter-368-legend-lucas/",
+          "title": "No Minion Demon Hunter #368 Legend - Lucas",
+          "validBefore": "2026-05-19"
+        },
+        {
+          "kind": "Archive",
+          "date": "2026-06-25",
+          "window": "change-2026-06-11",
+          "weekOne": false,
+          "url": "https://hearthstone-decks.net/no-minion-demon-hunter-337-legend-unknown-score-59-44/",
+          "title": "No Minion Demon Hunter #337 Legend - Unknown (Score: 59-44)"
+        }
+      ],
+      "cards": [
+        {
+          "id": "CATA_526",
+          "count": 2
+        },
+        {
+          "id": "CATA_527",
+          "count": 1
+        },
+        {
+          "id": "CATA_528",
+          "count": 2
+        },
+        {
+          "id": "CORE_YOP_001",
+          "count": 2
+        },
+        {
+          "id": "DINO_136",
+          "count": 2
+        },
+        {
+          "id": "EDR_820",
+          "count": 2
+        },
+        {
+          "id": "EDR_840",
+          "count": 2
+        },
+        {
+          "id": "END_007",
+          "count": 2
+        },
+        {
+          "id": "FIR_902",
+          "count": 2
+        },
+        {
+          "id": "TIME_020",
+          "count": 1
+        },
+        {
+          "id": "TIME_020t1",
+          "count": 1
+        },
+        {
+          "id": "TIME_020t2",
+          "count": 1
+        },
+        {
+          "id": "TIME_443",
+          "count": 2
+        },
+        {
+          "id": "TIME_444",
+          "count": 2
+        },
+        {
+          "id": "TIME_446",
+          "count": 1
+        },
+        {
+          "id": "TIME_449",
+          "count": 2
+        },
+        {
+          "id": "TLC_900",
+          "count": 1
+        },
+        {
+          "id": "TLC_902",
+          "count": 2
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "cataclysm-23b738208a6abd84",
+      "name": "Quest Demon Hunter",
+      "class": "demonhunter",
+      "hero": "HERO_10",
+      "mode": "standard",
+      "tags": {
+        "archetype": "midrange",
+        "powerTier": 3,
+        "pilotDifficulty": 4,
+        "annoyance": 1,
+        "fun": 4,
+        "bands": [
+          "silver",
+          "legend"
+        ]
+      },
+      "source": {
+        "kind": "Archive",
+        "date": "2026-03-25",
+        "window": "release",
+        "weekOne": false,
+        "url": "https://hearthstone-decks.net/quest-demon-hunter-476-legend-katakuchi_104-score-15-7/",
+        "title": "Quest Demon Hunter #476 Legend - katakuchi_104 (Score: 15-7)"
+      },
+      "cards": [
+        {
+          "id": "CATA_526",
+          "count": 2
+        },
+        {
+          "id": "CATA_614",
+          "count": 2
+        },
+        {
+          "id": "CORE_BT_801",
+          "count": 2
+        },
+        {
+          "id": "CORE_YOP_001",
+          "count": 2
+        },
+        {
+          "id": "DINO_136",
+          "count": 2
+        },
+        {
+          "id": "EDR_820",
+          "count": 2
+        },
+        {
+          "id": "EDR_856",
+          "count": 1
+        },
+        {
+          "id": "END_036",
+          "count": 1
+        },
+        {
+          "id": "FIR_904",
+          "count": 2
+        },
+        {
+          "id": "TIME_020",
+          "count": 1
+        },
+        {
+          "id": "TIME_020t1",
+          "count": 1
+        },
+        {
+          "id": "TIME_020t2",
+          "count": 1
+        },
+        {
+          "id": "TIME_EVENT_999",
+          "count": 2
+        },
+        {
+          "id": "TLC_630",
+          "count": 2
+        },
+        {
+          "id": "TLC_631",
+          "count": 1
+        },
+        {
+          "id": "TLC_833",
+          "count": 2
+        },
+        {
+          "id": "TLC_902",
+          "count": 2
+        },
+        {
+          "id": "TLC_987",
+          "count": 2
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "cataclysm-43a7ccd57ca7f458",
+      "name": "Merithra Druid",
+      "class": "druid",
+      "hero": "HERO_06",
+      "mode": "standard",
+      "tags": {
+        "archetype": "control",
+        "powerTier": 3,
+        "pilotDifficulty": 3,
+        "annoyance": 1,
+        "fun": 4,
+        "bands": [
+          "silver",
+          "legend"
+        ]
+      },
+      "source": {
+        "kind": "Archive",
+        "date": "2026-04-26",
+        "window": "change-2026-04-14",
+        "weekOne": false,
+        "url": "https://hearthstone-decks.net/merithra-druid-118-legend-unknown-score-17-8/",
+        "title": "Merithra Druid #118 Legend - Unknown (Score: 17-8)"
+      },
+      "cards": [
+        {
+          "id": "CATA_111",
+          "count": 2
+        },
+        {
+          "id": "CATA_131",
+          "count": 2
+        },
+        {
+          "id": "CATA_132",
+          "count": 2
+        },
+        {
+          "id": "CATA_139",
+          "count": 1
+        },
+        {
+          "id": "CATA_140",
+          "count": 1
+        },
+        {
+          "id": "CORE_EX1_169",
+          "count": 2
+        },
+        {
+          "id": "CORE_RLK_657",
+          "count": 2
+        },
+        {
+          "id": "EDR_000",
+          "count": 1
+        },
+        {
+          "id": "EDR_270",
+          "count": 2
+        },
+        {
+          "id": "EDR_844",
+          "count": 1
+        },
+        {
+          "id": "EDR_846",
+          "count": 1
+        },
+        {
+          "id": "EDR_856",
+          "count": 1
+        },
+        {
+          "id": "END_007",
+          "count": 2
+        },
+        {
+          "id": "END_010",
+          "count": 1
+        },
+        {
+          "id": "END_011",
+          "count": 2
+        },
+        {
+          "id": "FIR_907",
+          "count": 1
+        },
+        {
+          "id": "FIR_959",
+          "count": 1
+        },
+        {
+          "id": "TIME_701",
+          "count": 2
+        },
+        {
+          "id": "TIME_702",
+          "count": 2
+        },
+        {
+          "id": "TLC_100",
+          "count": 1
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "cataclysm-a5c457e47c7a1459",
+      "name": "Token Druid",
+      "class": "druid",
+      "hero": "HERO_06",
+      "mode": "standard",
+      "tags": {
+        "archetype": "aggro",
+        "powerTier": 2,
+        "pilotDifficulty": 2,
+        "annoyance": 1,
+        "fun": 3,
+        "bands": [
+          "bronze",
+          "legend"
+        ]
+      },
+      "source": {
+        "kind": "Archive",
+        "date": "2026-05-09",
+        "window": "change-2026-05-05",
+        "weekOne": false,
+        "url": "https://hearthstone-decks.net/token-druid-6-legend-unknown-score-12-5/",
+        "title": "Token Druid #6 Legend - Unknown (Score: 12-5)",
+        "validBefore": "2026-05-19"
+      },
+      "cards": [
+        {
+          "id": "CATA_131",
+          "count": 2
+        },
+        {
+          "id": "CATA_134",
+          "count": 2
+        },
+        {
+          "id": "CATA_138",
+          "count": 2
+        },
+        {
+          "id": "CATA_139",
+          "count": 1
+        },
+        {
+          "id": "CATA_210",
+          "count": 2
+        },
+        {
+          "id": "CORE_AT_037",
+          "count": 2
+        },
+        {
+          "id": "CORE_EX1_169",
+          "count": 2
+        },
+        {
+          "id": "CORE_SW_439",
+          "count": 2
+        },
+        {
+          "id": "DINO_432",
+          "count": 2
+        },
+        {
+          "id": "EDR_270",
+          "count": 2
+        },
+        {
+          "id": "FIR_906",
+          "count": 2
+        },
+        {
+          "id": "FIR_907",
+          "count": 1
+        },
+        {
+          "id": "TIME_701",
+          "count": 2
+        },
+        {
+          "id": "TLC_232",
+          "count": 2
+        },
+        {
+          "id": "TLC_233",
+          "count": 2
+        },
+        {
+          "id": "TLC_603",
+          "count": 2
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "cataclysm-84a2c76b4e590c88",
+      "name": "Face Hunter",
+      "class": "hunter",
+      "hero": "HERO_05",
+      "mode": "standard",
+      "tags": {
+        "archetype": "aggro",
+        "powerTier": 1,
+        "pilotDifficulty": 3,
+        "annoyance": 1,
+        "fun": 3,
+        "bands": [
+          "silver",
+          "legend"
+        ]
+      },
+      "source": [
+        {
+          "kind": "Archive",
+          "date": "2026-06-11",
+          "window": "change-2026-06-11",
+          "weekOne": false,
+          "url": "https://hearthstone-decks.net/no-hand-hunter-31-legend-unknown-score-10-3/",
+          "title": "No Hand Hunter #31 Legend - Unknown (Score: 10-3)"
+        },
+        {
+          "kind": "Archive",
+          "date": "2026-06-17",
+          "window": "change-2026-06-11",
+          "weekOne": false,
+          "url": "https://hearthstone-decks.net/no-hand-hunter-49-legend-unknown-score-34-15/",
+          "title": "No Hand Hunter #49 Legend - Unknown (Score: 34-15)"
+        }
+      ],
+      "cards": [
+        {
+          "id": "CATA_557",
+          "count": 2
+        },
+        {
+          "id": "CATA_558",
+          "count": 2
+        },
+        {
+          "id": "CATA_560",
+          "count": 2
+        },
+        {
+          "id": "CORE_BAR_801",
+          "count": 2
+        },
+        {
+          "id": "CORE_DS1_184",
+          "count": 2
+        },
+        {
+          "id": "CORE_DS1_185",
+          "count": 2
+        },
+        {
+          "id": "DINO_434",
+          "count": 2
+        },
+        {
+          "id": "EDR_469",
+          "count": 2
+        },
+        {
+          "id": "TIME_600",
+          "count": 2
+        },
+        {
+          "id": "TIME_606",
+          "count": 2
+        },
+        {
+          "id": "TIME_609",
+          "count": 1
+        },
+        {
+          "id": "TIME_609t1",
+          "count": 1
+        },
+        {
+          "id": "TIME_609t2",
+          "count": 1
+        },
+        {
+          "id": "TIME_EVENT_999",
+          "count": 2
+        },
+        {
+          "id": "TLC_249",
+          "count": 2
+        },
+        {
+          "id": "TLC_427",
+          "count": 2
+        },
+        {
+          "id": "TLC_836",
+          "count": 1
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "cataclysm-da9a34b1e9fe1439",
+      "name": "Companion Hunter",
+      "class": "hunter",
+      "hero": "HERO_05",
+      "mode": "standard",
+      "tags": {
+        "archetype": "midrange",
+        "powerTier": 3,
+        "pilotDifficulty": 2,
+        "annoyance": 1,
+        "fun": 4,
+        "bands": [
+          "bronze",
+          "legend"
+        ]
+      },
+      "source": {
+        "kind": "Archive",
+        "date": "2026-06-30",
+        "window": "change-2026-06-11",
+        "weekOne": false,
+        "url": "https://hearthstone-decks.net/companion-hunter-48-legend-unknown-score-47-32/",
+        "title": "Companion Hunter #48 Legend - Unknown (Score: 47-32)"
+      },
+      "cards": [
+        {
+          "id": "CATA_554",
+          "count": 1
+        },
+        {
+          "id": "CATA_560",
+          "count": 2
+        },
+        {
+          "id": "CORE_BAR_801",
+          "count": 2
+        },
+        {
+          "id": "CORE_DS1_184",
+          "count": 2
+        },
+        {
+          "id": "CORE_EX1_059",
+          "count": 1
+        },
+        {
+          "id": "CORE_OG_211",
+          "count": 2
+        },
+        {
+          "id": "DINO_434",
+          "count": 2
+        },
+        {
+          "id": "EDR_853",
+          "count": 1
+        },
+        {
+          "id": "EDR_971",
+          "count": 2
+        },
+        {
+          "id": "MEND_300",
+          "count": 2
+        },
+        {
+          "id": "MEND_301",
+          "count": 2
+        },
+        {
+          "id": "MEND_303",
+          "count": 2
+        },
+        {
+          "id": "MEND_304",
+          "count": 1
+        },
+        {
+          "id": "MEND_307",
+          "count": 2
+        },
+        {
+          "id": "TIME_609",
+          "count": 1
+        },
+        {
+          "id": "TIME_609t1",
+          "count": 1
+        },
+        {
+          "id": "TIME_609t2",
+          "count": 1
+        },
+        {
+          "id": "TIME_EVENT_999",
+          "count": 2
+        },
+        {
+          "id": "TLC_836",
+          "count": 1
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "cataclysm-950ff3c79c06d9e6",
+      "name": "Quest Mage",
+      "class": "mage",
+      "hero": "HERO_08",
+      "mode": "standard",
+      "tags": {
+        "archetype": "midrange",
+        "powerTier": 3,
+        "pilotDifficulty": 4,
+        "annoyance": 1,
+        "fun": 4,
+        "bands": [
+          "silver",
+          "legend"
+        ]
+      },
+      "source": [
+        {
+          "kind": "Archive",
+          "date": "2026-05-02",
+          "window": "change-2026-04-28",
+          "weekOne": false,
+          "url": "https://hearthstone-decks.net/quest-mage-2-legend-unknown-score-32-15/",
+          "title": "Quest Mage #2 Legend - Unknown (Score: 32-15)"
+        },
+        {
+          "kind": "Archive",
+          "date": "2026-05-07",
+          "window": "change-2026-05-05",
+          "weekOne": false,
+          "url": "https://hearthstone-decks.net/quest-mage-2-legend-unknown-score-16-7/",
+          "title": "Quest Mage #2 Legend - Unknown (Score: 16-7)"
+        },
+        {
+          "kind": "Archive",
+          "date": "2026-05-11",
+          "window": "change-2026-05-05",
+          "weekOne": false,
+          "url": "https://hearthstone-decks.net/quest-mage-79-legend-unknown-score-21-7/",
+          "title": "Quest Mage #79 Legend - Unknown (Score: 21-7)"
+        }
+      ],
+      "cards": [
+        {
+          "id": "CATA_484",
+          "count": 2
+        },
+        {
+          "id": "CATA_485",
+          "count": 2
+        },
+        {
+          "id": "CATA_614",
+          "count": 2
+        },
+        {
+          "id": "CORE_BAR_541",
+          "count": 2
+        },
+        {
+          "id": "CORE_EDR_004_2026",
+          "count": 2
+        },
+        {
+          "id": "CORE_SW_108",
+          "count": 1
+        },
+        {
+          "id": "Core_UNG_072",
+          "count": 2
+        },
+        {
+          "id": "DINO_409",
+          "count": 2
+        },
+        {
+          "id": "EDR_517",
+          "count": 1
+        },
+        {
+          "id": "EDR_856",
+          "count": 1
+        },
+        {
+          "id": "EDR_872",
+          "count": 2
+        },
+        {
+          "id": "END_036",
+          "count": 1
+        },
+        {
+          "id": "FIR_911",
+          "count": 1
+        },
+        {
+          "id": "TIME_857",
+          "count": 2
+        },
+        {
+          "id": "TIME_EVENT_999",
+          "count": 2
+        },
+        {
+          "id": "TLC_365",
+          "count": 2
+        },
+        {
+          "id": "TLC_460",
+          "count": 1
+        },
+        {
+          "id": "TLC_461",
+          "count": 2
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "cataclysm-8c4dd9250a360238",
+      "name": "Burn Mage",
+      "class": "mage",
+      "hero": "HERO_08",
+      "mode": "standard",
+      "tags": {
+        "archetype": "aggro",
+        "powerTier": 2,
+        "pilotDifficulty": 3,
+        "annoyance": 1,
+        "fun": 3,
+        "bands": [
+          "silver",
+          "legend"
+        ]
+      },
+      "source": {
+        "kind": "Archive",
+        "date": "2026-03-19",
+        "window": "release",
+        "weekOne": true,
+        "url": "https://hearthstone-decks.net/burn-mage-11-legend-unknown-score-21-8/",
+        "title": "Burn Mage #11 Legend - Unknown (Score: 21-8)"
+      },
+      "cards": [
+        {
+          "id": "CATA_452",
+          "count": 2
+        },
+        {
+          "id": "CATA_458",
+          "count": 1
+        },
+        {
+          "id": "CATA_484",
+          "count": 2
+        },
+        {
+          "id": "CATA_485",
+          "count": 2
+        },
+        {
+          "id": "CATA_487",
+          "count": 2
+        },
+        {
+          "id": "CATA_488",
+          "count": 1
+        },
+        {
+          "id": "CATA_489",
+          "count": 2
+        },
+        {
+          "id": "CORE_BAR_541",
+          "count": 1
+        },
+        {
+          "id": "CORE_CS2_024",
+          "count": 2
+        },
+        {
+          "id": "CORE_CS2_029",
+          "count": 1
+        },
+        {
+          "id": "CORE_DRG_107",
+          "count": 2
+        },
+        {
+          "id": "CORE_EX1_012",
+          "count": 1
+        },
+        {
+          "id": "CORE_SW_108",
+          "count": 2
+        },
+        {
+          "id": "END_022",
+          "count": 2
+        },
+        {
+          "id": "FIR_910",
+          "count": 1
+        },
+        {
+          "id": "FIR_929",
+          "count": 2
+        },
+        {
+          "id": "TIME_855",
+          "count": 2
+        },
+        {
+          "id": "TLC_226",
+          "count": 2
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "cataclysm-9e3098bf05d8282a",
+      "name": "End of Turn Paladin",
+      "class": "paladin",
+      "hero": "HERO_04",
+      "mode": "standard",
+      "tags": {
+        "archetype": "midrange",
+        "powerTier": 1,
+        "pilotDifficulty": 3,
+        "annoyance": 1,
+        "fun": 4,
+        "bands": [
+          "silver",
+          "legend"
+        ]
+      },
+      "source": {
+        "kind": "Archive",
+        "date": "2026-05-13",
+        "window": "change-2026-05-05",
+        "weekOne": false,
+        "url": "https://hearthstone-decks.net/end-of-turn-paladin-432-legend-unknown-score-9-3/",
+        "title": "End of Turn Paladin #432 Legend - Unknown (Score: 9-3)"
+      },
+      "cards": [
+        {
+          "id": "CATA_210",
+          "count": 2
+        },
+        {
+          "id": "CATA_472",
+          "count": 2
+        },
+        {
+          "id": "CATA_473",
+          "count": 1
+        },
+        {
+          "id": "CATA_474",
+          "count": 2
+        },
+        {
+          "id": "CATA_475",
+          "count": 2
+        },
+        {
+          "id": "CATA_479",
+          "count": 2
+        },
+        {
+          "id": "CATA_480",
+          "count": 1
+        },
+        {
+          "id": "CORE_ICC_038",
+          "count": 2
+        },
+        {
+          "id": "EDR_258",
+          "count": 1
+        },
+        {
+          "id": "EDR_856",
+          "count": 1
+        },
+        {
+          "id": "END_011",
+          "count": 2
+        },
+        {
+          "id": "MEND_802",
+          "count": 2
+        },
+        {
+          "id": "TIME_009",
+          "count": 1
+        },
+        {
+          "id": "TIME_009t1",
+          "count": 1
+        },
+        {
+          "id": "TIME_009t2",
+          "count": 1
+        },
+        {
+          "id": "TIME_019",
+          "count": 2
+        },
+        {
+          "id": "TIME_044",
+          "count": 1
+        },
+        {
+          "id": "TIME_700",
+          "count": 2
+        },
+        {
+          "id": "TLC_438",
+          "count": 2
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "cataclysm-2d708c2e4a6f24d6",
+      "name": "Dude Paladin",
+      "class": "paladin",
+      "hero": "HERO_04",
+      "mode": "standard",
+      "tags": {
+        "archetype": "aggro",
+        "powerTier": 2,
+        "pilotDifficulty": 2,
+        "annoyance": 1,
+        "fun": 3,
+        "bands": [
+          "bronze",
+          "legend"
+        ]
+      },
+      "source": {
+        "kind": "Archive",
+        "date": "2026-05-06",
+        "window": "change-2026-05-05",
+        "weekOne": false,
+        "url": "https://hearthstone-decks.net/dude-paladin-47-legend-jakeyp0096-score-5-0/",
+        "title": "Dude Paladin #47 Legend - jakeyp0096 (Score: 5-0)"
+      },
+      "cards": [
+        {
+          "id": "CATA_210",
+          "count": 2
+        },
+        {
+          "id": "CATA_473",
+          "count": 1
+        },
+        {
+          "id": "CATA_479",
+          "count": 2
+        },
+        {
+          "id": "CORE_GVG_061",
+          "count": 2
+        },
+        {
+          "id": "CORE_ICC_038",
+          "count": 2
+        },
+        {
+          "id": "CORE_ULD_723",
+          "count": 2
+        },
+        {
+          "id": "CORE_UNG_205",
+          "count": 2
+        },
+        {
+          "id": "DINO_405",
+          "count": 2
+        },
+        {
+          "id": "EDR_849",
+          "count": 2
+        },
+        {
+          "id": "MEND_800",
+          "count": 2
+        },
+        {
+          "id": "MEND_802",
+          "count": 2
+        },
+        {
+          "id": "MEND_803",
+          "count": 1
+        },
+        {
+          "id": "MEND_804",
+          "count": 1
+        },
+        {
+          "id": "MEND_900",
+          "count": 2
+        },
+        {
+          "id": "TIME_044",
+          "count": 2
+        },
+        {
+          "id": "TIME_706",
+          "count": 1
+        },
+        {
+          "id": "TLC_438",
+          "count": 2
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "cataclysm-e4bb935624741596",
+      "name": "Control Priest",
+      "class": "priest",
+      "hero": "HERO_09",
+      "mode": "standard",
+      "tags": {
+        "archetype": "control",
+        "powerTier": 4,
+        "pilotDifficulty": 4,
+        "annoyance": 2,
+        "fun": 3,
+        "bands": [
+          "silver",
+          "legend"
+        ]
+      },
+      "source": {
+        "kind": "Archive",
+        "date": "2026-06-25",
+        "window": "change-2026-06-11",
+        "weekOne": false,
+        "url": "https://hearthstone-decks.net/control-priest-21-legend-unknown-score-9-3/",
+        "title": "Control Priest #21 Legend - Unknown (Score: 9-3)"
+      },
+      "cards": [
+        {
+          "id": "CATA_216",
+          "count": 2
+        },
+        {
+          "id": "CATA_300",
+          "count": 1
+        },
+        {
+          "id": "CATA_301",
+          "count": 2
+        },
+        {
+          "id": "CATA_302",
+          "count": 2
+        },
+        {
+          "id": "CATA_308",
+          "count": 2
+        },
+        {
+          "id": "CORE_AT_055",
+          "count": 2
+        },
+        {
+          "id": "CORE_BAR_311",
+          "count": 2
+        },
+        {
+          "id": "CORE_EX1_197",
+          "count": 2
+        },
+        {
+          "id": "EDR_449",
+          "count": 2
+        },
+        {
+          "id": "EDR_476",
+          "count": 2
+        },
+        {
+          "id": "EDR_970",
+          "count": 2
+        },
+        {
+          "id": "END_025",
+          "count": 1
+        },
+        {
+          "id": "TIME_432",
+          "count": 2
+        },
+        {
+          "id": "TIME_890",
+          "count": 1
+        },
+        {
+          "id": "TIME_890t",
+          "count": 1
+        },
+        {
+          "id": "TIME_890t2",
+          "count": 1
+        },
+        {
+          "id": "TLC_816",
+          "count": 2
+        },
+        {
+          "id": "TLC_817",
+          "count": 1
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "cataclysm-fe628f8974f9834f",
+      "name": "Imbue Control Priest",
+      "class": "priest",
+      "hero": "HERO_09",
+      "mode": "standard",
+      "tags": {
+        "archetype": "control",
+        "powerTier": 4,
+        "pilotDifficulty": 4,
+        "annoyance": 2,
+        "fun": 3,
+        "bands": [
+          "silver",
+          "legend"
+        ]
+      },
+      "source": {
+        "kind": "Archive",
+        "date": "2026-06-09",
+        "window": "change-2026-06-02",
+        "weekOne": false,
+        "url": "https://hearthstone-decks.net/control-priest-1-legend-%e6%b2%90%e6%b5%b4%e7%9a%84%e5%b0%8f%e9%b9%bf-score-23-12/",
+        "title": "Control Priest #1 Legend - 沐浴的小鹿 (Score: 23-12)"
+      },
+      "cards": [
+        {
+          "id": "CATA_216",
+          "count": 2
+        },
+        {
+          "id": "CATA_300",
+          "count": 1
+        },
+        {
+          "id": "CATA_308",
+          "count": 2
+        },
+        {
+          "id": "CORE_BAR_311",
+          "count": 2
+        },
+        {
+          "id": "CORE_CFM_604",
+          "count": 1
+        },
+        {
+          "id": "CORE_CS1_112",
+          "count": 2
+        },
+        {
+          "id": "CORE_EX1_197",
+          "count": 2
+        },
+        {
+          "id": "CORE_REV_023",
+          "count": 1
+        },
+        {
+          "id": "EDR_449",
+          "count": 2
+        },
+        {
+          "id": "EDR_476",
+          "count": 1
+        },
+        {
+          "id": "EDR_852",
+          "count": 2
+        },
+        {
+          "id": "EDR_970",
+          "count": 2
+        },
+        {
+          "id": "END_025",
+          "count": 1
+        },
+        {
+          "id": "TIME_432",
+          "count": 2
+        },
+        {
+          "id": "TIME_433",
+          "count": 1
+        },
+        {
+          "id": "TIME_890",
+          "count": 1
+        },
+        {
+          "id": "TIME_890t",
+          "count": 1
+        },
+        {
+          "id": "TIME_890t2",
+          "count": 1
+        },
+        {
+          "id": "TLC_816",
+          "count": 1
+        },
+        {
+          "id": "TLC_817",
+          "count": 1
+        },
+        {
+          "id": "TLC_835",
+          "count": 1
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "cataclysm-3cf1d3aea2eb078b",
+      "name": "Herald Rogue",
+      "class": "rogue",
+      "hero": "HERO_03",
+      "mode": "standard",
+      "tags": {
+        "archetype": "midrange",
+        "powerTier": 3,
+        "pilotDifficulty": 4,
+        "annoyance": 1,
+        "fun": 4,
+        "bands": [
+          "silver",
+          "legend"
+        ]
+      },
+      "source": {
+        "kind": "Archive",
+        "date": "2026-04-05",
+        "window": "change-2026-04-02",
+        "weekOne": false,
+        "url": "https://hearthstone-decks.net/herald-rogue-204-legend-tenses-score-12-0/",
+        "title": "Herald Rogue #204 Legend - Tenses (Score: 12-0)"
+      },
+      "cards": [
+        {
+          "id": "CATA_154",
+          "count": 1
+        },
+        {
+          "id": "CATA_158",
+          "count": 2
+        },
+        {
+          "id": "CATA_190h",
+          "count": 1
+        },
+        {
+          "id": "CATA_200",
+          "count": 2
+        },
+        {
+          "id": "CATA_201",
+          "count": 2
+        },
+        {
+          "id": "CATA_497",
+          "count": 1
+        },
+        {
+          "id": "CATA_785",
+          "count": 2
+        },
+        {
+          "id": "CORE_DMF_511",
+          "count": 2
+        },
+        {
+          "id": "CORE_EX1_145",
+          "count": 2
+        },
+        {
+          "id": "CORE_RLK_567",
+          "count": 1
+        },
+        {
+          "id": "CORE_UNG_205",
+          "count": 2
+        },
+        {
+          "id": "EDR_844",
+          "count": 1
+        },
+        {
+          "id": "EDR_846",
+          "count": 1
+        },
+        {
+          "id": "EDR_856",
+          "count": 1
+        },
+        {
+          "id": "TIME_711",
+          "count": 2
+        },
+        {
+          "id": "TIME_875",
+          "count": 1
+        },
+        {
+          "id": "TIME_875t",
+          "count": 1
+        },
+        {
+          "id": "TIME_875t1",
+          "count": 1
+        },
+        {
+          "id": "TLC_100",
+          "count": 1
+        },
+        {
+          "id": "TLC_515",
+          "count": 2
+        },
+        {
+          "id": "TLC_522",
+          "count": 1
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "cataclysm-e57dcf9632aaa6e1",
+      "name": "Imbue Herald Rogue",
+      "class": "rogue",
+      "hero": "HERO_03",
+      "mode": "standard",
+      "tags": {
+        "archetype": "tempo",
+        "powerTier": 4,
+        "pilotDifficulty": 5,
+        "annoyance": 1,
+        "fun": 4,
+        "bands": [
+          "gold",
+          "legend"
+        ]
+      },
+      "source": {
+        "kind": "Archive",
+        "date": "2026-04-08",
+        "window": "change-2026-04-02",
+        "weekOne": false,
+        "url": "https://hearthstone-decks.net/herald-rogue-1-legend-noflame_hs/",
+        "title": "Herald Rogue #1 Legend - Noflame_HS"
+      },
+      "cards": [
+        {
+          "id": "CATA_154",
+          "count": 1
+        },
+        {
+          "id": "CATA_158",
+          "count": 2
+        },
+        {
+          "id": "CATA_190h",
+          "count": 1
+        },
+        {
+          "id": "CATA_200",
+          "count": 2
+        },
+        {
+          "id": "CATA_497",
+          "count": 1
+        },
+        {
+          "id": "CATA_785",
+          "count": 2
+        },
+        {
+          "id": "CORE_DMF_511",
+          "count": 2
+        },
+        {
+          "id": "CORE_EX1_145",
+          "count": 2
+        },
+        {
+          "id": "CORE_RLK_567",
+          "count": 1
+        },
+        {
+          "id": "CORE_SW_066",
+          "count": 1
+        },
+        {
+          "id": "DINO_407",
+          "count": 1
+        },
+        {
+          "id": "EDR_528",
+          "count": 2
+        },
+        {
+          "id": "EDR_852",
+          "count": 2
+        },
+        {
+          "id": "EDR_856",
+          "count": 1
+        },
+        {
+          "id": "END_000",
+          "count": 2
+        },
+        {
+          "id": "END_036",
+          "count": 1
+        },
+        {
+          "id": "TIME_711",
+          "count": 2
+        },
+        {
+          "id": "TIME_875",
+          "count": 1
+        },
+        {
+          "id": "TIME_875t",
+          "count": 1
+        },
+        {
+          "id": "TIME_875t1",
+          "count": 1
+        },
+        {
+          "id": "TLC_522",
+          "count": 1
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "cataclysm-b1cebb56f1c0ff78",
+      "name": "Herald Shaman",
+      "class": "shaman",
+      "hero": "HERO_02",
+      "mode": "standard",
+      "tags": {
+        "archetype": "control",
+        "powerTier": 1,
+        "pilotDifficulty": 3,
+        "annoyance": 1,
+        "fun": 4,
+        "bands": [
+          "silver",
+          "legend"
+        ]
+      },
+      "source": [
+        {
+          "kind": "Archive",
+          "date": "2026-06-02",
+          "window": "change-2026-06-02",
+          "weekOne": false,
+          "url": "https://hearthstone-decks.net/herald-shaman-17-legend-unknown-score-12-5/",
+          "title": "Herald Shaman #17 Legend - Unknown (Score: 12-5)"
+        },
+        {
+          "kind": "Archive",
+          "date": "2026-06-04",
+          "window": "change-2026-06-02",
+          "weekOne": false,
+          "url": "https://hearthstone-decks.net/herald-shaman-1-legend-%e6%9c%89%e8%b6%a3%e7%9a%84%e5%81%b2%e9%b3%a5-score-45-20/",
+          "title": "Herald Shaman #1 Legend - 有趣的偲鳥 (Score: 45-20)"
+        },
+        {
+          "kind": "Archive",
+          "date": "2026-06-07",
+          "window": "change-2026-06-02",
+          "weekOne": false,
+          "url": "https://hearthstone-decks.net/herald-shaman-113-legend-unknown-score-26-13/",
+          "title": "Herald Shaman #113 Legend - Unknown (Score: 26-13)"
+        }
+      ],
+      "cards": [
+        {
+          "id": "CATA_153",
+          "count": 1
+        },
+        {
+          "id": "CATA_190h",
+          "count": 1
+        },
+        {
+          "id": "CATA_210",
+          "count": 2
+        },
+        {
+          "id": "CATA_497",
+          "count": 1
+        },
+        {
+          "id": "CATA_561",
+          "count": 2
+        },
+        {
+          "id": "CATA_565",
+          "count": 2
+        },
+        {
+          "id": "CATA_568",
+          "count": 2
+        },
+        {
+          "id": "CATA_722",
+          "count": 2
+        },
+        {
+          "id": "CORE_EX1_246",
+          "count": 1
+        },
+        {
+          "id": "CORE_EX1_259",
+          "count": 2
+        },
+        {
+          "id": "CORE_GIL_531",
+          "count": 2
+        },
+        {
+          "id": "CORE_WC_042",
+          "count": 1
+        },
+        {
+          "id": "EDR_856",
+          "count": 1
+        },
+        {
+          "id": "TIME_209",
+          "count": 1
+        },
+        {
+          "id": "TIME_209t",
+          "count": 1
+        },
+        {
+          "id": "TIME_209t2",
+          "count": 1
+        },
+        {
+          "id": "TIME_213",
+          "count": 2
+        },
+        {
+          "id": "TIME_218",
+          "count": 2
+        },
+        {
+          "id": "TLC_100",
+          "count": 1
+        },
+        {
+          "id": "TLC_222",
+          "count": 2
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "cataclysm-c1612bce5f1bc48c",
+      "name": "Thrasher Shaman",
+      "class": "shaman",
+      "hero": "HERO_02",
+      "mode": "standard",
+      "tags": {
+        "archetype": "tempo",
+        "powerTier": 4,
+        "pilotDifficulty": 3,
+        "annoyance": 1,
+        "fun": 4,
+        "bands": [
+          "silver",
+          "legend"
+        ]
+      },
+      "source": {
+        "kind": "Archive",
+        "date": "2026-03-17",
+        "window": "release",
+        "weekOne": true,
+        "url": "https://www.hearthstonetopdecks.com/decks/cataclysm-trasher-shaman/",
+        "title": "[CATACLYSM] Trasher Shaman",
+        "validBefore": "2026-04-02"
+      },
+      "cards": [
+        {
+          "id": "CATA_209",
+          "count": 2
+        },
+        {
+          "id": "CATA_568",
+          "count": 2
+        },
+        {
+          "id": "CATA_721",
+          "count": 2
+        },
+        {
+          "id": "CATA_724",
+          "count": 2
+        },
+        {
+          "id": "CORE_EX1_012",
+          "count": 1
+        },
+        {
+          "id": "CORE_EX1_259",
+          "count": 2
+        },
+        {
+          "id": "CS3_007",
+          "count": 2
+        },
+        {
+          "id": "END_030",
+          "count": 2
+        },
+        {
+          "id": "END_031",
+          "count": 2
+        },
+        {
+          "id": "END_032",
+          "count": 2
+        },
+        {
+          "id": "TIME_215",
+          "count": 2
+        },
+        {
+          "id": "TIME_218",
+          "count": 2
+        },
+        {
+          "id": "TLC_102",
+          "count": 1
+        },
+        {
+          "id": "TLC_222",
+          "count": 2
+        },
+        {
+          "id": "TLC_223",
+          "count": 2
+        },
+        {
+          "id": "TLC_227",
+          "count": 2
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "cataclysm-34ed00ad2e7ec96f",
+      "name": "Herald Egg Warlock",
+      "class": "warlock",
+      "hero": "HERO_07",
+      "mode": "standard",
+      "tags": {
+        "archetype": "combo",
+        "powerTier": 4,
+        "pilotDifficulty": 4,
+        "annoyance": 1,
+        "fun": 4,
+        "bands": [
+          "silver",
+          "legend"
+        ]
+      },
+      "source": [
+        {
+          "kind": "Archive",
+          "date": "2026-04-04",
+          "window": "change-2026-04-02",
+          "weekOne": false,
+          "url": "https://hearthstone-decks.net/herald-egg-warlock-74-legend-unknown-score-18-8/",
+          "title": "Herald Egg Warlock #74 Legend - Unknown (Score: 18-8)"
+        },
+        {
+          "kind": "Archive",
+          "date": "2026-04-12",
+          "window": "change-2026-04-02",
+          "weekOne": false,
+          "url": "https://hearthstone-decks.net/herald-egg-warlock-100-legend-unknown-score-7-4/",
+          "title": "Herald Egg Warlock #100 Legend - Unknown (Score: 7-4)"
+        },
+        {
+          "kind": "Archive",
+          "date": "2026-04-20",
+          "window": "change-2026-04-14",
+          "weekOne": false,
+          "url": "https://hearthstone-decks.net/herald-egg-warlock-494-legend-unknown-score-8-2/",
+          "title": "Herald Egg Warlock #494 Legend - Unknown (Score: 8-2)"
+        }
+      ],
+      "cards": [
+        {
+          "id": "CATA_491",
+          "count": 2
+        },
+        {
+          "id": "CATA_492",
+          "count": 2
+        },
+        {
+          "id": "CATA_496",
+          "count": 2
+        },
+        {
+          "id": "CATA_725",
+          "count": 2
+        },
+        {
+          "id": "CORE_BOT_222",
+          "count": 1
+        },
+        {
+          "id": "CORE_CS2_062",
+          "count": 2
+        },
+        {
+          "id": "CORE_CS2_188",
+          "count": 2
+        },
+        {
+          "id": "CORE_ICC_055",
+          "count": 2
+        },
+        {
+          "id": "DINO_131",
+          "count": 2
+        },
+        {
+          "id": "DINO_132",
+          "count": 2
+        },
+        {
+          "id": "DINO_410",
+          "count": 1
+        },
+        {
+          "id": "DINO_411",
+          "count": 2
+        },
+        {
+          "id": "EDR_491",
+          "count": 2
+        },
+        {
+          "id": "FIR_954",
+          "count": 2
+        },
+        {
+          "id": "TLC_106",
+          "count": 1
+        },
+        {
+          "id": "TLC_252",
+          "count": 1
+        },
+        {
+          "id": "TLC_451",
+          "count": 2
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "cataclysm-32b138b0620cc798",
+      "name": "Divergence Warlock",
+      "class": "warlock",
+      "hero": "HERO_07",
+      "mode": "standard",
+      "tags": {
+        "archetype": "control",
+        "powerTier": 4,
+        "pilotDifficulty": 4,
+        "annoyance": 1,
+        "fun": 5,
+        "bands": [
+          "silver",
+          "legend"
+        ]
+      },
+      "source": {
+        "kind": "Archive",
+        "date": "2026-05-05",
+        "window": "change-2026-05-05",
+        "weekOne": false,
+        "url": "https://hearthstone-decks.net/divergence-warlock-78-legend-pacceyguy-score-6-2/",
+        "title": "Divergence Warlock #78 Legend - PacceyGuy (Score: 6-2)"
+      },
+      "cards": [
+        {
+          "id": "CATA_190h",
+          "count": 1
+        },
+        {
+          "id": "CATA_492",
+          "count": 2
+        },
+        {
+          "id": "CATA_496",
+          "count": 2
+        },
+        {
+          "id": "CATA_497",
+          "count": 1
+        },
+        {
+          "id": "CATA_725",
+          "count": 2
+        },
+        {
+          "id": "CORE_CS2_062",
+          "count": 2
+        },
+        {
+          "id": "CORE_EX1_302",
+          "count": 2
+        },
+        {
+          "id": "CORE_ICC_055",
+          "count": 2
+        },
+        {
+          "id": "EDR_000",
+          "count": 1
+        },
+        {
+          "id": "EDR_483",
+          "count": 2
+        },
+        {
+          "id": "EDR_485",
+          "count": 2
+        },
+        {
+          "id": "EDR_489",
+          "count": 1
+        },
+        {
+          "id": "EDR_846",
+          "count": 1
+        },
+        {
+          "id": "END_020",
+          "count": 2
+        },
+        {
+          "id": "FIR_954",
+          "count": 2
+        },
+        {
+          "id": "TIME_030",
+          "count": 2
+        },
+        {
+          "id": "TLC_100",
+          "count": 1
+        },
+        {
+          "id": "TLC_451",
+          "count": 2
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "cataclysm-f22815462a404ae4",
+      "name": "Dragon Warrior",
+      "class": "warrior",
+      "hero": "HERO_01",
+      "mode": "standard",
+      "tags": {
+        "archetype": "tempo",
+        "powerTier": 1,
+        "pilotDifficulty": 3,
+        "annoyance": 1,
+        "fun": 4,
+        "bands": [
+          "silver",
+          "legend"
+        ]
+      },
+      "source": [
+        {
+          "kind": "Archive",
+          "date": "2026-06-14",
+          "window": "change-2026-06-11",
+          "weekOne": false,
+          "url": "https://hearthstone-decks.net/dragon-warrior-90-legend-unknown-score-10-4/",
+          "title": "Dragon Warrior #90 Legend - Unknown (Score: 10-4)"
+        },
+        {
+          "kind": "Archive",
+          "date": "2026-06-26",
+          "window": "change-2026-06-11",
+          "weekOne": false,
+          "url": "https://hearthstone-decks.net/dragon-warrior-26-legend-babybearhs/",
+          "title": "Dragon Warrior #26 Legend - BabyBearHS"
+        }
+      ],
+      "cards": [
+        {
+          "id": "CATA_111",
+          "count": 2
+        },
+        {
+          "id": "CATA_556",
+          "count": 2
+        },
+        {
+          "id": "CATA_582",
+          "count": 2
+        },
+        {
+          "id": "CATA_584",
+          "count": 2
+        },
+        {
+          "id": "CATA_585",
+          "count": 2
+        },
+        {
+          "id": "CATA_614",
+          "count": 2
+        },
+        {
+          "id": "CORE_EX1_414",
+          "count": 1
+        },
+        {
+          "id": "CORE_REV_990",
+          "count": 2
+        },
+        {
+          "id": "EDR_456",
+          "count": 2
+        },
+        {
+          "id": "EDR_457",
+          "count": 2
+        },
+        {
+          "id": "END_020",
+          "count": 1
+        },
+        {
+          "id": "END_033",
+          "count": 2
+        },
+        {
+          "id": "FIR_939",
+          "count": 2
+        },
+        {
+          "id": "TIME_034",
+          "count": 2
+        },
+        {
+          "id": "TIME_750",
+          "count": 2
+        },
+        {
+          "id": "TLC_600",
+          "count": 2
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "cataclysm-bea1af5a7a435710",
+      "name": "Egg Warrior",
+      "class": "warrior",
+      "hero": "HERO_01",
+      "mode": "standard",
+      "tags": {
+        "archetype": "control",
+        "powerTier": 2,
+        "pilotDifficulty": 4,
+        "annoyance": 1,
+        "fun": 4,
+        "bands": [
+          "silver",
+          "legend"
+        ]
+      },
+      "source": {
+        "kind": "Archive",
+        "date": "2026-05-15",
+        "window": "change-2026-05-05",
+        "weekOne": false,
+        "url": "https://hearthstone-decks.net/egg-warrior-101-legend-unknown-score-10-4/",
+        "title": "Egg Warrior #101 Legend - Unknown (Score: 10-4)"
+      },
+      "cards": [
+        {
+          "id": "CATA_581",
+          "count": 1
+        },
+        {
+          "id": "CATA_585",
+          "count": 2
+        },
+        {
+          "id": "CORE_AT_064",
+          "count": 2
+        },
+        {
+          "id": "CORE_EX1_007",
+          "count": 2
+        },
+        {
+          "id": "CORE_EX1_391",
+          "count": 2
+        },
+        {
+          "id": "CORE_EX1_606",
+          "count": 2
+        },
+        {
+          "id": "CORE_REV_990",
+          "count": 2
+        },
+        {
+          "id": "DINO_410",
+          "count": 1
+        },
+        {
+          "id": "DINO_411",
+          "count": 2
+        },
+        {
+          "id": "EDR_531",
+          "count": 2
+        },
+        {
+          "id": "EDR_856",
+          "count": 1
+        },
+        {
+          "id": "END_020",
+          "count": 2
+        },
+        {
+          "id": "TIME_715",
+          "count": 2
+        },
+        {
+          "id": "TIME_873",
+          "count": 1
+        },
+        {
+          "id": "TLC_106",
+          "count": 1
+        },
+        {
+          "id": "TLC_478",
+          "count": 2
+        },
+        {
+          "id": "TLC_601",
+          "count": 2
+        },
+        {
+          "id": "TLC_624",
+          "count": 1
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "cataclysm-6f1178ee3240da41",
+      "name": "Aura Paladin",
+      "class": "paladin",
+      "hero": "HERO_04",
+      "mode": "standard",
+      "patches": [
+        "35.0.0",
+        "35.0.3",
+        "35.2.0",
+        "35.2.2"
+      ],
+      "tags": {
+        "archetype": "midrange",
+        "powerTier": 3,
+        "pilotDifficulty": 2,
+        "annoyance": 1,
+        "fun": 3,
+        "bands": [
+          "silver",
+          "legend"
+        ]
+      },
+      "source": [
+        {
+          "kind": "Archive",
+          "date": "2026-03-17",
+          "window": "release",
+          "weekOne": true,
+          "url": "https://hearthstone-decks.net/aura-paladin-500-legend-clarkhellscream/",
+          "title": "Aura Paladin #500 Legend - clarkhellscream"
+        },
+        {
+          "kind": "Archive",
+          "date": "2026-03-19",
+          "window": "release",
+          "weekOne": true,
+          "url": "https://www.hearthstonetopdecks.com/decks/new-aura-paladin-14-3/",
+          "title": "New Aura Paladin (14-3)"
+        }
+      ],
+      "cards": [
+        {
+          "id": "CATA_432",
+          "count": 1
+        },
+        {
+          "id": "CATA_473",
+          "count": 1
+        },
+        {
+          "id": "CATA_474",
+          "count": 2
+        },
+        {
+          "id": "CATA_475",
+          "count": 2
+        },
+        {
+          "id": "CATA_480",
+          "count": 2
+        },
+        {
+          "id": "CORE_BT_292",
+          "count": 2
+        },
+        {
+          "id": "CORE_CS2_093",
+          "count": 2
+        },
+        {
+          "id": "CORE_EX1_619",
+          "count": 2
+        },
+        {
+          "id": "CORE_ICC_038",
+          "count": 2
+        },
+        {
+          "id": "CORE_ONY_022",
+          "count": 2
+        },
+        {
+          "id": "EDR_258",
+          "count": 1
+        },
+        {
+          "id": "END_011",
+          "count": 2
+        },
+        {
+          "id": "TIME_009",
+          "count": 1
+        },
+        {
+          "id": "TIME_009t1",
+          "count": 1
+        },
+        {
+          "id": "TIME_009t2",
+          "count": 1
+        },
+        {
+          "id": "TIME_015",
+          "count": 2
+        },
+        {
+          "id": "TIME_700",
+          "count": 2
+        },
+        {
+          "id": "TLC_438",
+          "count": 2
+        }
+      ],
+      "sideboards": []
+    }
+  ]
+}

@@ -55,6 +55,17 @@ namespace SabberStoneCore.Model
         internal static string[] Entourage(Card source) => Inputs.ContainsKey("Entourage/" + source.Id)
             ? Ids("Entourage/" + source.Id) : Array.Empty<string>();
 
+        internal static IReadOnlyList<Card> Beasts(Game game, string half)
+        {
+            var past = Loader.CampaignFormats.Past;
+            if (past == null)
+                return Get(Format(game.FormatType) + "/Beasts/" + half);
+
+            var mode = Loader.CampaignFormats.Mode(game);
+            return Get("Wild/Beasts/" + half)
+                .Where(card => past.IsPrintingLegal(card.Id, mode)).ToArray();
+        }
+
         internal static string Format(FormatType format) => format == FormatType.FT_STANDARD ? "Standard" : "Wild";
     }
 }

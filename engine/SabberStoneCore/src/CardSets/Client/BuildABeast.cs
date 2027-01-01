@@ -34,8 +34,9 @@ namespace SabberStoneCore.CardSets.Client
             var c = source.Controller; var g = source.Game;
             // Pool policy, not FormatType: a live match is FT_WILD yet plays the Standard pool.
             var standard = g.PoolFormat != Config.GenerationFormat.Wild;
-            var first = StormOffers(g, c, standard ? PoolScope.Standard : PoolScope.Wild, true);
-            var second = StormOffers(g, c, PoolScope.Wild, false);
+            var scope = standard ? PoolScope.Standard : PoolScope.Wild;
+            var first = StormOffers(g, c, scope, true);
+            var second = StormOffers(g, c, Loader.DatedRules.MatchScope, false);
             if (first.Length == 0 || second.Length == 0) return;
             var ctx = new EffectContext(g, c.Id, source.Id);
             ctx.Discover(first, ChoiceAction.BUILDABEAST);
@@ -69,10 +70,8 @@ namespace SabberStoneCore.CardSets.Client
 
         private static TaskState Begin(EffectContext ctx)
         {
-            // Pools follow this game's format; LegacyGenerationV1 memoizes them by name.
-            string format = LegacyGenerationV1.Format(ctx.Format);
-            var first = ctx.SampleDistinct(LegacyGenerationV1.Get(format + "/Beasts/First"), 3);
-            var second = ctx.SampleDistinct(LegacyGenerationV1.Get(format + "/Beasts/Second"), 3);
+            var first = ctx.SampleDistinct(LegacyGenerationV1.Beasts(ctx.Game, "First"), 3);
+            var second = ctx.SampleDistinct(LegacyGenerationV1.Beasts(ctx.Game, "Second"), 3);
             ctx.Discover(first, ChoiceAction.BUILDABEAST);
             ctx.Discover(second, ChoiceAction.BUILDABEAST);
             return TaskState.COMPLETE;

@@ -112,7 +112,12 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild.Barrens
 
         internal static Card RandomPoisonSpell(Game game)
         {
-            var pool = PoisonPool.Where(id => Cards.TryFromId(id, out var c) && c.Implemented).ToArray();
+            var format = Loader.CampaignFormats.Past;
+            var mode = Loader.CampaignFormats.Mode(game);
+            var poisons = Loader.DatedRules.MatchScope == PoolScope.Standard ? PoisonPool.Append("YOP_015") : PoisonPool;
+            var pool = poisons.Select(id => Loader.DatedRules.MatchScope == PoolScope.Standard && format?.IsPrintingLegal("CORE_" + id, mode) == true ? "CORE_" + id : id)
+                .Where(id => (Loader.DatedRules.MatchScope == PoolScope.Wild || format?.IsPrintingLegal(id, mode) != false)
+                    && Cards.TryFromId(id, out var c) && c.Implemented).ToArray();
             if (pool.Length == 0) return null;
             int idx = pool.Length == 1 ? 0 : game.Random.Next(pool.Length);
             if (pool.Length > 1) game.OnRandomHappened(true);

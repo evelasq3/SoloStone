@@ -24,7 +24,7 @@ namespace SabberStoneCore.EffectSystem
         public int ControllerId { get; }
         public int? TargetId { get; }
         public HistoryQuery History => _game.HistoryFacts.Query;
-        public FormatType Format => _game.FormatType;
+        internal Game Game => _game;
         public int? EventSourceId { get; }
         public int? EventTargetId { get; }
         public int EventNumber { get; }

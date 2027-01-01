@@ -217,7 +217,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
             ISimpleTask darkPortal = new CustomTask((g, c, s, t, stack) =>
             {
                 var pool = OfflineCardPools.Candidates(g, c.HeroClass,
-                    new OfflinePoolFilter(PoolScope.Wild, PoolClassMode.Any, type: CardType.MINION, rarity: Rarity.LEGENDARY),
+                    new OfflinePoolFilter(Loader.DatedRules.MatchScope, PoolClassMode.Any, type: CardType.MINION, rarity: Rarity.LEGENDARY),
                     s.Card.AssetId, PoolDestination.Hand, controller: c);
                 if (pool.Count == 0) return;
                 for (int i = 0; i < 2; i++)
@@ -238,7 +238,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
             ISimpleTask durnholde = new CustomTask((g, c, s, t, stack) =>
             {
                 var pool = OfflineCardPools.Candidates(g, c.HeroClass,
-                    new OfflinePoolFilter(PoolScope.Wild, PoolClassMode.Any, type: CardType.SPELL),
+                    new OfflinePoolFilter(Loader.DatedRules.MatchScope, PoolClassMode.Any, type: CardType.SPELL),
                     s.Card.AssetId, PoolDestination.Hand, controller: c);
                 if (pool.Count == 0) return;
                 for (int i = 0; i < 2; i++)
@@ -328,7 +328,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
                     Task = new CustomTask((g, c, s, t, stack) =>
                     {
                         var pool = OfflineCardPools.Candidates(g, c.HeroClass,
-                            OfflinePoolFilter.Random(type: CardType.MINION, minCost: 3, maxCost: 3, scope: PoolScope.Wild),
+                            OfflinePoolFilter.Random(type: CardType.MINION, minCost: 3, maxCost: 3, scope: Loader.DatedRules.MatchScope),
                             s.Card.AssetId, PoolDestination.Summon, controller: c);
                         if (pool.Count > 0 && !c.BoardZone.IsFull)
                         {
@@ -378,7 +378,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
                     Task = new CustomTask((g, c, s, t, stack) =>
                     {
                         var pool = OfflineCardPools.Candidates(g, c.HeroClass,
-                            new OfflinePoolFilter(PoolScope.Wild, PoolClassMode.Exact, CardClass.PALADIN, CardType.SPELL, keyword: GameTag.SECRET),
+                            new OfflinePoolFilter(Loader.DatedRules.MatchScope, PoolClassMode.Exact, CardClass.PALADIN, CardType.SPELL, keyword: GameTag.SECRET),
                             s.Card.AssetId, PoolDestination.Other, controller: c)
                             .GroupBy(x => x.Identity).Select(grp => grp.First())
                             .Where(x => !c.SecretZone.HasSameCard(x)).ToList();
@@ -405,7 +405,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
                     Task = new CustomTask((g, c, s, t, stack) =>
                     {
                         var pool = OfflineCardPools.Candidates(g, c.HeroClass,
-                            new OfflinePoolFilter(PoolScope.Wild, PoolClassMode.Any, type: CardType.MINION, race: Race.DRAGON),
+                            new OfflinePoolFilter(Loader.DatedRules.MatchScope, PoolClassMode.Any, type: CardType.MINION, race: Race.DRAGON),
                             s.Card.AssetId, PoolDestination.Hand, controller: c);
                         if (pool.Count > 0)
                             for (int i = 0; i < 2; i++)
@@ -878,7 +878,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
         {
             if (c.BoardZone.IsFull) return;
             var pool = OfflineCardPools.Candidates(g, c.HeroClass,
-                OfflinePoolFilter.Random(type: CardType.MINION, minCost: 1, maxCost: 1, scope: PoolScope.Wild),
+                OfflinePoolFilter.Random(type: CardType.MINION, minCost: 1, maxCost: 1, scope: Loader.DatedRules.MatchScope),
                 s.Card.AssetId, PoolDestination.Summon, controller: c);
             if (pool.Count == 0) return;
             g.OnRandomHappened(true);
@@ -915,7 +915,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
                     var held = actor == null ? (IPlayable)s : (IPlayable)actor.Target;
                     if (held.Zone != c.HandZone) return;
                     var pool = OfflineCardPools.Candidates(g, c.HeroClass,
-                        OfflinePoolFilter.Random(type: CardType.MINION, minCost: cost, maxCost: cost, scope: PoolScope.Wild),
+                        OfflinePoolFilter.Random(type: CardType.MINION, minCost: cost, maxCost: cost, scope: Loader.DatedRules.MatchScope),
                         held.Card.AssetId, PoolDestination.Hand, controller: c);
                     if (pool.Count == 0) return;
                     g.OnRandomHappened(true);

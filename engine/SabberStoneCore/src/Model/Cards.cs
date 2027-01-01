@@ -247,11 +247,16 @@ namespace SabberStoneCore.Model
 		/// Checks implemented deck-card legality against the configured format sets, independently of random-generation pools.
 		/// Includes collectible Hero cards; this is not a complete deck validator or a current rotation policy.
 		/// </summary>
-		public static bool IsFormatLegal(Card card, FormatType formatType) =>
-			card != null && card.Collectible && card.Implemented && !card.Id.StartsWith("HERO", StringComparison.Ordinal) &&
-			(ClassicMatchCatalog.Contains(card.Id)
+		public static bool IsFormatLegal(Card card, FormatType formatType)
+		{
+			if (card == null || !card.Collectible || !card.Implemented || card.Id.StartsWith("HERO", StringComparison.Ordinal))
+				return false;
+			if (formatType != FormatType.FT_CLASSIC && Loader.CampaignFormats.Past is Loader.CampaignFormat past)
+				return past.IsCardLegal(card, formatType);
+			return ClassicMatchCatalog.Contains(card.Id)
 				? formatType == FormatType.FT_CLASSIC && card.Set == CardSet.VANILLA
-				: formatType == FormatType.FT_WILD || formatType == FormatType.FT_STANDARD && StandardSets.Contains(card.Set));
+				: formatType == FormatType.FT_WILD || formatType == FormatType.FT_STANDARD && StandardSets.Contains(card.Set);
+		}
 
 		/// <summary>
 		/// Returns the default hero class card.

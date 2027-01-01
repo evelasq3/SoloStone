@@ -53,6 +53,16 @@
     <!-- CardDefs.xml and ClientOverlay.xml stay private inputs of tools/gen_card_facts.py; never embed them. -->
     <EmbeddedResource Include="..\..\facts\violet-hold-2026-09.json" LogicalName="SabberStoneCore.Resources.Facts.violet-hold-2026-09.json" />
     <EmbeddedResource Include="..\..\facts\patches\*.json" LogicalName="SabberStoneCore.Resources.Facts.Patches.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\data\cards\set-table.json" LogicalName="SabberStoneCore.Resources.Campaigns.cards.set-table.json" />
+    <EmbeddedResource Include="..\..\data\cards\never-random.json" LogicalName="SabberStoneCore.Resources.Campaigns.cards.never-random.json" />
+    <EmbeddedResource Include="..\..\data\campaigns\*.json" LogicalName="SabberStoneCore.Resources.Campaigns.campaigns.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\data\formats\*.json" LogicalName="SabberStoneCore.Resources.Campaigns.formats.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\data\opponents\*.json" LogicalName="SabberStoneCore.Resources.Campaigns.opponents.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\data\starters\*.json" LogicalName="SabberStoneCore.Resources.Campaigns.starters.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\data\npc\decks-v1.json" LogicalName="SabberStoneCore.Resources.Campaigns.npc.decks-v1.json" />
+    <EmbeddedResource Include="..\..\data\npc\wild-decks-v1.json" LogicalName="SabberStoneCore.Resources.Campaigns.npc.wild-decks-v1.json" />
+    <InternalsVisibleTo Include="CampaignTests" />
+    <InternalsVisibleTo Include="EraChecks" />
     <InternalsVisibleTo Include="CardVersionTests" />
     <InternalsVisibleTo Include="ClassicCards" />
     <InternalsVisibleTo Include="EngineProof" />

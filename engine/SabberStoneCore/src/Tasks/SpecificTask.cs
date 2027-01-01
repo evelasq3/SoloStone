@@ -381,14 +381,12 @@ namespace SabberStoneCore.Tasks
 				{
 					Controller controller = p[0].Controller;
 
-					// LegacyGenerationV1 memoizes by pool name, so this game's format selects its own pools.
-					string format = LegacyGenerationV1.Format(controller.Game.FormatType);
 					Util.DeepCloneableRandom rnd = controller.Game.Random;
 
 					// Two printings of one beast are one choice in a pinned match pool (#225).
-					IReadOnlyList<Card> Beasts(string name) => CardIdentity.Distinct(LegacyGenerationV1.Get(format + name).ToArray());
-					Card[] first = Beasts("/Beasts/First").ChooseNElements(3, rnd);
-					Card[] second = Beasts("/Beasts/Second").ChooseNElements(3, rnd);
+					IReadOnlyList<Card> Beasts(string name) => CardIdentity.Distinct(LegacyGenerationV1.Beasts(controller.Game, name).ToArray());
+					Card[] first = Beasts("First").ChooseNElements(3, rnd);
+					Card[] second = Beasts("Second").ChooseNElements(3, rnd);
 
 
 					Generic.CreateChoiceCards.Invoke(controller, p[0], null, ChoiceType.GENERAL,
@@ -1288,11 +1286,18 @@ namespace SabberStoneCore.Tasks
             internal static Card[] Candidates(GenerationBans.Groups unlocked) =>
                 FilteredByUnlock.GetOrAdd(unlocked, u => PastLegendaryMinions.Where(c => !GenerationBans.Banned(c, u)).ToArray());
 
+            internal static Card[] Candidates(Game game, Controller controller) =>
+                Loader.CampaignFormats.Past == null
+                    ? Candidates(GenerationBans.Unlocked(controller))
+                    : OfflineCardPools.Candidates(game, controller.HeroClass,
+                        OfflinePoolFilter.Random(type: CardType.MINION, rarity: Rarity.LEGENDARY, scope: PoolScope.Past),
+                        Cards.FromId("GIL_549").AssetId, controller: controller).ToArray();
+
 			public override TaskState Process(in Game game, in Controller controller, in IEntity source,
 				in IPlayable target,
 				in TaskStack stack = null)
 			{
-				Card[] pool = Candidates(GenerationBans.Unlocked(controller));
+				Card[] pool = Candidates(game, controller);
 				if (pool.Length == 0) return TaskState.COMPLETE;
 				Card pick = pool.Choose(game.Random);
 				Entity.FromCard(in controller, in pick, null, controller.HandZone);

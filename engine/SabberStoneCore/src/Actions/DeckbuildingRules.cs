@@ -71,21 +71,35 @@ namespace SabberStoneCore.Actions
         }
 
         public static bool Eligible(string source, Card card, FormatType format) =>
-            Eligible(source, card, format, CardClass.INVALID, CardClass.INVALID);
+            Eligible(source, card, format, CardClass.INVALID, CardClass.INVALID, null);
 
-        public static bool Eligible(string source, Card card, FormatType format, CardClass heroClass, CardClass touristClass = CardClass.INVALID)
+        public static bool Eligible(string source, Card card, FormatType format, CardClass heroClass, CardClass touristClass = CardClass.INVALID) =>
+            Eligible(source, card, format, heroClass, touristClass, null);
+
+        internal static bool Eligible(string source, Card card, FormatType format, CardClass heroClass, CardClass touristClass, Loader.CampaignFormat pastFormat)
         {
             if (card == null || !card.Implemented) return false;
+            var past = pastFormat ?? Loader.CampaignFormats.Past;
             if (source == Zilliax) return format == FormatType.FT_WILD && IsZilliaxModule(card.Id);
             if (source == EtcBandManager)
             {
-                if (format != FormatType.FT_WILD || !Cards.IsFormatLegal(card, FormatType.FT_WILD) || IsBannedFromEtcBand(card))
+                bool wildLegal = past != null
+                    ? past.HasWild && past.IsCardLegal(card, FormatType.FT_WILD)
+                    : Cards.IsFormatLegal(card, FormatType.FT_WILD);
+                if (format != FormatType.FT_WILD || !wildLegal || IsBannedFromEtcBand(card))
                     return false;
                 if (heroClass == CardClass.INVALID) return true;
                 return CardClassRules.IsAllowedInDeck(card, heroClass, touristClass);
             }
             if (!card.Collectible || card.Type != CardType.MINION) return false;
-            if (format != FormatType.FT_WILD && (format != FormatType.FT_STANDARD || !StandardSets.CollectibleIds.Contains(card.Id))) return false;
+            if (past != null)
+            {
+                if (!past.HasMode(format) || !past.IsCardLegal(card, format)) return false;
+            }
+            else
+            {
+                if (format != FormatType.FT_WILD && (format != FormatType.FT_STANDARD || !StandardSets.CollectibleIds.Contains(card.Id))) return false;
+            }
             if (source == Beatrix) return card.Cost == 2 && CardClassRules.IsAllowedInDeck(card, CardClass.PALADIN);
             int mask = card[GameTag.MULTIPLE_CLASSES];
             return source == Underbelly && (card.Races.Contains(Race.BEAST) || card.Races.Contains(Race.ALL))
@@ -95,10 +109,14 @@ namespace SabberStoneCore.Actions
 
         public static void Validate(IEnumerable<string> main, IReadOnlyDictionary<string, string[]> sideboards,
             FormatType format, bool complete = true, bool drafted = false) =>
-            Validate(main, sideboards, format, complete, drafted, CardClass.INVALID, CardClass.INVALID);
+            Validate(main, sideboards, format, complete, drafted, CardClass.INVALID, CardClass.INVALID, null);
 
         public static void Validate(IEnumerable<string> main, IReadOnlyDictionary<string, string[]> sideboards,
-            FormatType format, bool complete, bool drafted, CardClass heroClass, CardClass touristClass = CardClass.INVALID)
+            FormatType format, bool complete, bool drafted, CardClass heroClass, CardClass touristClass = CardClass.INVALID) =>
+            Validate(main, sideboards, format, complete, drafted, heroClass, touristClass, null);
+
+        internal static void Validate(IEnumerable<string> main, IReadOnlyDictionary<string, string[]> sideboards,
+            FormatType format, bool complete, bool drafted, CardClass heroClass, CardClass touristClass, Loader.CampaignFormat pastFormat)
         {
             var ids = main.ToArray();
             if (format == FormatType.FT_CLASSIC)
@@ -146,7 +164,7 @@ namespace SabberStoneCore.Actions
             foreach (var row in sideboards ?? new Dictionary<string, string[]>())
             {
                 if (!HasSideboard(row.Key) || !ids.Contains(row.Key) || row.Value == null || row.Value.Length > SlotCount(row.Key)
-                    || row.Value.Any(id => id == null || !Eligible(row.Key, Cards.FromId(id), format, heroClass, touristClass)))
+                    || row.Value.Any(id => id == null || !Eligible(row.Key, Cards.FromId(id), format, heroClass, touristClass, pastFormat)))
                     throw new InvalidOperationException("Invalid deckbuilding sideboard.");
                 if (row.Key == Zilliax)
                 {
@@ -167,10 +185,25 @@ namespace SabberStoneCore.Actions
                         throw new InvalidOperationException("Death Knight deck and E.T.C. band exceed the three-rune limit.");
                     continue;
                 }
-                if (row.Value.GroupBy(id => id).Any(g => g.Count() > (Cards.FromId(g.Key).Rarity == Rarity.LEGENDARY ? 1 : 2)))
-                    throw new InvalidOperationException("Sideboard exceeds copy limit.");
-                if (row.Key == Beatrix && row.Value.Any(ids.Contains))
-                    throw new InvalidOperationException("Beatrix selection cannot also appear in the main deck.");
+                var past = pastFormat ?? Loader.CampaignFormats.Past;
+                if (past != null)
+                {
+                    if (row.Value.GroupBy(id => Cards.FromId(id).Identity).Any(g => g.Count() > (Cards.FromAssetId(g.Key).Rarity == Rarity.LEGENDARY ? 1 : 2)))
+                        throw new InvalidOperationException("Sideboard exceeds copy limit.");
+                    if (row.Key == Beatrix)
+                    {
+                        var mainIdentities = new HashSet<int>(ids.Select(id => Cards.FromId(id).Identity));
+                        if (row.Value.Any(id => mainIdentities.Contains(Cards.FromId(id).Identity)))
+                            throw new InvalidOperationException("Beatrix selection cannot also appear in the main deck.");
+                    }
+                }
+                else
+                {
+                    if (row.Value.GroupBy(id => id).Any(g => g.Count() > (Cards.FromId(g.Key).Rarity == Rarity.LEGENDARY ? 1 : 2)))
+                        throw new InvalidOperationException("Sideboard exceeds copy limit.");
+                    if (row.Key == Beatrix && row.Value.Any(ids.Contains))
+                        throw new InvalidOperationException("Beatrix selection cannot also appear in the main deck.");
+                }
             }
             if (complete)
                 foreach (string source in ids.Where(HasSideboard).Distinct())
@@ -189,10 +222,14 @@ namespace SabberStoneCore.Actions
                 }
         }
         public static void Validate(IEnumerable<string> main, CardClass heroClass,
-            IReadOnlyDictionary<string, string[]> sideboards, FormatType format, bool complete = true, bool drafted = false)
+            IReadOnlyDictionary<string, string[]> sideboards, FormatType format, bool complete = true, bool drafted = false) =>
+            Validate(main, heroClass, sideboards, format, complete, drafted, null);
+
+        internal static void Validate(IEnumerable<string> main, CardClass heroClass,
+            IReadOnlyDictionary<string, string[]> sideboards, FormatType format, bool complete, bool drafted, Loader.CampaignFormat pastFormat)
         {
             var ids = main.ToArray();
-            Validate(ids, sideboards, format, complete, drafted, heroClass);
+            Validate(ids, sideboards, format, complete, drafted, heroClass, CardClass.INVALID, pastFormat);
             if (format != FormatType.FT_CLASSIC && ids.Any(FabledRules.IsPrebuiltDeckCard)) return;
             var cards = ids.Select(id => id != null && Cards.TryFromId(id, out var card) ? card : null).ToArray();
             if (cards.Any(card => card == null))

@@ -1,0 +1,96 @@
+{
+ "schemaVersion": 1,
+ "id": "cataclysm-35.0.0",
+ "label": "Cataclysm (2026), patch 35.0.0",
+ "date": "2026-03-17",
+ "cardsAsOf": "35.0.0",
+ "modes": [
+  "standard",
+  "wild"
+ ],
+ "classes": [
+  "deathknight",
+  "demonhunter",
+  "druid",
+  "hunter",
+  "mage",
+  "paladin",
+  "priest",
+  "rogue",
+  "shaman",
+  "warlock",
+  "warrior"
+ ],
+ "standardSets": [
+  "CORE",
+  "EMERALD_DREAM",
+  "THE_LOST_CITY",
+  "TIME_TRAVEL",
+  "CATACLYSM",
+  "EVENT"
+ ],
+ "wildSets": [
+  "BASIC",
+  "EXPERT1",
+  "NAXX",
+  "GVG",
+  "BRM",
+  "TGT",
+  "LOE",
+  "OG",
+  "KARA",
+  "GANGS",
+  "UNGORO",
+  "HOF",
+  "ICECROWN",
+  "LOOTAPALOOZA",
+  "GILNEAS",
+  "BOOMSDAY",
+  "TROLL",
+  "DALARAN",
+  "ULDUM",
+  "DRAGONS",
+  "YEAR_OF_THE_DRAGON",
+  "DEMON_HUNTER_INITIATE",
+  "BLACK_TEMPLE",
+  "SCHOLOMANCE",
+  "DARKMOON_FAIRE",
+  "THE_BARRENS",
+  "LEGACY",
+  "STORMWIND",
+  "ALTERAC_VALLEY",
+  "THE_SUNKEN_CITY",
+  "REVENDRETH",
+  "RETURN_OF_THE_LICH_KING",
+  "PATH_OF_ARTHAS",
+  "BATTLE_OF_THE_BANDS",
+  "TITANS",
+  "WONDERS",
+  "WILD_WEST",
+  "WHIZBANGS_WORKSHOP",
+  "ISLAND_VACATION",
+  "SPACE"
+ ],
+ "newestSet": "CATACLYSM",
+ "packs": [
+  "EMERALD_DREAM",
+  "THE_LOST_CITY",
+  "TIME_TRAVEL",
+  "CATACLYSM"
+ ],
+ "trialSets": [
+  "EMERALD_DREAM",
+  "THE_LOST_CITY"
+ ],
+ "starterDecks": "cataclysm",
+ "opponents": [
+  "cataclysm",
+  "wild-2026"
+ ],
+ "standardAdd": [],
+ "standardBan": [],
+ "wildAdd": [],
+ "wildBan": [
+  "EDR_271"
+ ]
+}

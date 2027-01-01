@@ -140,8 +140,10 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
             Power(102027, "WW_001t24", new CustomTask((g,c,s,t,stack) =>
             {
                 // Retail explicitly generates a Titan despite the general Titan random-pool ban.
-                var titans = Cards.All.Where(x => x.Collectible && x.Implemented && x.Type == CardType.MINION && !x.Id.StartsWith("CORE_") && x[(GameTag)2772] > 0)
-                    .OrderBy(x=>x.AssetId).ToArray();
+                var titansQuery = Cards.All.Where(x => x.Collectible && x.Implemented && x.Type == CardType.MINION && !x.Id.StartsWith("CORE_") && x[(GameTag)2772] > 0);
+                if (Loader.CampaignFormats.Past is { } fmt)
+                    titansQuery = titansQuery.Where(x => fmt.WildNoBanIdentities.Contains(x.Identity));
+                var titans = titansQuery.OrderBy(x=>x.AssetId).ToArray();
                 if (titans.Length == 0)
                     throw new InvalidOperationException("Azerite Hawk requires the native TITANS card wave.");
                 var titan = Add(g,c,s,titans[titans.Length==1?0:g.Random.Next(titans.Length)]);

@@ -98,7 +98,7 @@ namespace SabberStoneCore.Actions
         {
             // Decide before any copy/death: a later generated consumer needs the earlier events too.
             int tracking = 0;
-            if (game.PoolFormat == Config.GenerationFormat.Wild)
+            if (Loader.DatedRules.RecordsForRetiredCards(game))
             {
                 if (!DeathCaptureCards.IsEmpty) tracking |= 1;
                 if (!WeaponEquipTrackingCards.IsEmpty) tracking |= 4;
@@ -124,7 +124,7 @@ namespace SabberStoneCore.Actions
                 foreach (var candidate in OfflineCardPools.Candidates(game.OfflinePools, owner.HeroClass, pool.Filter, card.AssetId, pool.Destination, OfflineCardPools.PrintedClassMask(card), GenerationBans.Groups.All))
                     if (!seen.Contains(candidate.Id)) pending.Push(candidate);
             }
-            if ((tracking & 3) != 3 && game.PoolFormat == Config.GenerationFormat.Wild && game.OfflinePools != null
+            if ((tracking & 3) != 3 && Loader.DatedRules.RecordsForRetiredCards(game) && game.OfflinePools != null
                 && (game.Player1.DeckCards.Any(c => c.Power != null) || game.Player2.DeckCards.Any(c => c.Power != null)))
             {
                 foreach (var member in Loader.WildCatalog.PoolMembers(game.OfflinePools))

@@ -1,0 +1,2809 @@
+{
+  "schemaVersion": 1,
+  "id": "violet-hold",
+  "decks": [
+    {
+      "id": "violet-hold-96ec6f43afecd2c5",
+      "name": "Egg Death Knight",
+      "class": "deathknight",
+      "hero": "HERO_11",
+      "mode": "standard",
+      "tags": {
+        "archetype": "control",
+        "powerTier": 3,
+        "pilotDifficulty": 4,
+        "annoyance": 1,
+        "fun": 4,
+        "bands": [
+          "silver",
+          "legend"
+        ]
+      },
+      "source": {
+        "kind": "Archive",
+        "date": "2026-10-04",
+        "window": "change-2026-10-01",
+        "weekOne": false,
+        "url": "https://hearthstone-decks.net/uub-egg-death-knight-408-legend-unknown-score-6-4/",
+        "title": "UUB Egg Death Knight #408 Legend - Unknown (Score: 6-4)"
+      },
+      "cards": [
+        {
+          "id": "CORE_EDR_002",
+          "count": 1
+        },
+        {
+          "id": "CORE_EDR_003",
+          "count": 1
+        },
+        {
+          "id": "CORE_NEW1_020",
+          "count": 1
+        },
+        {
+          "id": "CORE_UNG_205",
+          "count": 2
+        },
+        {
+          "id": "DINO_410",
+          "count": 1
+        },
+        {
+          "id": "DINO_411",
+          "count": 1
+        },
+        {
+          "id": "DINO_417",
+          "count": 2
+        },
+        {
+          "id": "EDR_813",
+          "count": 2
+        },
+        {
+          "id": "EDR_856",
+          "count": 1
+        },
+        {
+          "id": "END_004",
+          "count": 2
+        },
+        {
+          "id": "JAIL_441",
+          "count": 2
+        },
+        {
+          "id": "JAIL_444",
+          "count": 2
+        },
+        {
+          "id": "JAIL_446",
+          "count": 1
+        },
+        {
+          "id": "JAIL_450",
+          "count": 2
+        },
+        {
+          "id": "JAIL_454",
+          "count": 1
+        },
+        {
+          "id": "JAIL_998",
+          "count": 1
+        },
+        {
+          "id": "TIME_003",
+          "count": 2
+        },
+        {
+          "id": "TLC_106",
+          "count": 1
+        },
+        {
+          "id": "TLC_252",
+          "count": 1
+        },
+        {
+          "id": "TLC_436",
+          "count": 2
+        },
+        {
+          "id": "TLC_EVENT_402",
+          "count": 1
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "violet-hold-ab798ce262bf3821",
+      "name": "Unholy Death Knight",
+      "class": "deathknight",
+      "hero": "HERO_11",
+      "mode": "standard",
+      "tags": {
+        "archetype": "aggro",
+        "powerTier": 2,
+        "pilotDifficulty": 3,
+        "annoyance": 1,
+        "fun": 3,
+        "bands": [
+          "silver",
+          "legend"
+        ]
+      },
+      "source": {
+        "kind": "Archive",
+        "date": "2026-09-01",
+        "window": "change-2026-08-25",
+        "weekOne": false,
+        "url": "https://hearthstone-decks.net/unholy-death-knight-288-legend-unknown-score-22-13/",
+        "title": "Unholy Death Knight #288 Legend - Unknown (Score: 22-13)"
+      },
+      "cards": [
+        {
+          "id": "CATA_210",
+          "count": 2
+        },
+        {
+          "id": "CATA_471",
+          "count": 2
+        },
+        {
+          "id": "CORE_EDR_003",
+          "count": 1
+        },
+        {
+          "id": "CORE_RLK_121",
+          "count": 2
+        },
+        {
+          "id": "CORE_ULD_723",
+          "count": 2
+        },
+        {
+          "id": "EDR_816",
+          "count": 2
+        },
+        {
+          "id": "END_004",
+          "count": 2
+        },
+        {
+          "id": "JAIL_440",
+          "count": 2
+        },
+        {
+          "id": "JAIL_450",
+          "count": 2
+        },
+        {
+          "id": "JAIL_850",
+          "count": 1
+        },
+        {
+          "id": "RLK_061",
+          "count": 2
+        },
+        {
+          "id": "RLK_503",
+          "count": 2
+        },
+        {
+          "id": "RLK_707",
+          "count": 2
+        },
+        {
+          "id": "TIME_610",
+          "count": 2
+        },
+        {
+          "id": "TLC_436",
+          "count": 2
+        },
+        {
+          "id": "TLC_443",
+          "count": 2
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "violet-hold-525d8a0a7e6b3d2e",
+      "name": "Void Soul Demon Hunter",
+      "class": "demonhunter",
+      "hero": "HERO_10",
+      "mode": "standard",
+      "tags": {
+        "archetype": "midrange",
+        "powerTier": 3,
+        "pilotDifficulty": 3,
+        "annoyance": 1,
+        "fun": 4,
+        "bands": [
+          "silver",
+          "legend"
+        ]
+      },
+      "source": {
+        "kind": "Archive",
+        "date": "2026-07-23",
+        "window": "change-2026-07-21",
+        "weekOne": false,
+        "url": "https://hearthstone-decks.net/void-soul-demon-hunter-500-legend-hscharon/",
+        "title": "Void Soul Demon Hunter #500 Legend - HSCharon",
+        "validBefore": "2026-08-04"
+      },
+      "cards": [
+        {
+          "id": "CATA_526",
+          "count": 2
+        },
+        {
+          "id": "CATA_528",
+          "count": 2
+        },
+        {
+          "id": "CORE_BT_187",
+          "count": 1
+        },
+        {
+          "id": "CORE_BT_801",
+          "count": 1
+        },
+        {
+          "id": "CORE_UNG_205",
+          "count": 2
+        },
+        {
+          "id": "CORE_YOP_001",
+          "count": 2
+        },
+        {
+          "id": "DINO_136",
+          "count": 2
+        },
+        {
+          "id": "EDR_840",
+          "count": 2
+        },
+        {
+          "id": "EDR_891",
+          "count": 2
+        },
+        {
+          "id": "JAIL_721",
+          "count": 1
+        },
+        {
+          "id": "JAIL_730",
+          "count": 2
+        },
+        {
+          "id": "JAIL_732",
+          "count": 2
+        },
+        {
+          "id": "JAIL_733",
+          "count": 2
+        },
+        {
+          "id": "JAIL_891",
+          "count": 2
+        },
+        {
+          "id": "TIME_020",
+          "count": 1
+        },
+        {
+          "id": "TIME_020t1",
+          "count": 1
+        },
+        {
+          "id": "TIME_020t2",
+          "count": 1
+        },
+        {
+          "id": "TLC_902",
+          "count": 2
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "violet-hold-4f9c856597547982",
+      "name": "Raza Demon Hunter",
+      "class": "demonhunter",
+      "hero": "HERO_10",
+      "mode": "standard",
+      "tags": {
+        "archetype": "combo",
+        "powerTier": 4,
+        "pilotDifficulty": 4,
+        "annoyance": 1,
+        "fun": 4,
+        "bands": [
+          "silver",
+          "legend"
+        ]
+      },
+      "source": [
+        {
+          "kind": "Archive",
+          "date": "2026-08-23",
+          "window": "change-2026-08-18",
+          "weekOne": false,
+          "url": "https://hearthstone-decks.net/raza-demon-hunter-219-legend-unknown-score-10-7/",
+          "title": "Raza Demon Hunter #219 Legend - Unknown (Score: 10-7)"
+        },
+        {
+          "kind": "Archive",
+          "date": "2026-08-29",
+          "window": "change-2026-08-25",
+          "weekOne": false,
+          "url": "https://hearthstone-decks.net/raza-demon-hunter-232-legend-unknown-score-7-5/",
+          "title": "Raza Demon Hunter #232 Legend - Unknown (Score: 7-5)"
+        }
+      ],
+      "cards": [
+        {
+          "id": "CATA_526",
+          "count": 2
+        },
+        {
+          "id": "CORE_SW_066",
+          "count": 2
+        },
+        {
+          "id": "CORE_SW_072",
+          "count": 2
+        },
+        {
+          "id": "CORE_TTN_843",
+          "count": 2
+        },
+        {
+          "id": "CORE_UNG_205",
+          "count": 2
+        },
+        {
+          "id": "CORE_YOP_001",
+          "count": 2
+        },
+        {
+          "id": "EDR_840",
+          "count": 2
+        },
+        {
+          "id": "END_004",
+          "count": 2
+        },
+        {
+          "id": "END_007",
+          "count": 2
+        },
+        {
+          "id": "END_008",
+          "count": 2
+        },
+        {
+          "id": "JAIL_206",
+          "count": 2
+        },
+        {
+          "id": "JAIL_EVENT_101",
+          "count": 2
+        },
+        {
+          "id": "TIME_020",
+          "count": 1
+        },
+        {
+          "id": "TIME_020t1",
+          "count": 1
+        },
+        {
+          "id": "TIME_020t2",
+          "count": 1
+        },
+        {
+          "id": "TLC_901",
+          "count": 1
+        },
+        {
+          "id": "TLC_902",
+          "count": 2
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "violet-hold-ab93d924963f7175",
+      "name": "Attack Druid",
+      "class": "druid",
+      "hero": "HERO_06",
+      "mode": "standard",
+      "tags": {
+        "archetype": "midrange",
+        "powerTier": 1,
+        "pilotDifficulty": 3,
+        "annoyance": 1,
+        "fun": 4,
+        "bands": [
+          "silver",
+          "legend"
+        ]
+      },
+      "source": [
+        {
+          "kind": "Archive",
+          "date": "2026-08-22",
+          "window": "change-2026-08-18",
+          "weekOne": false,
+          "url": "https://hearthstone-decks.net/attack-druid-1-legend-%e5%a4%a7%e7%a5%9e%e4%b8%a8%e5%95%a4%e9%85%92%e5%b1%8b%e7%bb%bf%e6%b4%b2/",
+          "title": "Attack Druid #1 Legend - 大神丨啤酒屋绿洲",
+          "validBefore": "2026-09-03"
+        },
+        {
+          "kind": "Archive",
+          "date": "2026-08-25",
+          "window": "change-2026-08-25",
+          "weekOne": false,
+          "url": "https://outof.games/realms/hearthstone/decks/53019-zeddys-attack-druid-25-19-violet-hold-week-9-decks",
+          "title": "Zeddy's Attack Druid (25-19) - Violet Hold Week 9 Decks",
+          "validBefore": "2026-09-03"
+        },
+        {
+          "kind": "Archive",
+          "date": "2026-08-29",
+          "window": "change-2026-08-25",
+          "weekOne": false,
+          "url": "https://hearthstone-decks.net/merithra-druid-92-legend-unknown-score-17-4/",
+          "title": "Merithra Druid #92 Legend - Unknown (Score: 17-4)",
+          "validBefore": "2026-09-03"
+        },
+        {
+          "kind": "Archive",
+          "date": "2026-09-08",
+          "window": "change-2026-09-03",
+          "weekOne": false,
+          "url": "https://hearthstone-decks.net/attack-druid-1-legend-parawokshs/",
+          "title": "Attack Druid #1 Legend - ParawoksHS",
+          "validBefore": "2026-10-01"
+        }
+      ],
+      "cards": [
+        {
+          "id": "CATA_131",
+          "count": 2
+        },
+        {
+          "id": "CATA_139",
+          "count": 1
+        },
+        {
+          "id": "CATA_140",
+          "count": 1
+        },
+        {
+          "id": "CORE_EX1_169",
+          "count": 2
+        },
+        {
+          "id": "CORE_SW_072",
+          "count": 1
+        },
+        {
+          "id": "EDR_270",
+          "count": 2
+        },
+        {
+          "id": "END_007",
+          "count": 2
+        },
+        {
+          "id": "END_011",
+          "count": 2
+        },
+        {
+          "id": "FIR_907",
+          "count": 1
+        },
+        {
+          "id": "JAIL_200",
+          "count": 2
+        },
+        {
+          "id": "JAIL_201",
+          "count": 2
+        },
+        {
+          "id": "JAIL_202",
+          "count": 2
+        },
+        {
+          "id": "JAIL_872",
+          "count": 2
+        },
+        {
+          "id": "JAIL_875",
+          "count": 1
+        },
+        {
+          "id": "MEND_042",
+          "count": 1
+        },
+        {
+          "id": "MEND_046",
+          "count": 1
+        },
+        {
+          "id": "TIME_701",
+          "count": 2
+        },
+        {
+          "id": "TIME_702",
+          "count": 2
+        },
+        {
+          "id": "TLC_100",
+          "count": 1
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "violet-hold-78d95d3da4dee59a",
+      "name": "Merithra Druid",
+      "class": "druid",
+      "hero": "HERO_06",
+      "mode": "standard",
+      "tags": {
+        "archetype": "control",
+        "powerTier": 3,
+        "pilotDifficulty": 3,
+        "annoyance": 1,
+        "fun": 4,
+        "bands": [
+          "silver",
+          "legend"
+        ]
+      },
+      "source": {
+        "kind": "Archive",
+        "date": "2026-07-27",
+        "window": "change-2026-07-21",
+        "weekOne": false,
+        "url": "https://hearthstone-decks.net/merithra-druid-277-legend-unknown-score-8-3/",
+        "title": "Merithra Druid #277 Legend - Unknown (Score: 8-3)"
+      },
+      "cards": [
+        {
+          "id": "CATA_111",
+          "count": 2
+        },
+        {
+          "id": "CATA_131",
+          "count": 2
+        },
+        {
+          "id": "CATA_132",
+          "count": 2
+        },
+        {
+          "id": "CATA_139",
+          "count": 1
+        },
+        {
+          "id": "CATA_140",
+          "count": 1
+        },
+        {
+          "id": "CORE_EX1_169",
+          "count": 2
+        },
+        {
+          "id": "CORE_RLK_657",
+          "count": 1
+        },
+        {
+          "id": "CORE_SW_072",
+          "count": 1
+        },
+        {
+          "id": "EDR_000",
+          "count": 1
+        },
+        {
+          "id": "EDR_270",
+          "count": 2
+        },
+        {
+          "id": "EDR_844",
+          "count": 1
+        },
+        {
+          "id": "EDR_846",
+          "count": 1
+        },
+        {
+          "id": "EDR_856",
+          "count": 1
+        },
+        {
+          "id": "END_010",
+          "count": 2
+        },
+        {
+          "id": "END_011",
+          "count": 2
+        },
+        {
+          "id": "FIR_907",
+          "count": 1
+        },
+        {
+          "id": "FIR_959",
+          "count": 1
+        },
+        {
+          "id": "MEND_046",
+          "count": 1
+        },
+        {
+          "id": "TIME_701",
+          "count": 2
+        },
+        {
+          "id": "TIME_702",
+          "count": 2
+        },
+        {
+          "id": "TLC_100",
+          "count": 1
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "violet-hold-88e8e0ace2a5b9df",
+      "name": "Face Hunter",
+      "class": "hunter",
+      "hero": "HERO_05",
+      "mode": "standard",
+      "tags": {
+        "archetype": "aggro",
+        "powerTier": 1,
+        "pilotDifficulty": 2,
+        "annoyance": 2,
+        "fun": 3,
+        "bands": [
+          "bronze",
+          "legend"
+        ]
+      },
+      "source": {
+        "kind": "Archive",
+        "date": "2026-08-16",
+        "window": "change-2026-08-04",
+        "weekOne": false,
+        "url": "https://hearthstone-decks.net/face-hunter-53-legend-unknown-score-11-4/",
+        "title": "Face Hunter #53 Legend - Unknown (Score: 11-4)",
+        "validBefore": "2026-08-18"
+      },
+      "cards": [
+        {
+          "id": "CATA_554",
+          "count": 2
+        },
+        {
+          "id": "CATA_557",
+          "count": 2
+        },
+        {
+          "id": "CATA_558",
+          "count": 2
+        },
+        {
+          "id": "CATA_560",
+          "count": 2
+        },
+        {
+          "id": "CORE_BAR_801",
+          "count": 2
+        },
+        {
+          "id": "CORE_DS1_184",
+          "count": 2
+        },
+        {
+          "id": "CORE_DS1_185",
+          "count": 1
+        },
+        {
+          "id": "JAIL_380",
+          "count": 2
+        },
+        {
+          "id": "JAIL_877",
+          "count": 2
+        },
+        {
+          "id": "JAIL_879",
+          "count": 2
+        },
+        {
+          "id": "JAIL_881",
+          "count": 2
+        },
+        {
+          "id": "MEND_300",
+          "count": 2
+        },
+        {
+          "id": "TIME_606",
+          "count": 2
+        },
+        {
+          "id": "TIME_609",
+          "count": 1
+        },
+        {
+          "id": "TIME_609t1",
+          "count": 1
+        },
+        {
+          "id": "TIME_609t2",
+          "count": 1
+        },
+        {
+          "id": "TLC_249",
+          "count": 2
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "violet-hold-fb26ffc07122d3e5",
+      "name": "Quest Hunter",
+      "class": "hunter",
+      "hero": "HERO_05",
+      "mode": "standard",
+      "tags": {
+        "archetype": "midrange",
+        "powerTier": 2,
+        "pilotDifficulty": 3,
+        "annoyance": 1,
+        "fun": 4,
+        "bands": [
+          "silver",
+          "legend"
+        ]
+      },
+      "source": [
+        {
+          "kind": "Archive",
+          "date": "2026-08-11",
+          "window": "change-2026-08-04",
+          "weekOne": false,
+          "url": "https://hearthstone-decks.net/quest-hunter-105-legend-unknown-score-15-7/",
+          "title": "Quest Hunter #105 Legend - Unknown (Score: 15-7)"
+        },
+        {
+          "kind": "Archive",
+          "date": "2026-08-30",
+          "window": "change-2026-08-25",
+          "weekOne": false,
+          "url": "https://hearthstone-decks.net/quest-hunter-8-legend-unknown-score-9-4/",
+          "title": "Quest Hunter #8 Legend - Unknown (Score: 9-4)"
+        }
+      ],
+      "cards": [
+        {
+          "id": "CATA_554",
+          "count": 1
+        },
+        {
+          "id": "CORE_BAR_801",
+          "count": 2
+        },
+        {
+          "id": "CORE_DS1_184",
+          "count": 2
+        },
+        {
+          "id": "CORE_EDR_004_2026",
+          "count": 2
+        },
+        {
+          "id": "CORE_EX1_014",
+          "count": 1
+        },
+        {
+          "id": "CORE_SW_072",
+          "count": 1
+        },
+        {
+          "id": "CORE_UNG_912",
+          "count": 2
+        },
+        {
+          "id": "EDR_453",
+          "count": 1
+        },
+        {
+          "id": "EDR_846",
+          "count": 1
+        },
+        {
+          "id": "JAIL_831",
+          "count": 1
+        },
+        {
+          "id": "JAIL_877",
+          "count": 2
+        },
+        {
+          "id": "JAIL_878",
+          "count": 2
+        },
+        {
+          "id": "JAIL_EVENT_100",
+          "count": 1
+        },
+        {
+          "id": "TIME_053",
+          "count": 2
+        },
+        {
+          "id": "TLC_366",
+          "count": 2
+        },
+        {
+          "id": "TLC_603",
+          "count": 2
+        },
+        {
+          "id": "TLC_823",
+          "count": 2
+        },
+        {
+          "id": "TLC_825",
+          "count": 2
+        },
+        {
+          "id": "TLC_830",
+          "count": 1
+        }
+      ],
+      "sideboards": [
+        {
+          "owner": "JAIL_831",
+          "cards": [
+            {
+              "id": "EDR_489",
+              "count": 1
+            },
+            {
+              "id": "EDR_527",
+              "count": 1
+            },
+            {
+              "id": "TLC_436",
+              "count": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "violet-hold-404e7acc162567c2",
+      "name": "Quest Mage",
+      "class": "mage",
+      "hero": "HERO_08",
+      "mode": "standard",
+      "tags": {
+        "archetype": "midrange",
+        "powerTier": 2,
+        "pilotDifficulty": 4,
+        "annoyance": 1,
+        "fun": 4,
+        "bands": [
+          "silver",
+          "legend"
+        ]
+      },
+      "source": {
+        "kind": "Archive",
+        "date": "2026-08-12",
+        "window": "change-2026-08-04",
+        "weekOne": false,
+        "url": "https://hearthstone-decks.net/quest-mage-6-legend-unknown-score-11-3/",
+        "title": "Quest Mage #6 Legend - Unknown (Score: 11-3)",
+        "validBefore": "2026-09-03"
+      },
+      "cards": [
+        {
+          "id": "CATA_484",
+          "count": 2
+        },
+        {
+          "id": "CATA_485",
+          "count": 2
+        },
+        {
+          "id": "CATA_614",
+          "count": 2
+        },
+        {
+          "id": "CORE_BAR_541",
+          "count": 2
+        },
+        {
+          "id": "CORE_EDR_004_2026",
+          "count": 2
+        },
+        {
+          "id": "CORE_SW_108",
+          "count": 1
+        },
+        {
+          "id": "Core_UNG_072",
+          "count": 2
+        },
+        {
+          "id": "DINO_409",
+          "count": 2
+        },
+        {
+          "id": "EDR_517",
+          "count": 1
+        },
+        {
+          "id": "EDR_872",
+          "count": 2
+        },
+        {
+          "id": "END_036",
+          "count": 1
+        },
+        {
+          "id": "JAIL_319",
+          "count": 1
+        },
+        {
+          "id": "JAIL_EVENT_100",
+          "count": 1
+        },
+        {
+          "id": "TIME_857",
+          "count": 2
+        },
+        {
+          "id": "TIME_EVENT_999",
+          "count": 2
+        },
+        {
+          "id": "TLC_365",
+          "count": 2
+        },
+        {
+          "id": "TLC_460",
+          "count": 1
+        },
+        {
+          "id": "TLC_461",
+          "count": 2
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "violet-hold-873f1c05c54bf0b3",
+      "name": "Burn Mage",
+      "class": "mage",
+      "hero": "HERO_08",
+      "mode": "standard",
+      "tags": {
+        "archetype": "combo",
+        "powerTier": 3,
+        "pilotDifficulty": 4,
+        "annoyance": 1,
+        "fun": 3,
+        "bands": [
+          "silver",
+          "legend"
+        ]
+      },
+      "source": {
+        "kind": "Archive",
+        "date": "2026-10-18",
+        "window": "change-2026-10-01",
+        "weekOne": false,
+        "url": "https://hearthstone-decks.net/burn-mage-6-legend-unknown-score-15-5/",
+        "title": "Burn Mage #6 Legend - Unknown (Score: 15-5)"
+      },
+      "cards": [
+        {
+          "id": "BE_EVENT_101",
+          "count": 2
+        },
+        {
+          "id": "CATA_452",
+          "count": 2
+        },
+        {
+          "id": "CATA_458",
+          "count": 1
+        },
+        {
+          "id": "CATA_484",
+          "count": 2
+        },
+        {
+          "id": "CATA_485",
+          "count": 2
+        },
+        {
+          "id": "CATA_489",
+          "count": 2
+        },
+        {
+          "id": "CATA_EVENT_401",
+          "count": 2
+        },
+        {
+          "id": "CORE_DRG_107",
+          "count": 2
+        },
+        {
+          "id": "CORE_EX1_012",
+          "count": 1
+        },
+        {
+          "id": "CORE_SW_108",
+          "count": 1
+        },
+        {
+          "id": "END_022",
+          "count": 2
+        },
+        {
+          "id": "FIR_910",
+          "count": 1
+        },
+        {
+          "id": "FIR_911",
+          "count": 2
+        },
+        {
+          "id": "FIR_929",
+          "count": 2
+        },
+        {
+          "id": "JAIL_312",
+          "count": 2
+        },
+        {
+          "id": "JAIL_321",
+          "count": 1
+        },
+        {
+          "id": "TIME_855",
+          "count": 1
+        },
+        {
+          "id": "TLC_364",
+          "count": 2
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "violet-hold-5ad118f08ef7e022",
+      "name": "Pure Paladin",
+      "class": "paladin",
+      "hero": "HERO_04",
+      "mode": "standard",
+      "tags": {
+        "archetype": "midrange",
+        "powerTier": 3,
+        "pilotDifficulty": 3,
+        "annoyance": 1,
+        "fun": 4,
+        "bands": [
+          "silver",
+          "legend"
+        ]
+      },
+      "source": [
+        {
+          "kind": "Archive",
+          "date": "2026-07-10",
+          "window": "release",
+          "weekOne": true,
+          "url": "https://hearthstone-decks.net/pure-paladin-205-legend-unknown-score-13-7/",
+          "title": "Pure Paladin #205 Legend - Unknown (Score: 13-7)"
+        },
+        {
+          "kind": "Archive",
+          "date": "2026-07-12",
+          "window": "release",
+          "weekOne": true,
+          "url": "https://hearthstone-decks.net/pure-paladin-292-legend-unknown-score-10-6/",
+          "title": "Pure Paladin #292 Legend - Unknown (Score: 10-6)"
+        },
+        {
+          "kind": "Archive",
+          "date": "2026-07-13",
+          "window": "release",
+          "weekOne": true,
+          "url": "https://hearthstone-decks.net/pure-paladin-314-legend-unknown-score-9-7/",
+          "title": "Pure Paladin #314 Legend - Unknown (Score: 9-7)"
+        }
+      ],
+      "cards": [
+        {
+          "id": "CATA_472",
+          "count": 2
+        },
+        {
+          "id": "CATA_473",
+          "count": 1
+        },
+        {
+          "id": "CATA_474",
+          "count": 1
+        },
+        {
+          "id": "CATA_475",
+          "count": 2
+        },
+        {
+          "id": "CATA_479",
+          "count": 2
+        },
+        {
+          "id": "CATA_480",
+          "count": 1
+        },
+        {
+          "id": "CORE_ICC_038",
+          "count": 2
+        },
+        {
+          "id": "EDR_258",
+          "count": 1
+        },
+        {
+          "id": "END_011",
+          "count": 2
+        },
+        {
+          "id": "JAIL_035",
+          "count": 2
+        },
+        {
+          "id": "JAIL_327",
+          "count": 2
+        },
+        {
+          "id": "JAIL_397",
+          "count": 1
+        },
+        {
+          "id": "JAIL_516",
+          "count": 2
+        },
+        {
+          "id": "TIME_009",
+          "count": 1
+        },
+        {
+          "id": "TIME_009t1",
+          "count": 1
+        },
+        {
+          "id": "TIME_009t2",
+          "count": 1
+        },
+        {
+          "id": "TIME_019",
+          "count": 2
+        },
+        {
+          "id": "TIME_700",
+          "count": 2
+        },
+        {
+          "id": "TLC_438",
+          "count": 2
+        }
+      ],
+      "sideboards": [
+        {
+          "owner": "JAIL_397",
+          "cards": [
+            {
+              "id": "JAIL_328",
+              "count": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "violet-hold-24638ae2e29caf2a",
+      "name": "Aggro Paladin",
+      "class": "paladin",
+      "hero": "HERO_04",
+      "mode": "standard",
+      "tags": {
+        "archetype": "aggro",
+        "powerTier": 4,
+        "pilotDifficulty": 2,
+        "annoyance": 1,
+        "fun": 3,
+        "bands": [
+          "bronze",
+          "legend"
+        ]
+      },
+      "source": [
+        {
+          "kind": "Archive",
+          "date": "2026-07-24",
+          "window": "change-2026-07-21",
+          "weekOne": false,
+          "url": "https://hearthstone-decks.net/aggro-paladin-176-legend-unknown-score-12-8/",
+          "title": "Aggro Paladin #176 Legend - Unknown (Score: 12-8)"
+        },
+        {
+          "kind": "Archive",
+          "date": "2026-07-27",
+          "window": "change-2026-07-21",
+          "weekOne": false,
+          "url": "https://hearthstone-decks.net/aggro-paladin-273-legend-unknown-score-9-7/",
+          "title": "Aggro Paladin #273 Legend - Unknown (Score: 9-7)"
+        }
+      ],
+      "cards": [
+        {
+          "id": "CATA_473",
+          "count": 1
+        },
+        {
+          "id": "CATA_479",
+          "count": 2
+        },
+        {
+          "id": "CATA_556",
+          "count": 2
+        },
+        {
+          "id": "CORE_CS2_188",
+          "count": 2
+        },
+        {
+          "id": "CORE_CS2_189",
+          "count": 2
+        },
+        {
+          "id": "CORE_ICC_038",
+          "count": 2
+        },
+        {
+          "id": "CORE_ULD_191",
+          "count": 2
+        },
+        {
+          "id": "CORE_ULD_723",
+          "count": 2
+        },
+        {
+          "id": "CORE_UNG_205",
+          "count": 2
+        },
+        {
+          "id": "CORE_UNG_809",
+          "count": 2
+        },
+        {
+          "id": "EDR_251",
+          "count": 2
+        },
+        {
+          "id": "JAIL_397",
+          "count": 1
+        },
+        {
+          "id": "JAIL_460",
+          "count": 2
+        },
+        {
+          "id": "TLC_249",
+          "count": 2
+        },
+        {
+          "id": "TLC_438",
+          "count": 2
+        },
+        {
+          "id": "TLC_603",
+          "count": 2
+        }
+      ],
+      "sideboards": [
+        {
+          "owner": "JAIL_397",
+          "cards": [
+            {
+              "id": "JAIL_850",
+              "count": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "violet-hold-deb243efba051a37",
+      "name": "Quest Priest",
+      "class": "priest",
+      "hero": "HERO_09",
+      "mode": "standard",
+      "tags": {
+        "archetype": "control",
+        "powerTier": 3,
+        "pilotDifficulty": 4,
+        "annoyance": 1,
+        "fun": 4,
+        "bands": [
+          "silver",
+          "legend"
+        ]
+      },
+      "source": {
+        "kind": "Archive",
+        "date": "2026-09-06",
+        "window": "change-2026-09-03",
+        "weekOne": false,
+        "url": "https://hearthstone-decks.net/quest-priest-1-legend-ougchu/",
+        "title": "Quest Priest #1 Legend - OUGchu"
+      },
+      "cards": [
+        {
+          "id": "CAP_801",
+          "count": 2
+        },
+        {
+          "id": "CAP_804",
+          "count": 2
+        },
+        {
+          "id": "CAP_805",
+          "count": 2
+        },
+        {
+          "id": "CAP_806",
+          "count": 1
+        },
+        {
+          "id": "CATA_302",
+          "count": 2
+        },
+        {
+          "id": "CATA_308",
+          "count": 2
+        },
+        {
+          "id": "CORE_BAR_311",
+          "count": 2
+        },
+        {
+          "id": "CORE_CS2_004",
+          "count": 2
+        },
+        {
+          "id": "DINO_426",
+          "count": 2
+        },
+        {
+          "id": "EDR_463",
+          "count": 2
+        },
+        {
+          "id": "EDR_856",
+          "count": 1
+        },
+        {
+          "id": "EDR_970",
+          "count": 1
+        },
+        {
+          "id": "JAIL_912",
+          "count": 2
+        },
+        {
+          "id": "JAIL_940",
+          "count": 2
+        },
+        {
+          "id": "JAIL_941",
+          "count": 2
+        },
+        {
+          "id": "TLC_816",
+          "count": 2
+        },
+        {
+          "id": "TLC_817",
+          "count": 1
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "violet-hold-c6350558f5cf45cf",
+      "name": "Thief Priest",
+      "class": "priest",
+      "hero": "HERO_09",
+      "mode": "standard",
+      "tags": {
+        "archetype": "control",
+        "powerTier": 3,
+        "pilotDifficulty": 5,
+        "annoyance": 1,
+        "fun": 5,
+        "bands": [
+          "gold",
+          "legend"
+        ]
+      },
+      "source": [
+        {
+          "kind": "Archive",
+          "date": "2026-08-10",
+          "window": "change-2026-08-04",
+          "weekOne": false,
+          "url": "https://outof.games/realms/hearthstone/decks/52609-lawandrems-thief-priest-38-24-violet-hold-week-15-decks",
+          "title": "Lawandrem's Thief Priest (38-24) - Violet Hold Week 15 Decks"
+        },
+        {
+          "kind": "Archive",
+          "date": "2026-08-11",
+          "window": "change-2026-08-04",
+          "weekOne": false,
+          "url": "https://outof.games/realms/hearthstone/decks/52634-spoiliess-thief-priest-26-10-violet-hold-week-6-decks",
+          "title": "spoilies's Thief Priest (26-10) - Violet Hold Week 6 Decks"
+        },
+        {
+          "kind": "Archive",
+          "date": "2026-08-30",
+          "window": "change-2026-08-25",
+          "weekOne": false,
+          "url": "https://hearthstone-decks.net/thief-priest-176-legend-unknown-score-8-2/",
+          "title": "Thief Priest #176 Legend - Unknown (Score: 8-2)"
+        },
+        {
+          "kind": "Archive",
+          "date": "2026-09-06",
+          "window": "change-2026-09-03",
+          "weekOne": false,
+          "url": "https://outof.games/realms/hearthstone/decks/53496-maruk_hss-thief-priest-4-3-violet-hold-week-9-decks",
+          "title": "Maruk_HS's Thief Priest (4-3) - Violet Hold Week 9 Decks"
+        },
+        {
+          "kind": "Archive",
+          "date": "2026-09-07",
+          "window": "change-2026-09-03",
+          "weekOne": false,
+          "url": "https://hearthstone-decks.net/thief-priest-103-legend-unknown-score-26-16/",
+          "title": "Thief Priest #103 Legend - Unknown (Score: 26-16)"
+        },
+        {
+          "kind": "Archive",
+          "date": "2026-09-09",
+          "window": "change-2026-09-03",
+          "weekOne": false,
+          "url": "https://hearthstone-decks.net/thief-priest-71-legend-unknown-score-19-5/",
+          "title": "Thief Priest #71 Legend - Unknown (Score: 19-5)"
+        },
+        {
+          "kind": "Archive",
+          "date": "2026-09-17",
+          "window": "change-2026-09-15",
+          "weekOne": false,
+          "url": "https://hearthstone-decks.net/thief-priest-15-legend-unknown-score-23-9/",
+          "title": "Thief Priest #15 Legend - Unknown (Score: 23-9)"
+        },
+        {
+          "kind": "Archive",
+          "date": "2026-09-28",
+          "window": "change-2026-09-15",
+          "weekOne": false,
+          "url": "https://hearthstone-decks.net/thief-priest-7-legend-asunascythe-score-64-31/",
+          "title": "Thief Priest #7 Legend - AsunaScythe (Score: 64-31)"
+        }
+      ],
+      "cards": [
+        {
+          "id": "CORE_EX1_197",
+          "count": 2
+        },
+        {
+          "id": "EDR_449",
+          "count": 2
+        },
+        {
+          "id": "EDR_476",
+          "count": 2
+        },
+        {
+          "id": "EDR_970",
+          "count": 2
+        },
+        {
+          "id": "JAIL_430",
+          "count": 1
+        },
+        {
+          "id": "JAIL_432",
+          "count": 2
+        },
+        {
+          "id": "JAIL_433",
+          "count": 2
+        },
+        {
+          "id": "JAIL_912",
+          "count": 2
+        },
+        {
+          "id": "TIME_432",
+          "count": 2
+        },
+        {
+          "id": "TIME_890",
+          "count": 1
+        },
+        {
+          "id": "TIME_890t",
+          "count": 1
+        },
+        {
+          "id": "TIME_890t2",
+          "count": 1
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "violet-hold-c77430058e4516f0",
+      "name": "Two-Bit Rogue",
+      "class": "rogue",
+      "hero": "HERO_03",
+      "mode": "standard",
+      "tags": {
+        "archetype": "tempo",
+        "powerTier": 3,
+        "pilotDifficulty": 4,
+        "annoyance": 1,
+        "fun": 4,
+        "bands": [
+          "silver",
+          "legend"
+        ]
+      },
+      "source": {
+        "kind": "Archive",
+        "date": "2026-08-06",
+        "window": "change-2026-08-04",
+        "weekOne": false,
+        "url": "https://hearthstone-decks.net/two-bit-rogue-1-legend-nowayh_/",
+        "title": "Two-Bit Rogue #1 Legend - Nowayh_",
+        "validBefore": "2026-08-18"
+      },
+      "cards": [
+        {
+          "id": "CATA_614",
+          "count": 2
+        },
+        {
+          "id": "CATA_785",
+          "count": 2
+        },
+        {
+          "id": "CORE_EX1_012",
+          "count": 1
+        },
+        {
+          "id": "CORE_EX1_129",
+          "count": 2
+        },
+        {
+          "id": "CORE_EX1_145",
+          "count": 2
+        },
+        {
+          "id": "CORE_RLK_567",
+          "count": 1
+        },
+        {
+          "id": "CORE_SCH_713",
+          "count": 2
+        },
+        {
+          "id": "CORE_SW_072",
+          "count": 1
+        },
+        {
+          "id": "EDR_852",
+          "count": 2
+        },
+        {
+          "id": "END_000",
+          "count": 2
+        },
+        {
+          "id": "JAIL_030",
+          "count": 2
+        },
+        {
+          "id": "JAIL_470",
+          "count": 2
+        },
+        {
+          "id": "JAIL_474",
+          "count": 2
+        },
+        {
+          "id": "JAIL_720",
+          "count": 2
+        },
+        {
+          "id": "TIME_875",
+          "count": 1
+        },
+        {
+          "id": "TIME_875t",
+          "count": 1
+        },
+        {
+          "id": "TIME_875t1",
+          "count": 1
+        },
+        {
+          "id": "TLC_515",
+          "count": 2
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "violet-hold-0be950f97c917abf",
+      "name": "Sneaky Herald Rogue",
+      "class": "rogue",
+      "hero": "HERO_03",
+      "mode": "standard",
+      "tags": {
+        "archetype": "midrange",
+        "powerTier": 3,
+        "pilotDifficulty": 4,
+        "annoyance": 1,
+        "fun": 4,
+        "bands": [
+          "silver",
+          "legend"
+        ]
+      },
+      "source": [
+        {
+          "kind": "Archive",
+          "date": "2026-09-12",
+          "window": "change-2026-09-03",
+          "weekOne": false,
+          "url": "https://hearthstone-decks.net/sneaky-herald-rogue-34-legend-unknown-score-25-4/",
+          "title": "Sneaky Herald Rogue #34 Legend - Unknown (Score: 25-4)"
+        },
+        {
+          "kind": "Archive",
+          "date": "2026-09-24",
+          "window": "change-2026-09-15",
+          "weekOne": false,
+          "url": "https://hearthstone-decks.net/sneaky-herald-rogue-97-legend-unknown-score-18-8/",
+          "title": "Sneaky Herald Rogue #97 Legend - Unknown (Score: 18-8)"
+        }
+      ],
+      "cards": [
+        {
+          "id": "CAP_000",
+          "count": 2
+        },
+        {
+          "id": "CAP_001",
+          "count": 2
+        },
+        {
+          "id": "CAP_002",
+          "count": 2
+        },
+        {
+          "id": "CAP_003",
+          "count": 2
+        },
+        {
+          "id": "CAP_005",
+          "count": 1
+        },
+        {
+          "id": "CATA_154",
+          "count": 1
+        },
+        {
+          "id": "CATA_158",
+          "count": 2
+        },
+        {
+          "id": "CATA_190h",
+          "count": 1
+        },
+        {
+          "id": "CATA_215",
+          "count": 2
+        },
+        {
+          "id": "CATA_497",
+          "count": 1
+        },
+        {
+          "id": "CATA_785",
+          "count": 2
+        },
+        {
+          "id": "CORE_BT_701",
+          "count": 2
+        },
+        {
+          "id": "CORE_EX1_145",
+          "count": 2
+        },
+        {
+          "id": "CORE_RLK_567",
+          "count": 1
+        },
+        {
+          "id": "EDR_846",
+          "count": 1
+        },
+        {
+          "id": "TIME_875",
+          "count": 1
+        },
+        {
+          "id": "TIME_875t",
+          "count": 1
+        },
+        {
+          "id": "TIME_875t1",
+          "count": 1
+        },
+        {
+          "id": "TLC_515",
+          "count": 2
+        },
+        {
+          "id": "TLC_522",
+          "count": 1
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "violet-hold-285f604ac3b26868",
+      "name": "Zee Shaman",
+      "class": "shaman",
+      "hero": "HERO_02",
+      "mode": "standard",
+      "tags": {
+        "archetype": "tempo",
+        "powerTier": 2,
+        "pilotDifficulty": 2,
+        "annoyance": 1,
+        "fun": 4,
+        "bands": [
+          "bronze",
+          "legend"
+        ]
+      },
+      "source": [
+        {
+          "kind": "Archive",
+          "date": "2026-07-27",
+          "window": "change-2026-07-21",
+          "weekOne": false,
+          "url": "https://outof.games/realms/hearthstone/decks/52183-nosferatu_old_ones-zee-shaman-19-7-violet-hold-week-4-decks",
+          "title": "Nosferatu_old_one's Zee Shaman (19-7) - Violet Hold Week 4 Decks",
+          "validBefore": "2026-08-18"
+        },
+        {
+          "kind": "Archive",
+          "date": "2026-09-08",
+          "window": "change-2026-09-03",
+          "weekOne": false,
+          "url": "https://hearthstone-decks.net/zee-shaman-78-legend-palette-score-24-18/",
+          "title": "Zee Shaman #78 Legend - Palette (Score: 24-18)"
+        },
+        {
+          "kind": "Archive",
+          "date": "2026-09-11",
+          "window": "change-2026-09-03",
+          "weekOne": false,
+          "url": "https://hearthstone-decks.net/zee-shaman-99-legend-unknown-score-7-5/",
+          "title": "Zee Shaman #99 Legend - Unknown (Score: 7-5)"
+        }
+      ],
+      "cards": [
+        {
+          "id": "CATA_153",
+          "count": 1
+        },
+        {
+          "id": "CATA_190h",
+          "count": 1
+        },
+        {
+          "id": "CATA_497",
+          "count": 1
+        },
+        {
+          "id": "CATA_556",
+          "count": 2
+        },
+        {
+          "id": "CATA_565",
+          "count": 2
+        },
+        {
+          "id": "CATA_722",
+          "count": 2
+        },
+        {
+          "id": "CORE_GIL_531",
+          "count": 2
+        },
+        {
+          "id": "CORE_ULD_191",
+          "count": 2
+        },
+        {
+          "id": "CORE_UNG_205",
+          "count": 1
+        },
+        {
+          "id": "CORE_UNG_809",
+          "count": 2
+        },
+        {
+          "id": "CORE_WC_042",
+          "count": 2
+        },
+        {
+          "id": "DINO_411",
+          "count": 2
+        },
+        {
+          "id": "EDR_856",
+          "count": 1
+        },
+        {
+          "id": "JAIL_457",
+          "count": 2
+        },
+        {
+          "id": "JAIL_458",
+          "count": 1
+        },
+        {
+          "id": "JAIL_800",
+          "count": 1
+        },
+        {
+          "id": "JAIL_802",
+          "count": 2
+        },
+        {
+          "id": "JAIL_850",
+          "count": 1
+        },
+        {
+          "id": "TLC_482",
+          "count": 2
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "violet-hold-e48a929e87011d14",
+      "name": "Mug Shaman",
+      "class": "shaman",
+      "hero": "HERO_02",
+      "mode": "standard",
+      "tags": {
+        "archetype": "midrange",
+        "powerTier": 2,
+        "pilotDifficulty": 4,
+        "annoyance": 1,
+        "fun": 5,
+        "bands": [
+          "silver",
+          "legend"
+        ]
+      },
+      "source": [
+        {
+          "kind": "Archive",
+          "date": "2026-07-16",
+          "window": "release",
+          "weekOne": false,
+          "url": "https://hearthstone-decks.net/mug-shaman-125-legend-lapis3776-score-22-11/",
+          "title": "Mug Shaman #125 Legend - Lapis3776 (Score: 22-11)",
+          "validBefore": "2026-07-21"
+        },
+        {
+          "kind": "Archive",
+          "date": "2026-08-05",
+          "window": "change-2026-08-04",
+          "weekOne": false,
+          "url": "https://hearthstone-decks.net/mug-shaman-9-legend-unknown-score-22-10/",
+          "title": "Mug Shaman #9 Legend - Unknown (Score: 22-10)"
+        }
+      ],
+      "cards": [
+        {
+          "id": "CATA_561",
+          "count": 2
+        },
+        {
+          "id": "CATA_567",
+          "count": 2
+        },
+        {
+          "id": "CATA_568",
+          "count": 2
+        },
+        {
+          "id": "CORE_BOT_451",
+          "count": 1
+        },
+        {
+          "id": "CORE_EX1_246",
+          "count": 1
+        },
+        {
+          "id": "CORE_GIL_836",
+          "count": 2
+        },
+        {
+          "id": "DINO_406",
+          "count": 2
+        },
+        {
+          "id": "JAIL_458",
+          "count": 1
+        },
+        {
+          "id": "JAIL_800",
+          "count": 1
+        },
+        {
+          "id": "JAIL_801",
+          "count": 2
+        },
+        {
+          "id": "JAIL_803",
+          "count": 2
+        },
+        {
+          "id": "JAIL_805",
+          "count": 2
+        },
+        {
+          "id": "JAIL_987",
+          "count": 2
+        },
+        {
+          "id": "TIME_215",
+          "count": 2
+        },
+        {
+          "id": "TIME_218",
+          "count": 2
+        },
+        {
+          "id": "TIME_EVENT_999",
+          "count": 2
+        },
+        {
+          "id": "TLC_464",
+          "count": 2
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "violet-hold-f504070ae2546013",
+      "name": "Rafaam Warlock",
+      "class": "warlock",
+      "hero": "HERO_07",
+      "mode": "standard",
+      "tags": {
+        "archetype": "control",
+        "powerTier": 4,
+        "pilotDifficulty": 4,
+        "annoyance": 1,
+        "fun": 5,
+        "bands": [
+          "silver",
+          "legend"
+        ]
+      },
+      "source": {
+        "kind": "Archive",
+        "date": "2026-09-07",
+        "window": "change-2026-09-03",
+        "weekOne": false,
+        "url": "https://hearthstone-decks.net/rafaam-warlock-145-legend-unknown-score-9-2/",
+        "title": "Rafaam Warlock #145 Legend - Unknown (Score: 9-2)"
+      },
+      "cards": [
+        {
+          "id": "CAP_405",
+          "count": 1
+        },
+        {
+          "id": "CATA_492",
+          "count": 2
+        },
+        {
+          "id": "CATA_496",
+          "count": 2
+        },
+        {
+          "id": "CATA_725",
+          "count": 2
+        },
+        {
+          "id": "CORE_CS2_062",
+          "count": 2
+        },
+        {
+          "id": "CORE_ICC_055",
+          "count": 2
+        },
+        {
+          "id": "CORE_UNG_205",
+          "count": 2
+        },
+        {
+          "id": "EDR_000",
+          "count": 1
+        },
+        {
+          "id": "EDR_856",
+          "count": 1
+        },
+        {
+          "id": "JAIL_399",
+          "count": 2
+        },
+        {
+          "id": "JAIL_509",
+          "count": 1
+        },
+        {
+          "id": "JAIL_510",
+          "count": 2
+        },
+        {
+          "id": "JAIL_511",
+          "count": 2
+        },
+        {
+          "id": "JAIL_513",
+          "count": 2
+        },
+        {
+          "id": "JAIL_514",
+          "count": 2
+        },
+        {
+          "id": "JAIL_515",
+          "count": 2
+        },
+        {
+          "id": "TIME_005",
+          "count": 1
+        },
+        {
+          "id": "TIME_005t1",
+          "count": 1
+        },
+        {
+          "id": "TIME_005t2",
+          "count": 1
+        },
+        {
+          "id": "TIME_005t3",
+          "count": 1
+        },
+        {
+          "id": "TIME_005t4",
+          "count": 1
+        },
+        {
+          "id": "TIME_005t5",
+          "count": 1
+        },
+        {
+          "id": "TIME_005t6",
+          "count": 1
+        },
+        {
+          "id": "TIME_005t7",
+          "count": 1
+        },
+        {
+          "id": "TIME_005t8",
+          "count": 1
+        },
+        {
+          "id": "TIME_005t9",
+          "count": 1
+        },
+        {
+          "id": "TLC_451",
+          "count": 2
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "violet-hold-c13362ee90b2061e",
+      "name": "Herald Warlock",
+      "class": "warlock",
+      "hero": "HERO_07",
+      "mode": "standard",
+      "tags": {
+        "archetype": "control",
+        "powerTier": 4,
+        "pilotDifficulty": 4,
+        "annoyance": 1,
+        "fun": 4,
+        "bands": [
+          "silver",
+          "legend"
+        ]
+      },
+      "source": {
+        "kind": "Archive",
+        "date": "2026-09-24",
+        "window": "change-2026-09-15",
+        "weekOne": false,
+        "url": "https://hearthstone-decks.net/herald-warlock-5-legend-unknown-score-22-8/",
+        "title": "Herald Warlock #5 Legend - Unknown (Score: 22-8)"
+      },
+      "cards": [
+        {
+          "id": "CAP_404",
+          "count": 1
+        },
+        {
+          "id": "CAP_405",
+          "count": 1
+        },
+        {
+          "id": "CATA_190h",
+          "count": 1
+        },
+        {
+          "id": "CATA_492",
+          "count": 2
+        },
+        {
+          "id": "CATA_496",
+          "count": 2
+        },
+        {
+          "id": "CATA_497",
+          "count": 1
+        },
+        {
+          "id": "CATA_725",
+          "count": 2
+        },
+        {
+          "id": "CORE_CS2_062",
+          "count": 2
+        },
+        {
+          "id": "CORE_ICC_055",
+          "count": 2
+        },
+        {
+          "id": "CORE_UNG_205",
+          "count": 2
+        },
+        {
+          "id": "JAIL_399",
+          "count": 2
+        },
+        {
+          "id": "JAIL_509",
+          "count": 1
+        },
+        {
+          "id": "JAIL_510",
+          "count": 2
+        },
+        {
+          "id": "JAIL_511",
+          "count": 2
+        },
+        {
+          "id": "JAIL_513",
+          "count": 2
+        },
+        {
+          "id": "JAIL_514",
+          "count": 2
+        },
+        {
+          "id": "JAIL_515",
+          "count": 1
+        },
+        {
+          "id": "TLC_451",
+          "count": 2
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "violet-hold-97ea2b048b0ff21a",
+      "name": "Dragon Warrior",
+      "class": "warrior",
+      "hero": "HERO_01",
+      "mode": "standard",
+      "tags": {
+        "archetype": "tempo",
+        "powerTier": 2,
+        "pilotDifficulty": 3,
+        "annoyance": 1,
+        "fun": 4,
+        "bands": [
+          "silver",
+          "legend"
+        ]
+      },
+      "source": [
+        {
+          "kind": "Archive",
+          "date": "2026-08-29",
+          "window": "change-2026-08-25",
+          "weekOne": false,
+          "url": "https://hearthstone-decks.net/dragon-warrior-23-legend-unknown-score-22-12/",
+          "title": "Dragon Warrior #23 Legend - Unknown (Score: 22-12)",
+          "validBefore": "2026-10-01"
+        },
+        {
+          "kind": "Archive",
+          "date": "2026-09-08",
+          "window": "change-2026-09-03",
+          "weekOne": false,
+          "url": "https://hearthstone-decks.net/dragon-warrior-5-legend-norwis135-score-32-9/",
+          "title": "Dragon Warrior #5 Legend - Norwis135 (Score: 32-9)",
+          "validBefore": "2026-10-01"
+        },
+        {
+          "kind": "Archive",
+          "date": "2026-09-28",
+          "window": "change-2026-09-15",
+          "weekOne": false,
+          "url": "https://outof.games/realms/hearthstone/decks/53962-thijss-dragon-warrior-4-3-violet-hold-week-12-decks",
+          "title": "Thijs's Dragon Warrior (4-3) - Violet Hold Week 12 Decks",
+          "validBefore": "2026-10-01"
+        }
+      ],
+      "cards": [
+        {
+          "id": "CAP_105",
+          "count": 2
+        },
+        {
+          "id": "CAP_107",
+          "count": 2
+        },
+        {
+          "id": "CATA_556",
+          "count": 2
+        },
+        {
+          "id": "CATA_582",
+          "count": 2
+        },
+        {
+          "id": "CATA_584",
+          "count": 2
+        },
+        {
+          "id": "CATA_585",
+          "count": 2
+        },
+        {
+          "id": "CORE_REV_990",
+          "count": 2
+        },
+        {
+          "id": "EDR_456",
+          "count": 2
+        },
+        {
+          "id": "EDR_457",
+          "count": 2
+        },
+        {
+          "id": "EDR_492",
+          "count": 2
+        },
+        {
+          "id": "END_033",
+          "count": 2
+        },
+        {
+          "id": "FIR_939",
+          "count": 2
+        },
+        {
+          "id": "JAIL_384",
+          "count": 1
+        },
+        {
+          "id": "JAIL_421",
+          "count": 1
+        },
+        {
+          "id": "TIME_034",
+          "count": 2
+        },
+        {
+          "id": "TLC_600",
+          "count": 2
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "violet-hold-f1b4a08638589e67",
+      "name": "Pirate Warrior",
+      "class": "warrior",
+      "hero": "HERO_01",
+      "mode": "standard",
+      "tags": {
+        "archetype": "aggro",
+        "powerTier": 1,
+        "pilotDifficulty": 2,
+        "annoyance": 2,
+        "fun": 3,
+        "bands": [
+          "bronze",
+          "legend"
+        ]
+      },
+      "source": {
+        "kind": "Archive",
+        "date": "2026-08-28",
+        "window": "change-2026-08-25",
+        "weekOne": false,
+        "url": "https://hearthstone-decks.net/pirate-warrior-25-legend-bongdacityhs/",
+        "title": "Pirate Warrior #25 Legend - BongDaCityHS"
+      },
+      "cards": [
+        {
+          "id": "CAP_101",
+          "count": 2
+        },
+        {
+          "id": "CAP_102",
+          "count": 2
+        },
+        {
+          "id": "CAP_103",
+          "count": 2
+        },
+        {
+          "id": "CAP_104",
+          "count": 2
+        },
+        {
+          "id": "CAP_105",
+          "count": 2
+        },
+        {
+          "id": "CAP_106",
+          "count": 1
+        },
+        {
+          "id": "CAP_107",
+          "count": 2
+        },
+        {
+          "id": "CATA_582",
+          "count": 2
+        },
+        {
+          "id": "CATA_584",
+          "count": 2
+        },
+        {
+          "id": "CATA_585",
+          "count": 2
+        },
+        {
+          "id": "CORE_DRG_024",
+          "count": 2
+        },
+        {
+          "id": "CORE_REV_990",
+          "count": 2
+        },
+        {
+          "id": "EDR_492",
+          "count": 2
+        },
+        {
+          "id": "FIR_929",
+          "count": 1
+        },
+        {
+          "id": "FIR_939",
+          "count": 2
+        },
+        {
+          "id": "JAIL_384",
+          "count": 1
+        },
+        {
+          "id": "JAIL_421",
+          "count": 1
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "violet-hold-95a839ca6adc6ab8",
+      "name": "Quest Mage",
+      "class": "mage",
+      "hero": "HERO_08",
+      "mode": "standard",
+      "patches": [
+        "36.0.0",
+        "36.0.3"
+      ],
+      "tags": {
+        "archetype": "control",
+        "powerTier": 3,
+        "pilotDifficulty": 3,
+        "annoyance": 1,
+        "fun": 3,
+        "bands": [
+          "silver",
+          "legend"
+        ]
+      },
+      "source": {
+        "kind": "Archive",
+        "date": "2026-07-15",
+        "window": "release",
+        "weekOne": false,
+        "url": "https://hearthstone-decks.net/quest-mage-73-legend-unknown-score-21-13/",
+        "title": "Quest Mage #73 Legend - Unknown (Score: 21-13)",
+        "validBefore": "2026-09-03"
+      },
+      "cards": [
+        {
+          "id": "CATA_484",
+          "count": 2
+        },
+        {
+          "id": "CATA_485",
+          "count": 2
+        },
+        {
+          "id": "CATA_614",
+          "count": 2
+        },
+        {
+          "id": "CORE_BAR_541",
+          "count": 2
+        },
+        {
+          "id": "CORE_EDR_004_2026",
+          "count": 2
+        },
+        {
+          "id": "CORE_SW_108",
+          "count": 2
+        },
+        {
+          "id": "Core_UNG_072",
+          "count": 2
+        },
+        {
+          "id": "DINO_409",
+          "count": 2
+        },
+        {
+          "id": "EDR_517",
+          "count": 1
+        },
+        {
+          "id": "EDR_872",
+          "count": 2
+        },
+        {
+          "id": "END_036",
+          "count": 1
+        },
+        {
+          "id": "JAIL_319",
+          "count": 1
+        },
+        {
+          "id": "TIME_857",
+          "count": 2
+        },
+        {
+          "id": "TIME_EVENT_999",
+          "count": 2
+        },
+        {
+          "id": "TLC_365",
+          "count": 2
+        },
+        {
+          "id": "TLC_460",
+          "count": 1
+        },
+        {
+          "id": "TLC_461",
+          "count": 2
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "violet-hold-f4c1704fcbc26cfc",
+      "name": "Godfrey Warlock",
+      "class": "warlock",
+      "hero": "HERO_07",
+      "mode": "standard",
+      "patches": [
+        "36.0.0",
+        "36.0.3",
+        "36.2.0",
+        "36.2.2"
+      ],
+      "tags": {
+        "archetype": "control",
+        "powerTier": 3,
+        "pilotDifficulty": 3,
+        "annoyance": 1,
+        "fun": 3,
+        "bands": [
+          "silver",
+          "legend"
+        ]
+      },
+      "source": {
+        "kind": "Archive",
+        "date": "2026-07-17",
+        "window": "release",
+        "weekOne": false,
+        "url": "https://hearthstone-decks.net/godfrey-warlock-111-legend-unknown-score-11-5/",
+        "title": "Godfrey Warlock #111 Legend - Unknown (Score: 11-5)"
+      },
+      "cards": [
+        {
+          "id": "CATA_190h",
+          "count": 1
+        },
+        {
+          "id": "CATA_492",
+          "count": 2
+        },
+        {
+          "id": "CATA_496",
+          "count": 2
+        },
+        {
+          "id": "CATA_497",
+          "count": 1
+        },
+        {
+          "id": "CATA_725",
+          "count": 2
+        },
+        {
+          "id": "CORE_CS2_062",
+          "count": 2
+        },
+        {
+          "id": "CORE_ICC_055",
+          "count": 2
+        },
+        {
+          "id": "EDR_482",
+          "count": 1
+        },
+        {
+          "id": "END_020",
+          "count": 2
+        },
+        {
+          "id": "FIR_954",
+          "count": 1
+        },
+        {
+          "id": "JAIL_303",
+          "count": 2
+        },
+        {
+          "id": "JAIL_509",
+          "count": 1
+        },
+        {
+          "id": "JAIL_511",
+          "count": 2
+        },
+        {
+          "id": "JAIL_513",
+          "count": 2
+        },
+        {
+          "id": "JAIL_514",
+          "count": 2
+        },
+        {
+          "id": "JAIL_515",
+          "count": 2
+        },
+        {
+          "id": "TIME_031",
+          "count": 1
+        },
+        {
+          "id": "TLC_451",
+          "count": 2
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "violet-hold-ed05cc5edcb73c4a",
+      "name": "Egg Warrior",
+      "class": "warrior",
+      "hero": "HERO_01",
+      "mode": "standard",
+      "patches": [
+        "36.0.0",
+        "36.0.3",
+        "36.2.0",
+        "36.2.2"
+      ],
+      "tags": {
+        "archetype": "midrange",
+        "powerTier": 3,
+        "pilotDifficulty": 3,
+        "annoyance": 1,
+        "fun": 3,
+        "bands": [
+          "silver",
+          "legend"
+        ]
+      },
+      "source": [
+        {
+          "kind": "Archive",
+          "date": "2026-07-08",
+          "window": "release",
+          "weekOne": true,
+          "url": "https://hearthstone-decks.net/egg-warrior-134-legend-unknown-score-30-15/",
+          "title": "Egg Warrior #134 Legend - Unknown (Score: 30-15)"
+        },
+        {
+          "kind": "Archive",
+          "date": "2026-07-09",
+          "window": "release",
+          "weekOne": true,
+          "url": "https://hearthstone-decks.net/egg-warrior-92-legend-unknown-score-27-18/",
+          "title": "Egg Warrior #92 Legend - Unknown (Score: 27-18)"
+        }
+      ],
+      "cards": [
+        {
+          "id": "CATA_581",
+          "count": 1
+        },
+        {
+          "id": "CATA_585",
+          "count": 2
+        },
+        {
+          "id": "CORE_EX1_007",
+          "count": 2
+        },
+        {
+          "id": "CORE_EX1_391",
+          "count": 2
+        },
+        {
+          "id": "CORE_EX1_606",
+          "count": 2
+        },
+        {
+          "id": "CORE_REV_990",
+          "count": 2
+        },
+        {
+          "id": "DINO_410",
+          "count": 1
+        },
+        {
+          "id": "DINO_411",
+          "count": 2
+        },
+        {
+          "id": "EDR_531",
+          "count": 2
+        },
+        {
+          "id": "END_020",
+          "count": 2
+        },
+        {
+          "id": "JAIL_384",
+          "count": 1
+        },
+        {
+          "id": "TIME_715",
+          "count": 2
+        },
+        {
+          "id": "TIME_873",
+          "count": 2
+        },
+        {
+          "id": "TLC_106",
+          "count": 1
+        },
+        {
+          "id": "TLC_252",
+          "count": 1
+        },
+        {
+          "id": "TLC_478",
+          "count": 2
+        },
+        {
+          "id": "TLC_601",
+          "count": 2
+        },
+        {
+          "id": "TLC_624",
+          "count": 1
+        }
+      ],
+      "sideboards": []
+    }
+  ]
+}

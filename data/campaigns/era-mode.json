@@ -1,0 +1,128 @@
+{
+ "schemaVersion": 1,
+ "id": "era-mode",
+ "label": "Era mode",
+ "newSaveStart": "violet-hold-live",
+ "formats": [
+  "cataclysm-35.0.0",
+  "cataclysm-35.0.3",
+  "cataclysm-35.2.0",
+  "cataclysm-35.2.2",
+  "cataclysm-35.4.0",
+  "cataclysm-35.4.2",
+  "cataclysm-35.6.0",
+  "cataclysm-35.6.2",
+  "violet-hold-36.0.0",
+  "violet-hold-36.0.3",
+  "violet-hold-36.2.0",
+  "violet-hold-36.2.2",
+  "violet-hold-36.4.0",
+  "violet-hold-36.4.2",
+  "violet-hold-36.6.0",
+  "violet-hold-36.6.3",
+  "violet-hold-live"
+ ],
+ "eras": [
+  {
+   "id": "cataclysm",
+   "label": "Cataclysm (2026)",
+   "formats": [
+    "cataclysm-35.0.0",
+    "cataclysm-35.0.3",
+    "cataclysm-35.2.0",
+    "cataclysm-35.2.2",
+    "cataclysm-35.4.0",
+    "cataclysm-35.4.2",
+    "cataclysm-35.6.0",
+    "cataclysm-35.6.2"
+   ],
+   "start": "cataclysm-35.0.0",
+   "track": "expansion",
+   "offers": [
+    {
+     "level": 12,
+     "to": "cataclysm-35.0.3"
+    },
+    {
+     "level": 25,
+     "to": "cataclysm-35.2.0"
+    },
+    {
+     "level": 37,
+     "to": "cataclysm-35.2.2"
+    },
+    {
+     "level": 50,
+     "to": "cataclysm-35.4.0"
+    },
+    {
+     "level": 62,
+     "to": "cataclysm-35.4.2"
+    },
+    {
+     "level": 75,
+     "to": "cataclysm-35.6.0"
+    },
+    {
+     "level": 87,
+     "to": "cataclysm-35.6.2"
+    },
+    {
+     "level": 100,
+     "to": "violet-hold-36.0.0"
+    }
+   ]
+  },
+  {
+   "id": "violet-hold",
+   "label": "Escape from Violet Hold (2026)",
+   "formats": [
+    "violet-hold-36.0.0",
+    "violet-hold-36.0.3",
+    "violet-hold-36.2.0",
+    "violet-hold-36.2.2",
+    "violet-hold-36.4.0",
+    "violet-hold-36.4.2",
+    "violet-hold-36.6.0",
+    "violet-hold-36.6.3",
+    "violet-hold-live"
+   ],
+   "start": "violet-hold-36.0.0",
+   "track": "expansion",
+   "offers": [
+    {
+     "level": 12,
+     "to": "violet-hold-36.0.3"
+    },
+    {
+     "level": 25,
+     "to": "violet-hold-36.2.0"
+    },
+    {
+     "level": 37,
+     "to": "violet-hold-36.2.2"
+    },
+    {
+     "level": 50,
+     "to": "violet-hold-36.4.0"
+    },
+    {
+     "level": 62,
+     "to": "violet-hold-36.4.2"
+    },
+    {
+     "level": 75,
+     "to": "violet-hold-36.6.0"
+    },
+    {
+     "level": 87,
+     "to": "violet-hold-36.6.3"
+    },
+    {
+     "level": 100,
+     "to": "violet-hold-live"
+    }
+   ]
+  }
+ ]
+}

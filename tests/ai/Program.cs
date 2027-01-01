@@ -13,6 +13,7 @@ if ((args.Length == 5 || args.Length == 6) && args[0] == "--arena-pairs")
 // --audit: the dated one-off audit reproductions (tests/run.py runs them as the `ai-audit` suite); the rest are name filters.
 if (args.Length > 0 && args[0] == "--audit") { Environment.ExitCode = AuditReproTests.Run(args.Skip(1).ToArray()); return; }
 
+if (args is ["--secrets-of", var format]) { OwnSecretFairnessTests.SecretsOf(format); return; }
 if (args.Contains("--fairness-closure")) { FairnessClosureTests.Run(); return; }
 if (args.Length > 0) throw new ArgumentException("unknown arguments: " + string.Join(" ", args) + " (use no argument, --audit or --fairness-closure)");
 
