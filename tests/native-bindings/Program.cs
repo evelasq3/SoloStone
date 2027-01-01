@@ -134,6 +134,18 @@ int opponentValidation = casualStart.IndexOf(("NativeCasualOpponentUI", "CheckCh
 if (opponentPreference < 0 || opponentValidation <= opponentPreference
     || casualStart.IndexOf(("LocalLadder", "StartSelected")) <= opponentValidation)
     throw new Exception("Casual picker must revalidate the chosen deck before passing its preference to the queue.");
+int watchStart = casualStart.IndexOf(("LocalLadder", "Spectate"));
+int playPreference = casualStart.LastIndexOf(("NativeCasualOpponentUI", "Request"));
+int playValidation = casualStart.LastIndexOf(("NativeCasualOpponentUI", "CheckChosen"));
+if (watchStart <= opponentValidation || playPreference <= watchStart || playValidation <= playPreference
+    || casualStart.IndexOf(("LocalLadder", "StartSelected")) <= playValidation)
+    throw new Exception("Spectate and Play each revalidate their own Casual opponent selection.");
+var spectate = Calls(plugin, pluginMetadata, Method(pluginMetadata, "LocalLadder", "Spectate")).ToList();
+if (spectate.Count(call => call == ("LocalLadder", "TryCasualEncounter")) != 2
+    || !spectate.Contains(("LocalProfile", "get_SpectatorStrength"))
+    || !spectate.Contains(("ClientBridge", "StartRunMatch"))
+    || spectate.Any(call => call.Type == "LocalProfile" && !call.Method.StartsWith("get_", StringComparison.Ordinal)))
+    throw new Exception("Spectate should start two independent seats without writing to the profile.");
 var opponentChoose = Calls(plugin, pluginMetadata, Method(pluginMetadata, "NativeCasualOpponentUI", "Choose")).ToList();
 int resolveOpponent = opponentChoose.IndexOf(("LocalLadder", "ResolveCasualOpponent"));
 if (resolveOpponent < 0 || opponentChoose.IndexOf(("NativeCasualOpponentUI", "ClearDeck")) <= resolveOpponent)

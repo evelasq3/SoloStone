@@ -12,6 +12,7 @@ internal static partial class Program
     {
         ManaDefinitionChanges();
         RetainedDiscountLifetime();
+        FreeCardAfterChange();
         foreach (string id in new[] { "JAIL_501", "BE_142" })
         {
             var capture = new Capture(); var match = StartAtHumanTurn(capture);
@@ -58,6 +59,22 @@ internal static partial class Program
             "native round-trip has fresh mana Cost/stats/text");
         Check(NativeHistory(capture).All(e => !e.HasTagChange || !CostRules.IsInternalTag((GameTag)e.TagChange.Tag)),
             "definition resets never project private memory tags");
+        capture.SerializeAll();
+    }
+    // With both hands shown, a picked Flurry ranks up as it reaches the hand, so the change is the first the client sees of it.
+    private static void FreeCardAfterChange()
+    {
+        var capture = new Capture(); var match = StartAtHumanTurn(capture); match.ShowBothHands = true;
+        var game = match.Game; var player = game.Player2;
+        Check(game.Process(EndTurnTask.Any(game.Player1)), "end turn");
+        player.BaseMana = 5;
+        Generic.CreateChoiceCards(player, player.Hero, null, ChoiceType.GENERAL, ChoiceAction.HAND, new[] { Cards.FromId("BAR_305") }, null); FlushHistory(match);
+        Check(game.Process(ChooseTask.Pick(player, player.Choice.Choices[0])), "Flurry picked"); var source = player.HandZone.Last();
+        Check(source.Card.Id == "BAR_305t", "Flurry ranks up as it reaches the hand");
+        game.AuraUpdate(); FlushHistory(match);
+        Check(game.Process(PlayCardTask.Any(player, source)), "Flurry (Rank 2) play");
+        FlushHistory(match);
+        Check(ReplayNativeEntityTags(NativeHistory(capture), source.Id)[(int)GameTag.TAG_LAST_KNOWN_COST_IN_HAND] == 0, "a 0-Cost card that had changed in hand was paid with 0");
         capture.SerializeAll();
     }
     private static void RetainedDiscountLifetime()

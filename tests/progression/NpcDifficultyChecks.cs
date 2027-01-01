@@ -81,6 +81,25 @@ internal static class NpcDifficultyChecks
             Check(profile.CasualDifficulty == "medium" && profile.NpcDifficulty == "hard",
                 "explicit Casual level survives NPC difficulty changes and restart");
 
+        using (var profile = new LocalProfile(dial))
+        {
+            Check(profile.SpectatorStrength == 102, "the lower seat starts at Medium");
+            Reject<ArgumentOutOfRangeException>(() => profile.BeginSpectatorStrength(100));
+            Reject<ArgumentOutOfRangeException>(() => profile.BeginSpectatorStrength(104));
+            foreach (int strength in new[] { 101, 102, 103 })
+            {
+                var write = profile.BeginSpectatorStrength(strength);
+                profile.FinishProfileWrite(write, write.Task.GetAwaiter().GetResult());
+                Check(profile.SpectatorStrength == strength && profile.BeginSpectatorStrength(strength) == null,
+                    "lower seat selection is idempotent");
+            }
+            var upper = profile.BeginCasualDifficulty("easy");
+            profile.FinishProfileWrite(upper, upper.Task.GetAwaiter().GetResult());
+        }
+        using (var profile = new LocalProfile(dial))
+            Check(profile.SpectatorStrength == 103 && profile.CasualDifficulty == "easy" && profile.NpcDifficulty == "hard",
+                "both seats keep independent levels after restart");
+
         // A new save takes the Create save choice; without one, Medium.
         string fresh = Path.Combine(dir, "fresh.xml");
         using (var profile = new LocalProfile(fresh)) { profile.PersistNewProfile(new ProfileOptions()); }

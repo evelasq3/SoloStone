@@ -243,6 +243,13 @@ internal static class CasualPickerLayout
         return new DeckRect(play.X + play.Width / 2 - r, play.Y + play.Height / 2 - 7 * unit, 2 * r, r + 7 * unit);
     }
 
+    internal const float WatchX = 177, WatchY = 106, WatchScale = .53f, WatchRadius = 104;
+    internal static DeckRect Watch(DeckRect play, float height)
+    {
+        float unit = height / 1080f, r = (DialOuter + 10) * WatchScale * unit, below = WatchRadius * WatchScale * unit;
+        return new DeckRect(play.X + play.Width / 2 + WatchX * unit - r, play.Y + play.Height / 2 + WatchY * unit - below, 2 * r, r + below);
+    }
+
     internal static bool OnSlot(float x, float y) =>
         Math.Abs(x) <= SlotWidth / 2 && Math.Abs(y - SlotY) <= SlotHeight / 2;
 

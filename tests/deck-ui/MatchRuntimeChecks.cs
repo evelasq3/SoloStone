@@ -25,6 +25,12 @@ internal static partial class MatchRuntimeChecks
             && !NativeCoopMode.HasOwner && NativeModesMenu.Requests == 2,
             "Co-op engine start exception releases a requested stage and returns to Modes");
 
+        var watch = new NativeMatch { Spectating = true };
+        ClientBridge.Stage(watch);
+        check(ClientBridge.Recover(failure) && ClientBridge.Released && watch.NpcStopped
+            && SceneMgr.Get().ModeShown == SceneMgr.Mode.TOURNAMENT && NativeModesMenu.Requests == 2,
+            "Spectator start failure stops both pilots and returns to the deck picker");
+
         var adventure = new NativeMatch { Game = new MatchGame() };
         ClientBridge.Stage(adventure);
         NativeRunModes.Stage(adventure);
@@ -124,7 +130,7 @@ internal static partial class MatchRuntimeChecks
 
     private sealed class NativeMatch
     {
-        internal bool HotSeat, NpcStopped, HandoverCancelled;
+        internal bool Spectating, HotSeat, NpcStopped, HandoverCancelled;
         internal int LocalSeat = 1;
         internal string MatchId = "match", DebugScenario;
         internal MatchGame Game;
@@ -155,6 +161,8 @@ internal static partial class MatchRuntimeChecks
     private static partial class ClientBridge
     {
         private static NativeMatch match;
+        private static readonly Logger log = new();
+        private static bool Watching => match?.Spectating == true;
         private static string matchId;
         private static bool staged, requested, localConnected, npcGameplaySeen, gameplayDisconnected;
         private static Action StartMatch, Option, Choices, Concede;
@@ -240,6 +248,7 @@ internal static partial class MatchRuntimeChecks
     }
     private static class NativeUIProbe
     {
+        internal static void Navigate(SceneMgr.Mode mode) => SceneMgr.Get().ModeShown = mode;
         internal static CoopRewardProfile RewardProfile;
         internal static int CosmeticRefreshes;
         internal static void RefreshCosmetics(bool notifyPetXp) => CosmeticRefreshes++;
@@ -247,7 +256,7 @@ internal static partial class MatchRuntimeChecks
     }
     private sealed class SceneMgr
     {
-        internal enum Mode { GAMEPLAY, GAME_MODE }
+        internal enum Mode { GAMEPLAY, GAME_MODE, TOURNAMENT }
         private static readonly SceneMgr instance = new();
         internal Mode ModeShown;
         internal static SceneMgr Get() => instance;

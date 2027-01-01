@@ -290,7 +290,10 @@ internal static class NativeDeckPickerGuide
         if (play == null) { slot = 0; reason = "play unknown"; return -1; }
         otherObstacles.Clear();
         if (NativeUIProjection.CasualPlayMode && !UniversalInputManager.UsePhoneUI)
+        {
             otherObstacles.Add(CasualPickerLayout.Dial(play.Value, Screen.height));
+            otherObstacles.Add(CasualPickerLayout.Watch(play.Value, Screen.height));
+        }
         if (!TryAddOtherObstacle(camera, tray.m_collectionButton) || !TryAddOtherObstacle(camera, NativeRematchUI.Button))
         { slot = 0; reason = "controls unknown"; return -1; }   // active but no bounds yet: wait, do not guess
         FrameMargin? frame = CachedFrameMarginOf(back);

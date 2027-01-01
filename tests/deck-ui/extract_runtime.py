@@ -53,7 +53,7 @@ plugin = Path(__file__).parents[2] / "plugin"
 with Path(sys.argv[1]).open("a") as output:
     output.write("\nstatic partial class MatchRuntimeChecks {\n")
     for name, methods in (
-        ("ClientBridge", ("RecoverSpecialMatchStart", "ReleaseMatch")),
+        ("ClientBridge", ("RecoverSpecialMatchStart", "ReleaseMatch", "LeaveSpectator")),
         ("NativeRunModes", ("IsStarting", "InterruptFight", "GiveUpFight", "ResetFight")),
         ("NativeCoopMode", ("OwnsMatch", "RecoverStartFailure", "UpdateStartRecovery", "Leave", "TrySettleCoopWin")),
         ("NativeMatchTracker", ("Tick", "ClientName")),

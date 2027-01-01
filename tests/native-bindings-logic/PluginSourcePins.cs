@@ -570,6 +570,11 @@ internal static class PluginSourcePins
             || !runs.Contains("NativePetMoment.PresentRunFight", StringComparison.Ordinal))
             failures.Add("Run victory must refresh cosmetics with notifyPetXp:false forwarded to RefreshPets; the end-of-fight pet moment fires the XP event itself");
 
+        string left = Body(File.ReadAllText(Path.Combine(root, "plugin/NativeCoopMode.cs")), "private static bool EndScreenContinue(");
+        int leaving = left.IndexOf("if (ClientBridge.CurrentMatch == null && NativeUIProbe.SceneChanging) return false;", StringComparison.Ordinal);
+        if (leaving < 0 || leaving > left.IndexOf("return true;", StringComparison.Ordinal))
+            failures.Add("Spectator and co-op: after leaving through the menu, a click on the end screen must not start the client's own way back");
+
         string heroXp = Body(probe, "internal static bool PublishHeroXp(");
         if (!Body(probe, "internal static bool PublishResultsHeroLevels(").Contains("return PublishHeroXp(", StringComparison.Ordinal)
             || !heroXp.Contains("if (xpAfter <= xpBefore) return false;", StringComparison.Ordinal)

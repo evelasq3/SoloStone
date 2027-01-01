@@ -5,7 +5,7 @@ using System.Linq;
 using SabberStoneCore.Enums;
 using UnityEngine;
 
-internal static class LocalLadder
+internal static partial class LocalLadder
 {
     private static LocalProfile profile;
     private static LocalCollectionUI collectionUi;
@@ -185,6 +185,8 @@ internal static class LocalLadder
         catch (Exception failure) { error = "Match could not start: " + failure.Message; collectionUi.SetError(error); screen = "Menu"; }
     }
 
+    private static bool CanStartSelected() => screen != "Starting" && screen != "Playing" && profile.Pending == null;
+
     internal static void StartSelected(string selected, LocalDeck resolved) => StartSelected(selected, resolved,
         selected != null && selected.StartsWith("custom:", StringComparison.Ordinal));
 
@@ -196,7 +198,7 @@ internal static class LocalLadder
         bool rematch = false, bool casual = false, bool arena = false, bool wild = false,
         CasualOpponentPreference casualOpponent = null)
     {
-        if (screen == "Starting" || screen == "Playing" || profile.Pending != null) return;
+        if (!CanStartSelected()) return;
         try
         {
             // A run fight marker the save refused to roll back would refuse this start ("A run fight is under way") until a
@@ -540,7 +542,7 @@ internal static class LocalLadder
 
     // Casual picks use their own history and hidden rating. The Ranked match count is only the world's NPC drift clock.
     private static NpcEncounter TryCasualEncounter(CasualOpponentPreference preference,
-        out LocalDeck deck, bool classic, bool wild)
+        out LocalDeck deck, bool classic, bool wild, string seatDifficulty = null, LocalDeck seatDeck = null)
     {
         deck = null;
         var matchmaker = CasualMatchmakerFor(classic, wild);
@@ -552,13 +554,18 @@ internal static class LocalLadder
             var own = chosen ? CasualOpponent.Entry(preference.DeckKey, ResolveCasualOpponent(preference.DeckKey, classic, wild)) : null;
             var casual = classic ? profile.ClassicCasualHistory : wild ? profile.WildCasualHistory : profile.CasualHistory;
             var decks = matchmaker.World.Catalogs.Decks;
-            var difficulty = NpcDifficulties.Find(profile.CasualDifficulty);
+            var difficulty = NpcDifficulties.Find(seatDifficulty ?? profile.CasualDifficulty);
             var request = new CasualRequest(profile.NpcProfileSeed, casual.Count,
                 classic ? profile.ClassicRankedHistory.Count : wild ? profile.WildRankedHistory.Count : profile.RankedMatchCount,
                 classic ? profile.ClassicCasualRating : wild ? profile.WildCasualRating : profile.CasualRating,
                 casual.Skip(Math.Max(0, casual.Count - matchmaker.Rules.HistoryDepth)).Select(match => LocalRematch.Past(match, decks)),
                 difficulty, (classic ? profile.ClassicLadder : wild ? profile.WildLadder : profile.Ladder).StarIndex);
             var encounter = matchmaker.Next(request);
+            if (seatDeck != null)
+            {
+                deck = seatDeck;
+                return CasualOpponent.Shape(encounter, CasualOpponent.Entry("bottom", deck), CasualOpponent.ChosenReason);
+            }
             var preferred = CasualOpponent.PreferredDeck(own, decks, preference?.Filter, request, classic, wild, encounter.MatchSeed);
             if (preferred != null)
                 encounter = CasualOpponent.Shape(encounter, preferred,

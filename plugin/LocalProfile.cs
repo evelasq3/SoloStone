@@ -388,6 +388,8 @@ public sealed class LocalProfileData
     [XmlIgnore] public bool CasualRatingSpecified { get => CasualRating.HasValue; set { } }
     public string CasualOpponentDeckKey;
     public string CasualDifficulty;
+    public int SpectatorStrength;
+    public bool ShouldSerializeSpectatorStrength() => SpectatorStrength != 0;
     // #608 cash in rank: the current ladder season per format (absent = 1; written only once above 1) and, per format,
     // the ranked match count the last cash-in reset the ladder after (0 = none), so ValidateLadderCore can restart the
     // receipt replay from a fresh ladder at that point. Season cash-ins keep their own receipt list.
@@ -859,6 +861,16 @@ public sealed partial class LocalProfile : IDisposable
         if (difficulty == data.CasualDifficulty) return null;
         var next = Snapshot();
         next.CasualDifficulty = difficulty;
+        return BeginProfileWrite(next);
+    }
+
+    internal int SpectatorStrength => data.SpectatorStrength == 0 ? 102 : data.SpectatorStrength;
+    internal PendingProfileWrite BeginSpectatorStrength(int strength)
+    {
+        if (strength < 101 || strength > 103) throw new ArgumentOutOfRangeException(nameof(strength));
+        if (strength == SpectatorStrength) return null;
+        var next = Snapshot();
+        next.SpectatorStrength = strength;
         return BeginProfileWrite(next);
     }
 
@@ -2766,6 +2778,7 @@ public sealed partial class LocalProfile : IDisposable
         SourceLedger = source,
         CasualOpponentDeckKey = source.CasualOpponentDeckKey,
         CasualDifficulty = source.CasualDifficulty,
+        SpectatorStrength = source.SpectatorStrength,
         Version = CurrentVersion, GrindTier = source.GrindTier, NpcDifficulty = source.NpcDifficulty,
         ArenaRun = source.ArenaRun?.Copy(),
         ClassicArenaRun = source.ClassicArenaRun?.Copy(),
@@ -3172,6 +3185,8 @@ public sealed partial class LocalProfile : IDisposable
     private static void ValidateV14(LocalProfileData profile, bool allCosmetics = false, double legendRating = 0, bool allDecks = false, bool skipPendingPackReplay = false)
     {
         GrindTiers.Find(profile?.GrindTier);
+        if (profile != null && profile.SpectatorStrength != 0 && (profile.SpectatorStrength < 101 || profile.SpectatorStrength > 103))
+            throw new InvalidOperationException("Invalid spectator strength.");
         if (profile?.CasualDifficulty != null && !NpcDifficultyIds.IsSelectable(profile.CasualDifficulty))
             throw new InvalidOperationException("Invalid Casual difficulty.");
         if (profile?.NpcDifficulty != null && !NpcDifficultyIds.IsSelectable(profile.NpcDifficulty))

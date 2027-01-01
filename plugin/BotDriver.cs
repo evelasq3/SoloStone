@@ -142,6 +142,17 @@ public static class BotDriver
         return Array.AsReadOnly(keeps);
     }
 
+    // Controller.Options only covers the active player. An attack triggered by a Secret
+    // can leave its owner owing a choice in the middle of the other player's turn.
+    internal static List<PlayerTask> Options(SabberStoneCore.Model.Entities.Controller bot)
+    {
+        var choice = bot.Choice;
+        if (choice != null && bot != bot.Game.CurrentPlayer && bot.Game.State == State.RUNNING &&
+            (choice.ChoiceType == ChoiceType.GENERAL || choice.ChoiceType == ChoiceType.TARGET))
+            return choice.Choices.Select(id => (PlayerTask)ChooseTask.Pick(bot, id)).ToList();
+        return bot.Options();
+    }
+
     // NativeMatch uses the same forced paths before starting its legacy turn/search clocks.
     internal static PlayerTask Forced(EngineGame game, List<PlayerTask> tasks, out DriverTrace trace, DriverOptions options = null)
     {
@@ -158,6 +169,16 @@ public static class BotDriver
                 task = tasks.OfType<ChooseTask>().Single(t => t.Choices.Count == 1 && t.Choices[0] == selected);
             }
             trace = DriverTrace.Forced("rewind", task); return task;
+        }
+        if (tasks.Count > 0 && tasks[0] is ChooseTask pick && pick.Controller != pick.Game.CurrentPlayer
+            && pick.Controller.Choice?.ChoiceType != ChoiceType.MULLIGAN)
+        {
+            var answer = game.GetSelectorAnswer();
+            var task = answer?.ControllerId == pick.Controller.Id
+                ? tasks.OfType<ChooseTask>().FirstOrDefault(t => t.Choices.Contains(answer.SelectedOptionIds[0])) ?? pick
+                : pick;
+            trace = DriverTrace.Forced("off-turn choice", task);
+            return task;
         }
 #endif
         // An adventure boss's autocast Hero Power (AI_MUST_PLAY, e.g. Dungeon Run's Bink the Burglar: Coin) is used whenever it

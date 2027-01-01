@@ -411,6 +411,7 @@ F	Assembly-CSharp	ChoiceCardMgr+ChoiceState	m_choiceDisplayType	ChoiceCardMgr+Ch
 F	Assembly-CSharp	ChoiceCardMgr+ChoiceState	m_choiceID	System.Int32
 F	Assembly-CSharp	ChoiceCardMgr+ChoiceState	m_hasBeenConcealed	System.Boolean
 F	Assembly-CSharp	ChoiceCardMgr+ChoiceState	m_hasBeenRevealed	System.Boolean
+F	Assembly-CSharp	ChoiceCardMgr+ChoiceState	m_isFriendly	System.Boolean
 F	Assembly-CSharp	ChoiceCardMgr+ChoiceState	m_isMagicItemDiscover	System.Boolean
 F	Assembly-CSharp	ChoiceCardMgr+ChoiceState	m_isShopChoice	System.Boolean
 F	Assembly-CSharp	ChoiceCardMgr+ChoiceState	m_preTaskList	PowerTaskList
@@ -1424,6 +1425,7 @@ M	Assembly-CSharp	ChoiceCardMgr	GetToggleButton	NormalButton()
 M	Assembly-CSharp	ChoiceCardMgr	HasChoices	System.Boolean()
 M	Assembly-CSharp	ChoiceCardMgr	IsFriendlyShown	System.Boolean()
 M	Assembly-CSharp	ChoiceCardMgr	IsFriendlyWaitingToStartChoices	System.Boolean()
+M	Assembly-CSharp	ChoiceCardMgr	PopulateTransformDatas	*
 M	Assembly-CSharp	CollectibleCard	get_CardId	System.String()
 M	Assembly-CSharp	CollectibleCard	get_DefaultMaxCopiesPerDeck	System.Int32()
 M	Assembly-CSharp	CollectibleCard	get_DisenchantCount	*
@@ -1944,6 +1946,7 @@ M	Assembly-CSharp	EndGameScreen	UpdateRewards	()
 M	Assembly-CSharp	EndGameScreen	UpdateRewards	*
 M	Assembly-CSharp	EndGameScreen+OnTwoScoopsShownHandler	Invoke	System.Void(System.Boolean,EndGameTwoScoop)
 M	Assembly-CSharp	EndGameTwoScoop	OnAllHidden	*
+M	Assembly-CSharp	EndGameTwoScoop	SetBannerLabel	*
 M	Assembly-CSharp	EndGameTwoScoop	Show	*
 M	Assembly-CSharp	EndTurnButton	Get	EndTurnButton()
 M	Assembly-CSharp	EnemyEmoteHandler	AreEmotesActive	System.Boolean()
@@ -2063,6 +2066,8 @@ M	Assembly-CSharp	GameMgr	GetPostGameSceneMode	*
 M	Assembly-CSharp	GameMgr	GetTransitionPopup	TransitionPopup()
 M	Assembly-CSharp	GameMgr	IsAI	System.Boolean()
 M	Assembly-CSharp	GameMgr	IsBattlegroundsMatchOrTutorial	System.Boolean()
+M	Assembly-CSharp	GameMgr	IsSpectator	()
+M	Assembly-CSharp	GameMgr	IsSpectator	*
 M	Assembly-CSharp	GameMgr	IsTraditionalTutorial	System.Boolean()
 M	Assembly-CSharp	GameMgr	LoadTransitionPopup	(System.String)
 M	Assembly-CSharp	GameMgr	ShowTransitionPopup	(System.String,System.Int32)
@@ -2103,10 +2108,13 @@ M	Assembly-CSharp	GameState	GetFriendlyEntityChoices	Network+EntityChoices()
 M	Assembly-CSharp	GameState	GetFriendlyPlayerId	System.Int32()
 M	Assembly-CSharp	GameState	GetFriendlySidePlayer	Player()
 M	Assembly-CSharp	GameState	GetGameEntity	GameEntity()
+M	Assembly-CSharp	GameState	GetLocalSidePlayer	()
+M	Assembly-CSharp	GameState	GetLocalSidePlayer	*
 M	Assembly-CSharp	GameState	GetOpponentEntityChoices	Network+EntityChoices()
 M	Assembly-CSharp	GameState	GetOpposingPlayerId	System.Int32()
 M	Assembly-CSharp	GameState	GetOpposingSidePlayer	Player()
 M	Assembly-CSharp	GameState	GetOptionsPacket	Network+Options()
+M	Assembly-CSharp	GameState	GetPlayer	Player(System.Int32)
 M	Assembly-CSharp	GameState	GetPowerProcessor	PowerProcessor()
 M	Assembly-CSharp	GameState	GetResponseMode	GameState+ResponseMode()
 M	Assembly-CSharp	GameState	HasPetEndgame	*
@@ -3794,6 +3802,7 @@ M	UnityEngine.CoreModule	UnityEngine.Sprite	get_bounds	UnityEngine.Bounds()
 M	UnityEngine.CoreModule	UnityEngine.Sprite	get_rect	UnityEngine.Rect()
 M	UnityEngine.CoreModule	UnityEngine.Sprite	get_texture	UnityEngine.Texture2D()
 M	UnityEngine.CoreModule	UnityEngine.SpriteRenderer	get_sprite	UnityEngine.Sprite()
+M	UnityEngine.CoreModule	UnityEngine.SpriteRenderer	set_color	System.Void(UnityEngine.Color)
 M	UnityEngine.CoreModule	UnityEngine.SpriteRenderer	set_sprite	System.Void(UnityEngine.Sprite)
 M	UnityEngine.CoreModule	UnityEngine.SystemInfo	get_operatingSystem	System.String()
 M	UnityEngine.CoreModule	UnityEngine.Texture	get_filterMode	UnityEngine.FilterMode()
@@ -3853,9 +3862,11 @@ M	UnityEngine.CoreModule	UnityEngine.Transform	set_rotation	System.Void(UnityEng
 M	UnityEngine.CoreModule	UnityEngine.Vector2	get_magnitude	System.Single()
 M	UnityEngine.CoreModule	UnityEngine.Vector2	get_one	UnityEngine.Vector2()
 M	UnityEngine.CoreModule	UnityEngine.Vector2	get_right	UnityEngine.Vector2()
+M	UnityEngine.CoreModule	UnityEngine.Vector2	get_sqrMagnitude	System.Single()
 M	UnityEngine.CoreModule	UnityEngine.Vector2	get_up	UnityEngine.Vector2()
 M	UnityEngine.CoreModule	UnityEngine.Vector2	get_zero	UnityEngine.Vector2()
 M	UnityEngine.CoreModule	UnityEngine.Vector2	op_Addition	UnityEngine.Vector2(UnityEngine.Vector2,UnityEngine.Vector2)
+M	UnityEngine.CoreModule	UnityEngine.Vector2	op_Division	UnityEngine.Vector2(UnityEngine.Vector2,System.Single)
 M	UnityEngine.CoreModule	UnityEngine.Vector2	op_Implicit	UnityEngine.Vector2(UnityEngine.Vector3)
 M	UnityEngine.CoreModule	UnityEngine.Vector2	op_Inequality	System.Boolean(UnityEngine.Vector2,UnityEngine.Vector2)
 M	UnityEngine.CoreModule	UnityEngine.Vector2	op_Subtraction	UnityEngine.Vector2(UnityEngine.Vector2,UnityEngine.Vector2)

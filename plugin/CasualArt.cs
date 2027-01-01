@@ -46,6 +46,25 @@ internal static class CasualArt
         return Brass(Math.Min(4, edge), x < 0);
     });
 
+    internal static byte[] WatchButton(bool disabled = false) => Draw(224, 224, (x, row) =>
+    {
+        float y = row - 112;
+        float r = (float)Math.Sqrt(x * x + y * y);
+        if (r > 109) return 0;
+        if (disabled)
+        {
+            float stone = r > 105 || r > 88 && r < 94 ? 34 : r > 94 ? 102 + y / 5 : 88 - r / 3;
+            return Rgba(stone, stone, stone, 255);
+        }
+        if (r > 105 || r > 88 && r < 94) return Rgba(51, 29, 18, 255);
+        if (r > 94) return Brass(Math.Min(105 - r, r - 94) + 1, y > x);
+        if (r > 81) return Rgba(75, 212, 255, 255);
+        float glow = Math.Max(0, 1 - r / 81);
+        float shine = (float)Math.Exp(-((x + 29) * (x + 29) + (y - 44) * (y - 44)) / 690);
+        return Rgba(13 + 26 * glow + 124 * shine, 43 + 82 * glow + 95 * shine,
+            Math.Min(255, 109 + 125 * glow + 100 * shine), 255);
+    });
+
     internal static byte[] Slot(bool glow) => Draw((int)CasualPickerLayout.SlotWidth, (int)CasualPickerLayout.SlotHeight, (x, row) =>
     {
         float y = row - CasualPickerLayout.SlotHeight / 2;

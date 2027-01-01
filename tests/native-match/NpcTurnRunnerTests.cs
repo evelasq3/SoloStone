@@ -134,6 +134,25 @@ internal static class NpcTurnRunnerTests
         finally { NpcPilots.Factory = previous; }
     }
 
+    internal static void OffTurnOffer()
+    {
+        var rig = new NativeRig(NpcCatalog.All[0].DeckId, false);
+        try
+        {
+            var game = rig.Match.Game;
+            var bot = game.Player2;
+            var offer = EngineEntity.FromCard(bot, Cards.FromId("CS2_231"), zone: bot.SetasideZone);
+            bot.Choice = new Choice(bot) { ChoiceType = ChoiceType.GENERAL, ChoiceAction = ChoiceAction.HAND,
+                Choices = new List<int> { offer.Id }, SourceId = bot.Hero.Id };
+            Check(game.CurrentPlayer == game.Player1 && bot.Options().Count == 0, "off-turn fixture has no normal actions");
+            var tasks = BotDriver.Options(bot);
+            var answer = BotDriver.Forced(game, tasks, out _);
+            Check(answer is ChooseTask pick && pick.Controller == bot && pick.Choices.SequenceEqual(new[] { offer.Id }),
+                "off-turn offer must be answered by its owner before search resumes");
+        }
+        finally { rig.Match.StopNpc(); }
+    }
+
     private static void NativePublicInputs()
     {
         var previous = NpcPilots.Factory;

@@ -134,6 +134,13 @@ internal static partial class ClientBridge
         harmony.Patch(AccessTools.Method(typeof(GameState), nameof(GameState.CanTargetCardsInHand)),
             postfix: new HarmonyMethod(typeof(ClientBridge), nameof(RefreshHandChoiceTargeting)));
         InstallAssemblePicker(harmony);
+        Patch(harmony, typeof(EndGameTwoScoop), "SetBannerLabel", nameof(SpectatorWinner));
+        harmony.Patch(AccessTools.Method(typeof(ChoiceCardMgr), "PopulateTransformDatas"),
+            prefix: new HarmonyMethod(typeof(ClientBridge), nameof(FaceSpectatorOffers)),
+            finalizer: new HarmonyMethod(typeof(ClientBridge), nameof(RestoreChoiceSide)));
+        Patch(harmony, typeof(GameState), "GetLocalSidePlayer", nameof(LocalSpectatorSeat), Type.EmptyTypes);
+        Patch(harmony, typeof(GameMgr), "IsSpectator", nameof(SpectatorView), Type.EmptyTypes);
+        Patch(harmony, typeof(GameMenu), "LeaveButtonPressed", nameof(LeaveSpectatorMenu));
         NativeBigCardWatchdog.Initialize(harmony);
         NativeBigCardLoadRecovery.Initialize(harmony, logger);
         NativeVersusIntro.Initialize(logger);
@@ -568,6 +575,7 @@ internal static partial class ClientBridge
             match?.HumanChoiceId >= 0, matchId, log, opposingChoicePending: match?.OpposingChoiceId >= 0);
         if (staged && gameplay) npcGameplaySeen = true;
         bool leftGameplay = npcGameplaySeen && scene != null && !gameplay && !scene.IsTransitionNowOrPending();
+        if (Watching && (leftGameplay || gameplayDisconnected)) ReleaseMatch(match);
         if (NativeRunModes.InterruptFight(match, leftGameplay, gameplayDisconnected)
             || NativeDuelsMode.InterruptFight(match, leftGameplay, gameplayDisconnected))
         {
@@ -601,15 +609,15 @@ internal static partial class ClientBridge
         NativeSpellWatchdog.Update(OwnsLiveMatch, matchId, log);
         NativeWeaponDurabilityGate.Update(OwnsLiveMatch, matchId);
 #if ENGINE_SOURCE
-        if (OwnsLiveMatch) match?.TickChoiceWatchdog();
+        if (!Watching && OwnsLiveMatch) match?.TickChoiceWatchdog();
 #endif
         NativeConcedeStallRecovery.Update(staged && requested && localConnected && gameplay && match?.Game != null,
             match?.Game?.State == SabberStoneCore.Enums.State.COMPLETE, match?.HumanConceded ?? false, matchId, log);
-        LocalLadder.Observe(match, message => log.LogError(message));
+        if (!Watching) LocalLadder.Observe(match, message => log.LogError(message));
         NativeRunModes.Observe(match);
         NativeDuelsMode.Observe(match);
         NativeUIProbe.Update(ready);
-        NativePlaytest.Update(match, runId);
+        if (!Watching) NativePlaytest.Update(match, runId);
         if (staged && !requested && Time.realtimeSinceStartup - stageTime > 90)
         {
             if (stageTimeoutQuitRequested) return;
@@ -685,6 +693,16 @@ internal static partial class ClientBridge
     private static int cachedStaticDefsCount = -1;
     private static int[] cachedPresentBoards;
     private static int cachedBoardRecordsCount = -1;
+
+    internal static void ValidateSpectatorDecks(LocalDeck player, LocalDeck opponent)
+    {
+        if (player.IsClassic && !NativeFormatLock.ClassicPlayAvailable
+            || player.IsWild && !NativeFormatLock.WildPlayAvailable)
+            throw new InvalidOperationException("Match format unavailable.");
+        var defs = DefLoader.Get().GetAllEntityDefs();
+        ValidateDeckDefinitions(player, defs);
+        ValidateDeckDefinitions(opponent, defs);
+    }
 
     private static void ValidateDeckDefinitions(LocalDeck deck, Dictionary<string, EntityDef> defs)
     {
@@ -838,6 +856,16 @@ internal static partial class ClientBridge
         match.TimerTrace = line => log.LogInfo("PLAYER_TURN_TIMER " + line);
         match.NativePresentationInputReady = NpcPresentationInputReady;
         match.BotTrace = line => log.LogInfo("LOCAL_AI " + line);
+        if (match.Spectating)
+        {
+            match.SpectatorAction = (seat, action) => log.LogInfo("SPECTATE seat=" + seat + " action=" + action);
+            match.SpectatorChoiceDealt = (id, opening) => {
+                if (GameState.Get()?.GetFriendlyEntityChoices()?.ID != id) return false;
+                if (opening) return true;
+                var state = ChoiceCardMgr.Get()?.GetFriendlyChoiceState();
+                return state == null || state.m_choiceID == id && state.m_hasBeenRevealed;
+            };
+        }
         match.ChoiceTrace = line => log.LogInfo("LOCAL_CHOICE_OPEN " + line);
         match.EventTrace = line => log.LogInfo("MATCH_EVENT " + line);
 #if !SOLOSTONE_RELEASE
@@ -911,6 +939,7 @@ internal static partial class ClientBridge
     private static bool RecoverSpecialMatchStart(Exception error)
     {
         NativeMatch failed = match;
+        if (Watching) { log.LogError("SPECTATE start " + error); LeaveSpectator(); return true; }
         if (NativeCoopMode.OwnsMatch(failed))
         {
             ReleaseMatch(failed);
@@ -969,7 +998,7 @@ internal static partial class ClientBridge
     // the run's encounter); the fight still settles into its run.
     internal static void StartRunMatch(NativeMatch prepared, string id, DebugScenario scenario = null)
     {
-        if (prepared?.Encounter == null || string.IsNullOrEmpty(id)) throw new ArgumentException("A run fight needs its encounter and id.");
+        if (prepared == null || !prepared.Spectating && prepared.Encounter == null || string.IsNullOrEmpty(id)) throw new ArgumentException("A run fight needs its encounter and id.");
         EnsureCanStart();
         match?.StopNpc();
         playtestRecord?.Dispose();
@@ -980,7 +1009,7 @@ internal static partial class ClientBridge
         try
         {
             match.MatchId = id;
-            match.PlayerTurnTimerEnabled = prepared.Encounter.PlayerTimer ?? NativeTurnTimerOption.Enabled;
+            match.PlayerTurnTimerEnabled = !prepared.Spectating && (prepared.Encounter.PlayerTimer ?? NativeTurnTimerOption.Enabled);
 #if ENGINE_SOURCE
             if (scenario != null)
             {
@@ -1020,7 +1049,7 @@ internal static partial class ClientBridge
         var front = GameState.Get();
         var processor = front?.GetPowerProcessor();
         return front?.GetGameEntity()?.GetTag(GAME_TAG.TURN) == turn
-            && !front.IsFriendlySidePlayerTurn() && NpcClientIdle()
+            && front.IsFriendlySidePlayerTurn() == (Watching && match.Game.CurrentPlayer == match.Game.Player1) && NpcClientIdle()
             && processor != null && processor.GetPowerQueue()?.Count == 0
             && !processor.HasTaskLists() && !processor.IsHistoryBlocking();
     }
@@ -1431,6 +1460,7 @@ internal static partial class ClientBridge
 
     public static void ConcedeLocal()
     {
+        if (Watching) { LeaveSpectator(); return; }
         if (match?.Game == null || match.Game.State == SabberStoneCore.Enums.State.COMPLETE) return;
         LocalLadder.MarkConcede();
         Concede?.Invoke();
@@ -1665,6 +1695,7 @@ internal static partial class ClientBridge
                 OfflineProbe.RequestQuit(45);
                 return false;
             }
+            if (Watching) return false;
             LocalLadder.EngineStarted(message => log.LogError(message), match.FirstPlayer);
             LocalLadder.NativeStarted();
         }
@@ -1701,6 +1732,7 @@ internal static partial class ClientBridge
 
     private static bool SendEmote(EmoteType __0)
     {
+        if (Watching) return false;
         if (!staged) return true;
         match?.ReceiveNativeEmote((int)__0);
         return false;
@@ -1708,6 +1740,7 @@ internal static partial class ClientBridge
 
     private static bool SendOption(int __0, int __1, int __2, int __3, int __4)
     {
+        if (Watching) return false;
         if (!staged) return true;
         log.LogInfo($"LOCAL_OPTION id={__0} index={__1} target={__2} sub={__3} pos={__4}");
         try
@@ -1729,6 +1762,7 @@ internal static partial class ClientBridge
 
     private static bool SendChoices(int __0, List<int> __1)
     {
+        if (Watching) return false;
         if (!staged) return true;
         log.LogInfo("LOCAL_CHOICES id=" + __0 + " picks=" + (__1 == null ? "null" : string.Join(",", __1)));
         try
@@ -1742,8 +1776,63 @@ internal static partial class ClientBridge
         return false;
     }
 
+    internal static bool Watching => match?.Spectating == true;
+
+    // Spectating deliberately clears Player.IsLocalUser. There is no friend account to identify
+    // a side offline, so supply the bottom seat before the client assigns sides on CREATE_GAME.
+    private static bool LocalSpectatorSeat(GameState __instance, ref Player __result)
+    {
+        if (!Watching) return true;
+        __result = __instance.GetPlayer(1);
+        return false;
+    }
+
+    // The opponent bone turns even named Discover cards face down. Borrow the readable
+    // layout only while calculating transforms. The client still treats the choice as theirs.
+    private static void FaceSpectatorOffers(ChoiceCardMgr.ChoiceState __0, out bool __state)
+    {
+        __state = Watching && __0 != null && !__0.m_isFriendly;
+        if (__state) __0.m_isFriendly = true;
+    }
+
+    private static void RestoreChoiceSide(ChoiceCardMgr.ChoiceState __0, bool __state)
+    {
+        if (__state) __0.m_isFriendly = false;
+    }
+
+    private static void SpectatorWinner(ref string __0)
+    {
+        if (!Watching || match.Game == null) return;
+        int winner = match.Game.Player1.PlayState == SabberStoneCore.Enums.PlayState.WON ? 1
+            : match.Game.Player2.PlayState == SabberStoneCore.Enums.PlayState.WON ? 2 : 0;
+        if (winner != 0) __0 = LocalUiText.Format("picker.watch-winner", "Player {0} wins!", winner);
+    }
+
+    private static bool SpectatorView(ref bool __result)
+    {
+        if (!Watching) return true;
+        __result = true;
+        return false;
+    }
+
+    internal static void LeaveSpectator()
+    {
+        if (!Watching) return;
+        ReleaseMatch(match);
+        NativeUIProbe.Navigate(SceneMgr.Mode.TOURNAMENT);
+    }
+
+    private static bool LeaveSpectatorMenu(GameMenu __instance)
+    {
+        if (!Watching) return true;
+        __instance.GameMenuHide();
+        LeaveSpectator();
+        return false;
+    }
+
     private static bool MenuConcede(GameMenu __instance)
     {
+        if (Watching) return LeaveSpectatorMenu(__instance);
         if (!OwnsLiveMatch) return true;
         var record = new MiniJSON.JsonNode { { "matchId", matchId }, { "runId", runId }, { "event", "CONCEDE_PRESS" },
             { "origin", "native-menu" }, { "utc", DateTime.UtcNow.ToString("o") } };
@@ -1768,6 +1857,7 @@ internal static partial class ClientBridge
 
     private static bool SendConcede()
     {
+        if (Watching) return false;
         if (!staged) return true;
         try
         {

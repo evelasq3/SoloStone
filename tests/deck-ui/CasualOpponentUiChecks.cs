@@ -51,6 +51,10 @@ internal static class CasualOpponentUiChecks
         check(CasualPickerLayout.Setting(124, -4) == CasualPickerLayout.Hard
             && CasualPickerLayout.Setting(-124, -4) == CasualPickerLayout.Easy, "endpoint jitter snaps to Easy or Hard");
 
+        var watch = CasualArt.WatchButton();
+        check(watch.Length == 224 * 224 * 4 && !watch.SequenceEqual(CasualArt.WatchButton(disabled: true)),
+            "available and disabled spectator buttons have distinct faces");
+
         var empty = CasualArt.Slot(false);
         var glowing = CasualArt.Slot(true);
         check(empty.Length == CasualPickerLayout.SlotHeight * CasualPickerLayout.SlotWidth * 4
