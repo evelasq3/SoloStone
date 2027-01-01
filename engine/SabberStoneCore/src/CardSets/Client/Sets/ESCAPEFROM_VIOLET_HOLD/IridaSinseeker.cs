@@ -16,19 +16,24 @@ namespace SabberStoneCore.CardSets.Client.Sets
         internal static void Configure(Card card)
         {
             card.Implemented = true; card.ExcludeFromLegacyRandomPools = true;
-            card.Power = new Power { PowerTask = new CustomTask((g, c, s, t, stack) => {
-                var deck = c.DeckZone.Reverse().ToArray(); if (deck.Length <= 1) return;
-                var survivor = deck[g.Random.Next(deck.Length)]; g.OnRandomHappened(true);
+            card.Power = SendToVoid(leaveOne: true);
+        }
+
+        internal static Power SendToVoid(bool leaveOne) =>
+            new Power { PowerTask = new CustomTask((g, c, s, t, stack) => {
+                var deck = c.DeckZone.Reverse().ToArray();
+                if (deck.Length == 0 || (leaveOne && deck.Length == 1)) return;
+                var survivor = leaveOne ? deck[g.Random.Next(deck.Length)] : null;
+                if (leaveOne) g.OnRandomHappened(true);
                 var ledger = Enchantment.GetInstance(c, (IPlayable)s, c, Cards.FromId("JAIL_719e2"));
                 ledger.Power.Trigger.Activate(ledger);
-                foreach (var card in deck.Where(card => card.Id != survivor.Id))
+                foreach (var card in deck.Where(card => !leaveOne || card.Id != survivor.Id))
                 {
                     var stored = PayloadRules.Store(ledger, 1, card, (PayloadPolicy)0); stored[PayloadRules.Link] = card.Id;
                     card[PayloadRules.Stored] = 1;
                     c.SetasideZone.Add(c.DeckZone.Remove(card));
                 }
             }) };
-        }
         internal static void ConfigureVoid(Card card)
         {
             card.Implemented = true;

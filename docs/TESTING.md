@@ -209,6 +209,8 @@ compiled hooks against your client. That needs `references/bepinex/BepInEx.dll` 
 | `standard-native` | Native Standard-format flow checks that need no client: quest definitions, playability policy, loaners, definition audit, input trace binding |
 | `goldens` | Recorded games replay to the same result on the current engine, with a well-formed event history (see below) |
 | `goldens-rerecord` | `goldens rerecord` restores only the changed games and leaves the rest of a golden file byte-identical |
+| `card-versions` | Past patches (`facts/patches/`): each patch loads in a run of its own, its costs, stats, texts and classes match the patch files and an independent sample, and scenes play the changed effects. Today's date keeps every registered script |
+| `card-versions-next-patch` | A made-up later patch changes only the cards it names and leaves their older versions as they were |
 | `fuzz` | 200 random games: no crash, the same result twice, no broken invariant |
 | `launcher` | The launcher and installer logic. The runner builds the release launcher first, so its scans run. Some checks skip without a Hearthstone client, and so does the scan of the release plugin (that build needs the client's libraries; `installer/test-all.sh` builds and scans it) |
 | `run-tool` | This runner: `--client` refuses `references/game` itself, a link to it, or files that link into it, and a failed copy keeps the earlier copy |

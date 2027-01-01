@@ -19,6 +19,15 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild.Stormwind
 {
     internal static class StormwindNeutralCards
     {
+        internal static Power SwordAfterBoarDeaths(int needed) => new Power
+        {
+            DeathrattleTask = new CustomTask((g, c, s, t, stack) =>
+            {
+                int deadBoars = FriendlyDeadMinions(g, c, f => f.Definition.ReadDefinition().Id == "SW_075").Count;
+                if (deadBoars >= needed) new WeaponTask("SW_075t").Process(g, c, s, null);
+            })
+        };
+
         private static readonly string[] Adventurers =
         {
             "WC_034t", "WC_034t2", "WC_034t3", "WC_034t4",
@@ -340,14 +349,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild.Stormwind
             // Elwynn Boar (SW_075) — Deathrattle: If you had 10 Elwynn Boars die this game, equip a 15/3 Sword of a Thousand Truths.
             Reg(register, 64723, "SW_075", card =>
             {
-                card.Power = new Power
-                {
-                    DeathrattleTask = new CustomTask((g, c, s, t, stack) =>
-                    {
-                        int deadBoars = FriendlyDeadMinions(g, c, f => f.Definition.ReadDefinition().Id == "SW_075").Count;
-                        if (deadBoars >= 10) new WeaponTask("SW_075t").Process(g, c, s, null);
-                    })
-                };
+                card.Power = SwordAfterBoarDeaths(10);
             });
             Reg(register, 64772, "SW_075t", card =>
             {

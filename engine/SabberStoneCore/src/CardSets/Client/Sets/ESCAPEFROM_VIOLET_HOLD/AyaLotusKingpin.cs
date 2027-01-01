@@ -23,15 +23,18 @@ namespace SabberStoneCore.CardSets.Client.Sets
         {
             Mark(card);
             card.Entourage = new[] { "JAIL_504t", "JAIL_504t2", "JAIL_504t3", "JAIL_504t3p" };
-            card.Power = new Power { PowerTask = new DecisionBattlecryTask("client/JAIL_504/v1",
+            card.Power = CounterfeitCoins("client/JAIL_504/v1", 3);
+        }
+
+        internal static Power CounterfeitCoins(string recipe, int count) =>
+            new Power { PowerTask = new DecisionBattlecryTask(recipe,
                 new DiscoverThenContinueTask("JAIL_504t", "JAIL_504t2", "JAIL_504t3"),
                 new CustomTask((g,c,s,t,stack) => {
                     var chosen = stack.Playables.Last().Card;
                     c[PayloadRules.CoinReplacement] = chosen.AssetId;
                     foreach (var held in c.HandZone.ToArray()) PayloadRules.ReplaceCoin(held);
-                    for (int i = 0; i < 3; i++) Generic.DrawCard(c, chosen);
+                    for (int i = 0; i < count; i++) Generic.DrawCard(c, chosen);
                 })) };
-        }
 
         internal static Controller FirstPlayer(Game game, Controller ordinary)
         {

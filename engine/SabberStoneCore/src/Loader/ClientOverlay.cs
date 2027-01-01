@@ -33,7 +33,8 @@ namespace SabberStoneCore.Loader
 			public int OriginalDbfId;
 		}
 
-		internal static readonly Document Data = CardFacts.Embedded.Overlay;
+		// Not a static field: Unity's Mono runs a type initializer early, before CardFacts.Embedded has loaded.
+		internal static Document Data => CardFacts.Embedded.Overlay;
 
 		// The private XML, for the equality proof.
 		internal static Document Read(Stream stream)

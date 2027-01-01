@@ -1,0 +1,6 @@
+{"schemaVersion": 1, "patch": "35.2.2", "source": "HearthstoneJSON https://api.hearthstonejson.com/v1/241135/enUS/cards.json", "cards": [
+{"id":"CATA_479","dbf":123139,"refs":[[194,1]],"tags":[[2,123141],[3,123142],[48,4],[183,1980],[199,5],[201,3],[202,5],[203,4],[321,1],[1544,1],[1635,5],[4239,1]],"name":"Flight Maneuvers","text":"[x]<b>Shatter</b>. Summon\ntwo 4/2 Drakes. Give\nyour minions +1 Attack\nand <b>Divine Shield</b>."},
+{"id":"CATA_479e","dbf":127188,"tags":[[183,1980],[199,5],[202,6],[321,0]],"name":"Courageous","text":"+1 Attack and <b>Divine Shield</b>."},
+{"id":"CATA_479t2","dbf":123142,"refs":[[194,1]],"tags":[[48,4],[183,1980],[199,5],[202,5],[321,0],[401,1],[1635,5],[4240,1]],"name":"Flight Maneuvers","text":"<b>Shattered</b>. Give your minions +1 Attack and <b>Divine Shield</b>."},
+{"id":"END_033","dbf":121196,"refs":[[1211,1]],"tags":[[45,8],[47,5],[48,7],[183,1957],[199,12],[200,24],[202,4],[203,1],[321,1],[1211,1],[1824,1]],"name":"Prescient Slitherdrake","text":"[x]<b>Elusive</b>\nCosts (3) less if you're\n holding another Dragon."}
+]}

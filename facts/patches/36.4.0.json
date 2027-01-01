@@ -1,0 +1,3 @@
+{"schemaVersion": 1, "patch": "36.4.0", "source": "HearthstoneJSON https://api.hearthstonejson.com/v1/250339/enUS/cards.json", "cards": [
+{"id":"JAIL_912","dbf":124079,"refs":[[4354,1]],"tags":[[45,6],[47,6],[48,7],[183,1988],[190,1],[199,6],[202,4],[203,3],[217,1],[321,1],[1743,1],[2589,1],[4354,1],[4533,1],[4547,1]],"name":"Soothsayer","text":"[x]<b>Prepare</b>, <b>Taunt</b>\n<b>Deathrattle:</b> Restore #6 Health\nto your hero. Summon a\n random 6-Cost minion."}
+]}

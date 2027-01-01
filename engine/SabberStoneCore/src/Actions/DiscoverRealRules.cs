@@ -65,6 +65,9 @@ namespace SabberStoneCore.Actions
             Completed(choice.Controller, choice.Controller.Game.IdEntityDic[selected]);
         }
 
+        internal static int KeptCompletionCount(int offered) =>
+            Loader.DatedRules.SingleKeepAllCompletion ? Math.Min(1, offered) : offered;
+
         internal static void CompletedAll(Controller c, IEntity source, Card[] selected)
         {
             c.Game.Facts.DiscoverAll(c.Id, selected);

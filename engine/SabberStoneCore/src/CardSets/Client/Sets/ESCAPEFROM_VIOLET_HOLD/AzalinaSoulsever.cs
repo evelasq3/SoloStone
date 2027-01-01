@@ -19,6 +19,8 @@ namespace SabberStoneCore.CardSets.Client.Sets
                     Generic.Draw(c);
             }) };
         }
+        internal static bool SetsStartingHealth { get; set; } = true;
+
         internal static void PrepareDecks(Game game)
         {
             Wild.WildModernIconsCards.PrepareDecks(game);
@@ -29,7 +31,7 @@ namespace SabberStoneCore.CardSets.Client.Sets
             {
                 var owner=players[side]; var source=decks[side].FirstOrDefault(e=>e.Card.Id=="JAIL_430");
                 if(source==null) continue;
-                owner.Hero.BaseHealth=40;
+                if (SetsStartingHealth) owner.Hero.BaseHealth = 40;
                 var candidates=decks[1-side].ToList();
                 int count=Math.Min(20,candidates.Count);
                 for(int i=0;i<count;i++)

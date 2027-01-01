@@ -1141,6 +1141,7 @@ namespace SabberStoneCore.Model
 
         public DormantDefinition Dormant { get; set; }
         internal void AddTargetingPredicate(TargetingPredicate predicate) => TargetingPredicate += predicate;
+        internal void ClearTargetingPredicate() => TargetingPredicate = null;
         internal void UseGeneratedTargeting()
         {
             TargetingPredicate = null;
@@ -1191,6 +1192,13 @@ namespace SabberStoneCore.Model
 				.Concat(new[] { new HistoryDisplayRecipe(displayTag, value) }).ToArray();
 			ConsumesHistory = true;
 		}
+
+        internal void ReplaceHistoryDisplay(GameTag tag, Func<IPlayable, int> value)
+        {
+            if (_historyDisplays == null) return;
+            ValidateHistoryDisplay(tag, value);
+            _historyDisplays = _historyDisplays.Select(d => d.Tag == tag ? new HistoryDisplayRecipe(tag, value) : d).ToArray();
+        }
 
 		private static void ValidateHistoryDisplay(GameTag tag, Func<IPlayable, int> value)
 		{

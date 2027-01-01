@@ -440,7 +440,7 @@ namespace SabberStoneCore.Actions
             switch (quote.Kind)
             {
                 case CostPaymentKind.Mana: return payer.RemainingMana >= quote.Amount;
-                case CostPaymentKind.Health: return HealingRules.ReplacesHealthLoss(payer) || payer.Hero.Health > quote.Amount;
+                case CostPaymentKind.Health: return (Loader.DatedRules.HealthLossReplacementAllowsPayingHealthCost && HealingRules.ReplacesHealthLoss(payer)) || payer.Hero.Health > quote.Amount;
                 case OpponentHealth: return quote.Amount <= 10;
                 case CostPaymentKind.Armor: return payer.Hero.Armor >= quote.Amount;
                 case CostPaymentKind.Corpses: return payer.Game.EnableCorpses && CorpseRules.Available(payer) >= quote.Amount;

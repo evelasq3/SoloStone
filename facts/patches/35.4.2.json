@@ -1,0 +1,13 @@
+{"schemaVersion": 1, "patch": "35.4.2", "source": "HearthstoneJSON https://api.hearthstonejson.com/v1/242566/enUS/cards.json", "cards": [
+{"id":"CATA_138","dbf":122988,"tags":[[48,3],[183,1980],[199,2],[202,5],[203,1],[321,1],[1635,4]],"name":"Forest's Gift","text":"Give a friendly minion +1/+1 for each minion you control."},
+{"id":"CATA_EVENT_110t4","dbf":123341,"tags":[[48,6],[114,1],[183,1941],[199,12],[202,5],[321,0],[4761,1]],"name":"Bronze Aspect Essence","text":"[x]Refresh 8 Mana Crystals.\nCast every adjoining\nAspect Essence."},
+{"id":"CATA_EVENT_110t7","dbf":123349,"tags":[[48,6],[114,1],[183,1941],[199,12],[202,5],[321,0],[4761,1]],"name":"Storm Aspect Essence","text":"[x]Deal $4 damage to\nall enemy minions.\nCast every adjoining\nAspect Essence."},
+{"id":"EDR_456","dbf":114218,"refs":[[3627,1]],"tags":[[45,1],[47,1],[48,1],[183,1946],[199,10],[200,15],[202,4],[203,3],[218,1],[321,1],[415,1],[4050,1]],"name":"Darkrider","text":"<b>Battlecry:</b> If you're holding\na Dragon, <b>Discover</b> a Dragon\nwith a <b>Dark Gift</b>."},
+{"id":"MEND_303","dbf":123491,"refs":[[190,1]],"tags":[[45,3],[47,2],[48,2],[183,1980],[190,1],[199,3],[200,20],[202,4],[203,3],[218,1],[321,1],[1824,1],[2589,1]],"name":"Migrating Elekk","text":"[x]<b>Taunt. Battlecry:</b> Replace your\nfuture Animal Companions\nwith random Beasts that\ncost (1) more."},
+{"id":"MEND_502","dbf":123504,"tags":[[2,5],[48,5],[183,1980],[199,4],[202,5],[203,3],[321,1],[1635,1],[1824,1],[4285,1]],"name":"Crystallized Leyline","text":"[x]Summon a random\n{0}-Cost minion."},
+{"id":"MEND_503","dbf":123507,"tags":[[45,5],[47,3],[48,4],[183,1980],[199,4],[202,4],[203,3],[218,1],[321,1],[1824,1]],"name":"Surge Needle","text":"[x]<b>Battlecry:</b> Your Leylines\ntrigger an additional\ntime this game."},
+{"id":"MEND_505","dbf":123514,"tags":[[48,6],[114,1],[183,1980],[199,4],[202,5],[203,5],[321,1],[1635,1],[1824,1],[2589,1]],"name":"The Arcanomicon","text":"Get all 3 Leylines.\nChoose an upgrade\nfor your Leylines."},
+{"id":"TIME_443","dbf":120990,"tags":[[48,4],[183,1957],[199,14],[202,5],[203,3],[321,1]],"name":"Hounds of Fury","text":"[x]Summon two 3/2\nDemons. If your deck has\nno minions, they attack\nthe lowest Health enemy."},
+{"id":"TIME_443t","dbf":121021,"tags":[[45,2],[47,3],[48,3],[183,1957],[199,14],[200,15],[202,4],[321,0]],"name":"Sargeran Felhound","text":""},
+{"id":"TIME_443t2","dbf":122715,"tags":[[45,2],[47,3],[48,3],[183,1957],[199,14],[200,15],[202,4],[321,0]],"name":"Sargeran Felhound","text":""}
+]}

@@ -95,9 +95,10 @@ namespace SabberStoneCore.CardSets.Standard
 			if (offers.Length == 3 && offers.All(card => card.Card.IsRace(Race.BEAST)))
 			{
 				DiscoverRealRules.CompletedAll(c, source, offers.Select(card => card.Card).ToArray());
+				int completions = DiscoverRealRules.KeptCompletionCount(offers.Length);
 				foreach (var card in offers)
 				{
-					DiscoverRealRules.Completed(c, card);
+					if (completions-- > 0) DiscoverRealRules.Completed(c, card);
 					if (card.Zone == c.DeckZone) Generic.Draw(c, card);
 				}
 				return Array.Empty<Card>();

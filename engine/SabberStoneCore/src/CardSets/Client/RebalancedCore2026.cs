@@ -34,6 +34,11 @@ namespace SabberStoneCore.CardSets.Client
                 if (!cards[originalId].Implemented) throw new InvalidOperationException("Unimplemented base power: " + originalId);
                 card.UseBehaviourFrom(cards[originalId]);
                 configure(card);
+                if (Loader.CardVersions.Date < Loader.CardVersions.MainFile &&
+                    Loader.CardVersions.Of(card.Id) == null &&
+                    Loader.CardVersions.At(originalId, Loader.CardVersions.Date)?.IsRegistered == false)
+                    card.UseBehaviourFrom(cards[originalId]);
+                Loader.CardVersions.ApplyTo(card);
                 Originals.Add(dbfId, originalId);
                 CurrentIds.Add(originalId, card.Id);
             }

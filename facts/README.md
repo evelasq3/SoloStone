@@ -43,6 +43,11 @@ The file is generated from the client's card definitions by private tooling that
 
 `cards` and `overlay.cards` keep their source order: it sets the order of the card list, and so of random pools and the first card per `dbf`. Overlay rows get the overlay rules in `CardLoader.Build`.
 
+## Earlier and later patches
+
+`facts/patches/<patch>.json` holds the rows a patch changed, in the same row shape, each a whole replacement. The files up to the main
+file's patch are read only for a past date; later ones are part of today's game. See [CARD-VERSIONS.md](../docs/CARD-VERSIONS.md).
+
 ## Drift file
 
 `facts/drift/<meta>.json` (a subfolder, so nothing that lists `facts/<meta>*.json`, such as the locale loaders, the plugin's embedded locale files and the launcher staging, ever sees it). It holds ids, classes and field keys only: no card text and no export values.

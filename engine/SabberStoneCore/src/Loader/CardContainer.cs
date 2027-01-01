@@ -42,6 +42,12 @@ namespace SabberStoneCore.Loader
 			// Set cards (without behaviours)
 			Cards = (from c in cards select new { Key = c.Id, Value = c }).ToDictionary(x => x.Key, x => x.Value);
 
+			// Some registered scripts set current printed values during configuration.
+            var printed = CardVersions.Date < CardVersions.MainFile
+                ? CardFacts.Embedded.Cards.Concat(CardFacts.Embedded.Overlay.Cards.Where(d => !d.ScopedSnapshot).Select(d => d.Entity))
+                    .Where(e => e.FromPatch).Select(e => Cards[e.Id])
+                    .Select(c => (Card: c, c.Text, c.Cost, c.ATK, c.Health, c.HasOverload, c.Overload)).ToArray()
+                : null;
 			// Add Powers
 			foreach (Card c in Cards.Values)
 			{
@@ -72,9 +78,23 @@ namespace SabberStoneCore.Loader
                     cardDef.Configure?.Invoke(c);
 				}
 			}
+			// Before the passes that build on a card's behaviour, so that a reprint shares the version of the date.
+			CardVersions.Apply(Cards, CardVersions.Date);
 			CardSets.Client.Reprints.Apply(Cards);
             CardSets.Client.RebalancedCore2026.Apply(Cards);
             CardSets.LegacyPoweredUpCards.Apply(Cards);
+            if (printed != null)
+            {
+                foreach (var row in printed)
+                {
+                    row.Card.Text = row.Text;
+                    if (row.Card.Cost != row.Cost) row.Card.SetPrintedCost(row.Cost);
+                    row.Card.HasOverload &= row.HasOverload;
+                    row.Card.Overload = row.Overload;
+                    if (row.Card.ATK != row.ATK || row.Card.Health != row.Health)
+                        row.Card.SetPrintedStats(row.ATK, row.Health);
+                }
+            }
             ClassicMatchCatalog.Bind(Cards);
             CardIdentity.Build(Cards.Values, Cards);
 		}

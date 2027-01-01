@@ -16,18 +16,21 @@ namespace SabberStoneCore.CardSets.Client.Sets
         {
             card.Implemented = true; card.ExcludeFromLegacyRandomPools = true; card.ConsumesHistory = true;
             card.HistoryDisplay(GameTag.TAG_SCRIPT_DATA_NUM_1, Bucket);
-            card.Power = new Power { PowerTask = new CustomTask((g,c,s,t,stack) => {
+            card.Power = WithCount(2);
+        }
+
+        internal static Power WithCount(int count) =>
+            new Power { PowerTask = new CustomTask((g,c,s,t,stack) => {
                 var ctx = new EffectContext(g,c.Id,s.Id,stack:new TaskStack { Number=Bucket((IPlayable)s) });
-                for(int i=0;i<2;i++)
+                for(int i=0;i<count;i++)
                 {
                     if(c.BoardZone.IsFull) continue;
                     var chosen=ctx.PickRandomCard(B14H4VioletPools.Minion(),PoolCostBinding.StackNumber,DbfId);
                     if(chosen!=null)ctx.Summon(chosen.Id);
                 }
             }) };
-        }
         // Unpinned attack qualification and ceiling: forced/zero-damage combats count; cancelled proposals do not; no cap/fallback.
-        private static int Bucket(IPlayable s) => 2+s.Game.HistoryFacts.Query.AttacksFinished()
+        private static int Bucket(IPlayable s) => s.Card[GameTag.TAG_SCRIPT_DATA_NUM_1] + s.Game.HistoryFacts.Query.AttacksFinished()
             .Where(f=>f.ControllerId==s.Controller.Id && f.AttackerType==CardType.HERO && f.ReachedCombat)
             .Select(f=>f.AttackId).Distinct().Count();
     }

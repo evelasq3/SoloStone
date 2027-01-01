@@ -75,6 +75,8 @@ namespace SabberStoneCore.Model
             if (members.Select(m => m.DbfId).Distinct().Count() != members.Length ||
                 members.Select(m => m.CardId).Distinct(StringComparer.Ordinal).Count() != members.Length)
                 throw new InvalidDataException("Duplicate/conflicting manifest identity");
+            if (Loader.CardVersions.Date < Loader.CardVersions.MainFile)
+                members = members.Select(m => new OfflinePoolPolicy.Member(Cards.FromId(m.CardId), m.Scope, m.Set)).ToArray();
             Standard = Array.AsReadOnly(members.Where(m => m.Scope == "Standard").ToArray());
             Past = Array.AsReadOnly(members.Where(m => m.Scope == "Past").ToArray());
 

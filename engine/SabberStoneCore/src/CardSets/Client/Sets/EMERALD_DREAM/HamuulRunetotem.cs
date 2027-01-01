@@ -20,8 +20,10 @@ namespace SabberStoneCore.CardSets.Client.Sets
                 var c=s.Controller;
                 if(c.AppliedEnchantments?.Any(e=>e.Card.Id=="EDR_845e1")==true) return;
                 ImbueRules.Imbue(c,s);
-                var effect=Enchantment.GetInstance(c,s,c,Cards.FromId("EDR_845e1"),3);
-                effect[GameTag.TAG_SCRIPT_DATA_NUM_1]=3;
+                var favor = Cards.FromId("EDR_845e1");
+                int spells = favor[GameTag.TAG_SCRIPT_DATA_NUM_1];
+                var effect = Enchantment.GetInstance(c, s, c, favor, spells);
+                effect[GameTag.TAG_SCRIPT_DATA_NUM_1] = spells;
                 effect.Power.Trigger.Activate(effect);
             }, c=>c.DeckZone.Where(e=>e.Card.Type==CardType.SPELL).All(e=>e.Card[GameTag.SPELL_SCHOOL]==4));
         }
@@ -33,7 +35,7 @@ namespace SabberStoneCore.CardSets.Client.Sets
                 TriggerSource=TriggerSource.FRIENDLY,
                 SingleTask=new CustomTask((g,c,s,t,stack)=>{
                     if(--s[GameTag.TAG_SCRIPT_DATA_NUM_1]>0) return;
-                    s[GameTag.TAG_SCRIPT_DATA_NUM_1]=3;
+                    s[GameTag.TAG_SCRIPT_DATA_NUM_1] = s.Card[GameTag.TAG_SCRIPT_DATA_NUM_1];
                     ImbueRules.Imbue(c,s);
                 }) } };
         }

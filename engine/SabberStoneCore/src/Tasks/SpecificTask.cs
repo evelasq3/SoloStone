@@ -1016,7 +1016,7 @@ namespace SabberStoneCore.Tasks
 					if (count == 3 && minions.TrueForAll(e => e.Card.IsRace(Race.BEAST)))
 					{
 						DiscoverRealRules.CompletedAll(c, p, minions.Select(e => e.Card).ToArray());
-                        foreach (var selected in minions) DiscoverRealRules.Completed(c, selected);
+                        for (int i = 0; i < DiscoverRealRules.KeptCompletionCount(minions.Count); i++) DiscoverRealRules.Completed(c, minions[i]);
 						for (int i = count - 1; i >= 0; i--)
 						{
 							IPlayable playable = c.DeckZone.Remove(indices[i]);
@@ -1055,7 +1055,7 @@ namespace SabberStoneCore.Tasks
 				if (Array.TrueForAll(choices, e => e.Card.IsRace(Race.BEAST)))
 				{
 					DiscoverRealRules.CompletedAll(c, p, choices.Select(e => e.Card).ToArray());
-                    foreach (var selected in choices) DiscoverRealRules.Completed(c, selected);
+                    for (int i = 0; i < DiscoverRealRules.KeptCompletionCount(choices.Length); i++) DiscoverRealRules.Completed(c, choices[i]);
 					for (int i = choiceIndices.Length - 1; i >= 0; i--)
 					{
 						IPlayable playable = c.DeckZone.Remove(choiceIndices[i]);

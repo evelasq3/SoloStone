@@ -169,10 +169,10 @@ namespace SabberStoneCore.Model
             public IReadOnlyList<string> Races { get; }
             public IReadOnlyList<string> DependencyIds { get; }
             public IReadOnlyDictionary<int, int> Tags { get; }
-            internal Member(Card card, string scope = "Classic")
+            internal Member(Card card, string scope = "Classic", string set = null)
             {
                 CardId = card.Id; DbfId = card.AssetId; Scope = scope;
-                Set = scope == "Classic" ? "VANILLA" : card.Set.ToString();
+                Set = set ?? (scope == "Classic" ? "VANILLA" : card.Set.ToString());
                 Type = card.Type.ToString(); Cost = card.Cost; Attack = card.ATK; Health = card.Health;
                 Rarity = card.Rarity.ToString();
                 SpellSchool = scope == "Classic" ? "NONE" : SpellSchoolName(card[GameTag.SPELL_SCHOOL]);

@@ -23,7 +23,8 @@ namespace SabberStoneCore.CardSets.Client.Sets
                 DiscoverRealRules.CompletedAll(c, s, offers.Select(id => g.IdEntityDic[id].Card).ToArray());
                 // ChoicePick retires the prompt, but keep-all must not also record a single selection.
                 c.Choice.HistoryDiscoverId = 0;
-                foreach (int id in offers) DiscoverRealRules.Completed(c, g.IdEntityDic[id]);
+                for (int i = 0; i < DiscoverRealRules.KeptCompletionCount(offers.Length); i++)
+                    DiscoverRealRules.Completed(c, g.IdEntityDic[offers[i]]);
                 foreach (int id in offers) g.Facts.AdmitDefinition(g.IdEntityDic[id].Card);
                 Generic.ChoicePick(c, g, offers[0]);
                 foreach (int id in offers.Skip(1))

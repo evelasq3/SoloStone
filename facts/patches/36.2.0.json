@@ -1,0 +1,5 @@
+{"schemaVersion": 1, "patch": "36.2.0", "source": "HearthstoneJSON https://api.hearthstonejson.com/v1/248348/enUS/cards.json", "cards": [
+{"id":"JAIL_435","dbf":126136,"refs":[[4354,1]],"tags":[[45,12],[47,4],[48,7],[183,1988],[199,10],[200,20],[201,3],[202,4],[203,4],[218,1],[321,1],[1743,1],[2540,1],[4354,1],[4533,1],[4547,1],[4548,1]],"name":"Rampaging Hound","text":"[x]<b>Prepare</b>\n<b>Battlecry:</b> Force all enemy\nminions to attack this."},
+{"id":"JAIL_733","dbf":126663,"refs":[[190,1],[217,1]],"tags":[[45,4],[47,3],[48,3],[183,1988],[190,1],[199,14],[200,92],[202,4],[203,3],[217,1],[321,1],[1078,126662],[4533,1],[4931,1]],"name":"Vicious Voidscale","text":"<b>Taunt</b>\n<b>Deathrattle:</b> Get\na Void Soul."},
+{"id":"JAIL_EVENT_101","dbf":130086,"tags":[[48,3],[183,1941],[199,14],[202,5],[203,4],[321,1],[1078,132887],[1452,132887],[1635,6]],"name":"Soul Immolation","text":"[x]Your Hero Power becomes\n'Collapsing Star'.\nIf it already is, increase\nits damage by 1."}
+]}

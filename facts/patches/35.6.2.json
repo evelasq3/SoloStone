@@ -1,0 +1,8 @@
+{"schemaVersion": 1, "patch": "35.6.2", "source": "HearthstoneJSON https://api.hearthstonejson.com/v1/244584/enUS/cards.json", "cards": [
+{"id":"CATA_210","dbf":123126,"tags":[[2,2],[3,1],[32,1],[45,2],[48,1],[183,1980],[199,12],[202,4],[203,1],[217,1],[321,1]],"name":"Twilight Egg","text":"[x]<b>Deathrattle:</b> Summon a\n{0}/{1} Whelp. <i>(Gains +1/+1\n  at the start of your turns!)  </i>"},
+{"id":"CATA_560","dbf":122939,"tags":[[48,4],[183,1980],[199,3],[202,5],[203,4],[321,1],[2589,1]],"name":"Confront the Tol'vir","text":"[x]Replay each 1-Cost\ncard you've played\nthis game <i>(targeting\nenemies if possible.)</i>"},
+{"id":"MEND_502","dbf":123504,"tags":[[2,6],[48,5],[183,1980],[199,4],[202,5],[203,3],[321,1],[1635,1],[1824,1],[4285,1]],"name":"Crystallized Leyline","text":"[x]Summon a random\n{0}-Cost minion."},
+{"id":"TIME_446","dbf":120999,"tags":[[45,3],[48,6],[114,1],[183,1957],[199,14],[202,39],[203,5],[321,1],[415,1],[1342,1],[2589,1]],"name":"The Eternal Hold","text":"[x]<b>Discover</b> any Demon that\ncosts (5) or more. If your\ndeck has no minions,\nyour next one costs (1)."},
+{"id":"TLC_233","dbf":117652,"refs":[[190,1]],"tags":[[45,3],[47,2],[48,3],[183,1952],[199,2],[202,4],[203,3],[218,1],[321,1],[4533,1]],"name":"Hatchery Helper","text":"[x]<b>Battlecry:</b> Give your\nother minions with 2 or less\nAttack +1/+1 and <b>Taunt</b>."},
+{"id":"TLC_233e","dbf":117647,"tags":[[183,1952],[199,2],[202,6],[321,0],[330,1],[331,1]],"name":"Incubate","text":"+1/+1 and <b>Taunt</b>."}
+]}

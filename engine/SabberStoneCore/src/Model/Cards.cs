@@ -108,6 +108,7 @@ namespace SabberStoneCore.Model
 
 		static Cards()
 		{
+			Loader.CardVersions.CardsLoaded = true;
 			// Fetch all cards.
 			var cardLoader = new CardLoader();
 			Card[] cards = cardLoader.Load();

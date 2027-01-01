@@ -170,7 +170,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild.Nathria
             // REV_507 / REV_507e Dispose of Evidence: Hero +3 Attack this turn. Pick from 3 cards in hand to shuffle into deck.
             R(register, 78117, "REV_507", card => SetPower(card, new DecisionSpellTask("client/REV_507/v1",
                 new AddEnchantmentTask("REV_507e", EntityType.HERO),
-                new DiscoverThenContinueTask((g, c, s, k) => SampleOwnHand(g, c, s, 3), BindOwnHandOffer),
+                new DiscoverThenContinueTask((g, c, s, k) => SampleOwnHand(g, c, s, DatedRules.DisposeOfEvidenceLimit), BindOwnHandOffer),
                 new CustomTask((g, c, s, t, k) =>
                 {
                     var chosen = k.Playables?.LastOrDefault();
@@ -213,7 +213,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild.Nathria
 
             // REV_511 Bibliomite: Battlecry: Choose a card in your hand to shuffle into your deck.
             R(register, 78150, "REV_511", card => SetPower(card, new DecisionBattlecryTask("client/REV_511/v1",
-                new DiscoverThenContinueTask((g, c, s, k) => SampleOwnHand(g, c, s, 3), BindOwnHandOffer),
+                new DiscoverThenContinueTask((g, c, s, k) => SampleOwnHand(g, c, s, DatedRules.ChooseFromWholeHand ? c.HandZone.Count : 3), BindOwnHandOffer),
                 new CustomTask((g, c, s, t, k) =>
                 {
                     var chosen = k.Playables?.LastOrDefault();
