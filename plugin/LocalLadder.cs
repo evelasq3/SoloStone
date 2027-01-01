@@ -552,7 +552,7 @@ internal static class LocalLadder
             var own = chosen ? CasualOpponent.Entry(preference.DeckKey, ResolveCasualOpponent(preference.DeckKey, classic, wild)) : null;
             var casual = classic ? profile.ClassicCasualHistory : wild ? profile.WildCasualHistory : profile.CasualHistory;
             var decks = matchmaker.World.Catalogs.Decks;
-            var difficulty = NpcDifficulties.Find(profile.NpcDifficulty);
+            var difficulty = NpcDifficulties.Find(profile.CasualDifficulty);
             var request = new CasualRequest(profile.NpcProfileSeed, casual.Count,
                 classic ? profile.ClassicRankedHistory.Count : wild ? profile.WildRankedHistory.Count : profile.RankedMatchCount,
                 classic ? profile.ClassicCasualRating : wild ? profile.WildCasualRating : profile.CasualRating,

@@ -8,6 +8,14 @@ internal static class CasualOpponentUiChecks
             float x = (CasualPickerLayout.SettingsX(width, height) - width / 2f) / scale;
             check(x - 116 > -40 && x + 116 < 202, "Settings fits between Collection and the opponent tray");
         }
+        check(!CasualPickerLayout.OnDial(0, 0) && !CasualPickerLayout.OnDial(0, 90)
+            && CasualPickerLayout.OnDial(0, 125) && !CasualPickerLayout.OnDial(0, -125),
+            "the Play center and lower half are outside the control");
+        check(CasualPickerLayout.OnSlot(115, CasualPickerLayout.SlotY)
+            && !CasualPickerLayout.OnSlot(0, CasualPickerLayout.StrengthY),
+            "the full-width portrait is draggable, the strength caption is not");
+        check(CasualPickerLayout.SlotY - CasualPickerLayout.SlotHeight / 2 > CasualPickerLayout.StrengthY + 16
+            && CasualPickerLayout.StrengthY - 16 > 600, "strength caption clears both the deck and the hero arch");
         check(CasualPickerLayout.OnSlot(0, CasualPickerLayout.SlotY) && !CasualPickerLayout.OnSlot(0, 0)
             && !CasualPickerLayout.OnSlot(CasualPickerLayout.SlotWidth, CasualPickerLayout.SlotY),
             "only the visible deck slot accepts the drop");
@@ -21,6 +29,27 @@ internal static class CasualOpponentUiChecks
             float unit = CasualPickerLayout.Unit(view.Item1 * .55f, y, view.Item1, view.Item2);
             return unit > 0 && y + (CasualPickerLayout.SlotY + CasualPickerLayout.SlotHeight / 2) * unit < view.Item2;
         }), "opponent slot fits common and ultrawide picker bounds");
+
+        var levels = new[] { NpcDifficultyIds.Easy, NpcDifficultyIds.Medium, NpcDifficultyIds.Hard };
+        var dial = CasualArt.Dial();
+        int Alpha(int x, int y) => ((CasualArt.DialBase + y) * CasualArt.DialWidth + CasualArt.DialWidth / 2 + x) * 4 + 3;
+        check(dial.Length == CasualArt.DialWidth * CasualArt.DialHeight * 4
+            && dial[Alpha(125, -1)] == 0 && dial[Alpha(-125, -1)] == 0, "only the upper semicircle is painted");
+        for (int i = 0; i < levels.Length; i++)
+        {
+            int setting = CasualPickerLayout.Spoke(levels[i]);
+            check(CasualPickerLayout.Difficulty(setting) == levels[i] && CasualPickerLayout.Degrees(setting) == 150 - 60 * i,
+                "needle centers on the selected level");
+            foreach (int offset in new[] { -28, 0, 28 })
+            {
+                double angle = (150 - 60 * i + offset) * Math.PI / 180;
+                int px = (int)Math.Round(125 * Math.Cos(angle)), py = (int)Math.Round(125 * Math.Sin(angle));
+                check(CasualPickerLayout.OnDial(px, py) && CasualPickerLayout.Setting(px, py) == setting
+                    && dial[Alpha(px, py)] == 255, "the whole slice is visible and selects " + levels[i]);
+            }
+        }
+        check(CasualPickerLayout.Setting(124, -4) == CasualPickerLayout.Hard
+            && CasualPickerLayout.Setting(-124, -4) == CasualPickerLayout.Easy, "endpoint jitter snaps to Easy or Hard");
 
         var empty = CasualArt.Slot(false);
         var glowing = CasualArt.Slot(true);

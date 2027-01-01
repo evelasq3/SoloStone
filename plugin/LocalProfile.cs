@@ -387,6 +387,7 @@ public sealed class LocalProfileData
     public double? CasualRating;
     [XmlIgnore] public bool CasualRatingSpecified { get => CasualRating.HasValue; set { } }
     public string CasualOpponentDeckKey;
+    public string CasualDifficulty;
     // #608 cash in rank: the current ladder season per format (absent = 1; written only once above 1) and, per format,
     // the ranked match count the last cash-in reset the ladder after (0 = none), so ValidateLadderCore can restart the
     // receipt replay from a fresh ladder at that point. Season cash-ins keep their own receipt list.
@@ -850,6 +851,16 @@ public sealed partial class LocalProfile : IDisposable
     public GrindTier GrindTier => GrindTiers.Find(data.GrindTier);
     // The file this instance holds the lock on: what "the open save" means to the catalog (ProfileCatalog.IsOpenSave).
     internal string FilePath => path;
+
+    internal string CasualDifficulty => data.CasualDifficulty ?? NpcDifficulty;
+    internal PendingProfileWrite BeginCasualDifficulty(string difficulty)
+    {
+        if (!NpcDifficultyIds.IsSelectable(difficulty)) throw new ArgumentException("Invalid Casual difficulty.");
+        if (difficulty == data.CasualDifficulty) return null;
+        var next = Snapshot();
+        next.CasualDifficulty = difficulty;
+        return BeginProfileWrite(next);
+    }
 
     internal string CasualOpponentDeckKey => data.CasualOpponentDeckKey;
     internal PendingProfileWrite BeginCasualOpponentDeck(string key)
@@ -2754,6 +2765,7 @@ public sealed partial class LocalProfile : IDisposable
         return new LocalProfileData {
         SourceLedger = source,
         CasualOpponentDeckKey = source.CasualOpponentDeckKey,
+        CasualDifficulty = source.CasualDifficulty,
         Version = CurrentVersion, GrindTier = source.GrindTier, NpcDifficulty = source.NpcDifficulty,
         ArenaRun = source.ArenaRun?.Copy(),
         ClassicArenaRun = source.ClassicArenaRun?.Copy(),
@@ -3160,6 +3172,8 @@ public sealed partial class LocalProfile : IDisposable
     private static void ValidateV14(LocalProfileData profile, bool allCosmetics = false, double legendRating = 0, bool allDecks = false, bool skipPendingPackReplay = false)
     {
         GrindTiers.Find(profile?.GrindTier);
+        if (profile?.CasualDifficulty != null && !NpcDifficultyIds.IsSelectable(profile.CasualDifficulty))
+            throw new InvalidOperationException("Invalid Casual difficulty.");
         if (profile?.NpcDifficulty != null && !NpcDifficultyIds.IsSelectable(profile.NpcDifficulty))
             throw new InvalidOperationException("Invalid NPC difficulty.");
         ValidateV8(profile, allCosmetics, legendRating, allDecks, skipPendingPackReplay);

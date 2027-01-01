@@ -214,6 +214,35 @@ internal static class CasualPickerLayout
 {
     internal static float SettingsX(float width, float height) => width / 2f + 126 * height / 1080f;
     internal const float SlotY = 717, SlotWidth = 234, SlotHeight = 104, DragStart = 14;
+    internal const float StrengthY = 628;
+    internal const float DialInner = 111, DialOuter = 137;
+
+    internal static bool OnDial(float x, float y)
+    {
+        float radiusSquared = x * x + y * y;
+        return y >= -6 && radiusSquared >= (DialInner - 6) * (DialInner - 6)
+            && radiusSquared <= (DialOuter + 9) * (DialOuter + 9);
+    }
+
+    internal const int Easy = 101, Medium = 102, Hard = 103;
+    internal static int Setting(float x, float y)
+    {
+        if (y > 0 && y * y >= 3 * x * x) return Medium;
+        return x < 0 ? Easy : Hard;
+    }
+    internal static int Spoke(string difficulty) =>
+        difficulty == NpcDifficultyIds.Easy ? Easy : difficulty == NpcDifficultyIds.Medium ? Medium : Hard;
+    internal static string Difficulty(int setting) =>
+        setting == Easy ? NpcDifficultyIds.Easy : setting == Medium ? NpcDifficultyIds.Medium : NpcDifficultyIds.Hard;
+    internal static float Degrees(int setting) => 150 - 60 * (setting - Easy);
+
+    internal const float RingScale = .95f;
+    internal static DeckRect Dial(DeckRect play, float height)
+    {
+        float unit = RingScale * height / 1080f, r = (DialOuter + 10) * unit;
+        return new DeckRect(play.X + play.Width / 2 - r, play.Y + play.Height / 2 - 7 * unit, 2 * r, r + 7 * unit);
+    }
+
     internal static bool OnSlot(float x, float y) =>
         Math.Abs(x) <= SlotWidth / 2 && Math.Abs(y - SlotY) <= SlotHeight / 2;
 

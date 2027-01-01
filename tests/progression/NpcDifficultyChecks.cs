@@ -58,6 +58,29 @@ internal static class NpcDifficultyChecks
         }
         Check(!File.ReadAllText(slot).Contains("CasualOpponentDeckKey"), "cleared slot leaves no element");
 
+        string dial = Path.Combine(dir, "dial.xml");
+        File.Copy(old, dial);
+        Check(!File.ReadAllText(dial).Contains("CasualDifficulty"), "old saves need no dial field");
+        using (var profile = new LocalProfile(dial))
+        {
+            Check(profile.CasualDifficulty == "hard", "old saves start at their usual difficulty");
+            profile.SetNpcDifficulty("easy");
+            Check(profile.CasualDifficulty == "easy", "untouched dial still follows NPC difficulty");
+            Reject<ArgumentException>(() => profile.BeginCasualDifficulty("extreme"));
+            foreach (var difficulty in new[] { "easy", "hard", "medium" })
+            {
+                var write = profile.BeginCasualDifficulty(difficulty);
+                profile.FinishProfileWrite(write, write.Task.GetAwaiter().GetResult());
+                Check(profile.CasualDifficulty == difficulty && profile.BeginCasualDifficulty(difficulty) == null,
+                    "dial selection is idempotent");
+                Check(profile.NpcDifficulty == "easy", "Casual does not change NPC difficulty");
+            }
+            profile.SetNpcDifficulty("hard");
+        }
+        using (var profile = new LocalProfile(dial))
+            Check(profile.CasualDifficulty == "medium" && profile.NpcDifficulty == "hard",
+                "explicit Casual level survives NPC difficulty changes and restart");
+
         // A new save takes the Create save choice; without one, Medium.
         string fresh = Path.Combine(dir, "fresh.xml");
         using (var profile = new LocalProfile(fresh)) { profile.PersistNewProfile(new ProfileOptions()); }

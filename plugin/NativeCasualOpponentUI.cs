@@ -18,6 +18,15 @@ internal static class NativeCasualOpponentUI
     private static Collider[] playColliders;
     private static SpriteRenderer slot;
     private static Sprite emptySprite, glowSprite;
+    private static GameObject ring;
+    private static SpriteRenderer dial, needle;
+    private static Sprite dialSprite, needleSprite;
+    private static Component strengthLabel;
+    private static string previousStrengthLabel;
+    private static int held = -1;
+    private static float dialScale;
+    private static bool playVisible;
+    private static Action afterSave;
     private static int lastInteractionFrame = -1;
     private static readonly OpponentDeckSlot choice = new OpponentDeckSlot();
     private static CollectionDeckBoxVisual sizeSource;
@@ -40,9 +49,19 @@ internal static class NativeCasualOpponentUI
 
     internal static bool Saving => saving != null;
 
+    internal static void ChangeDifficulty(string difficulty, Action refresh = null)
+    {
+        if (Saving) return;
+        saving = owner.BeginCasualDifficulty(difficulty);
+        if (Saving) afterSave = refresh;
+        else refresh?.Invoke();
+    }
+
     private static void FinishSave()
     {
         var write = saving;
+        var refresh = afterSave;
+        afterSave = null;
         saving = null;
         try { write.Owner.FinishProfileWrite(write, write.Task.GetAwaiter().GetResult()); }
         catch (Exception error)
@@ -52,6 +71,7 @@ internal static class NativeCasualOpponentUI
             NativeOpponentFilterUI.Close();
             NativeProfileSelector.ShowError(error.Message);
         }
+        if (write.Owner == LocalLadder.Profile && NativeOpponentFilterUI.IsOpen) refresh?.Invoke();
     }
 
     private static Vector3 middle;
@@ -60,7 +80,7 @@ internal static class NativeCasualOpponentUI
 
     internal static void Initialize(ManualLogSource logger) => log = logger;
     internal static UIBButton Settings => settings != null && settings.gameObject.activeInHierarchy ? settings : null;
-    internal static bool ConsumesPlay => Saving || movingSlot || movingDeck != null || lastInteractionFrame == Time.frameCount
+    internal static bool ConsumesPlay => Saving || held >= 0 || movingSlot || movingDeck != null || lastInteractionFrame == Time.frameCount
         || NativeOpponentFilterUI.IsOpen;
     internal static bool CanEdit => Settings != null && owner == LocalLadder.Profile && NativeUIProjection.CasualPlayMode
         && NativeUIProbe.PickerCanStart && !ConsumesPlay && !NativeMatchmaking.Visible && !tray.IsModeSwitchShowing;
@@ -261,7 +281,7 @@ internal static class NativeCasualOpponentUI
 
     private static bool PlaceAnchor(UIBButton back, Component play)
     {
-        bool playVisible = play.gameObject.activeInHierarchy;
+        playVisible = play.gameObject.activeInHierarchy;
         camera = NativeUiTree.CameraOf(playVisible ? play.gameObject : back.gameObject);
         if (camera == null) return false;
         var playPoint = camera.WorldToScreenPoint(play.transform.position);
@@ -300,6 +320,12 @@ internal static class NativeCasualOpponentUI
         EnsureSprites();
         root = new GameObject("SoloStoneCasualOpponent") { layer = back.gameObject.layer };
         root.transform.SetParent(back.transform.parent, false);
+        ring = new GameObject("Difficulty") { layer = root.layer };
+        ring.transform.SetParent(root.transform, false);
+        dial = AddSprite("Dial", dialSprite, 1000, Vector3.zero);
+        needle = AddSprite("Needle", needleSprite, 1002, Vector3.zero);
+        dial.transform.SetParent(ring.transform, false);
+        needle.transform.SetParent(ring.transform, false);
         slot = AddSprite("DeckSlot", emptySprite, -20, new Vector3(0, CasualPickerLayout.SlotY, 0));
         settings = UnityEngine.Object.Instantiate(tray.m_collectionButton, tray.m_collectionButton.transform.parent);
         settings.name = "SoloStoneCasualOpponentSettings";
@@ -312,6 +338,9 @@ internal static class NativeCasualOpponentUI
     private static void EnsureSprites()
     {
         if (emptySprite != null) return;
+        Vector2 pivot = new Vector2(.5f, (float)CasualArt.DialBase / CasualArt.DialHeight);
+        dialSprite = Bake("Strength Dial", CasualArt.DialWidth, CasualArt.DialHeight, CasualArt.Dial(), pivot);
+        needleSprite = Bake("Strength Needle", CasualArt.NeedleWidth, CasualArt.NeedleHeight, CasualArt.Needle(), new Vector2(.5f, .5f));
         emptySprite = Bake("Deck Slot", (int)CasualPickerLayout.SlotWidth, (int)CasualPickerLayout.SlotHeight, CasualArt.Slot(false), new Vector2(.5f, .5f));
         glowSprite = Bake("Deck Slot Highlight", (int)CasualPickerLayout.SlotWidth, (int)CasualPickerLayout.SlotHeight, CasualArt.Slot(true), new Vector2(.5f, .5f));
     }
@@ -339,6 +368,16 @@ internal static class NativeCasualOpponentUI
         float size = (camera.ScreenToWorldPoint(middle + new Vector3(100, 0, 0)) - world).magnitude / 100 * unit;
         root.transform.position = world; root.transform.rotation = camera.transform.rotation;
         root.transform.localScale = Vector3.one * (size / root.transform.parent.lossyScale.x);
+        // Play sits behind the lower wooden rail. Project the dial in front of both
+        // on the same sight line and measure its scale at that depth.
+        var front = middle;
+        front.z = Mathf.Lerp(camera.nearClipPlane, middle.z, .6f);
+        Vector3 center = camera.ScreenToWorldPoint(front);
+        dialScale = Mathf.Clamp((middle.y / unit - 2) / (CasualArt.NeedleRadius + CasualArt.NeedleHeight / 2),
+            .75f, CasualPickerLayout.RingScale);
+        float pixel = (camera.ScreenToWorldPoint(front + new Vector3(100, 0, 0)) - center).magnitude / 100;
+        ring.transform.position = center;
+        ring.transform.localScale = Vector3.one * (pixel * unit * dialScale / root.transform.lossyScale.x);
         var rail = tray.m_collectionButton.transform;
         Vector3 point = camera.WorldToScreenPoint(rail.position);
         point.x = CasualPickerLayout.SettingsX(Screen.width, Screen.height);
@@ -355,6 +394,13 @@ internal static class NativeCasualOpponentUI
 
     private static void Display()
     {
+        int strength = held >= 0 ? held : CasualPickerLayout.Spoke(owner.CasualDifficulty);
+        dial.enabled = needle.enabled = playVisible;
+        float degrees = CasualPickerLayout.Degrees(strength);
+        float angle = degrees * (float)(Math.PI / 180);
+        float radius = CasualArt.NeedleRadius;
+        needle.transform.localPosition = new Vector3((float)Math.Cos(angle) * radius, (float)Math.Sin(angle) * radius, 0);
+        needle.transform.localRotation = Quaternion.AngleAxis(degrees - 90, Vector3.forward);
         string setting = Word("picker.opponent-settings", "Opponent Settings");
         if (cachedSetting != setting)
         {
@@ -381,6 +427,10 @@ internal static class NativeCasualOpponentUI
         var name = NativeDeckRecord.NameOf(tray);
         if (name != null)
         {
+            if (playVisible) Label(ref strengthLabel, ref previousStrengthLabel, name,
+                SaveMenuText.Level(CasualPickerLayout.Difficulty(strength)), CasualPickerLayout.StrengthY, .82f);
+            if (strengthLabel != null && strengthLabel.gameObject.activeSelf != playVisible)
+                strengthLabel.gameObject.SetActive(playVisible);
             if (empty) Label(ref slotLabel, ref previousSlotLabel, name,
                 chosenName ?? Word("picker.opponent-slot-help", "Drag a deck here"), CasualPickerLayout.SlotY, .73f);
             if (movingSlot && movingDeck == null)
@@ -422,7 +472,20 @@ internal static class NativeCasualOpponentUI
         if (down && !wasDown)
         {
             pressed = at;
-            pressedSlot = onSlot && HasDeck;
+            if (playVisible && CasualPickerLayout.OnDial(at.x / dialScale, at.y / dialScale))
+                held = CasualPickerLayout.Setting(at.x, at.y);
+            else pressedSlot = onSlot && HasDeck;
+        }
+        else if (held >= 0)
+        {
+            held = CasualPickerLayout.Setting(at.x, at.y);
+            if (!down)
+            {
+                int value = held;
+                held = -1;
+                lastInteractionFrame = Time.frameCount;
+                ChangeDifficulty(CasualPickerLayout.Difficulty(value));
+            }
         }
         else if (movingSlot && movingDeck == null)
         {
@@ -580,7 +643,7 @@ internal static class NativeCasualOpponentUI
             shownDeck = movingDeck; Dock(shownDeck);
         }
         else if (movingDeck != null) UnityEngine.Object.Destroy(movingDeck);
-        movingDeck = null; movingSource = null; movingSlot = false; pressedSlot = false;
+        movingDeck = null; movingSource = null; movingSlot = false; pressedSlot = false; held = -1;
         wasDown = InputCollection.GetMouseButton(0);
     }
 
@@ -592,6 +655,7 @@ internal static class NativeCasualOpponentUI
         if (settings != null) UnityEngine.Object.Destroy(settings.gameObject);
         validatedLedger = null; sizeSource = null; tray = null; root = null; settings = null; owner = null;
         slotLabel = null; playAnchor = null; playColliders = null; formatKnown = false;
+        ring = null; strengthLabel = null;
     }
 
     private static string DropRefusal => Word("picker.opponent-invalid-deck", "Choose a saved deck with a full card list for this format.");

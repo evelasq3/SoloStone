@@ -3,11 +3,48 @@ using System;
 // Rows run bottom-up for the runtime texture upload.
 internal static class CasualArt
 {
+    internal const int DialWidth = 320, DialHeight = 164, DialBase = 4;
+    internal const int NeedleWidth = 24, NeedleHeight = 40;
+    internal const float NeedleRadius = 124;
+    internal static byte[] Dial() => Draw(DialWidth, DialHeight, (x, row) =>
+    {
+        float y = row - DialBase;
+        float radius = (float)Math.Sqrt(x * x + y * y);
+        float edge = 6 + Math.Min(radius - CasualPickerLayout.DialInner, CasualPickerLayout.DialOuter - radius);
+        if (edge <= 0 || y < 0) return 0;
+        if (edge < 6) return Brass(edge, radius > NeedleRadius);
+        if (y < 4) return Brass(y + 1, false);
+        float light = Math.Min(1, .58f + (edge - 6) * .06f);
+        int spoke = CasualPickerLayout.Setting(x, y) - CasualPickerLayout.Easy;
+        float offset = (float)(Math.Atan2(y, -x) - Math.PI * (1 + 2 * spoke) / 6);
+        float along = offset * radius;
+        float seam = (.5235988f - Math.Abs(offset)) * radius;
+        if (seam < 3) return Brass(1 + seam, offset < 0);
+        for (int i = 0; i <= spoke; ++i)
+        {
+            float dx = along - (2 * i - spoke) * 8, dy = radius - NeedleRadius;
+            float distance = (float)Math.Sqrt(dx * dx + dy * dy);
+            if (distance < 6) return Brass(6 - distance, dy > 0);
+        }
+        if (Math.Abs(along) < 2) return Gold(3);
+        light *= .83f + .16f * (float)Math.Cos(offset * 2.5);
+        return Rgba((40 + 34 * spoke) * light, (86 - 17 * spoke) * light, (92 - 32 * spoke) * light, 255);
+    });
+
     private static uint Brass(float edge, bool lit)
     {
         float shine = edge < 1 ? 0 : edge < 3 ? (lit ? 1 : .67f) : edge < 5 ? .48f : .12f;
         return Rgba(57 + 198 * shine, 30 + 185 * shine, 14 + 125 * shine, 255 * Math.Min(1, edge));
     }
+
+    internal static byte[] Needle() => Draw(NeedleWidth, NeedleHeight, (x, y) =>
+    {
+        float edge = Math.Min(Math.Min(y, NeedleHeight - y), Math.Min(11, 1 + (NeedleHeight - y) * .44f) - Math.Abs(x));
+        if (edge <= 0) return 0;
+        float gem = Math.Abs(x) + Math.Abs(y - 12) * .81f;
+        if (gem < 7) return gem > 5 ? Rgba(72, 32, 12, 255) : x < 0 ? Rgba(255, 254, 210, 255) : Rgba(255, 172, 36, 255);
+        return Brass(Math.Min(4, edge), x < 0);
+    });
 
     internal static byte[] Slot(bool glow) => Draw((int)CasualPickerLayout.SlotWidth, (int)CasualPickerLayout.SlotHeight, (x, row) =>
     {
@@ -36,6 +73,12 @@ internal static class CasualArt
                 rgba[offset + 3] = (byte)(pixel >> 24);
             }
         return rgba;
+    }
+
+    private static uint Gold(float edge)
+    {
+        float shine = Math.Min(1, edge / 4);
+        return Rgba(109 + 105 * shine, 65 + 89 * shine, 22 + 49 * shine, 255 * Math.Min(1, edge));
     }
 
     private static uint Rgba(float r, float g, float b, float a) =>

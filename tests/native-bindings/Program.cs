@@ -144,6 +144,11 @@ if (!IlCalls.Calls(plugin.GetMethodBody(casualDrag.RelativeVirtualAddress).GetIL
     throw new Exception("Casual deck dragging must release the native deck's mouse-down ownership.");
 Console.WriteLine("PASS Casual picker drag bindings and validated match-start path");
 
+var casualEncounter = Calls(plugin, pluginMetadata, Method(pluginMetadata, "LocalLadder", "TryCasualEncounter")).ToList();
+if (!casualEncounter.Contains(("LocalProfile", "get_CasualDifficulty"))
+    || casualEncounter.Contains(("LocalProfile", "get_NpcDifficulty")))
+    throw new Exception("Casual matchmaking must honor the separate dial selection.");
+
 var pickerCollection = MethodSignature(gameMetadata, "DeckPickerTrayDisplay", "NavigateToCollectionManager",
     Array.Empty<string>(), "Void", signatures);
 var pickerCollectionCalls = Calls(game, gameMetadata, pickerCollection).ToList();

@@ -148,6 +148,12 @@ internal sealed class NativeOpponentFilterUI : ButtonListMenu
         if (profile == null) { Close(); return; }
         Page(Word("settings", "Opponent Settings"), () =>
         {
+            Row("difficulty", SaveMenuText.Level(profile.CasualDifficulty), () =>
+            {
+                int spoke = CasualPickerLayout.Spoke(profile.CasualDifficulty);
+                int next = spoke == CasualPickerLayout.Hard ? CasualPickerLayout.Easy : spoke + 1;
+                NativeCasualOpponentUI.ChangeDifficulty(CasualPickerLayout.Difficulty(next), Main);
+            });
             Row("filter", Word("catalog-filter", "Filter opponent decks"), Criteria);
             if (openedFromOptions && NativeCasualOpponentUI.HasSelectedDeck)
                 Row("use-selected-deck", Word("use-selected", "Use selected deck as opponent"), () =>
