@@ -634,7 +634,7 @@ internal static partial class ClientBridge
         ready = true;
         LocalLadder.Ready();
 #if ENGINE_SOURCE
-        if (LocalLadder.Profile?.NpcDifficulty == NpcDifficultyIds.Neural) NetworkCatalog.Warm();
+        NpcWorldBoot.WarmNeuralModels();
 #endif
     }
 
@@ -912,7 +912,7 @@ internal static partial class ClientBridge
     private static void QueueStagedMatch(bool nativeMatchmaking)
     {
 #if ENGINE_SOURCE
-        if (match.NeuralOpponent || match.DebugScenario != null && match.ActiveEncounter?.MissionId > 0)
+        if (match.NeedsNeuralOpening || match.DebugScenario != null && match.ActiveEncounter?.MissionId > 0)
             match.PrepareStart();
 #endif
         var manager = GameMgr.Get();

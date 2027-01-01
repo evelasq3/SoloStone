@@ -45,11 +45,58 @@ internal static partial class Program
         };
     }
 
+    private static void NeuralSpectatorSeats(LocalDeck lower, LocalDeck upper, NpcEncounter source, SkillCatalog skills)
+    {
+        const BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Instance;
+        var bottom = NpcAiPolicy.Casual(NpcAiPolicy.VioletHold, NpcAiPolicy.Neural, 70);
+        var top = NpcAiPolicy.Casual(NpcAiPolicy.VioletHold, NpcAiPolicy.Neural, 95);
+        NpcEncounter Seat(LocalDeck deck, NpcAiRequest ai) => CasualOpponent.Shape(source, ai,
+            CasualOpponent.Entry("shared", deck), CasualOpponent.ChosenReason, skills);
+        var lowerSeat = Seat(lower, bottom);
+        var upperSeat = Seat(upper, top);
+        foreach (int first in new[] { 1, 2 })
+        {
+            var capture = new Capture();
+            var match = new NativeMatch(capture.Send, lower, upper, 9273, lowerSeat, bottom, upperSeat, top) {
+                MatchId = "watch-neural-" + first, StartingPlayer = first, SynchronousNpc = true, NpcClock = () => 0
+            };
+            try
+            {
+                match.Start();
+                match.TickNpc();
+                match.TickNpc();
+                var actor = match.Game.CurrentPlayer;
+                var expected = first == 1 ? bottom : top;
+                Check(actor.PlayerId == first && match.NpcAi == expected, "spectator selected the other seat's dial");
+                SabberStoneCore.Model.Entities.Entity.FromCard(actor, SabberStoneCore.Model.Cards.FromId("CS2_231"), zone: actor.HandZone);
+                var profile = (first == 1 ? lowerSeat : upperSeat).Profile;
+                var job = match.BeginNpcDecision(new GoldenContext(match.Game.Turn, 1, 7, profile));
+                Check(job is IBoundedOffloadDecision && !(job is SoloStone.ClassicAi.NeuralWeakeningJob)
+                    && (int)job.GetType().GetField("limit", flags).GetValue(job) == NpcAiPolicy.Tune(expected.Pool, expected.Strength).Lines,
+                    "the neural search budget must follow the acting spectator seat");
+                var view = (FairBotState)job.GetType().GetField("view", flags).GetValue(job);
+                var masked = view.FingerprintGame;
+                var other = first == 1 ? masked.Player2 : masked.Player1;
+                Check(view.Facts.Own.PlayerId == first && view.Memory.OwnList.Select(card => card.Id)
+                    .SequenceEqual(actor.DeckCards.Select(card => card.Id).OrderBy(id => id, StringComparer.Ordinal)),
+                    "the neural player's deck memory belongs to the acting seat");
+                Check(other.HandZone.Any(card => card is SabberStoneCore.Model.Entities.Unknown)
+                    && other.HandZone.All(card => card.Card.Id == "GAME_005" ||
+                        card is SabberStoneCore.Model.Entities.Unknown && string.IsNullOrEmpty(card.Card.Id)),
+                    "showing both hands must leave the other hand hidden from the neural search");
+            }
+            finally { match.StopNpc(); }
+        }
+        Console.WriteLine("PASS both neural spectator seats use their own dial, deck memory and hidden-hand projection");
+    }
+
     private static void SpectatorPairs(string format, int pairs, NpcWorld world)
     {
         bool classic = format == "classic", wild = format == "wild";
         if (!classic && !wild && format != "standard") throw new ArgumentException(nameof(format));
         var decks = classic ? LocalDecks.ClassicStarters : LocalDecks.PlayerCoreStarterDecks;
+        string pool = classic ? NpcAiPolicy.Classic : wild ? NpcAiPolicy.Wild : NpcAiPolicy.VioletHold;
+        var ordinary = NpcAiPolicy.Casual(pool, NpcAiPolicy.Heuristic, 50);
         for (int game = 0; game < pairs; game++)
         {
             int seed = 9273 + game;
@@ -61,11 +108,13 @@ internal static partial class Program
             var a = Pick(game);
             var b = game % 3 == 0 ? a : Pick(game + 1);
             var source = NpcWorldRuntime.Matchmaker.Next(new MatchRequest(seed, 0, 120, 1500, null, null));
+            if (game == 0 && format == "standard")
+                NeuralSpectatorSeats(a, Pick(1), source, world.Catalogs.Skills);
             NpcEncounter Seat(LocalDeck deck, NpcDifficultyLevel difficulty)
             {
                 var picked = CasualOpponent.Shape(
                     NpcDifficultyShaper.Shape(source, difficulty, 0, world, CasualProfiles.Build),
-                    CasualOpponent.Entry("shared", deck), CasualOpponent.ChosenReason);
+                    ordinary, CasualOpponent.Entry("shared", deck), CasualOpponent.ChosenReason, world.Catalogs.Skills);
                 var budget = difficulty == NpcDifficulties.Easy ? new Budget(32, 12, 3, 1, 1, 2, 2)
                     : new Budget(64, 24, 6, 2, 1, 4, 3);
                 return new NpcEncounter(picked.Npc, picked.Deck, picked.Skill, picked.Personality,
@@ -80,7 +129,7 @@ internal static partial class Program
                 var moves = new List<string>();
                 var capture = new Capture();
                 int lastTurn = -1;
-                var match = new NativeMatch(capture.Send, a, b, seed, first, second) {
+                var match = new NativeMatch(capture.Send, a, b, seed, first, ordinary, second, ordinary) {
                     MatchId = "watch-" + seed, SynchronousNpc = true, ShowBothHands = visible, NpcClock = () => 0,
                     SpectatorAction = (seat, action) => moves.Add(seat + " " + action)
                 };

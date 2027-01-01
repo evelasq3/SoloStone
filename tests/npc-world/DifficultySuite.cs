@@ -21,6 +21,7 @@ internal static class DifficultySuite
     internal static void Run()
     {
         Levels();
+        NeuralPolicy();
         var world = Real();
         CoreDecks(world);
         var mm = new LadderMatchmaker(world);
@@ -76,7 +77,13 @@ internal static class DifficultySuite
             && slot.Key == null, "a format change clears a stale opponent");
         Program.Require(!slot.Restore("custom:71", _ => OpponentDeckSlot.RequirePlayable(null, false, false))
             && slot.Key == null, "a deleted deck cannot be restored");
-        var shaped = CasualOpponent.Shape(encounter, chosen, CasualOpponent.ChosenReason);
+        var ordinary = NpcAiPolicy.Casual(NpcAiPolicy.VioletHold, NpcAiPolicy.Heuristic, 50);
+        var shaped = CasualOpponent.Shape(encounter, ordinary, chosen, CasualOpponent.ChosenReason, world.Catalogs.Skills);
+        var strong = NpcAiPolicy.Casual(NpcAiPolicy.VioletHold, NpcAiPolicy.Neural, 100);
+        var neural = CasualOpponent.Shape(encounter, strong, chosen, CasualOpponent.ChosenReason, world.Catalogs.Skills);
+        Program.Require(ReferenceEquals(neural.Deck, chosen) && neural.Rating == encounter.Rating
+            && ReferenceEquals(neural.Skill, CasualOpponent.Skill(world.Catalogs.Skills, 100)),
+            "a neural request keeps the requested deck and uses the dial for a fallback");
         Program.Require(ReferenceEquals(shaped.Deck, chosen) && ReferenceEquals(shaped.Skill, encounter.Skill)
             && shaped.Npc.Id == encounter.Npc.Id && shaped.Rating == encounter.Rating, "chosen deck preserves the heuristic NPC");
         NpcWorldRuntime.Install(world, new LadderMatchmaker(world));
@@ -187,6 +194,34 @@ internal static class DifficultySuite
             int star = stars[i % stars.Length];
             double hidden = LadderRules.RatingForIndex(star) + 30;
             yield return new MatchRequest(Profile, i, star, hidden, star >= LadderRules.LegendIndex ? 500 : (int?)null, null, level);
+        }
+    }
+
+    private static void NeuralPolicy()
+    {
+        Program.Require(NpcAiPolicy.Casual(NpcAiPolicy.Classic, NpcAiPolicy.DefaultMode, NpcAiPolicy.DefaultStrength).UseNeural == false,
+            "Casual defaults to heuristic");
+        var early = Enumerable.Repeat((Strength: 1, Result: "Lost"), 30);
+        var recent = Enumerable.Repeat((Strength: 100, Result: "Won"), NpcAiPolicy.SuggestionWindow);
+        Program.Require(NpcAiPolicy.Estimate(early.Concat(recent)) == 100
+            && NpcAiPolicy.Estimate(recent.Take(NpcAiPolicy.SuggestionMinimum - 1)) == null,
+            "the estimate uses the latest bounded sample and requires enough games");
+        foreach (string pool in new[] { NpcAiPolicy.Classic, NpcAiPolicy.VioletHold, NpcAiPolicy.Wild, NpcAiPolicy.Other })
+        {
+            bool supported = pool == NpcAiPolicy.VioletHold;
+            var casual = NpcAiPolicy.Casual(pool, NpcAiPolicy.Neural, 17);
+            Program.Require(casual.UseNeural == supported && casual.Strength == 17, "Casual model gate is format-based");
+            Program.Require(NpcAiPolicy.Ranked(pool, NpcDifficultyIds.Hard) == null && NpcAiPolicy.Ranked(pool, NpcDifficultyIds.Extreme) == null,
+                "other Ranked difficulties have no neural request");
+            var ranked = NpcAiPolicy.Ranked(pool, NpcDifficultyIds.Neural);
+            Program.Require(ranked.UseNeural == supported && ranked.Strength == NpcAiPolicy.MaxStrength,
+                "Ranked Neural plays at full strength in the supported formats");
+            if (!supported) continue;
+            var tuning = Enumerable.Range(1, 100).Select(strength => NpcAiPolicy.Tune(pool, strength)).ToArray();
+            Program.Require(tuning.Zip(tuning.Skip(1), (a, b) => a.Lines <= b.Lines && a.SoftMilliseconds <= b.SoftMilliseconds
+                && a.WeakeningPercent >= b.WeakeningPercent).All(ordered => ordered), "dial changes search knobs monotonically");
+            Program.Require(tuning.First().WeakeningPercent == 99 && tuning.Last().WeakeningPercent == 0
+                && NpcAiPolicy.Weaken(17, 100) && !NpcAiPolicy.Weaken(17, 0), "weakening boundaries");
         }
     }
 

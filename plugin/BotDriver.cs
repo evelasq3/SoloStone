@@ -308,6 +308,8 @@ internal sealed class BoundedFallbackJob : INodeJob
     // What this policy scored so far, for the decision log.
     internal IReadOnlyList<KeyValuePair<BotAction, double>> Compared => compared;
     internal BotAction Result { get; private set; }
+    internal bool SkippedAction { get; private set; }
+    internal bool ScoredAction { get; private set; }
     internal int Nodes { get; private set; }
     internal bool Truncated { get; }
     internal bool ValidationExhausted { get; private set; }
@@ -377,8 +379,8 @@ internal sealed class BoundedFallbackJob : INodeJob
             }
             ScoreAction(current, next);
         }
-        catch (Exception error) when (FairHistory.IsPrivate(error)) { }
-        catch (SimulationFailureException error) { state.ReportFault(error); }
+        catch (Exception error) when (FairHistory.IsPrivate(error)) { SkippedAction = true; }
+        catch (SimulationFailureException error) { SkippedAction = true; state.ReportFault(error); }
     }
     private void ScoreAction(BotAction action, FairBotState next)
     {
@@ -388,6 +390,7 @@ internal sealed class BoundedFallbackJob : INodeJob
             if (TurnManaSetup.IsSetup(card) && !TurnManaSetup.ImmediatePayoff(state.Facts, next.Facts, card)) return;
             double score = ScoreState(next);
             compared.Add(new KeyValuePair<BotAction, double>(action, score));
+            ScoredAction = true;
             if (action.Type == PlayerTaskType.ACTIVATE_LOCATION)
             {
                 var effectiveEval = (IStateEvaluator)evaluator ?? state.FallbackEvaluator;
@@ -417,7 +420,7 @@ internal sealed class BoundedFallbackJob : INodeJob
             }
             if (score > Math.Max(passValue, value)) { Result = action; value = score; }
         }
-        catch (Exception error) when (FairHistory.IsPrivate(error)) { }
-        catch (SimulationFailureException error) { state.ReportFault(error); }
+        catch (Exception error) when (FairHistory.IsPrivate(error)) { SkippedAction = true; }
+        catch (SimulationFailureException error) { SkippedAction = true; state.ReportFault(error); }
     }
 }

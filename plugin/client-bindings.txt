@@ -3635,6 +3635,7 @@ M	UnityEngine.CoreModule	UnityEngine.Camera	set_orthographic	System.Void(System.
 M	UnityEngine.CoreModule	UnityEngine.Camera	set_orthographicSize	System.Void(System.Single)
 M	UnityEngine.CoreModule	UnityEngine.Camera	set_targetTexture	System.Void(UnityEngine.RenderTexture)
 M	UnityEngine.CoreModule	UnityEngine.Color	Lerp	UnityEngine.Color(UnityEngine.Color,UnityEngine.Color,System.Single)
+M	UnityEngine.CoreModule	UnityEngine.Color	get_black	UnityEngine.Color()
 M	UnityEngine.CoreModule	UnityEngine.Color	get_clear	UnityEngine.Color()
 M	UnityEngine.CoreModule	UnityEngine.Color	get_white	UnityEngine.Color()
 M	UnityEngine.CoreModule	UnityEngine.Component	GetComponent	!!0()

@@ -1,11 +1,13 @@
 <Project>
   <PropertyGroup>
+    <DefineConstants>$(DefineConstants);NPC_NETWORKS</DefineConstants>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Remove="$(MSBuildThisFileDirectory)Neural/*.cs;$(MSBuildThisFileDirectory)Classic/*.cs" />
+    <Compile Remove="$(MSBuildThisFileDirectory)Neural/*.cs;$(MSBuildThisFileDirectory)Classic/*.cs;$(MSBuildThisFileDirectory)../NpcAiPolicy.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Neural/*.cs" LinkBase="Npc/Neural" />
     <Compile Include="$(MSBuildThisFileDirectory)Classic/*.cs" LinkBase="Npc/Classic" />
+    <Compile Include="$(MSBuildThisFileDirectory)../NpcAiPolicy.cs" Link="NpcAiPolicy.cs" />
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)../../data/npc/standard-ai-net-1.txt" LogicalName="SoloStone.Networks.violet-hold.net-1.txt" />
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)../../data/npc/standard-ai-net-2.txt" LogicalName="SoloStone.Networks.violet-hold.net-2.txt" />
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)../../data/npc/standard-ai-words.txt" LogicalName="SoloStone.Networks.violet-hold.words.txt" />

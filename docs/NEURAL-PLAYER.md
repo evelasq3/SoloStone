@@ -6,8 +6,10 @@ The model weights are shared. Each search has its own working memory. The player
 
 ## Where it plays
 
-A save on the Neural difficulty meets it in Ranked and Casual, at full strength at every rank. The opponent and its deck
-are those of Hard. The network knows today's Standard only: Wild, Classic, Arena and the adventures keep the ordinary AI.
+A save on the Neural difficulty meets it in Ranked at full strength at every rank, against Hard's opponents and decks.
+The right half of the Casual dial and of the spectator dial sets its strength from 1 to 100 (`NpcAiPolicy.Tune`): a lower
+one looks at fewer lines and plays some moves without the network. Casual starts at 100 on a Neural save.
+The network knows today's Standard only: Wild, Classic, Arena and the adventures keep the ordinary AI.
 `NativeMatch.ConfigureNeuralPilot` makes that choice at the start of a match. When a position cannot be played, the
 ordinary AI finishes the turn and the network tries again on the next one.
 
@@ -41,7 +43,8 @@ can return an evaluated legal move at its soft limit. A late result is discarded
 The ordinary opponent can take over when there is no usable answer.
 
 A move gets at most 2 seconds, and a quarter of what is left of 12 seconds for the whole turn, but at least
-0.65 unless the turn is about to run out. A move that is clearly ahead is played early.
+0.65 unless the turn is about to run out. A move that is clearly ahead is played early. In a spectated match
+the 2 and 12 seconds double. Below strength 100 a move gets less.
 
 ## Replacing the network
 

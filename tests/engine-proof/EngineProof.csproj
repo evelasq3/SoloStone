@@ -55,6 +55,7 @@
   <ItemGroup><Compile Include="../shared/NativeMatchTransportId.cs" Link="NativeMatchTransportId.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../shared/PinnedPoolFixture.cs" Link="PinnedPoolFixture.cs" /></ItemGroup>
   <ItemGroup Condition="'$(ClientTransport)' != 'true'">
+    <Compile Include="../../plugin/NpcAiPolicy.cs" Link="NpcAiPolicy.cs" />
     <Compile Include="../shared/MiniJSON.cs" Link="MiniJSON.cs" />
     <Compile Remove="PetTransportProof.cs" />
   </ItemGroup>

@@ -736,7 +736,7 @@ internal sealed class NativeProfileMenu : ButtonListMenu
             if (LocalLadder.Profile == null) return;
             LocalLadder.Profile.SetNpcDifficulty(id);
 #if ENGINE_SOURCE
-            if (id == NpcDifficultyIds.Neural) NetworkCatalog.Warm();
+            NpcWorldBoot.WarmNeuralModels();
 #endif
             NativeOptionsDifficulty.Sync();
         });

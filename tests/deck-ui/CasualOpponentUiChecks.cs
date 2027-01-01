@@ -8,6 +8,15 @@ internal static class CasualOpponentUiChecks
             float x = (CasualPickerLayout.SettingsX(width, height) - width / 2f) / scale;
             check(x - 116 > -40 && x + 116 < 202, "Settings fits between Collection and the opponent tray");
         }
+        check(CasualPickerLayout.Setting(-125, 0, true) == CasualPickerLayout.Easy
+            && CasualPickerLayout.Setting(0, 125, true) == 1 && CasualPickerLayout.Setting(125, 0, true) == 100,
+            "left end is Easy, top is Neural 1, right end is Neural 100");
+        check(Enumerable.Range(1, 100).All(value =>
+        {
+            double radians = CasualPickerLayout.Degrees(value) * Math.PI / 180;
+            return radians >= 0 && radians <= Math.PI / 2 &&
+                CasualPickerLayout.Setting((float)(125 * Math.Cos(radians)), (float)(125 * Math.Sin(radians)), true) == value;
+        }), "every neural strength round-trips on the right quadrant");
         check(!CasualPickerLayout.OnDial(0, 0) && !CasualPickerLayout.OnDial(0, 90)
             && CasualPickerLayout.OnDial(0, 125) && !CasualPickerLayout.OnDial(0, -125),
             "the Play center and lower half are outside the control");
@@ -32,24 +41,32 @@ internal static class CasualOpponentUiChecks
 
         var levels = new[] { NpcDifficultyIds.Easy, NpcDifficultyIds.Medium, NpcDifficultyIds.Hard };
         var dial = CasualArt.Dial();
+        var muted = CasualArt.Dial(false);
         int Alpha(int x, int y) => ((CasualArt.DialBase + y) * CasualArt.DialWidth + CasualArt.DialWidth / 2 + x) * 4 + 3;
-        check(dial.Length == CasualArt.DialWidth * CasualArt.DialHeight * 4
+        check(dial.Length == CasualArt.DialWidth * CasualArt.DialHeight * 4 && dial[Alpha(0, 125)] == 255
             && dial[Alpha(125, -1)] == 0 && dial[Alpha(-125, -1)] == 0, "only the upper semicircle is painted");
         for (int i = 0; i < levels.Length; i++)
         {
             int setting = CasualPickerLayout.Spoke(levels[i]);
-            check(CasualPickerLayout.Difficulty(setting) == levels[i] && CasualPickerLayout.Degrees(setting) == 150 - 60 * i,
+            check(CasualPickerLayout.Difficulty(setting) == levels[i] && CasualPickerLayout.Degrees(setting) == 165 - 30 * i,
                 "needle centers on the selected level");
-            foreach (int offset in new[] { -28, 0, 28 })
+            foreach (int offset in new[] { -14, 0, 14 })
             {
-                double angle = (150 - 60 * i + offset) * Math.PI / 180;
+                double angle = (165 - 30 * i + offset) * Math.PI / 180;
                 int px = (int)Math.Round(125 * Math.Cos(angle)), py = (int)Math.Round(125 * Math.Sin(angle));
-                check(CasualPickerLayout.OnDial(px, py) && CasualPickerLayout.Setting(px, py) == setting
+                check(CasualPickerLayout.OnDial(px, py) && CasualPickerLayout.Setting(px, py, true) == setting
+                    && CasualPickerLayout.Setting(px, py, false) == setting && muted[Alpha(px, py)] == 255
                     && dial[Alpha(px, py)] == 255, "the whole slice is visible and selects " + levels[i]);
             }
         }
-        check(CasualPickerLayout.Setting(124, -4) == CasualPickerLayout.Hard
-            && CasualPickerLayout.Setting(-124, -4) == CasualPickerLayout.Easy, "endpoint jitter snaps to Easy or Hard");
+        check(CasualPickerLayout.Setting(0, 125, false) == -1 && CasualPickerLayout.Setting(125, 0, false) == -1,
+            "only a supported pool enables the right quadrant");
+        check(CasualPickerLayout.Setting(124, -4, true) == 100 && CasualPickerLayout.Setting(-124, -4, true) == CasualPickerLayout.Easy,
+            "arc endpoints accept a few pixels of jitter");
+        check(CasualPickerLayout.Setting(2, 78, true) == 1 && CasualPickerLayout.Setting(78, 2, true) == 100,
+            "Neural endpoints are reachable around pixel-rounded boundaries at 720p");
+        check(CasualArt.Suggestion(50)[Alpha(88, 88)] > 0 && CasualArt.Suggestion(1)[Alpha(-4, 124)] == 0,
+            "the suggestion wedge stays in the Neural quadrant");
 
         var watch = CasualArt.WatchButton();
         check(watch.Length == 224 * 224 * 4 && !watch.SequenceEqual(CasualArt.WatchButton(disabled: true)),

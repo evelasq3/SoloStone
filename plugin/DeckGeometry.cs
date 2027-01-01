@@ -217,6 +217,13 @@ internal static class CasualPickerLayout
     internal const float StrengthY = 628;
     internal const float DialInner = 111, DialOuter = 137;
 
+    private const float EndStop = 2;
+    internal static float DialFraction(float x, float y)
+    {
+        float degrees = (float)(Math.Atan2(Math.Max(0, x), Math.Max(0, y)) * 180 / Math.PI);
+        return Math.Max(0, Math.Min(1, (degrees - EndStop) / (90 - 2 * EndStop)));
+    }
+
     internal static bool OnDial(float x, float y)
     {
         float radiusSquared = x * x + y * y;
@@ -224,17 +231,21 @@ internal static class CasualPickerLayout
             && radiusSquared <= (DialOuter + 9) * (DialOuter + 9);
     }
 
+    internal static int Strength(float x, float y) => 1 + (int)Math.Round(99 * DialFraction(x, y));
+
     internal const int Easy = 101, Medium = 102, Hard = 103;
-    internal static int Setting(float x, float y)
+    internal static int Setting(float x, float y, bool neural)
     {
-        if (y > 0 && y * y >= 3 * x * x) return Medium;
-        return x < 0 ? Easy : Hard;
+        if (x >= 0) return neural ? Strength(x, y) : -1;
+        if (y <= 0 || 3 * y * y < x * x) return Easy;
+        return y * y < 3 * x * x ? Medium : Hard;
     }
     internal static int Spoke(string difficulty) =>
         difficulty == NpcDifficultyIds.Easy ? Easy : difficulty == NpcDifficultyIds.Medium ? Medium : Hard;
     internal static string Difficulty(int setting) =>
         setting == Easy ? NpcDifficultyIds.Easy : setting == Medium ? NpcDifficultyIds.Medium : NpcDifficultyIds.Hard;
-    internal static float Degrees(int setting) => 150 - 60 * (setting - Easy);
+    internal static float Degrees(int setting) => setting >= Easy
+        ? 165 - 30 * (setting - Easy) : EndStop + (90 - 2 * EndStop) * (100 - setting) / 99f;
 
     internal const float RingScale = .95f;
     internal static DeckRect Dial(DeckRect play, float height)

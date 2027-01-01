@@ -34,10 +34,24 @@ namespace SoloStone.ClassicAi
         internal NeuralDecisionFailure(string reason) : base(reason) { }
     }
 
+    internal sealed class NeuralMatchEvidence
+    {
+        private bool requestedMove, runtimeFallback;
+        internal bool PlayedNeuralPolicy => requestedMove && !runtimeFallback;
+        internal void MarkRuntimeFallback() => runtimeFallback = true;
+
+        internal void Observe(GoldenDecision decision)
+        {
+            bool deliberateWeakening = decision.FallbackReason == ClassicAiPilot.PolicyWeakening;
+            requestedMove |= decision.DriverKind == ClassicAiPilot.DriverKind || deliberateWeakening;
+            runtimeFallback |= decision.DriverKind == "timeout" || decision.FallbackReason != null && !deliberateWeakening;
+        }
+    }
+
     internal sealed class ClassicAiPilot
     {
         private const double ShortDecision = 650, TurnPart = .25, Patience = .5;
-        internal const string DriverKind = "neural";
+        internal const string DriverKind = "neural", PolicyWeakening = "policy-weakening";
         private readonly ClassicBrainSource source;
         private readonly int lines;
         private readonly double softMilliseconds, turnMilliseconds;

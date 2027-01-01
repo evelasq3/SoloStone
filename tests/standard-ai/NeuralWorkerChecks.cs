@@ -15,6 +15,12 @@ internal static class NeuralWorkerChecks
 
     internal static void Run()
     {
+        var low = NpcAiPolicy.Tune(NpcAiPolicy.VioletHold, 1);
+        var high = NpcAiPolicy.Tune(NpcAiPolicy.VioletHold, 100);
+        Check(low.Lines < high.Lines && low.SoftMilliseconds < high.SoftMilliseconds
+            && low.WeakeningPercent == 99 && high.WeakeningPercent == 0, "search strength limits");
+        Check(high.SoftMilliseconds == 2000 && high.TurnMilliseconds == 12000 && NpcAiPolicy.Tune(NpcAiPolicy.VioletHold, 100, spectated: true)
+            is var watched && watched.SoftMilliseconds == 4000 && watched.TurnMilliseconds == 24000, "a spectated match thinks twice as long");
         var normals = Enumerable.Repeat(Cards.FromId("CS2_231"), 30).ToList();
         var game = new Game(new GameConfig { RandomSeed = 12, Player1HeroClass = CardClass.MAGE, Player2HeroClass = CardClass.MAGE,
             Player1Deck = normals, Player2Deck = normals.ToList(), StartPlayer = 1, Shuffle = false, SkipMulligan = true });
@@ -145,7 +151,24 @@ internal static class NeuralWorkerChecks
         HandOff(view, end);
         HandedOverPass(view, end);
         NodeRate(view, end);
+        Check(!NpcAiPolicy.WantsNeural(NpcDifficultyIds.Hard, NpcAiPolicy.Heuristic) && NpcAiPolicy.WantsNeural(NpcDifficultyIds.Neural, NpcAiPolicy.Heuristic)
+            && NpcAiPolicy.WantsNeural(NpcDifficultyIds.Medium, NpcAiPolicy.Neural), "only a save that uses a neural opponent loads the networks");
+        bool[] Pattern(int match) => Enumerable.Range(1, 40).Select(i => NpcAiPolicy.Weaken(NpcAiPolicy.DecisionSeed(match, 2, i), 50)).ToArray();
+        Check(Pattern(7).SequenceEqual(Pattern(7)) && !Pattern(7).SequenceEqual(Pattern(8)), "each match weakens its own decisions");
+        var evidence = new NeuralMatchEvidence();
+        Check(!evidence.PlayedNeuralPolicy, "a match without an applied decision does not count");
+        evidence.Observe(new GoldenDecision(end, 0, 0, 0, "Forced", ClassicAiPilot.PolicyWeakening, null, "fallback"));
+        Check(evidence.PlayedNeuralPolicy, "a low-strength match may use the requested policy without neural inference");
+        evidence.Observe(completed.Result);
+        Check(evidence.PlayedNeuralPolicy, "a neural result with deliberate weakening counts");
+        evidence.Observe(new GoldenDecision(end, 0, 0, 0, "Forced", "clock-cut", null, "fallback"));
+        Check(!evidence.PlayedNeuralPolicy, "runtime fallback excludes the match from neural strength history");
+        var timedOutEvidence = new NeuralMatchEvidence();
+        timedOutEvidence.Observe(completed.Result);
+        timedOutEvidence.Observe(new GoldenDecision(end, 0, 0, 0, "Forced", null, null, "timeout"));
+        Check(!timedOutEvidence.PlayedNeuralPolicy, "a committed timeout excludes the match from neural strength history");
         OpeningWorker();
+        WeakeningWorker(game, view, end);
         Coin(game, view);
         Console.WriteLine("PASS neural search limits, bounded worker results, watchdog, fault, cancellation, and Coin provenance");
     }
@@ -215,6 +238,75 @@ internal static class NeuralWorkerChecks
             Wait(() => busy.Finished);
             Check(busy.Take(offer) == null, "abandoned opening cannot land later");
         }
+    }
+
+    private static void WeakeningWorker(Game game, FairBotState view, BotAction end)
+    {
+        var actions = view.Actions;
+        int applied = 0, fallback = 0;
+        var profile = NpcCatalog.All[0];
+        var runner = new NpcTurnRunner(profile, "neural-weakening", Now, () => applied < 2,
+            () => new GoldenContext(game.Turn, applied + 1, 31, profile),
+            _ => BackgroundDecisionJob.WrapIfEligible(new NeuralWeakeningJob(view, actions), false, true, null, null),
+            _ => { fallback++; return new GoldenDecision(end, 0, 0, 0, "Forced", "test", null); },
+            decision =>
+            {
+                Check(actions.Contains(decision.Action) && !decision.Action.Equals(end),
+                    "a useful zero-cost play survives each weakening decision");
+                Check(decision.FallbackReason == ClassicAiPilot.PolicyWeakening, "deliberate weakness is reported separately");
+                applied++;
+            }, () => true);
+        runner.Start();
+        runner.RunSynchronously();
+        Check(applied == 2 && fallback == 0, "both deliberate one-ply decisions completed");
+        int reserve = 0;
+        while (runner.SpendFallbackNode()) reserve++;
+        Check(reserve == 16, "deliberate weakness leaves all sixteen emergency fallback nodes");
+
+        var hidden = new NotSupportedException("Private historical test entity");
+        var broken = new SimulationFailureException(end, new InvalidOperationException("planted engine fault"));
+        foreach (Exception error in new Exception[] { hidden, broken })
+        {
+            var partial = FairBotState.Create(game, game.CurrentPlayer.PlayerId, 5, DeckStyle.Value,
+                new FairOptions { FallbackEvaluator = new SkippingEvaluator(error, 1) });
+            var skipped = new NeuralWeakeningJob(partial, partial.Actions);
+            while (!skipped.IsDone) skipped.StepNode();
+            Check(!skipped.Result.Action.Equals(end) && skipped.Result.DriverKind == ClassicAiPilot.PolicyWeakening,
+                "one action that cannot be simulated does not discard the scored ones: " + error.GetType().Name);
+
+            var none = FairBotState.Create(game, game.CurrentPlayer.PlayerId, 5, DeckStyle.Value,
+                new FairOptions { FallbackEvaluator = new SkippingEvaluator(error, int.MaxValue) });
+            var empty = new NeuralWeakeningJob(none, none.Actions);
+            bool refused = false;
+            try { while (!empty.IsDone) empty.StepNode(); }
+            catch (NeuralDecisionFailure) { refused = true; }
+            Check(refused, "a turn end is not deliberate weakness when no action was scored: " + error.GetType().Name);
+        }
+
+        var fault = FairBotState.Create(game, game.CurrentPlayer.PlayerId, 5, DeckStyle.Value,
+            new FairOptions { FallbackEvaluator = new FailingEvaluator() });
+        var work = (BackgroundDecisionJob)BackgroundDecisionJob.WrapIfEligible(
+            new NeuralWeakeningJob(fault, fault.Actions), false, true, null, null);
+        Start(work);
+        Wait(() => !work.OffloadRunning);
+        bool failed = false;
+        try { work.PollOffload(); }
+        catch (InvalidOperationException error) when (error.Message == "planted weakening fault") { failed = true; }
+        Check(failed && work.Result == null, "failed one-ply evaluation cannot claim intentional weakness");
+    }
+
+    private sealed class FailingEvaluator : IStateEvaluator
+    {
+        public double Evaluate(FairFacts facts) => throw new InvalidOperationException("planted weakening fault");
+    }
+
+    private sealed class SkippingEvaluator : IStateEvaluator
+    {
+        private readonly Exception error;
+        private readonly int failing;
+        private int calls;
+        internal SkippingEvaluator(Exception error, int failing) { this.error = error; this.failing = failing; }
+        public double Evaluate(FairFacts facts) => calls++ == 0 ? 0 : calls - 2 < failing ? throw error : 5;
     }
 
     private sealed class OpeningBrain : IClassicBrain

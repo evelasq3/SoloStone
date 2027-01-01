@@ -8,9 +8,7 @@ using SoloStone.ClassicAi;
 
 internal static class NetworkCatalog
 {
-    internal const string VioletHold = "violet-hold";
-    internal const int Lines = 2000;
-    internal const double SoftMilliseconds = 2000, TurnMilliseconds = 12000;
+    internal const string VioletHold = NpcAiPolicy.VioletHold;
 
     internal sealed class Model
     {
@@ -46,7 +44,7 @@ internal static class NetworkCatalog
         internal IClassicBrain Player(out string reason)
         {
             reason = null;
-            return Player(Lines);
+            return Player(NpcAiPolicy.Tune(Pool, NpcAiPolicy.MaxStrength).Lines);
         }
         internal SoloStone.NeuralAi.NeuralPlayer Player(int lines) => new SoloStone.NeuralAi.NeuralPlayer(Engine(), lines, Certainty);
 
@@ -55,11 +53,16 @@ internal static class NetworkCatalog
     }
 
     private static int warming;
-    internal static void Warm()
+    internal static void Warm(bool engine)
     {
-        if (System.Threading.Interlocked.Exchange(ref warming, 1) != 0) return;
+        int stage = engine ? 2 : 1;
+        if (System.Threading.Interlocked.Exchange(ref warming, stage) >= stage) return;
         _ = System.Threading.Tasks.Task.Run(() => {
-            try { For(VioletHold)?.Engine(); }
+            try
+            {
+                var model = For(VioletHold);
+                if (engine) model?.Engine();
+            }
             catch (Exception error) when (!(error is OutOfMemoryException)) { System.Diagnostics.Trace.WriteLine(error.Message); }
         });
     }

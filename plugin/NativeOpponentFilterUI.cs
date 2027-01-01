@@ -148,12 +148,25 @@ internal sealed class NativeOpponentFilterUI : ButtonListMenu
         if (profile == null) { Close(); return; }
         Page(Word("settings", "Opponent Settings"), () =>
         {
-            Row("difficulty", SaveMenuText.Level(profile.CasualDifficulty), () =>
+            bool neural = NativeCasualOpponentUI.EffectiveMode == NpcAiPolicy.Neural;
+            string mode = neural ? Word("neural", "Neural") : Word("heuristic", "Heuristic");
+            Row("ai-mode", LocalUiText.Format("picker.opponent-ai-mode", "AI mode · {0}", mode), () =>
             {
-                int spoke = CasualPickerLayout.Spoke(profile.CasualDifficulty);
-                int next = spoke == CasualPickerLayout.Hard ? CasualPickerLayout.Easy : spoke + 1;
-                NativeCasualOpponentUI.ChangeDifficulty(CasualPickerLayout.Difficulty(next), Main);
-            });
+                NativeCasualOpponentUI.ChangeAi(neural ? NpcAiPolicy.Heuristic : NpcAiPolicy.Neural,
+                    profile.CasualAiStrength, profile.CasualDifficulty, Main);
+            }, NativeCasualOpponentUI.SupportsNeural);
+            if (!NativeCasualOpponentUI.SupportsNeural)
+                Row("actual-mode", Word("heuristic-pool", "Uses Heuristic in this format"), null, false);
+            if (!neural)
+                Row("difficulty", SaveMenuText.Level(profile.CasualDifficulty), () =>
+                {
+                    int spoke = CasualPickerLayout.Spoke(profile.CasualDifficulty);
+                    string next = CasualPickerLayout.Difficulty(spoke == CasualPickerLayout.Hard ? CasualPickerLayout.Easy : spoke + 1);
+                    NativeCasualOpponentUI.ChangeAi(NpcAiPolicy.Heuristic, profile.CasualAiStrength, next, Main);
+                });
+
+            if (neural && NativeCasualOpponentUI.SupportsNeural)
+                Row("strength", LocalUiText.Format("picker.opponent-strength-menu", "Strength · {0}", profile.CasualAiStrength), Strength);
             Row("filter", Word("catalog-filter", "Filter opponent decks"), Criteria);
             if (openedFromOptions && NativeCasualOpponentUI.HasSelectedDeck)
                 Row("use-selected-deck", Word("use-selected", "Use selected deck as opponent"), () =>
@@ -168,6 +181,26 @@ internal sealed class NativeOpponentFilterUI : ButtonListMenu
                     NativeCasualOpponentUI.ClearDeck(); Main();
                 });
             Row("close", NativeStrings.Get("GLOBAL_BUTTON_CLOSE", "Close"), Close);
+        });
+    }
+
+    private void Strength()
+    {
+        LocalProfile profile = LocalLadder.Profile;
+        int strength = profile.CasualAiStrength;
+        int suggested = NativeCasualOpponentUI.Suggested;
+        Page(LocalUiText.Format("picker.opponent-strength-menu", "Strength · {0}", strength), () =>
+        {
+            foreach (int amount in new[] { -10, -1, 1, 10 })
+            {
+                int value = Math.Max(1, Math.Min(100, strength + amount));
+                string label = amount.ToString("+0;-0", System.Globalization.CultureInfo.InvariantCulture);
+                Row("strength-" + label, label, () => { NativeCasualOpponentUI.ChangeAi(NpcAiPolicy.Neural, value, profile.CasualDifficulty, Strength); }, value != strength);
+            }
+            if (suggested >= 0)
+                Row("suggested-strength", LocalUiText.Format("picker.opponent-use-suggestion", "Use suggested strength · {0}", suggested), () =>
+                { NativeCasualOpponentUI.ChangeAi(NpcAiPolicy.Neural, suggested, profile.CasualDifficulty, Strength); });
+            Row("back", BackLabel(), Main);
         });
     }
 

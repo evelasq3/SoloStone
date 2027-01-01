@@ -70,11 +70,25 @@ public static class CasualOpponent
         return choices[new MatchRng(seed, 19).Pick(Enumerable.Repeat(1.0, choices.Length).ToArray())];
     }
 
-    public static NpcEncounter Shape(NpcEncounter encounter, NpcDeckEntry deck, string reason)
+    public static NpcEncounter Shape(NpcEncounter encounter, NpcAiRequest ai, NpcDeckEntry preferred, string reason, SkillCatalog skills)
     {
-        var profile = CasualProfiles.Build(encounter.Npc, deck, encounter.Personality, encounter.Skill);
-        return new NpcEncounter(encounter.Npc, deck, encounter.Skill, encounter.Personality, profile, encounter.Rating,
-            encounter.MatchSeed, reason, encounter.Difficulty, encounter.DifficultyPosition);
+        var skill = ai.UseNeural ? Skill(skills, ai.Strength) : encounter.Skill;
+        var deck = preferred ?? encounter.Deck;
+        var profile = CasualProfiles.Build(encounter.Npc, deck, encounter.Personality, skill);
+        return new NpcEncounter(encounter.Npc, deck, skill, encounter.Personality, profile, encounter.Rating,
+            encounter.MatchSeed, preferred == null ? encounter.Reason : reason, encounter.Difficulty, encounter.DifficultyPosition);
+    }
+
+    public static SkillProfile Skill(SkillCatalog skills, int strength)
+    {
+        if (!NpcAiPolicy.ValidStrength(strength)) throw new ArgumentOutOfRangeException(nameof(strength));
+        var best = skills.Find("master") ?? skills.Tiers.Last();
+        if (strength == NpcAiPolicy.MaxStrength) return best;
+        double at = strength / (double)NpcAiPolicy.MaxStrength;
+        var boost = at < .5 ? DifficultyBoost.Lerp(NpcDifficulties.Easy.Bottom, NpcDifficulties.Medium.Bottom, at * 2)
+            : DifficultyBoost.Lerp(NpcDifficulties.Medium.Bottom, DifficultyBoost.None, at * 2 - 1);
+        var level = new NpcDifficultyLevel("casual-" + strength, "", "", false, 1, 0, boost, boost);
+        return level.Apply(best, skills.Tiers[0], 0);
     }
 }
 
