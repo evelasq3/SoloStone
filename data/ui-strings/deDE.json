@@ -26,6 +26,7 @@
   "difficulty.summary.hard": "Volle Ladder: starke Decks, scharfe KI",
   "difficulty.summary.medium": "Ausgewogen: knapp unter der vollen Ladder",
   "difficulty.summary.neural": "Die stärksten fairen Gegner. Ohne Modell Schwer.",
+  "era.beginjourneylabel": "REISE STARTEN",
   "era.chooseeralabel": "Ära wählen",
   "era.classset": "Klassenset",
   "era.classsetfor": "Klassenset für {0}",
@@ -46,6 +47,7 @@
   "era.optionsswitchpatchheader": "Patch wechseln",
   "era.packs.closed": "Packungen, die in diesem Patch nicht geöffnet werden können: {0}",
   "era.patchheading": "Wähle einen Patch",
+  "era.pickertitle": "Wähle deinen Startpunkt",
   "era.relaunchbody": "Hearthstone startet neu...",
   "era.today": "Heute",
   "era.today-only": "Nur im heutigen Spiel verfügbar.",
@@ -215,9 +217,6 @@
   "save.loading": "Lade Spielstand …",
   "save.locked": "{0} (nicht löschbar)",
   "save.manage": "Verwalten",
-  "save.meta": "Meta",
-  "save.meta.backlog": "Noch nicht fertig! Auf der Liste",
-  "save.meta.violet-hold": "Violette Festung — September 2026",
   "save.name": "Name",
   "save.new": "+ Neu",
   "save.next-match": "Gilt ab der nächsten Partie.",
@@ -275,5 +274,6 @@
   "tracker.unknown-card": "Unbekannte Karte",
   "tracker.win-rates.none": "Siegraten ab der nächsten Partie",
   "tracker.win-rates.one": "Siegraten über {0} Partie ({1} blendet sie aus)",
-  "tracker.win-rates.other": "Siegraten über {0} Partien ({1} blendet sie aus)"
+  "tracker.win-rates.other": "Siegraten über {0} Partien ({1} blendet sie aus)",
+  "welcome.intro": "Du beginnst in der Ära {0}.\n\nSpiele offline gegen KI-Gegner. Steige von Bronze bis Legende auf, schließe Quests ab und sammle EP für Packungen, Gold und Arkanstaub im Tagebuch.\n\nJede Klasse hat ein Starterdeck. Siege verbessern es und schalten weitere Karten frei.\n\nAls Nächstes bekommst du dein Willkommensgeschenk."
 }

@@ -30,6 +30,7 @@ internal static class EraHistory
 
     private static readonly Lazy<IReadOnlyList<HistoryEntry>> entries = new Lazy<IReadOnlyList<HistoryEntry>>(Load);
     internal static IReadOnlyList<HistoryEntry> Entries => entries.Value;
+    internal static void Preload() => System.Threading.Tasks.Task.Run(() => Entries);
     internal static HistoryEntry Entry(string formatId) => Entries.Single(entry => entry.Era.Formats.Contains(formatId));
 
     private static IReadOnlyList<HistoryEntry> Load()
@@ -63,6 +64,7 @@ internal static class EraHistory
 
     internal static string PatchOf(LocalProfile save, HistoryEntry entry)
     {
+        if (save == null) return entry.Era.Formats.Contains(Today) ? Today : entry.Era.Start;
         string past = entry.Patches.Last().Id == Today ? null : entry.Id;
         string left = !save.HasVisited(past) ? entry.Era.Start : save.LastFormat(past) ?? Today;
         return entry.Era.Formats.Contains(left) ? left : entry.Era.Start;

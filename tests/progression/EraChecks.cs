@@ -31,6 +31,7 @@ internal static class EraChecks
             MoveGuards(dir.FullName);
             RetiredPack(dir.FullName);
             LegendOne(dir.FullName);
+            NewSaves(dir.FullName);
             Tracks(dir.FullName);
             Invitations(dir.FullName);
             WhatAMoveLeaves(dir.FullName);
@@ -111,7 +112,7 @@ internal static class EraChecks
             p.SeasonCashIns.Count, p.RewardTrack?.Xp, p.ClaimedStandardStarter,
             string.Join(",", p.RewardTrack?.Claimed ?? new List<int>()),
             string.Join(",", save.Quests().Select(q => q.Id + ":" + q.Progress)),
-            string.Join(",", p.LadderState.FloorsRewarded));
+            string.Join(",", p.LadderState?.FloorsRewarded ?? new List<string>()));
     }
 
     private static void PlayAcrossEras(string root)
@@ -246,6 +247,40 @@ internal static class EraChecks
             save.MoveTo(null);
         }
         new LocalProfile(path, options).Dispose();
+    }
+
+    private static void NewSaves(string root)
+    {
+        string legacy = Path.Combine(root, "new", "profile.xml");
+        Directory.CreateDirectory(Path.GetDirectoryName(legacy));
+        foreach (string format in new[] { null, Cataclysm, Violet })
+            foreach (bool cheats in new[] { false, true })
+            {
+                var options = new ProfileOptions { AllCards = cheats, AllDecks = cheats, AllCosmetics = cheats, StartLegendOne = cheats, LegendRating = cheats ? 3000 : 0 };
+                string path = ProfileCatalog.ProfilePathForId(legacy, ProfileCatalog.Create(legacy, format + " " + cheats, options, false, format).Id);
+                Check(EraStartup.ReadFormat(path) == format, "the next start reads where the new save begins");
+                string expected;
+                using (var save = new LocalProfile(path, options))
+                {
+                    Check(save.Format == format && save.ActiveEra == LocalCardCatalog.EraOf(format) && save.Ledger.OtherEras.Count == 0
+                        && save.MovedFrom == null && save.Welcome != null, "a new save at " + format);
+                    Check(save.Ladder.StarIndex == (cheats ? LadderRules.LegendIndex : 0), "its rank at " + format);
+                    Check(EraHistory.Entries.All(entry => save.HasVisited(Id(entry.Era.Id == "violet-hold" ? Today : entry.Era.Id)) == (EraHistory.Entry(format ?? EraHistory.Today) == entry)),
+                        "a new save at " + format + " has been in its own era only");
+                    expected = Progress(save);
+                    save.MoveTo(format == Cataclysm ? null : Cataclysm);
+                    Check(save.Ladder.StarIndex == (cheats ? LadderRules.LegendIndex : 0), "the rank of the next era");
+                    save.MoveTo(format);
+                    Check(Progress(save) == expected, "a visit changed the era the save began in");
+                }
+                new LocalProfile(path, options).Dispose();
+            }
+        bool refused = false;
+        try { ProfileCatalog.Create(legacy, "Unknown", new ProfileOptions(), false, "no-such-patch"); }
+        catch (ArgumentException) { refused = true; }
+        Check(refused && ProfileCatalog.List(legacy).All(slot => slot.Name != "Unknown"), "an unknown patch makes no save");
+        Check(EraHistory.PatchOf(null, EraHistory.Entries.Last()) == EraHistory.Today && EraHistory.PatchOf(null, EraHistory.Entries.First()) == Cataclysm,
+            "the starting points offered");
     }
 
     private static void Tracks(string root)

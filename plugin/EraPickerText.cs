@@ -1,5 +1,7 @@
 internal static class EraPickerText
 {
+    internal static string StartTitle => LocalUiText.Get("era.pickertitle", "Choose your starting point");
+    internal static string BeginLabel => LocalUiText.Get("era.beginjourneylabel", "BEGIN JOURNEY");
     internal static string Title => LocalUiText.Get("era.optionspickertitle", "Choose an era");
     internal static string SwitchEraHeader => LocalUiText.Get("era.optionsswitcheraheader", "Switch era");
     internal static string SwitchPatchHeader => LocalUiText.Get("era.optionsswitchpatchheader", "Switch patch");

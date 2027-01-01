@@ -26,6 +26,7 @@
   "difficulty.summary.hard": "完整天梯，套牌强劲，对手老练",
   "difficulty.summary.medium": "难度适中，略低于完整天梯",
   "difficulty.summary.neural": "最强的公平对手。不支持的模式为困难。",
+  "era.beginjourneylabel": "开始旅程",
   "era.chooseeralabel": "选择时代",
   "era.classset": "职业系列",
   "era.classsetfor": "{0}职业系列",
@@ -46,6 +47,7 @@
   "era.optionsswitchpatchheader": "切换补丁",
   "era.packs.closed": "当前补丁中有{0}包卡牌无法打开",
   "era.patchheading": "选择补丁",
+  "era.pickertitle": "选择你的起点",
   "era.relaunchbody": "正在重启炉石传说……",
   "era.today": "今天",
   "era.today-only": "仅在当前版本的游戏中可用。",
@@ -215,9 +217,6 @@
   "save.loading": "正在加载存档…",
   "save.locked": "{0}（无法删除）",
   "save.manage": "管理",
-  "save.meta": "对战环境",
-  "save.meta.backlog": "此功能仍在计划中。",
-  "save.meta.violet-hold": "紫罗兰监狱 — 2026年9月",
   "save.name": "名称",
   "save.new": "+ 新建存档",
   "save.next-match": "从下一场对战开始生效。",
@@ -275,5 +274,6 @@
   "tracker.unknown-card": "未知卡牌",
   "tracker.win-rates.none": "胜率从下一局开始统计",
   "tracker.win-rates.one": "{0} 局的胜率（按 {1} 隐藏）",
-  "tracker.win-rates.other": "{0} 局的胜率（按 {1} 隐藏）"
+  "tracker.win-rates.other": "{0} 局的胜率（按 {1} 隐藏）",
+  "welcome.intro": "你的起始时代是《{0}》。\n\n离线与电脑对战。从青铜攀升至传说，完成任务并获得经验值，在日志中赢取卡牌包、金币和奥术之尘。\n\n每个职业都有一套初始套牌。获胜可提升其等级并解锁更多卡牌。\n\n接下来你将收到欢迎礼物。"
 }

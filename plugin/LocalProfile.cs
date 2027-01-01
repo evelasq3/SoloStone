@@ -858,10 +858,10 @@ internal static class LocalWelcomeGift
     internal static bool IsKnown(LocalWelcome welcome) => HasAmounts(welcome) && tables.ContainsKey(welcome.Version);
 
     // The welcome scroll has only four native item slots and a short description, so the actual card additions are
-    // summarised in one line; the collection shows the cards themselves.
+    // summarised in one line; the collection shows the cards themselves. At a past patch, later cards are in neither.
     internal static string CardSummary(LocalWelcome welcome)
     {
-        var added = welcome.Cards.Where(card => card.Count > 0).ToArray();
+        var added = welcome.Cards.Where(card => card.Count > 0 && LocalCardCatalog.Released(card.CardId)).ToArray();
         if (added.Length == 0) return "";
         int cards = added.Select(card => card.CardId).Distinct(StringComparer.Ordinal).Count(), copies = added.Sum(card => card.Count);
         return cards.ToString(CultureInfo.InvariantCulture) + (cards == 1 ? " card (" : " cards (")

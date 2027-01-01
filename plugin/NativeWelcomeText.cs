@@ -9,16 +9,13 @@ internal static class NativeWelcomeText
     internal const string PopupId = "LOCAL_SOLOSTONE_WELCOME";
     internal const string OkId = "welcome.ok";
     internal const string Header = "WELCOME TO SOLOSTONE", OkLabel = "OK";
-    internal const string SignOff = "Have fun. Live life!";
 
     // Same budget as Help: fits the native popup at 1280x720 without scrolling (test-control checks it). The gift itself is
     // presented next by the native reward scroll, so the popup only introduces SoloStone and says the gift follows.
-    internal const string Body =
-        "Hearthstone offline: the Violet Hold meta against NPC opponents. Climb from Bronze to Legend and earn XP toward packs, gold and dust in the Journal. " +
-        "Daily and weekly quests offer more XP.\n\n" +
-        "Every class has a starter deck. Win to level it up and unlock more Core cards.\n\n" +
-        "Your welcome gift comes next.\n\n" +
-        SignOff;
+    internal static string Body(string era) => LocalUiText.Format("welcome.intro", "Your starting era is {0}.\n\n" +
+        "Play offline against AI opponents. Climb from Bronze to Legend, complete quests and earn XP toward packs, gold and dust in the Journal.\n\n" +
+        "Every class has a starter deck. Win to level it up and unlock more cards.\n\n" +
+        "Your welcome gift comes next.", era);
 
     // Native reward scroll ("You've received"), shown after OK. Its dismiss control gets a reviewed id.
     internal const string ScrollDoneId = "welcome.scroll.done";

@@ -26,6 +26,7 @@
   "difficulty.summary.hard": "本格ラダー：強力なデッキと手強い NPC",
   "difficulty.summary.medium": "バランス重視：本格ラダーよりやや控えめ",
   "difficulty.summary.neural": "最強の公平な NPC。非対応の形式は「難しい」。",
+  "era.beginjourneylabel": "旅を始める",
   "era.chooseeralabel": "時代を選ぶ",
   "era.classset": "クラスセット",
   "era.classsetfor": "「{0}」のクラスセット",
@@ -46,6 +47,7 @@
   "era.optionsswitchpatchheader": "パッチの変更",
   "era.packs.closed": "このパッチでは{0}パックを開封できません。",
   "era.patchheading": "パッチを選ぼう",
+  "era.pickertitle": "旅の出発点を選ぼう",
   "era.relaunchbody": "ハースストーンを再起動中…",
   "era.today": "今日",
   "era.today-only": "現在のゲームでのみプレイできるぞ。",
@@ -215,9 +217,6 @@
   "save.loading": "セーブを読み込み中…",
   "save.locked": "{0}（削除不可）",
   "save.manage": "管理",
-  "save.meta": "環境",
-  "save.meta.backlog": "まだ未完成です（バックログ）",
-  "save.meta.violet-hold": "ヴァイオレット・ホールド — 2026年9月",
   "save.name": "名前",
   "save.new": "+ 新規セーブ",
   "save.next-match": "次の試合から適用されます。",
@@ -275,5 +274,6 @@
   "tracker.unknown-card": "不明なカード",
   "tracker.win-rates.none": "次の試合から勝率を集計",
   "tracker.win-rates.one": "{0} 戦の勝率（{1} で非表示）",
-  "tracker.win-rates.other": "{0} 戦の勝率（{1} で非表示）"
+  "tracker.win-rates.other": "{0} 戦の勝率（{1} で非表示）",
+  "welcome.intro": "開始する時代は「{0}」だ。\n\nオフラインでAIと対戦しよう。ブロンズからレジェンドを目指し、クエストをクリアして経験値を獲得し、日誌でパックやゴールド、魔素を手に入れよう。\n\nどのクラスにもスターターデッキがある。勝利してレベルを上げ、使えるカードを増やそう。\n\n次は歓迎ギフトだ。"
 }

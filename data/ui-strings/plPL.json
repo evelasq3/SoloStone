@@ -26,6 +26,7 @@
   "difficulty.summary.hard": "Pełna drabinka: mocne talie, wymagające SI",
   "difficulty.summary.medium": "Zbalansowany: krok poniżej pełnej drabinki",
   "difficulty.summary.neural": "Najsilniejsza uczciwa SI. Bez modelu poziom Trudny.",
+  "era.beginjourneylabel": "W DROGĘ",
   "era.chooseeralabel": "Wybierz erę",
   "era.classset": "Zestaw klasowy",
   "era.classsetfor": "Zestaw klasowy do dodatku {0}",
@@ -46,6 +47,7 @@
   "era.optionsswitchpatchheader": "Zmień aktualizację",
   "era.packs.closed": "Liczba pakietów, których nie można teraz otworzyć: {0}",
   "era.patchheading": "Wybierz aktualizację",
+  "era.pickertitle": "Wybierz punkt startowy",
   "era.relaunchbody": "Ponowne uruchamianie Hearthstone...",
   "era.today": "Dziś",
   "era.today-only": "Dostępne tylko w obecnej wersji gry.",
@@ -215,9 +217,6 @@
   "save.loading": "Wczytywanie zapisu…",
   "save.locked": "{0} (nie można usunąć)",
   "save.manage": "Zarządzaj",
-  "save.meta": "Meta",
-  "save.meta.backlog": "Jeszcze niegotowe! Na liście planów",
-  "save.meta.violet-hold": "Fioletowa Twierdza — wrzesień 2026",
   "save.name": "Nazwa",
   "save.new": "+ Nowy zapis",
   "save.next-match": "Działa od następnego meczu.",
@@ -275,5 +274,6 @@
   "tracker.unknown-card": "Nieznana karta",
   "tracker.win-rates.none": "Skuteczność od następnej gry",
   "tracker.win-rates.one": "Skuteczność (gry: {0}, {1} ukrywa)",
-  "tracker.win-rates.other": "Skuteczność (gry: {0}, {1} ukrywa)"
+  "tracker.win-rates.other": "Skuteczność (gry: {0}, {1} ukrywa)",
+  "welcome.intro": "Twoja początkowa era to {0}.\n\nGraj offline przeciwko SI. Wspinaj się od brązu do legendy, wykonuj zadania i zdobywaj PD, aby otrzymywać w dzienniku pakiety, złoto i pył.\n\nKażda klasa ma talię startową. Wygrywaj, aby ją ulepszać i odblokowywać kolejne karty.\n\nTeraz otrzymasz prezent powitalny."
 }

@@ -26,6 +26,7 @@
   "difficulty.summary.hard": "정규 등급전 수준: 강력한 덱과 날카로운 NPC",
   "difficulty.summary.medium": "균형 잡힌 난이도: 정규 등급전보다 한 단계 아래",
   "difficulty.summary.neural": "가장 강한 공정한 NPC. 미지원 형식은 어려움.",
+  "era.beginjourneylabel": "여정 시작",
   "era.chooseeralabel": "시대 선택",
   "era.classset": "직업 세트",
   "era.classsetfor": "{0} 직업 세트",
@@ -46,6 +47,7 @@
   "era.optionsswitchpatchheader": "패치 변경",
   "era.packs.closed": "이 패치에서는 카드 팩 {0}개를 개봉할 수 없습니다.",
   "era.patchheading": "패치를 선택하세요",
+  "era.pickertitle": "출발 지점을 선택하세요",
   "era.relaunchbody": "하스스톤 재시작 중...",
   "era.today": "오늘",
   "era.today-only": "현재 버전의 게임에서만 이용할 수 있습니다.",
@@ -215,9 +217,6 @@
   "save.loading": "저장 불러오는 중…",
   "save.locked": "{0} (삭제 불가)",
   "save.manage": "관리",
-  "save.meta": "메타",
-  "save.meta.backlog": "아직 미완성! 작업 예정",
-  "save.meta.violet-hold": "보랏빛 요새 — 2026년 9월",
   "save.name": "이름",
   "save.new": "+ 새 저장",
   "save.next-match": "다음 대전부터 적용됩니다.",
@@ -275,5 +274,6 @@
   "tracker.unknown-card": "알 수 없는 카드",
   "tracker.win-rates.none": "다음 대전부터 승률 기록",
   "tracker.win-rates.one": "{0}판 기준 승률 ({1} 키로 숨기기)",
-  "tracker.win-rates.other": "{0}판 기준 승률 ({1} 키로 숨기기)"
+  "tracker.win-rates.other": "{0}판 기준 승률 ({1} 키로 숨기기)",
+  "welcome.intro": "시작 시대는 {0}입니다.\n\n오프라인에서 인공지능과 대전하세요. 브론즈에서 전설까지 오르고, 퀘스트를 완료하고 경험치를 모아 일지에서 카드 팩, 골드, 신비한 가루를 받으세요.\n\n모든 직업에는 시작 덱이 있습니다. 승리해 레벨을 올리고 더 많은 카드를 잠금 해제하세요.\n\n이제 환영 선물을 드립니다."
 }

@@ -133,7 +133,7 @@ internal static class NativeWelcomeUI
         DialogManager dialogs = DialogManager.Get();
         if (dialogs == null) return false;
         var info = new AlertPopup.PopupInfo {
-            m_id = NativeWelcomeText.PopupId, m_headerText = NativeWelcomeText.Header, m_text = NativeWelcomeText.Body,
+            m_id = NativeWelcomeText.PopupId, m_headerText = NativeWelcomeText.Header, m_text = NativeWelcomeText.Body(EraHistory.Entry(EraHistory.Active).Name),
             m_showAlertIcon = false, m_iconSet = AlertPopup.PopupInfo.IconSet.None,
             m_responseDisplay = AlertPopup.ResponseDisplay.OK, m_okText = NativeStrings.Get("GLOBAL_OKAY", NativeWelcomeText.OkLabel),
             m_responseCallback = (response, data) => Acknowledged(profile)

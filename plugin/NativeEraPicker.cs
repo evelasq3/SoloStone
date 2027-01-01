@@ -35,6 +35,7 @@ internal static class NativeEraPicker
     private static ManualLogSource log;
     private static bool disabled;
     private static Action onClose;
+    private static Action<string> chosen;
     private static Phase phase;
     private static EraKit kit;
     private static readonly Dictionary<(int, bool), EraLogo> Logos = new Dictionary<(int, bool), EraLogo>();
@@ -58,7 +59,9 @@ internal static class NativeEraPicker
     private static EraYearChapter Chapter => chapters[chapterIndex];
     private static CampaignFormat Patch => selected.Patches[patchIndex];
     private static bool CompanionSelected => selected.IncludesCompanion(patchIndex);
-    private static bool IsCurrent => Patch.Id == EraHistory.Active;
+    private static bool IsCurrent => chosen == null && Patch.Id == EraHistory.Active;
+    private static string SelectLabel => chosen != null ? EraPickerText.BeginLabel : IsCurrent ? EraPickerText.CurrentLabel : EraPickerText.SwitchLabel;
+    private static string StartPatch => chosen != null ? EraHistory.Today : EraHistory.Active;
 
     internal static void Initialize(ManualLogSource logger)
     {
@@ -79,13 +82,28 @@ internal static class NativeEraPicker
 
     internal static bool Open(Action closed)
     {
-        if (disabled || Visible || !EraSwitch.Enabled || NativeQuestNotice.Active) return false;
+        if (!EraSwitch.Enabled || NativeQuestNotice.Active) return false;
+        return Show(closed);
+    }
+
+    internal static bool Failed => disabled;
+
+    internal static bool Choose(Action<string> picked, Action closed)
+    {
+        if (disabled || Visible) return false;
+        chosen = picked;
+        return Show(closed);
+    }
+
+    private static bool Show(Action closed)
+    {
+        if (disabled || Visible) return false;
         try
         {
             chapters = EraYearWheel.BuildChapters(EraHistory.Entries);
-            selected = EraHistory.Entry(EraHistory.Active);
+            selected = EraHistory.Entry(StartPatch);
             chapterIndex = chapters.FindIndex(chapter => chapter.Entries.Contains(selected));
-            patchIndex = PatchIndex(EraHistory.Active);
+            patchIndex = PatchIndex(StartPatch);
             kit = EraKit.Create("SoloStoneEraPicker");
             EraKit.Play(EraKit.ShowSound);
             BuildShell();
@@ -170,6 +188,7 @@ internal static class NativeEraPicker
         var closed = onClose;
         bool sound = phase != Phase.Idle && phase != Phase.Relaunching;
         onClose = null;
+        chosen = null;
         phase = Phase.Idle;
         if (sound) EraKit.Play(EraKit.HideSound);
         wheel?.Dispose();
@@ -227,7 +246,7 @@ internal static class NativeEraPicker
         }
 
         Color ink = Art.Lacks ? EraKit.TitleColor : InkColor;
-        kit.Text("Title", EraPickerText.Title, layout.Title, 2, ink, false, layout.TitlePixels, group.transform, plain: true);
+        kit.Text("Title", chosen != null ? EraPickerText.StartTitle : EraPickerText.Title, layout.Title, 2, ink, false, layout.TitlePixels, group.transform, plain: true);
         yearBanner = kit.Text("YearBanner", Chapter.BannerText, layout.YearBanner, front + .5f, ink, false, layout.YearBannerPixels, group.transform, plain: true);
 
         prevArrow = BuildArrow("PrevButton", layout.PrevButton, front, -1);
@@ -236,7 +255,7 @@ internal static class NativeEraPicker
         BuildClockSide("EarlierYear", new EraRect(clock.X, clock.Y + clock.Height * .2f, clock.Width * .34f, clock.Height * .8f), front, -1);
         BuildClockSide("LaterYear", new EraRect(clock.X + clock.Width * .66f, clock.Y + clock.Height * .2f, clock.Width * .34f, clock.Height * .8f), front, +1);
 
-        ctaButton = kit.Button("CtaButton", EraPickerText.SwitchLabel, layout.CtaButton, 2, () => Guard(Confirm), group.transform);
+        ctaButton = kit.Button("CtaButton", SelectLabel, layout.CtaButton, 2, () => Guard(Confirm), group.transform);
         kit.Button("BackButton", NativeStrings.Get("GLOBAL_BACK", "BACK").ToUpperInvariant(), layout.BackButton, 2, () => Guard(CloseAll), group.transform);
         BuildChapter(instant: true);
     }
@@ -287,7 +306,7 @@ internal static class NativeEraPicker
         if (phase != Phase.Picker || next < 0 || next >= chapters.Count) return;
         if (click) EraKit.Play(EraKit.ClickSound);
         chapterIndex = next;
-        var active = EraHistory.Entry(EraHistory.Active);
+        var active = EraHistory.Entry(StartPatch);
         Select(Chapter.Entries.Contains(active) ? active : Chapter.Entries[0]);
         PlanLayout();
         BuildChapter(instant: false);
@@ -296,7 +315,7 @@ internal static class NativeEraPicker
     private static void Select(HistoryEntry entry)
     {
         selected = entry;
-        patchIndex = PatchIndex(EraHistory.PatchOf(LocalLadder.Profile, entry));
+        patchIndex = PatchIndex(EraHistory.PatchOf(chosen != null ? null : LocalLadder.Profile, entry));
     }
 
     private static void BuildChapter(bool instant)
@@ -390,7 +409,7 @@ internal static class NativeEraPicker
         for (int i = 0; i < selected.Patches.Count; i++) Tags.Add(BuildTag(i, layout.PatchCells[i]));
         foreach (var tag in Tags) ApplyTag(tag);
 
-        ctaButton.SetText(IsCurrent ? EraPickerText.CurrentLabel : EraPickerText.SwitchLabel);
+        ctaButton.SetText(SelectLabel);
         NativeButtonKit.FitLabelToWindow(ctaButton);
         ctaButton.SetEnabled(!IsCurrent);
         EraKit.Dim(ctaButton, IsCurrent);
@@ -496,6 +515,15 @@ internal static class NativeEraPicker
     private static void Confirm()
     {
         if (phase != Phase.Picker || IsCurrent) return;
+        if (chosen != null)
+        {
+            var pick = chosen;
+            string format = Patch.Id == EraHistory.Today ? null : Patch.Id;
+            onClose = null;
+            CloseAll();
+            pick(format);
+            return;
+        }
         bool shown = DialogManager.Get()?.ShowUniquePopup(new AlertPopup.PopupInfo {
             m_id = ConfirmPopupId, m_headerText = Header, m_text = EraPickerText.Confirm(EraHistory.Label(Patch.Id)),
             m_showAlertIcon = false, m_iconSet = AlertPopup.PopupInfo.IconSet.None,

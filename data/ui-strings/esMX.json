@@ -26,6 +26,7 @@
   "difficulty.summary.hard": "Escalera completa: mazos fuertes, NPC ágiles",
   "difficulty.summary.medium": "Equilibrado: un paso debajo de la escalera",
   "difficulty.summary.neural": "Los NPC justos más fuertes. Sin modelo, Difícil.",
+  "era.beginjourneylabel": "INICIAR VIAJE",
   "era.chooseeralabel": "Elegir era",
   "era.classset": "Conjunto de clase",
   "era.classsetfor": "Conjunto de clase de {0}",
@@ -46,6 +47,7 @@
   "era.optionsswitchpatchheader": "Cambiar de parche",
   "era.packs.closed": "Paquetes que no se pueden abrir en este parche: {0}",
   "era.patchheading": "Elige un parche",
+  "era.pickertitle": "Elige tu punto de partida",
   "era.relaunchbody": "Reiniciando Hearthstone...",
   "era.today": "Hoy",
   "era.today-only": "Solo disponible en el juego actual.",
@@ -215,9 +217,6 @@
   "save.loading": "Cargando partida…",
   "save.locked": "{0} (no se puede eliminar)",
   "save.manage": "Administrar",
-  "save.meta": "Meta",
-  "save.meta.backlog": "¡Aún no está listo! Pendiente",
-  "save.meta.violet-hold": "Bastión Violeta — septiembre de 2026",
   "save.name": "Nombre",
   "save.new": "+ Nueva partida",
   "save.next-match": "Se aplica desde tu siguiente partida.",
@@ -275,5 +274,6 @@
   "tracker.unknown-card": "Carta desconocida",
   "tracker.win-rates.none": "El porcentaje inicia en tu próxima partida",
   "tracker.win-rates.one": "Porcentaje de victorias en {0} juego ({1} lo oculta)",
-  "tracker.win-rates.other": "Porcentaje de victorias en {0} juegos ({1} lo oculta)"
+  "tracker.win-rates.other": "Porcentaje de victorias en {0} juegos ({1} lo oculta)",
+  "welcome.intro": "Tu era inicial es {0}.\n\nJuega sin conexión contra la IA. Sube de Bronce a Leyenda, completa misiones y gana experiencia para conseguir sobres, oro y polvo en el diario.\n\nCada clase tiene un mazo inicial. Gana para subirlo de nivel y desbloquear más cartas.\n\nAhora recibirás tu regalo de bienvenida."
 }

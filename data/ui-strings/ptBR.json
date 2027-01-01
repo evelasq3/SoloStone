@@ -26,6 +26,7 @@
   "difficulty.summary.hard": "Escalada completa: decks fortes, NPCs afiados",
   "difficulty.summary.medium": "Equilibrado: um degrau abaixo da escalada",
   "difficulty.summary.neural": "Os NPCs justos mais fortes. Sem modelo, Difícil.",
+  "era.beginjourneylabel": "INICIAR JORNADA",
   "era.chooseeralabel": "Escolher era",
   "era.classset": "Conjunto de classe",
   "era.classsetfor": "Conjunto de classe de {0}",
@@ -46,6 +47,7 @@
   "era.optionsswitchpatchheader": "Mudar de patch",
   "era.packs.closed": "Pacotes que não podem ser abertos nesta atualização: {0}",
   "era.patchheading": "Escolha um patch",
+  "era.pickertitle": "Escolha o ponto de partida",
   "era.relaunchbody": "Reiniciando Hearthstone...",
   "era.today": "Hoje",
   "era.today-only": "Disponível apenas no jogo atual.",
@@ -215,9 +217,6 @@
   "save.loading": "Carregando save…",
   "save.locked": "{0} (não excluível)",
   "save.manage": "Gerenciar",
-  "save.meta": "Meta",
-  "save.meta.backlog": "Ainda não está pronto! Na fila",
-  "save.meta.violet-hold": "Castelo Violeta — setembro de 2026",
   "save.name": "Nome",
   "save.new": "+ Novo save",
   "save.next-match": "Vale a partir da próxima partida.",
@@ -275,5 +274,6 @@
   "tracker.unknown-card": "Carta desconhecida",
   "tracker.win-rates.none": "A taxa começa no próximo jogo",
   "tracker.win-rates.one": "Taxa de vitórias em {0} jogo ({1} oculta)",
-  "tracker.win-rates.other": "Taxa de vitórias em {0} jogos ({1} oculta)"
+  "tracker.win-rates.other": "Taxa de vitórias em {0} jogos ({1} oculta)",
+  "welcome.intro": "Sua era inicial é {0}.\n\nJogue offline contra a IA. Suba do Bronze ao Lendário, conclua missões e ganhe EXP para obter pacotes, ouro e pó no Diário.\n\nCada classe tem um deck inicial. Vença para aumentar o nível dele e desbloquear mais cards.\n\nAgora você receberá seu presente de boas-vindas."
 }

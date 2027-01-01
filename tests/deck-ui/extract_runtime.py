@@ -9,7 +9,7 @@ if placement_selection is None:
     raise ValueError("Missing production mulligan placement selection")
 profiles = (Path(__file__).parents[2] / "plugin/NativeProfileSelector.cs").read_text()
 profile_members = []
-for name in ("Build", "ConfigureMeta", "QueueTooltipTrace", "SampleTooltipTrace", "ArrangePaceRow", "ArrangeDifficultyRow", "CenterPaceRows", "PlacePaceText", "TextHeight", "ArrangePaceNote", "StackPaceRows", "SamplePaceCheck", "Corners"):
+for name in ("Build", "ConfigurePaceTooltip", "ArrangePaceRow", "ArrangeDifficultyRow", "CenterPaceRows", "PlacePaceText", "TextHeight", "ArrangePaceNote", "StackPaceRows", "SamplePaceCheck", "Corners"):
     method = re.search(r"^    (?:private|internal) (?:static )?(?:void|float|IEnumerable<Vector3>) " + name + r"\([^)]*\)\n    \{.*?^    }", profiles, re.M | re.S)
     if method is None:
         raise ValueError("Missing production profile menu method: " + name)

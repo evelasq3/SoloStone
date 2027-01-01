@@ -26,6 +26,7 @@
   "difficulty.summary.hard": "完整天梯：強勁的套牌與精銳 NPC",
   "difficulty.summary.medium": "難度平衡：略低於完整天梯",
   "difficulty.summary.neural": "最強的公平 NPC。不支援的模式為困難。",
+  "era.beginjourneylabel": "展開旅程",
   "era.chooseeralabel": "選擇時代",
   "era.classset": "職業系列",
   "era.classsetfor": "{0}職業系列",
@@ -46,6 +47,7 @@
   "era.optionsswitchpatchheader": "切換更新檔",
   "era.packs.closed": "此版本有{0}包卡牌無法開啟",
   "era.patchheading": "選擇更新檔",
+  "era.pickertitle": "選擇你的起點",
   "era.relaunchbody": "正在重新啟動爐石戰記……",
   "era.today": "今天",
   "era.today-only": "僅在目前版本的遊戲中開放。",
@@ -215,9 +217,6 @@
   "save.loading": "正在載入存檔…",
   "save.locked": "{0}（無法刪除）",
   "save.manage": "管理",
-  "save.meta": "環境",
-  "save.meta.backlog": "尚未完成！排程開發中",
-  "save.meta.violet-hold": "紫羅蘭堡 — 2026年9月",
   "save.name": "名稱",
   "save.new": "+ 新增存檔",
   "save.next-match": "從下一場對戰開始生效。",
@@ -275,5 +274,6 @@
   "tracker.unknown-card": "未知卡牌",
   "tracker.win-rates.none": "勝率從下一場開始統計",
   "tracker.win-rates.one": "{0} 場勝率（按 {1} 隱藏）",
-  "tracker.win-rates.other": "{0} 場勝率（按 {1} 隱藏）"
+  "tracker.win-rates.other": "{0} 場勝率（按 {1} 隱藏）",
+  "welcome.intro": "你的起始時代是《{0}》。\n\n離線與電腦對戰。從銅牌攀升至傳說，完成任務並獲得經驗值，在日誌中贏取卡牌包、金幣和魔塵。\n\n每個職業都有一副初始套牌。獲勝可提升其等級並解鎖更多卡牌。\n\n接下來你會收到歡迎禮物。"
 }

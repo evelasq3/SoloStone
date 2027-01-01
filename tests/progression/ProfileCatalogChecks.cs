@@ -649,7 +649,15 @@ internal static class ProfileCatalogChecks
     private static void LimitsAndFaults(string root)
     {
         Directory.CreateDirectory(root); string legacy = Path.Combine(root, "profile.xml");
-        for (int i = 1; i <= ProfileCatalog.MaximumSlots; i++) ProfileCatalog.Create(legacy, "Save " + i, new ProfileOptions());
+        for (int i = 1; i <= ProfileCatalog.MaximumSlots; i++)
+        {
+            ProfileCatalog.CheckNewName(legacy, "Save " + i);
+            ProfileCatalog.Create(legacy, "Save " + i, new ProfileOptions());
+            if (i > 1) continue;
+            Reject(() => ProfileCatalog.CheckNewName(legacy, "save 1"), "name in use");
+            Reject(() => ProfileCatalog.CheckNewName(legacy, " "), "empty name");
+        }
+        Reject(() => ProfileCatalog.CheckNewName(legacy, "Save 21"), "room for a 21st save");
         Reject(() => ProfileCatalog.Create(legacy, "Save 21", new ProfileOptions()), "21st save");
         Check(ProfileCatalog.List(legacy).Count == 20, "20-save bound changed catalog");
 

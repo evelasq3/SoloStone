@@ -60,7 +60,7 @@ static partial class ProfileMenuRuntimeHarness
     private sealed class Mesh { }
     private sealed class GrindTier
     {
-        internal string Id = "retail", Name = "Retail";
+        internal string Id = "retail", Name = "Retail", Summary;
         internal double ClassXpScale = .4, RewardScale = .4;
     }
     private static partial class NativeProfileSelector

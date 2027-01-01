@@ -26,6 +26,7 @@
   "difficulty.summary.hard": "Ladder completa: mazzi forti, IA decisa",
   "difficulty.summary.medium": "Bilanciato: un gradino sotto la ladder piena",
   "difficulty.summary.neural": "Gli avversari leali più forti. Senza modello, Difficile.",
+  "era.beginjourneylabel": "INIZIA IL VIAGGIO",
   "era.chooseeralabel": "Scegli era",
   "era.classset": "Set di classe",
   "era.classsetfor": "Set di classe di {0}",
@@ -46,6 +47,7 @@
   "era.optionsswitchpatchheader": "Cambia patch",
   "era.packs.closed": "Buste che non puoi aprire in questa patch: {0}",
   "era.patchheading": "Scegli una patch",
+  "era.pickertitle": "Scegli da dove partire",
   "era.relaunchbody": "Riavvio di Hearthstone...",
   "era.today": "Oggi",
   "era.today-only": "Disponibile solo nel gioco attuale.",
@@ -215,9 +217,6 @@
   "save.loading": "Caricamento…",
   "save.locked": "{0} (non eliminabile)",
   "save.manage": "Gestisci",
-  "save.meta": "Meta",
-  "save.meta.backlog": "Non ancora pronto! In programma",
-  "save.meta.violet-hold": "Fortezza Violacea — settembre 2026",
   "save.name": "Nome",
   "save.new": "+ Nuovo",
   "save.next-match": "Si applica dalla prossima partita.",
@@ -275,5 +274,6 @@
   "tracker.unknown-card": "Carta sconosciuta",
   "tracker.win-rates.none": "Statistiche dalle prossime partite",
   "tracker.win-rates.one": "Percentuale di vittorie su {0} partita ({1} la nasconde)",
-  "tracker.win-rates.other": "Percentuale di vittorie su {0} partite ({1} la nasconde)"
+  "tracker.win-rates.other": "Percentuale di vittorie su {0} partite ({1} la nasconde)",
+  "welcome.intro": "La tua era iniziale è {0}.\n\nGioca offline contro l’IA. Sali da Bronzo a Leggenda, completa le missioni e ottieni PE per buste, oro e polvere nel diario.\n\nOgni classe ha un mazzo iniziale. Vinci per farlo salire di livello e sbloccare altre carte.\n\nOra riceverai il tuo regalo di benvenuto."
 }

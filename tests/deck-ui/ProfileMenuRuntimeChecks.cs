@@ -27,12 +27,6 @@ static partial class ProfileMenuRuntimeHarness
         }
     }
     private static class Time { internal static int frameCount; internal static float realtimeSinceStartup; }
-    private static partial class NativeProfileSelector
-    {
-        internal static readonly List<string> TracePhases = new();
-        internal static void TraceTooltip(string phase, PegUIElement row, TooltipZone zone) => TracePhases.Add(phase);
-    }
-    private static class ProfileCatalog { internal const string BacklogTooltip = "Not done yet! In the backlog"; }
     private sealed class TooltipZone
     {
         internal GameObject Clone;
@@ -144,9 +138,6 @@ static partial class ProfileMenuRuntimeHarness
         private int cheatRows;
         private float cheatPitch;
         private float unitWorld, unitScale, kitScale;
-        private int tooltipTraceCount, tooltipTraceFrame;
-        private PegUIElement tooltipTraceRow;
-        private TooltipZone tooltipTraceZone;
         private readonly ClickLockout lockout = new();
         private string heading;
         private void Header(string value) => heading = value;
@@ -189,36 +180,21 @@ static partial class ProfileMenuRuntimeHarness
         }
         internal void CheckHover(Action<bool, string> check)
         {
-            var meta = rows[1]; selectedControls.Remove(meta); ConfigureMeta(meta);
-            check(selectedControls.Contains(meta), "meta value reports its selected state");
-            foreach (int layer in new[] { 5, 27 }) {
-                meta.gameObject.layer = layer;
-                check(meta.Trigger(UIEventType.ROLLOVER) && meta.Tooltip.Clone != null
-                    && meta.Tooltip.Clone.layer == layer && meta.Tooltip.Headline == "Meta"
-                    && meta.Tooltip.Body == ProfileCatalog.BacklogTooltip,
+            var row = rows[1]; ConfigurePaceTooltip(row, new GrindTier { Id = "plain", Name = "Plain", Summary = "One line." });
+            foreach (int layer in new[] { 5, 27, 5 }) {
+                row.gameObject.layer = layer;
+                check(row.Trigger(UIEventType.ROLLOVER) && row.Tooltip.Clone != null
+                    && row.Tooltip.Clone.layer == layer && row.Tooltip.Headline == "Plain"
+                    && row.Tooltip.Body == SaveMenuText.PaceTip("plain", "One line."),
                     "production hover renders each new tooltip on its current native menu layer");
-                var tipRect = meta.Tooltip.Clone.Rect;
-                check(tipRect.X >= meta.gameObject.Rect.X + meta.gameObject.Rect.Width && tipRect.Y == meta.gameObject.Rect.Y
+                var tipRect = row.Tooltip.Clone.Rect;
+                check(tipRect.X >= row.gameObject.Rect.X + row.gameObject.Rect.Width && tipRect.Y == row.gameObject.Rect.Y
                     && tipRect.X + tipRect.Width <= 1280 && tipRect.Y + tipRect.Height <= 720,
                     "production hover anchors tooltip beside the row without overlap or viewport clipping");
                 check(Raised.Count > 0 && Raised[^1] == layer, "production hover lifts the shown tooltip in front of the dialog");
-                int traceCount = NativeProfileSelector.TracePhases.Count;
-                SampleTooltipTrace();
-                check(NativeProfileSelector.TracePhases.Count == traceCount, "tooltip diagnostic waits for the next frame");
-                Time.frameCount++; SampleTooltipTrace(); SampleTooltipTrace();
-                check(NativeProfileSelector.TracePhases.Count == traceCount + 1, "tooltip diagnostic samples only once on the next frame");
-                check(meta.Trigger(UIEventType.ROLLOUT) && meta.Tooltip.Clone == null,
+                check(row.Trigger(UIEventType.ROLLOUT) && row.Tooltip.Clone == null,
                     "production rollout destroys tooltip before next hover");
             }
-            for (int hover = 0; hover < 3; hover++) {
-                meta.Trigger(UIEventType.ROLLOVER); Time.frameCount++; SampleTooltipTrace();
-                check(meta.Tooltip.Clone != null, "tooltip still shows after diagnostic budget is exhausted");
-                meta.Trigger(UIEventType.ROLLOUT);
-            }
-            check(NativeProfileSelector.TracePhases.SequenceEqual(Enumerable.Range(0, 4).SelectMany(_ => new[] { "enter", "shown", "next-frame", "out" })),
-                "production tooltip diagnostics are capped at four complete hover samples per popup");
-            check(!meta.Trigger(UIEventType.PRESS) && !meta.Trigger(UIEventType.TAP) && !meta.Trigger(UIEventType.RELEASE),
-                "production meta configuration blocks every activation event");
         }
     }
     internal static void Run(Action<bool, string> check)

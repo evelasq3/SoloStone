@@ -153,7 +153,16 @@ internal static class PastPatchChecks
 
     private static void NewSave(string folder)
     {
-        string root = Path.Combine(Directory.CreateDirectory(Path.Combine(folder, "new-" + LocalCardCatalog.PastFormat)).FullName, "profile.xml");
+        string format = LocalCardCatalog.PastFormat, root = Path.Combine(Directory.CreateDirectory(Path.Combine(folder, "new-" + format)).FullName, "profile.xml");
+        string here = ProfileCatalog.ProfilePathForId(root, ProfileCatalog.Create(root, "Here", new ProfileOptions { AllCards = true }, false, format).Id);
+        using (var save = new LocalProfile(here))
+        {
+            Check(save.Format == format && save.IsDeckComplete(save.ClaimStarter("player-core-mage").Id), "a new save at " + format);
+            var gift = save.Welcome.Cards.Where(card => card.Count > 0 && LocalCardCatalog.Released(card.CardId)).ToList();
+            Check(gift.Count == 0 || LocalWelcomeGift.CardSummary(save.Welcome).StartsWith(gift.Select(card => card.CardId).Distinct().Count() + " card"), "the welcome gift names later cards");
+            RewardTrackChecks.Play(save, "mage", "Won");
+        }
+        new LocalProfile(here).Dispose();
         var slot = ProfileCatalog.Create(root, "All decks", new ProfileOptions { AllDecks = true });
         int decks = System.Xml.Linq.XDocument.Load(ProfileCatalog.ProfilePathForId(root, slot.Id)).Descendants("LocalCustomDeck").Count(),
             all = LocalShop.Default.Products.Count(product => product.Kind == "Deck" && !product.verify && !LocalShop.Default.Library.IsWithheld(product.RecipeId));

@@ -35,6 +35,7 @@ internal static class LocalUiTextChecks
         {
             var table = Read(file);
             check(english.Keys.ToHashSet().SetEquals(table.Keys), file + " matches English keys");
+            check(table["welcome.intro"].Length <= 480 && table["welcome.intro"].Count(c => c == '\n') == 6, file + " welcome fits the 1280x720 popup budget");
             foreach (var (key, value) in table)
             {
                 check(!string.IsNullOrWhiteSpace(value) && !value.Contains(@"\n"), file + " valid text " + key);
@@ -165,6 +166,7 @@ internal static class LocalUiTextChecks
             check(formatted.Contains(NativeHelpText.DiscordInvite) && formatted.Contains("#bug-reports"),
                 key + " includes invite and #bug-reports");
         }
+        check(NativeWelcomeText.Body("Cataclysm") == string.Format(english["welcome.intro"], "Cataclysm"), "the welcome matches its native fallback");
         check(english["menu.report-issue"] == "Report Bug" && english["report.title"] == "REPORT A BUG"
             && english["report.busy.title"] == "EXPORTING LOGS" && NativeReportText.BusyHeader == "EXPORTING LOGS"
             && english["report.busy.body"] == NativeReportText.BusyBody

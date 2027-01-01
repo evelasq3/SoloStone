@@ -139,7 +139,7 @@ pass a directory containing `data/` as `dataRoot`.
 A past patch is today's game with a smaller card pool and the card values of that patch. A save
 names the patch it is at in `Format`, its first field; without one it is at today's game.
 `EraStartup` reads that field before any card is loaded and selects the format, so a move to another
-patch needs a restart of the game.
+patch needs a restart of the game. A new save starts at the patch picked on the year wheel when it is made.
 
 - **Shared by every patch:** cards, gold, dust, packs, decks, cosmetics, class levels, runs and all of Classic.
 - **Kept per era:** Standard and Wild rank, Casual rating, season, rank trophies, Rewards Track, quests and the

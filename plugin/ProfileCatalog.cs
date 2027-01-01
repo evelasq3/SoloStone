@@ -101,8 +101,7 @@ public static class ProfileCatalog
     internal static Action<string> FaultHook;
     public const int MaximumSlots = 20, UnlimitedGold = 999999;
     public const long UnlimitedDust = 999999;
-    public const string MetaId = "violet-hold", MetaLabel = "Violet Hold — September 2026";
-    public const string BacklogTooltip = "Not done yet! In the backlog";
+    public const string MetaId = "violet-hold";
     internal const string LegacyId = "legacy";
     private const string DeletedFolder = ".deleted";
     internal const int KeptDeleted = 5;
@@ -182,9 +181,17 @@ public static class ProfileCatalog
         return File.Exists(path) ? ReadOptions(path) : new ProfileOptions();
     }
 
+    internal static void CheckNewName(string legacy, string name) => RequireRoomFor(Load(legacy), ValidateName(name));
+
+    private static void RequireRoomFor(ProfileCatalogData catalog, string name)
+    {
+        if (catalog.Slots.Count >= MaximumSlots) throw new InvalidOperationException("Maximum 20 saves reached.");
+        if (catalog.Slots.Any(row => string.Equals(row.Name, name, StringComparison.OrdinalIgnoreCase))) throw new InvalidOperationException("A save with that name already exists.");
+    }
+
     // recordIfFirst: the first save of an empty catalog is recorded as the selected one. The startup picker and Change Profile pass false and
     // record the save themselves once it has opened, so a save that never opened is never the one the next launch tries.
-    public static ProfileSlot Create(string legacy, string name, ProfileOptions options, bool recordIfFirst = true)
+    public static ProfileSlot Create(string legacy, string name, ProfileOptions options, bool recordIfFirst = true, string format = null)
     {
         legacy = CanonicalLegacy(legacy); name = ValidateName(name);
         // Copy: a failed in-game create must not leave a frozen rating in the wizard's live options.
@@ -194,8 +201,7 @@ public static class ProfileCatalog
         using (Lease(legacy))
         {
             var catalog = LoadUnlocked(legacy);
-            if (catalog.Slots.Count >= MaximumSlots) throw new InvalidOperationException("Maximum 20 saves reached.");
-            if (catalog.Slots.Any(row => string.Equals(row.Name, name, StringComparison.OrdinalIgnoreCase))) throw new InvalidOperationException("A save with that name already exists.");
+            RequireRoomFor(catalog, name);
             string id = Guid.NewGuid().ToString("N"), profiles = ProfilesRoot(legacy);
             string staging = Path.Combine(profiles, ".creating-" + id), final = SlotRoot(legacy, id);
             OfflineGuard.RejectReparsePoints(profiles); Directory.CreateDirectory(profiles);
@@ -204,7 +210,7 @@ public static class ProfileCatalog
             if (storedOptions.NpcDifficulty == NpcDifficultyIds.Neural) storedOptions.NpcDifficulty = NpcDifficultyIds.Hard;
             Directory.CreateDirectory(staging); WriteNew(OptionsXml, Path.Combine(staging, "profile-options.xml"), storedOptions);
             string path = Path.Combine(staging, "profile.xml");
-            using (var profile = new LocalProfile(path, options)) profile.PersistNewProfile(options);
+            using (var profile = new LocalProfile(path, options)) profile.PersistNewProfile(options, format);
             using (var profile = new LocalProfile(path, options)) { }
             Directory.Move(staging, final);
             var slot = new ProfileSlot { Id = id, Name = name, CreatedUtc = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture) };

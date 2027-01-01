@@ -3968,7 +3968,6 @@ M	UnityEngine.CoreModule	UnityEngine.Transform	SetPositionAndRotation	System.Voi
 M	UnityEngine.CoreModule	UnityEngine.Transform	TransformPoint	UnityEngine.Vector3(UnityEngine.Vector3)
 M	UnityEngine.CoreModule	UnityEngine.Transform	TransformVector	UnityEngine.Vector3(UnityEngine.Vector3)
 M	UnityEngine.CoreModule	UnityEngine.Transform	get_childCount	System.Int32()
-M	UnityEngine.CoreModule	UnityEngine.Transform	get_eulerAngles	UnityEngine.Vector3()
 M	UnityEngine.CoreModule	UnityEngine.Transform	get_forward	UnityEngine.Vector3()
 M	UnityEngine.CoreModule	UnityEngine.Transform	get_localPosition	UnityEngine.Vector3()
 M	UnityEngine.CoreModule	UnityEngine.Transform	get_localRotation	UnityEngine.Quaternion()

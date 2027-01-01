@@ -75,7 +75,7 @@ internal static class NativeProfileSelector
 
     internal static void Update()
     {
-        popup?.SampleTooltipTrace();
+        if (startupPending && NativeEraPicker.Visible) { NativeEraPicker.Update(); return; }
         popup?.SamplePaceCheck();
         if (popup != null && popup.IsShown()) return;
         if (!startupPending || quitting || DialogManager.Get() == null || UniversalInputManager.Get() == null
@@ -111,32 +111,6 @@ internal static class NativeProfileSelector
     }
 
     internal static void TraceDepth(string text) => log?.LogInfo("SAVE_TOOLTIP_DEPTH " + text);
-
-    internal static void TraceTooltip(string phase, PegUIElement row, TooltipZone zone)
-    {
-        try
-        {
-            var tip = zone == null ? null : zone.GetTooltipObject();
-            string TransformFacts(GameObject value) => value == null ? "missing" : value.name + " active=" + value.activeSelf + "/" + value.activeInHierarchy
-                + " layer=" + value.layer + " position=" + value.transform.position + " rotation=" + value.transform.eulerAngles
-                + " scale=" + value.transform.localScale + " worldScale=" + value.transform.lossyScale;
-            var camera = row == null ? null : CameraUtils.FindFirstByLayerMask(1 << row.gameObject.layer);
-            string view = camera == null ? "missing" : camera.name + " enabled=" + camera.enabled + "/" + camera.gameObject.activeInHierarchy
-                + " mask=" + camera.cullingMask + " depth=" + camera.depth + " clip=" + camera.nearClipPlane + "/" + camera.farClipPlane
-                + " position=" + camera.transform.position + " rotation=" + camera.transform.eulerAngles;
-            string screen = tip == null || camera == null ? "missing" : camera.WorldToScreenPoint(tip.transform.position)
-                + " bounds=" + DeckLayout.ScreenRect(tip, camera);
-            string renderers = tip == null ? "missing" : string.Join(";", tip.GetComponentsInChildren<Renderer>(true).Take(4).Select(renderer =>
-                renderer.name + " active=" + renderer.gameObject.activeInHierarchy + " enabled=" + renderer.enabled + " visible=" + renderer.isVisible
-                + " layer=" + renderer.gameObject.layer + " bounds=" + renderer.bounds + " order=" + renderer.sortingOrder
-                + " shader=" + renderer.sharedMaterial?.shader?.name + " queue=" + renderer.sharedMaterial?.renderQueue));
-            log?.LogInfo("SAVE_TOOLTIP phase=" + phase + " showing=" + (zone != null && zone.IsShowingTooltip())
-                + " prefab=" + zone?.tooltipPrefab?.name + " dialogs=" + DeckExperience.GameDialogCount
-                + " row=[" + TransformFacts(row == null ? null : row.gameObject) + "] tip=[" + TransformFacts(tip)
-                + "] camera=[" + view + "] screen=[" + screen + "] renderers=[" + renderers + "]");
-        }
-        catch (Exception error) { log?.LogWarning("SAVE_TOOLTIP phase=" + phase + " diagnosticError=" + error); }
-    }
 
     private static IEnumerator<IAsyncJobResult> StartupShellReady() { yield break; }
 
@@ -325,7 +299,19 @@ internal static class NativeProfileSelector
         });
     }
 
-    internal static void Create(string name, ProfileOptions options)
+    internal static bool CanCreate(string name)
+    {
+        try
+        {
+            string blocked = startupPending ? null : SwitchBlocker();
+            if (blocked != null) { ShowError(blocked); return false; }
+            ProfileCatalog.CheckNewName(launch.RootProfilePath, name);
+            return true;
+        }
+        catch (Exception error) { ShowError(error.Message); return false; }
+    }
+
+    internal static void Create(string name, ProfileOptions options, string format)
     {
         if (!startupPending)
         {
@@ -335,7 +321,7 @@ internal static class NativeProfileSelector
         try
         {
             // Not recorded here: the save is recorded once it has opened (startup bind, or the relaunch's CompleteRelaunch).
-            ProfileSlot slot = ProfileCatalog.Create(launch.RootProfilePath, name, options, false);
+            ProfileSlot slot = ProfileCatalog.Create(launch.RootProfilePath, name, options, false, format);
             if (startupPending)
             {
                 popup?.ShowLoading();
@@ -482,8 +468,8 @@ internal static class NativeProfileSelector
 
 
 // The save picker and create-save form, laid out by the native ButtonListMenu container. Planks are native menu
-// buttons. The name and meta fields are the menu's own title plate (the name edited in place with the native text
-// input, like the deck tray rename); with the retail Options parts (ProfileFormKit) the cheats header gets the
+// buttons. The name field is the menu's own title plate (edited in place with the native text input,
+// like the deck tray rename); with the retail Options parts (ProfileFormKit) the cheats header gets the
 // dropdown arrow and the cheats are Options checkboxes, otherwise planks. Mouse/touch only: no controller focus.
 internal sealed class NativeProfileMenu : ButtonListMenu
 {
@@ -520,9 +506,6 @@ internal sealed class NativeProfileMenu : ButtonListMenu
     private float unitWorld, unitScale = 1, kitScale;
     private Quaternion plankFacing = Quaternion.identity;
     private Vector3 right = Vector3.right, up = Vector3.forward, toward = Vector3.up;
-    private int tooltipTraceCount, tooltipTraceFrame;
-    private PegUIElement tooltipTraceRow;
-    private TooltipZone tooltipTraceZone;
     private readonly ClickLockout lockout = new ClickLockout();
     private readonly TextInputRetry nameRetry = new TextInputRetry();
     private Mesh fieldsMesh;
@@ -684,24 +667,19 @@ internal sealed class NativeProfileMenu : ButtonListMenu
     {
         int number = 1; var names = new HashSet<string>(slots.Select(slot => slot.Name), StringComparer.OrdinalIgnoreCase);
         while (names.Contains("Save " + number)) number++;
-        saveName = "Save " + number; options = new ProfileOptions { GrindTier = GrindTiers.Default.Id, NpcDifficulty = NpcDifficultyIds.NewSaveDefault }; cheatsOpen = false; wizard = true; Build();
+        saveName = "Save " + number; options = new ProfileOptions { GrindTier = GrindTiers.Default.Id, NpcDifficulty = NpcDifficultyIds.NewSaveDefault }; cheatsOpen = false; wizard = true; EraHistory.Preload(); Build();
     }
 
     private void BuildWizard(bool kit)
     {
         // The action pair is made first: its plank is the size unit for every other row.
-        var create = Plank("ProfileCreate", "save.create", NativeStrings.Get("GLOBAL_CREATE", "Create"), _ => CreateSave(), false);
+        var create = Plank("ProfileCreate", "save.create", NativeEraPicker.Failed ? NativeStrings.Get("GLOBAL_CREATE", "Create") : EraPickerText.ChooseEraLabel, _ => CreateSave(), false);
         var cancel = Plank("ProfileCreateCancel", "save.cancel", NativeStrings.Get("GLOBAL_CANCEL", "Cancel"), _ => { wizard = false; Build(); }, false);
         if (kit) KitScale();
         PegUIElement name = Plate("ProfileName", LocalUiText.Get("save.name", "Name"), saveName, out nameText);
         if (name == null) { Label("ProfileNameLabel", LocalUiText.Get("save.save-name", "Save name"), LabelColor, 1); var plank = Plank("ProfileName", "save.name", saveName, _ => EditName()); name = plank; nameText = ProfileFormKit.Label(plank); }
         else { controls[name] = "save.name"; name.AddEventListener(UIEventType.RELEASE, _ => { if (!Locked()) EditName(); }); }
         nameColor = ProfileFormKit.GetColor(nameText);
-        string metaLabel = LocalUiText.Get("save.meta." + ProfileCatalog.MetaId, ProfileCatalog.MetaLabel);
-        PegUIElement meta = Plate("ProfileMeta", LocalUiText.Get("save.meta", "Meta"), metaLabel, out _);
-        if (meta == null) meta = Plank("ProfileMeta", null, metaLabel, _ => { });
-        controls[meta] = "save.meta.violet-hold";
-        ConfigureMeta(meta);
         PaceRows(kit, "save.pace:", () => GrindTiers.Find(options.GrindTier), tier => options.GrindTier = tier.Id);
         DifficultyRows(kit, "save.difficulty:", () => options.NpcDifficulty, id => options.NpcDifficulty = id);
         // Sandbox keeps its own one-line pitch; Pace reserves explicit two-line slices.
@@ -1105,10 +1083,13 @@ internal sealed class NativeProfileMenu : ButtonListMenu
             var layer = AccessTools.Property(typeof(TooltipZone), "LayerOverride");
             row.AddEventListener(UIEventType.ROLLOVER, _ => {
                 tooltip.ShowBoxTooltip(LocalUiText.Get("pace.name." + tier.Id, tier.Name), SaveMenuText.PaceTip(tier.Id, tier.Summary));
+                // Match GameMenuSignUpButton's post-show remap without a compile-time GameLayer dependency.
                 layer?.SetValue(tooltip, Enum.ToObject(layer.PropertyType, row.gameObject.layer), null);
                 FitTooltip(tooltip, row.gameObject.layer);
+                // Native social menu tooltips sit beside their row, not inside its rendered face.
                 tooltip.AnchorTooltipTo(row.gameObject, Anchor.TOP_RIGHT_XZ, Anchor.TOP_LEFT_XZ);
                 TransformUtil.ConstrainToScreen(tooltip.GetTooltipObject(), row.gameObject.layer);
+                // The tooltip spawns on the dialog's own depth plane, behind it.
                 RaiseTooltip(tooltip, row.gameObject.layer);
             });
             row.AddEventListener(UIEventType.ROLLOUT, _ => tooltip.HideTooltip());
@@ -1119,55 +1100,18 @@ internal sealed class NativeProfileMenu : ButtonListMenu
     private void CreateSave()
     {
         if (editing) FinishEdit(UniversalInputManager.Get()?.GetInputText());
-        NativeProfileSelector.Create(saveName, options);
+        if (!NativeProfileSelector.CanCreate(saveName)) return;
+        // Without the wheel a save starts in today's game, and the button says "Create".
+        if (NativeEraPicker.Failed) NativeProfileSelector.Create(saveName, options, null);
+        else if (NativeEraPicker.Choose(format => { ShowWizard(); NativeProfileSelector.Create(saveName, options, format); }, ShowWizard)) Hide();
+        else Build();
     }
 
-    // Hover-only: the one available meta is shown as a value; the tooltip says the others are not done yet.
-    private void ConfigureMeta(PegUIElement meta)
-    {
-        selectedControls.Add(meta);
-        meta.SetEnabled(true);
-        meta.SetEnabled(UIEventType.PRESS, false); meta.SetEnabled(UIEventType.TAP, false); meta.SetEnabled(UIEventType.RELEASE, false);
-        meta.SetEnabled(UIEventType.ROLLOVER, true); meta.SetEnabled(UIEventType.ROLLOUT, true);
-        var tooltip = ConfigureTooltip(meta);
-        var tooltipLayer = AccessTools.Property(typeof(TooltipZone), "LayerOverride");
-        bool traceHover = false;
-        meta.AddEventListener(UIEventType.ROLLOVER, _ => {
-            traceHover = tooltipTraceCount++ < 4;
-            if (traceHover) NativeProfileSelector.TraceTooltip("enter", meta, tooltip);
-            tooltip.ShowBoxTooltip(LocalUiText.Get("save.meta", "Meta"), LocalUiText.Get("save.meta.backlog", ProfileCatalog.BacklogTooltip));
-            // Match GameMenuSignUpButton's post-show remap without a compile-time GameLayer dependency.
-            tooltipLayer.SetValue(tooltip, Enum.ToObject(tooltipLayer.PropertyType, meta.gameObject.layer), null);
-            // Native social menu tooltips sit beside their row, not inside its rendered face.
-            FitTooltip(tooltip, meta.gameObject.layer);
-            tooltip.AnchorTooltipTo(meta.gameObject, Anchor.TOP_RIGHT_XZ, Anchor.TOP_LEFT_XZ);
-            TransformUtil.ConstrainToScreen(tooltip.GetTooltipObject(), meta.gameObject.layer);
-            // Owner 2026-10-28: it sat on the dialog's own depth plane, behind the dialog; bring it in front of the dialog.
-            RaiseTooltip(tooltip, meta.gameObject.layer);
-            if (traceHover) { NativeProfileSelector.TraceTooltip("shown", meta, tooltip); QueueTooltipTrace(meta, tooltip); }
-        });
-        meta.AddEventListener(UIEventType.ROLLOUT, _ => {
-            tooltip.HideTooltip();
-            if (traceHover) NativeProfileSelector.TraceTooltip("out", meta, tooltip);
-            traceHover = false;
-        });
-    }
-
-    private void QueueTooltipTrace(PegUIElement row, TooltipZone zone)
-    {
-        tooltipTraceRow = row; tooltipTraceZone = zone; tooltipTraceFrame = Time.frameCount;
-    }
-
-    internal void SampleTooltipTrace()
-    {
-        if (tooltipTraceRow == null || Time.frameCount <= tooltipTraceFrame) return;
-        NativeProfileSelector.TraceTooltip("next-frame", tooltipTraceRow, tooltipTraceZone);
-        tooltipTraceRow = null; tooltipTraceZone = null;
-    }
+    private void ShowWizard() { Build(); Show(); }
 
     // The native tooltip spawns at its prefab size, not the fitted menu's: bring it to a readable screen size.
     // It keeps its width and grows downward with its text (ResizableTooltipPanel), so fit the width: text then has one size
-    // in every tooltip. A height target sized for the two-line Meta and Sandbox tooltips left the twelve-line Pace tooltip at its small spawn size.
+    // in every tooltip. A height target sized for the two-line Sandbox tooltip left the twelve-line Pace tooltip at its small spawn size.
     private const float TooltipWidth = .32f;   // of the screen height
 
     private static void FitTooltip(TooltipZone zone, int layer)
@@ -1189,7 +1133,7 @@ internal sealed class NativeProfileMenu : ButtonListMenu
         var camera = CameraUtils.FindFirstByLayerMask(1 << layer);
         if (tip == null || camera == null) return;
         float lift = TooltipDepth.RaiseAbove(tip, m_menu.gameObject, camera);
-        if (lift > 0) NativeProfileSelector.TraceDepth("meta tooltip lifted " + lift.ToString("F3"));
+        if (lift > 0) NativeProfileSelector.TraceDepth("tooltip lifted " + lift.ToString("F3"));
     }
 
     private static TooltipZone ConfigureTooltip(PegUIElement button)
@@ -1351,8 +1295,8 @@ internal sealed class NativeProfileMenu : ButtonListMenu
         return hit;
     }
 
-    // Name and meta rows as one slice. Native slice bounds over the cloned title plate reserved about twice the
-    // drawn row (Deck and 4K), so the visible rows are excluded from native measuring and laid out here from the
+    // The name row as one slice. Native slice bounds over the cloned title plate reserved about twice the
+    // drawn row (Deck and 4K), so the visible row is excluded from native measuring and laid out here from the
     // plate's drawn height; an invisible mesh (filter only, no renderer) gives the container the exact block size.
     private void Fields()
     {

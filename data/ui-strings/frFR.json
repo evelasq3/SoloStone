@@ -26,6 +26,7 @@
   "difficulty.summary.hard": "Tout le classement : decks forts, IA vive",
   "difficulty.summary.medium": "Équilibré : juste sous le classement complet",
   "difficulty.summary.neural": "Les IA loyales les plus fortes. Sans modèle, Difficile.",
+  "era.beginjourneylabel": "PARTIR",
   "era.chooseeralabel": "Choisir une ère",
   "era.classset": "Ensemble de classe",
   "era.classsetfor": "Ensemble de classe de {0}",
@@ -46,6 +47,7 @@
   "era.optionsswitchpatchheader": "Changer de mise à jour",
   "era.packs.closed": "Paquets impossibles à ouvrir dans cette version : {0}",
   "era.patchheading": "Choisissez une mise à jour",
+  "era.pickertitle": "Choisissez votre point de départ",
   "era.relaunchbody": "Redémarrage de Hearthstone...",
   "era.today": "Aujourd’hui",
   "era.today-only": "Disponible uniquement dans le jeu d’aujourd’hui.",
@@ -215,9 +217,6 @@
   "save.loading": "Chargement…",
   "save.locked": "{0} (non supprimable)",
   "save.manage": "Gérer",
-  "save.meta": "Méta",
-  "save.meta.backlog": "Pas encore prêt ! Prévu plus tard",
-  "save.meta.violet-hold": "Fort Pourpre — septembre 2026",
   "save.name": "Nom",
   "save.new": "+ Nouveau",
   "save.next-match": "S'applique dès la prochaine partie.",
@@ -275,5 +274,6 @@
   "tracker.unknown-card": "Carte inconnue",
   "tracker.win-rates.none": "Stats dès la prochaine partie",
   "tracker.win-rates.one": "Taux de victoire sur {0} partie ({1} le masque)",
-  "tracker.win-rates.other": "Taux de victoire sur {0} parties ({1} le masque)"
+  "tracker.win-rates.other": "Taux de victoire sur {0} parties ({1} le masque)",
+  "welcome.intro": "Votre ère de départ est {0}.\n\nJouez hors ligne contre l’IA. Montez de Bronze à Légende, accomplissez des quêtes et gagnez de l’expérience pour obtenir paquets, or et poussière dans le journal.\n\nChaque classe a un deck de départ. Gagnez pour l’améliorer et débloquer d’autres cartes.\n\nVoici maintenant votre cadeau de bienvenue."
 }

@@ -26,6 +26,7 @@
   "difficulty.summary.hard": "The full ladder: strong decks, sharp NPCs",
   "difficulty.summary.medium": "Balanced: a step below the full ladder",
   "difficulty.summary.neural": "The strongest fair NPCs. Hard where unsupported.",
+  "era.beginjourneylabel": "BEGIN JOURNEY",
   "era.chooseeralabel": "Choose Era",
   "era.classset": "Class set",
   "era.classsetfor": "Class set for {0}",
@@ -46,6 +47,7 @@
   "era.optionsswitchpatchheader": "Switch patch",
   "era.packs.closed": "Packs that can't be opened in this patch: {0}",
   "era.patchheading": "Choose a patch",
+  "era.pickertitle": "Choose your starting point",
   "era.relaunchbody": "Restarting Hearthstone...",
   "era.today": "Today",
   "era.today-only": "Available only in today's game.",
@@ -215,9 +217,6 @@
   "save.loading": "Loading save…",
   "save.locked": "{0} (cannot delete)",
   "save.manage": "Manage",
-  "save.meta": "Meta",
-  "save.meta.backlog": "Not done yet! In the backlog",
-  "save.meta.violet-hold": "Violet Hold — September 2026",
   "save.name": "Name",
   "save.new": "+ New save",
   "save.next-match": "Applies from your next match.",
@@ -275,5 +274,6 @@
   "tracker.unknown-card": "Unknown card",
   "tracker.win-rates.none": "Win rates start with your next game",
   "tracker.win-rates.one": "Win rates over {0} game ({1} hides them)",
-  "tracker.win-rates.other": "Win rates over {0} games ({1} hides them)"
+  "tracker.win-rates.other": "Win rates over {0} games ({1} hides them)",
+  "welcome.intro": "Your starting era is {0}.\n\nPlay offline against AI opponents. Climb from Bronze to Legend, complete quests and earn XP toward packs, gold and dust in the Journal.\n\nEvery class has a starter deck. Win to level it up and unlock more cards.\n\nYour welcome gift comes next."
 }

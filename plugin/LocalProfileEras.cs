@@ -47,6 +47,15 @@ public sealed partial class LocalProfile
         return BeginProfileWrite(next);
     }
 
+    private static void StartAt(LocalProfileData fresh, string format)
+    {
+        if (format == null) return;
+        if (!LocalCardCatalog.IsPastFormat(format)) throw new ArgumentException("Unknown patch: " + format);
+        Activate(fresh, LocalCardCatalog.EraOf(format), null);
+        fresh.OtherEras.Clear();
+        fresh.Format = format;
+    }
+
     internal string MovedFrom => data.MovedFrom;
 
     private static bool RestoreEra(LocalProfileData profile, ProfileOptions options)
