@@ -32,7 +32,7 @@ internal static partial class NativeUIProbe
     // must not blank the picker, so Standard/Wild fill their slots in the shop's display order like Classic does.
     private static List<CollectionManager.TemplateDeck> PickerTemplates(FormatType format, TAG_CLASS heroClass, int maxSlots = 3)
     {
-        if (format != FormatType.FT_CLASSIC) return RecipeTemplates.ForClass(Profile.OwnedRecipes, format, heroClass, maxSlots);
+        if (format != FormatType.FT_CLASSIC) return RecipeTemplates.ForClass(Profile.OwnedRecipes.Where(id => !LocalShop.NotOutYet(LocalShop.Default.Library.FindRecipe(id))).ToArray(), format, heroClass, maxSlots);
         var ownedShop = FairPackRules.IsKnown(FairPackRules.Classic)
             ? RecipeTemplates.ForClass(Profile.OwnedRecipes, format, heroClass, maxSlots)
             : new List<CollectionManager.TemplateDeck>();

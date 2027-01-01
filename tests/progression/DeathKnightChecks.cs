@@ -90,7 +90,8 @@ internal static class DeathKnightChecks
             var invalidStored = Read(atomic); invalidStored.CustomDecks[0].Cards = illegal.ToList();
             string invalidPath = atomic + ".invalid"; Write(invalidPath, invalidStored);
             byte[] invalidBytes = File.ReadAllBytes(invalidPath);
-            Reject(() => { using var ignored = new LocalProfile(invalidPath); }, "stored incomplete draft validates runes");
+            using (var waiting = new LocalProfile(invalidPath))
+                Check(waiting.CustomDecks.Count == 0, "stored draft with too many runes waits");
             Check(File.ReadAllBytes(invalidPath).SequenceEqual(invalidBytes), "invalid stored rune validation rewrote bytes");
             Reject(() => profile.SaveDraft(draft.Id, "Invalid", "HERO_11", illegal, draft.SortOrder), "InvalidRuneSaveLeavesProfileBytesUnchanged");
             var neutrals = profile.Collection.Where(pair => pair.Value >= 2 && Cards.FromId(pair.Key).Class == CardClass.NEUTRAL

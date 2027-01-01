@@ -26,6 +26,7 @@
   "difficulty.summary.hard": "Escala completa: mazos fuertes y NPC hábiles",
   "difficulty.summary.medium": "Equilibrado: un peldaño bajo la escala completa",
   "difficulty.summary.neural": "Los NPC justos más fuertes. Sin modelo, Difícil.",
+  "era.today-only": "Solo disponible en el juego actual.",
   "help.body": "SoloStone es gratuito y comunitario (github.com/KeyStarr/SoloStone).\nNunca costará dinero ni pedirá pago: si te lo vendieron, te han estafado; pide un reembolso.\n\n<b>Construido</b> Rango y Aficionado en Estándar, Salvaje y Clásico.\n<b>Arena y Duelos</b> Normal, Clásica, Subterránea y Duelos.\n<b>Aventuras</b> Mazmorra, Monstruos, Dalaran, Uldum, Roca Negra.\n<b>Cooperativo</b> ¡Nefarian resucita! para dos en un ordenador.\n<b>Colección</b> Hazañas, sobres y mazos por oro, y polvo arcano.\n<b>Opciones</b> Rastreador y móvil. Desbloqueos en Sandbox.\n\nRequiere Hearthstone. IP de Blizzard y colaboradores: Créditos.\nDiscord: {0}\n\nDiviértete. Vive la vida.",
   "help.button": "Acerca de",
   "help.title": "ACERCA DE SOLOSTONE",

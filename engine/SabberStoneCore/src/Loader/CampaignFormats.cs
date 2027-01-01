@@ -13,10 +13,14 @@ namespace SabberStoneCore.Loader
 
         private static CampaignFormat _selected;
         private static OfflinePoolManifest _selectedManifest;
+        private static readonly Lazy<Campaign> _default = new Lazy<Campaign>(() => LoadWithoutDecks());
+        private static Campaign _selectedCampaign;
+
+        public static Campaign Current => _selectedCampaign ?? _default.Value;
 
         public static CampaignFormat Selected => _selected;
         internal static OfflinePoolManifest SelectedManifest => _selectedManifest;
-        internal static CampaignFormat Past => _selected is { IsLatest: false } ? _selected : null;
+        public static CampaignFormat Past => _selected is { IsLatest: false } ? _selected : null;
 
         // The game client runs every match as FT_WILD and names the mode in PoolFormat.
         internal static FormatType Mode(Game game) =>
@@ -25,29 +29,48 @@ namespace SabberStoneCore.Loader
         public static Campaign Load(string campaignId = DefaultCampaignId, string dataRoot = null) =>
             CampaignLoader.Load(campaignId, CampaignLoader.SourceFor(dataRoot), validateDecks: true, out _);
 
-        internal static Campaign LoadWithoutDecks(string campaignId = DefaultCampaignId, string dataRoot = null) =>
+        public static Campaign LoadWithoutDecks(string campaignId = DefaultCampaignId, string dataRoot = null) =>
             CampaignLoader.Load(campaignId, CampaignLoader.SourceFor(dataRoot), validateDecks: false, out _);
 
-        public static CampaignFormat Select(string formatId, string dataRoot = null)
+        private static readonly Lazy<IReadOnlyList<CampaignEra>> _eras = new Lazy<IReadOnlyList<CampaignEra>>(() =>
+            CampaignLoader.ReadErasWithoutCards(DefaultCampaignId, CampaignLoader.SourceFor(null)));
+
+        public static IReadOnlyList<CampaignEra> Eras => _eras.Value;
+
+        public static bool IsPast(string formatId) => Eras.Any(era => era.Formats.Contains(formatId)) && formatId != Eras.Last().Formats.Last();
+
+        public static CampaignFormat Select(string formatId, string dataRoot = null) => Prepare(formatId, dataRoot)();
+
+        public static Func<CampaignFormat> Prepare(string formatId, string dataRoot = null)
         {
             if (string.IsNullOrWhiteSpace(formatId))
                 throw new ArgumentException("Format id must not be empty.", nameof(formatId));
-            if (_selected != null)
-                throw new InvalidOperationException($"Campaign format '{_selected.Id}' is already selected.");
-            if (CardVersions.CardsLoaded)
-                throw new InvalidOperationException("CampaignFormats.Select must be called before any card is read.");
+            RequireNoCards();
 
             var source = CampaignLoader.SourceFor(dataRoot);
             var rawFormat = CampaignLoader.ReadFormatWithoutCards(DefaultCampaignId, formatId, source);
             if (!rawFormat.IsLatest)
                 CardVersions.LoadPast(rawFormat.CardsAsOf.Value);
 
-            var campaign = CampaignLoader.Load(DefaultCampaignId, source, validateDecks: false, out var neverRandomIds);
-            var format = campaign.FormatById[formatId];
-            CampaignLoader.ValidateDecks(source, new[] { format });
-            _selectedManifest = format.IsLatest ? null : OfflinePoolManifest.ForCampaignFormat(format, neverRandomIds);
-            _selected = format;
-            return format;
+            return () =>
+            {
+                RequireNoCards();
+                var campaign = CampaignLoader.Load(DefaultCampaignId, source, validateDecks: false, out var neverRandomIds);
+                var format = campaign.FormatById[formatId];
+                CampaignLoader.ValidateDecks(source, new[] { format });
+                _selectedManifest = format.IsLatest ? null : OfflinePoolManifest.ForCampaignFormat(format, neverRandomIds);
+                _selectedCampaign = campaign;
+                _selected = format;
+                return format;
+            };
+        }
+
+        private static void RequireNoCards()
+        {
+            if (_selected != null)
+                throw new InvalidOperationException($"Campaign format '{_selected.Id}' is already selected.");
+            if (CardVersions.CardsLoaded)
+                throw new InvalidOperationException("CampaignFormats.Select must be called before any card is read.");
         }
 
         public static bool IsDeckLegal(

@@ -152,11 +152,12 @@ public sealed partial class LocalProfile
     // Sandbox "All decks" (owner 2026-10-28): every offered ready-made deck, exactly as buying it would grant (GrantDeck),
     // in shop catalogue order up to the personal deck limit. Each grant gets a zero-gold Deck receipt, so recipe and deck
     // ownership keep their strict receipt provenance (ValidatePurchases accepts these only on All decks saves).
+    // A new save starts in today's game, also when it is made at a past patch, so its decks are today's.
     internal static int GrantAllDecks(LocalProfileData next, bool allCosmetics, int deckLimit)
     {
         if (next.Purchases.Count != 0) throw new InvalidOperationException("All decks applies only to a new save.");
         int granted = 0;
-        foreach (var product in LocalShop.Default.Products.Where(product => product.Kind == "Deck" && !product.verify && !LocalShop.Default.Withheld(product)))
+        foreach (var product in LocalShop.Default.Products.Where(product => product.Kind == "Deck" && !product.verify && !LocalShop.Default.Library.IsWithheld(product.RecipeId)))
         {
             if (next.CustomDecks.Count >= Math.Min(deckLimit, MaximumCustomDecks)) break;
             var receipt = new LocalPurchaseReceipt { Sequence = checked(next.PurchaseSequence + 1),

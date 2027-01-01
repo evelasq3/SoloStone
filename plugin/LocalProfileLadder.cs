@@ -25,7 +25,7 @@ public sealed partial class LocalProfile
     }
     public LadderPosition WildLadder => FormatLadder(data, WildFormat);
     public IReadOnlyList<LocalMatchRecord> WildRankedHistory => RankedMatches(data, WildFormat).Select(Copy).ToArray();
-    public IReadOnlyList<LocalMatchRecord> WildCasualHistory => data.Matches.Where(m => m.Mode == CasualRules.WildMode).Select(Copy).ToArray();
+    public IReadOnlyList<LocalMatchRecord> WildCasualHistory => data.Matches.Where(m => InEra(data, m) && m.Mode == CasualRules.WildMode).Select(Copy).ToArray();
     public double WildCasualRating => data.WildCasualRating ?? LadderRules.StartRating;
     public bool LadderArrivedByWin => ArrivedByWin(StandardFormat);
     public bool ArrivedByWin(bool classic) => ArrivedByWin(classic ? ClassicFormat : StandardFormat);
@@ -59,10 +59,10 @@ public sealed partial class LocalProfile
         RankedMatches(profile, classic ? ClassicFormat : StandardFormat);
     internal static List<LocalMatchRecord> RankedMatches(LocalProfileData profile, string format) =>
         profile.Matches.Where(match => format == ClassicFormat ? match.Mode == CasualRules.ClassicRanked
-            : format == WildFormat ? match.Mode == CasualRules.WildRanked : match.Mode == null).ToList();
-    internal int RankedMatchCount => data.Matches.Count(match => match.Mode == null);
+            : InEra(profile, match) && match.Mode == (format == WildFormat ? CasualRules.WildRanked : null)).ToList();
+    internal int RankedMatchCount => RankedMatches(data).Count;
     public IReadOnlyList<LocalMatchRecord> RankedHistory => RankedMatches(data).Select(Copy).ToArray();
-    public IReadOnlyList<LocalMatchRecord> CasualHistory => data.Matches.Where(match => CasualRules.IsStandardCasual(match.Mode)).Select(Copy).ToArray();
+    public IReadOnlyList<LocalMatchRecord> CasualHistory => data.Matches.Where(match => InEra(data, match) && CasualRules.IsStandardCasual(match.Mode)).Select(Copy).ToArray();
     // Hidden Casual matchmaking rating: the stored one, else the seed the first Casual settlement will store.
     public double CasualRating => data.CasualRating ?? CasualRules.Seed(EffectiveLadder(data).Rating);
 
@@ -174,6 +174,7 @@ public sealed partial class LocalProfile
             }
             bool classic = match.Mode == CasualRules.ClassicMode;
             bool wild = match.Mode == CasualRules.WildMode;
+            if (!classic && !InEra(profile, match)) continue;
             double? last = classic ? classicLast ?? LadderRules.StartRating : wild ? wildLast ?? LadderRules.StartRating : standardLast;
             var r = match.Casual;
             if (r == null || match.Ladder != null || (match.TierRewards != null && match.TierRewards.Count != 0)
@@ -209,7 +210,7 @@ public sealed partial class LocalProfile
     }
 
     private LadderPosition EffectiveLadder(LocalProfileData profile) => profileOptions.StartLegendOne
-        && profile.LadderRuleVersion == 0 && !profile.Matches.Any(match => match.Mode == null) ? CheatLegendOne(profileOptions.LegendRating) : LadderOf(profile);
+        && profile.LadderRuleVersion == 0 && RankedMatches(profile).Count == 0 ? CheatLegendOne(profileOptions.LegendRating) : LadderOf(profile);
 
     // The reservation's position, derived from history alone so the first ladder receipt can be checked against it:
     // star index = the legacy fold; best = the fold at V10 migration (matches without receipts), then its running

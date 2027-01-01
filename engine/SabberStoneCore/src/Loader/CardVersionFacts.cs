@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using SabberStoneCore.Enums;
+using SabberStoneCore.Model;
 
 namespace SabberStoneCore.Loader
 {
@@ -35,7 +37,20 @@ namespace SabberStoneCore.Loader
 					throw new InvalidDataException($"Invalid card file for patch {patch.Key}: {error.Message}", error);
 				}
 			}
-			return WithPatch(main, latest.Values.ToArray());
+			var rows = latest.Values.ToArray();
+			if (date < CardVersions.MainFile) KeepSets(main, rows);
+			return WithPatch(main, rows);
+		}
+
+		// Retail moved some Basic and Classic cards to other sets since. Saves, prices and packs go by today's sets.
+		private static void KeepSets(Document today, IReadOnlyList<ClientOverlay.Definition> rows)
+		{
+			var sets = new Dictionary<string, Tag>(StringComparer.Ordinal);
+			foreach (var card in today.Cards.Concat(today.Overlay.Cards.Select(d => d.Entity)))
+				foreach (var tag in card.Tags.Where(t => t.GameTag == GameTag.CARD_SET)) sets[card.Id] = tag;
+			foreach (var row in rows)
+				if (sets.TryGetValue(row.CardId, out var set))
+					row.Entity.Tags = row.Entity.Tags.Select(t => t.GameTag == GameTag.CARD_SET ? set : t).ToArray();
 		}
 
 		private static Document WithPatch(Document before, IReadOnlyList<ClientOverlay.Definition> rows)

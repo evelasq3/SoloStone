@@ -73,7 +73,7 @@ internal static class NetworkCatalog
         : OfflinePoolPolicy.Load().ActiveMetaId != VioletHold ? null : For(format == GenerationFormat.Wild ? Wild : VioletHold);
 
     private static readonly Lazy<Dictionary<string, Model>> selected = new Lazy<Dictionary<string, Model>>(() => Load(Resource));
-    internal static Model For(string pool) => selected.Value.TryGetValue(pool ?? "", out var model) ? model : null;
+    internal static Model For(string pool) => LocalCardCatalog.PastFormat != null && pool != Classic ? null : selected.Value.TryGetValue(pool ?? "", out var model) ? model : null;
 
     internal static Stream Resource(string file) =>
         typeof(NetworkCatalog).Assembly.GetManifestResourceStream("SoloStone.Networks." + file.Replace('/', '.'));

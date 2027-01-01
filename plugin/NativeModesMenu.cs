@@ -76,9 +76,15 @@ internal static class NativeModesMenu
 
     internal static void Open()
     {
+        if (LocalCardCatalog.PastFormat != null) { TodayOnly(); return; }
         log?.LogInfo("MODES open: " + string.Join(", ", Shown.Select(entry => entry.Name)));
         NativeUIProbe.Navigate(SceneMgr.Mode.GAME_MODE);
     }
+
+    private static void TodayOnly() => DialogManager.Get()?.ShowUniquePopup(new AlertPopup.PopupInfo {
+        m_id = "solostone.modes.today-only", m_headerText = "SoloStone", m_text = LocalUiText.Get("era.today-only", "Available only in today's game."),
+        m_showAlertIcon = false, m_responseDisplay = AlertPopup.ResponseDisplay.OK, m_keyboardEscIsCancel = true
+    });
 
     // The client lists the retail rows whose event is active. The screen lists SoloStone's entries instead, each on the
     // record of its button state (the record id is what the screen selects and remembers).

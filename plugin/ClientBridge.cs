@@ -433,6 +433,15 @@ internal static partial class ClientBridge
     private static void BindStartupPath(string path, string id)
     {
         if (LocalLadder.Profile != null) throw new InvalidOperationException("A save is already bound for this process.");
+        string format = EraStartup.ReadFormat(path);
+        if (format != LocalCardCatalog.PastFormat)
+        {
+            if (id == null || id == launch.RelaunchTargetId)
+                throw new InvalidOperationException("The game could not start at this save's patch (" + (format ?? "today") + ").");
+            log.LogInfo("ERA_RESTART save=" + id + " format=" + (format ?? "today"));
+            NativeProfileSelector.Relaunch(id);
+            return;
+        }
         // The unfinished-start marker is down BEFORE anything opens the save: an auto-open's was written by Decide before its checks, any
         // other bind writes it here. A crash, hang or native fault anywhere in the open leaves it, so the next launch shows the picker; a
         // failure that is caught here removes it again. A marker that cannot be written never refuses an open (a pick or a new save must
@@ -632,6 +641,7 @@ internal static partial class ClientBridge
             || SceneMgr.Get().GetMode() != SceneMgr.Mode.LOGIN || SceneMgr.Get().IsTransitioning()
             || DefLoader.Get() == null || !DefLoader.Get().HasLoadedEntityDefs() || GameMgr.Get() == null || Network.Get() == null) return;
         ready = true;
+        EraEntityDefs.ApplyEntityDefs(message => log?.LogInfo(message));
         LocalLadder.Ready();
 #if ENGINE_SOURCE
         NpcWorldBoot.WarmNeuralModels();
@@ -673,9 +683,7 @@ internal static partial class ClientBridge
         {
             foreach (string id in RequiredPaladinDefinitions)
                 if (!defs.ContainsKey(id)) throw new InvalidOperationException("Required Paladin definition missing: " + id);
-            var decks = LocalDecks.All.Concat(LocalDecks.TestLoaners).Concat(LocalDecks.TestOpponents)
-                .Concat(LocalDecks.PlayerStarterDecks).Concat(LocalDecks.NpcDecks);
-            foreach (var checkedDeck in decks) ValidateDeckDefinitions(checkedDeck, defs);
+            foreach (var checkedDeck in LocalDecks.BuiltIn) ValidateDeckDefinitions(checkedDeck, defs);
             cachedStaticDefs = defs;
             cachedStaticDefsCount = defs.Count;
         }
@@ -1354,6 +1362,11 @@ internal static partial class ClientBridge
         if (CoopNativeText(__0)) return true;
         // The installed Classic printing provides the native text in the active client locale.
         if (__0 != null && __0.StartsWith("VAN_", StringComparison.Ordinal)) return true;
+        if (EraEntityDefs.TryText(__0, LocalNativeText.ClientLocale(), TextUtils.GetDefaultTextVariant, out string pastText))
+        {
+            __result = pastText;
+            return false;
+        }
         if (TryGetLegacyLocalizedText(staged || NativeUIProbe.Active, __0, LocalNativeText.ClientLocale(), out string legacyText, out _))
         {
             __result = legacyText;

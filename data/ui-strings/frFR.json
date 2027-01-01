@@ -26,6 +26,7 @@
   "difficulty.summary.hard": "Tout le classement : decks forts, IA vive",
   "difficulty.summary.medium": "Équilibré : juste sous le classement complet",
   "difficulty.summary.neural": "Les IA loyales les plus fortes. Sans modèle, Difficile.",
+  "era.today-only": "Disponible uniquement dans le jeu d’aujourd’hui.",
   "help.body": "SoloStone est gratuit et communautaire (github.com/KeyStarr/SoloStone).\nIl sera toujours gratuit et ne demandera jamais de paiement : si vendu, arnaque, demandez remboursement.\n\n<b>Construit</b> Classé & Non classé : Standard, Libre, Classique.\n<b>Arène & Duels</b> Normale, Classique, Souterraine, Duels.\n<b>Solo</b> Donjon, Monstres, Dalaran, Tombes, Rochenoire.\n<b>Coop locale</b> Bras de fer Nefarian se relève ! à 2 sur un PC.\n<b>Collection</b> Exploits, paquets et decks en or, poussière.\n<b>Options</b> Deck Tracker, UI mobile. Essai en Bac à sable.\n\nNécessite Hearthstone. Droits Blizzard : voir Crédits.\nDiscord : {0}\n\nAmusez-vous bien. Profitez de la vie.",
   "help.button": "À propos",
   "help.title": "À PROPOS DE SOLOSTONE",

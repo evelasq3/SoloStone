@@ -148,6 +148,9 @@ namespace SabberStoneCore.Loader
             public List<CampaignEra> Eras;
         }
 
+        internal static IReadOnlyList<CampaignEra> ReadErasWithoutCards(string campaignId, ICampaignDataSource source) =>
+            ParseCampaign(campaignId, source).Eras.AsReadOnly();
+
         internal static RawFormat ReadFormatWithoutCards(string campaignId, string formatId, ICampaignDataSource source)
         {
             ValidateId(campaignId, $"data/campaigns/{campaignId}.json", "$.id");
@@ -264,6 +267,8 @@ namespace SabberStoneCore.Loader
                         throw CampaignJson.Error(raw.File, "$.cardsAsOf", $"'latest' is only allowed in campaign 'era-mode', not '{rawCampaign.Id}'");
                     if (latestFormatId != null)
                         throw CampaignJson.Error(raw.File, "$.cardsAsOf", $"only one format may use 'latest' (already used by '{latestFormatId}')");
+                    if (fmtId != rawCampaign.FormatIds[rawCampaign.FormatIds.Count - 1])
+                        throw CampaignJson.Error(raw.File, "$.cardsAsOf", "'latest' is only allowed in the last format of the campaign");
                     latestFormatId = raw.Id;
                 }
 
@@ -548,7 +553,8 @@ namespace SabberStoneCore.Loader
                 var sideboards = ParseSideboards(obj, file, path);
 
                 decks.Add(new CampaignOpponentDeck(deckId, name, clsText, cardClass, mode, patches.AsReadOnly(),
-                    cards.AsReadOnly(), sideboards.AsReadOnly()));
+                    cards.AsReadOnly(), sideboards.AsReadOnly(),
+                    obj.TryGetValue("admission", out object admission) && "casual".Equals(admission), ParseTags(obj, file, path)));
             }
             return decks;
         }
@@ -575,7 +581,8 @@ namespace SabberStoneCore.Loader
                 var cards = ParseDeckCards(obj, file, path);
                 var sideboards = ParseSideboards(obj, file, path);
                 decks.Add(new CampaignOpponentDeck(deckId, name, clsText, cardClass, mode, Array.Empty<PatchVersion>(),
-                    cards.AsReadOnly(), sideboards.AsReadOnly()));
+                    cards.AsReadOnly(), sideboards.AsReadOnly(),
+                    obj.TryGetValue("admission", out object admission) && "casual".Equals(admission), ParseTags(obj, file, path)));
             }
             return decks;
         }
@@ -609,10 +616,23 @@ namespace SabberStoneCore.Loader
                     throw CampaignJson.Error(file, CampaignJson.Join(path, "class"), $"unknown class '{clsText}' (expected lowercase class name)");
                 var cards = ParseDeckCards(obj, file, path);
                 var sideboards = ParseSideboards(obj, file, path);
-                decks.Add(new CampaignStarterDeck(deckId, name, clsText, cardClass, cards.AsReadOnly(),
+                decks.Add(new CampaignStarterDeck(deckId, name, clsText, cardClass, CampaignJson.RequireNonEmptyString(obj, "style", file, path),
+                    CampaignJson.RequireNonEmptyString(obj, "strategy", file, path), cards.AsReadOnly(),
                     sideboards.AsReadOnly()));
             }
             return decks;
+        }
+
+        private static CampaignDeckTags ParseTags(Dictionary<string, object> deck, string file, string path)
+        {
+            if (!deck.TryGetValue("tags", out object value)) return new CampaignDeckTags();
+            path = CampaignJson.Join(path, "tags");
+            var tags = CampaignJson.ExpectObject(value, file, path);
+            var bands = CampaignJson.OptionalStringArray(tags, "bands", file, path);
+            if (bands?.Count != 2) throw CampaignJson.Error(file, CampaignJson.Join(path, "bands"), "bands must be [lowest, highest]");
+            return new CampaignDeckTags(CampaignJson.RequireNonEmptyString(tags, "archetype", file, path),
+                CampaignJson.RequireInt(tags, "powerTier", file, path), CampaignJson.RequireInt(tags, "pilotDifficulty", file, path),
+                CampaignJson.RequireInt(tags, "annoyance", file, path), CampaignJson.RequireInt(tags, "fun", file, path), bands[0], bands[1]);
         }
 
         private static List<CampaignDeckCard> ParseDeckCards(Dictionary<string, object> obj, string file, string path)

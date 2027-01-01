@@ -803,6 +803,14 @@ public static class ProfileCatalog
         }
     }
 
+    internal static string ExpectedStartupProfile(string legacy, string runId, string previousRunId, string token)
+    {
+        legacy = CanonicalLegacy(legacy);
+        string id = token != null ? ReadSwitch(legacy, runId, previousRunId, token).TargetId
+            : File.Exists(CatalogPath(legacy)) ? Read<ProfileCatalogData>(CatalogXml, CatalogPath(legacy), 65536).SelectedId : null;
+        return id == null ? null : SlotProfile(legacy, id);
+    }
+
     private static ProfileSwitchRequest ReadSwitch(string legacy, string newRunId, string previousRunId, string token)
     {
         if (!Guid.TryParseExact(newRunId, "D", out _) || !Guid.TryParseExact(previousRunId, "D", out _)

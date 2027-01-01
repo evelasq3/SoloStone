@@ -34,14 +34,16 @@ internal static class LocalizedCardText
         return GameLanguage.Known(clientLocale) ? clientLocale : null;
     }
 
-    // The English text a translation is keyed to, as the engine plays it: no " @spelldmg" suffix, no whitespace at either end.
-    internal static string Canonical(string english)
+    // Strip only the engine's terminal marker. The client still needs $ damage values and native formatting.
+    internal static string DisplayText(string text)
     {
-        if (english == null) return null;
         const string suffix = " @spelldmg";
-        if (english.EndsWith(suffix, StringComparison.Ordinal)) english = english.Substring(0, english.Length - suffix.Length);
-        return english.Trim(' ', '\t', '\r', '\n');
+        return text != null && text.EndsWith(suffix, StringComparison.Ordinal)
+            ? text.Substring(0, text.Length - suffix.Length) : text;
     }
+
+    // Translation keys also ignore surrounding whitespace.
+    internal static string Canonical(string english) => DisplayText(english)?.Trim(' ', '\t', '\r', '\n');
 
     // FNV-1a 32 over the UTF-8 of Canonical(english), 8 lowercase hex digits. tools/gen_card_facts.py text_key writes the same.
     internal static string Key(string english)

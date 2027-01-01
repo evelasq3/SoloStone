@@ -51,7 +51,8 @@ public static class NpcBeginnerDecks
             new string[0]),
     };
 
-    public static IReadOnlyList<NpcDeckEntry> Entries() => Lists.Select(list => new NpcDeckEntry(IdFor(list.Class), 1, list.Name,
+    public static IReadOnlyList<NpcDeckEntry> Entries() => Lists.Where(list =>
+        list.Pairs.Concat(list.Singles).All(LocalCardCatalog.Released)).Select(list => new NpcDeckEntry(IdFor(list.Class), 1, list.Name,
         list.Class, list.Hero, Origin, NpcCoreDecks.Admission, null,
         new NpcDeckTags(list.Archetype, 5, 1, 0, 3, LadderBand.Bronze, LadderBand.Legend),
         new NpcDeckSource("solostone", null, null, null, "Beginner NPC deck"),

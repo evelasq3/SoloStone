@@ -65,11 +65,14 @@ public sealed partial class LocalProfile
     private static void GrantLegendOneCreation(LocalProfileData next)
     {
         var rewards = LocalLadderMilestones.EvaluateCreation(LadderRules.LegendIndex, 1, MilestoneCatalog.V1);
-        next.LadderState = new LocalLadderState { StarIndex = LadderRules.LegendIndex, BestStarIndex = LadderRules.LegendIndex, LegendReached = true };
+        next.LadderState = LegendOneState(Enumerable.Empty<string>());
         var granted = ApplyMilestoneGrants(next, rewards, null, null, CreationReceiptId,
             DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture));
         next.MilestoneCatchUp = new LocalMilestoneCatchUp { Id = CreationReceiptId, TierRewards = granted, Acknowledged = true };
     }
+
+    private static LocalLadderState LegendOneState(IEnumerable<string> paidFloors) => new LocalLadderState {
+        StarIndex = LadderRules.LegendIndex, BestStarIndex = LadderRules.LegendIndex, LegendReached = true, FloorsRewarded = paidFloors.ToList() };
 
     internal const string ClassicLegendMilestone = "classic-legend";
     internal static int LegendCardBack => LocalShop.LadderExclusiveCardBacks["Legend"];
@@ -110,7 +113,7 @@ public sealed partial class LocalProfile
                     receipt.Grants.Add(new LocalTierGrant { Kind = LocalTierGrantKind.Gold, Ref = "gold", Count = ClassicMilestoneGold });
                     receipt.Grants.Add(new LocalTierGrant { Kind = LocalTierGrantKind.Pack, Ref = packType, Count = 1 });
                 }
-                if (floor == "legend") {
+                if (floor == "legend" && !(wild && next.WildLegendDeck != null)) {
                     var legendDeck = context.DeckSnapshot ?? new LocalLegendDeck { Legacy = true };
                     if (wild) next.WildLegendDeck = legendDeck;
                     else
@@ -152,7 +155,8 @@ public sealed partial class LocalProfile
         string packType = wild ? FairPackRules.Wild : FairPackRules.Classic;
         var rewarded = new HashSet<string>();
         var order = new List<string>();
-        string legendMatch = null;
+        string firstWildLegend = wild ? profile.Matches.FirstOrDefault(match => match.Mode == CasualRules.WildRanked && match.Ladder?.LegendReached == true)?.Id : null;
+        string legendMatch = firstWildLegend;
         foreach (var match in matches) {
             var ladder = match.Ladder;
             if (ladder?.FloorsReached == null || match.TierRewards == null)
@@ -163,7 +167,7 @@ public sealed partial class LocalProfile
             if (!expected.SequenceEqual(match.TierRewards.Select(t => t.MilestoneId)))
                 throw new InvalidOperationException((wild ? "Wild" : "Classic") + " milestone receipt disagrees with the rank change.");
             foreach (var tier in match.TierRewards) {
-                bool legend = tier.MilestoneId == prefix + "legend";
+                bool legend = tier.MilestoneId == prefix + "legend" && (!wild || match.Id == firstWildLegend);
                 bool directPay = match.RewardVersion != LocalEconomy.TrackRewardVersion;
                 bool classicLegendBack = !wild && legend && tier.Grants.Any(g => g.Kind == LocalTierGrantKind.CardBack
                     && g.Ref == LegendCardBack.ToString(CultureInfo.InvariantCulture) && g.Count == 1);
@@ -184,8 +188,7 @@ public sealed partial class LocalProfile
             throw new InvalidOperationException((wild ? "Wild" : "Classic") + " milestone history disagrees with the save.");
         if (deck != null && !deck.Legacy) {
             if (deck.MatchId != legendMatch) throw new InvalidOperationException("Invalid " + (wild ? "Wild" : "Classic") + " Legend match.");
-            if (wild) LocalDecks.WildDraft(deck.DeckName, deck.Hero, deck.Cards.ToArray(), deck.Sideboards, true);
-            else LocalDecks.ClassicDraft(deck.DeckName, deck.Hero, deck.Cards.ToArray(), deck.Sideboards, true, stored: true);
+            ValidateStoredDeck(deck.DeckName, deck.Hero, deck.Cards, deck.Sideboards, wild ? WildFormat : ClassicFormat, true);
         }
         return true;
     }
@@ -229,14 +232,16 @@ public sealed partial class LocalProfile
                         int back = LocalShop.LadderExclusiveCardBacks.Single(pair =>
                             "cardback:ladder-" + pair.Key.ToLowerInvariant() == grant.Ref).Value;
                         reference = back.ToString(CultureInfo.InvariantCulture);
+                        if (next.OtherEras.Count != 0 && next.OwnedCardBacks.Contains(back)) continue;
                         if (!next.OwnedCardBacks.Contains(back)) next.OwnedCardBacks.Add(back);
                         break;
                     case LocalTierGrantKind.Trophy:
                         // V10 requires both fields, even for catch-up where no historical match is known.
-                        next.Trophies.Add(new LocalTrophy { Id = grant.Ref, MilestoneId = reward.MilestoneId,
+                        next.Trophies.Add(new LocalTrophy { Id = EraPrefix(next) + grant.Ref, MilestoneId = reward.MilestoneId,
                             MatchId = match?.Id ?? origin, Utc = match?.StartedUtc ?? originUtc });
                         break;
                     case LocalTierGrantKind.LegendDeck:
+                        if (next.OtherEras.Count != 0 && next.LegendDeck != null) continue;
                         if (next.LegendDeck == null) next.LegendDeck = match == null || snapshot == null || grant.Ref == "Legacy"
                             ? new LocalLegendDeck { Legacy = true } : Clone(snapshot);
                         break;

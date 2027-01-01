@@ -158,7 +158,7 @@ internal sealed class LocalResultsReceipt
         // or before the latest cash-in reset belong to earlier seasons and stay off this season's counters.
         string rankedMode = CasualRules.IsClassic(match.Mode) ? CasualRules.ClassicRanked
             : CasualRules.IsWild(match.Mode) ? CasualRules.WildRanked : null;
-        var allRanked = history.Take(index).Where(m => m.Mode == rankedMode).ToList();
+        var allRanked = history.Take(index).Where(m => m.Mode == rankedMode && (rankedMode == CasualRules.ClassicRanked || m.EraId == match.EraId)).ToList();
         var ranked = allRanked.Skip(Math.Max(0, seasonReset)).ToList();
         int wins = ranked.Count(m => m.Result == "Won");
         bool arrivedByWin = ranked.Select(m => m.Ladder)

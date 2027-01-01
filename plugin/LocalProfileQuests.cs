@@ -1,26 +1,33 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 
 public sealed partial class LocalProfile
 {
-    private static readonly Lazy<Dictionary<QuestPoolKind, IReadOnlyList<QuestRule>>> offeredQuests = new Lazy<Dictionary<QuestPoolKind, IReadOnlyList<QuestRule>>>(() => {
-        var cards = LocalShop.StandardCollectionCards.ToList();
-        return new[] { QuestPoolKind.Daily, QuestPoolKind.Weekly }.ToDictionary(pool => pool, pool => TrackQuestRules.Current.Offered(pool, cards, FairPackRules.NewestCardSet));
-    });
+    private static readonly ConcurrentDictionary<string, Dictionary<QuestPoolKind, IReadOnlyList<QuestRule>>> offeredQuests =
+        new ConcurrentDictionary<string, Dictionary<QuestPoolKind, IReadOnlyList<QuestRule>>>(StringComparer.Ordinal);
+    private static IReadOnlyList<QuestRule> OfferedQuests(LocalProfileData profile, QuestPoolKind pool)
+    {
+        string format = TrackFormat(profile);
+        return offeredQuests.GetOrAdd(format ?? "", _ => {
+            var cards = LocalShop.StandardCollectionCards.Where(card => LocalCardCatalog.InSetAt(format, card.Id)).ToList();
+            return new[] { QuestPoolKind.Daily, QuestPoolKind.Weekly }.ToDictionary(kind => kind, kind => TrackQuestRules.Current.Offered(kind, cards, NewestCardSet(format)));
+        })[pool];
+    }
 
     private const string QuestName = "Ranked";
 
     private static int RollTrack(LocalProfileData profile, LocalRewardTrack track, int bound) =>
-        FairPackRules.Roll((ulong)profile.PackSeed, track.Rolls++, "rewards-track", bound);
+        FairPackRules.Roll((ulong)profile.PackSeed, track.Rolls++, EraPrefix(profile) + "rewards-track", bound);
 
     private static void DealQuests(LocalProfileData profile, LocalRewardTrack track)
     {
         foreach (var pool in new[] { QuestPoolKind.Daily, QuestPoolKind.Weekly })
         {
             var quests = QuestsOf(track, pool);
-            var offered = offeredQuests.Value[pool];
+            var offered = OfferedQuests(profile, pool);
             int slots = TrackQuestRules.Current.Slots(pool);
             ReconcileQuestSlots(quests, offered, slots);
             while (quests.Count < slots) quests.Add(PickQuest(profile, track, pool, null));
@@ -43,14 +50,14 @@ public sealed partial class LocalProfile
     private static LocalTrackQuest PickQuest(LocalProfileData profile, LocalRewardTrack track, QuestPoolKind pool, string last)
     {
         var held = QuestsOf(track, pool).Select(quest => quest.Id).ToList();
-        var free = offeredQuests.Value[pool].Where(quest => !quest.Always && !held.Contains(quest.Id) && quest.Id != last).ToList();
+        var free = OfferedQuests(profile, pool).Where(quest => !quest.Always && !held.Contains(quest.Id) && quest.Id != last).ToList();
         return new LocalTrackQuest { Id = free[RollTrack(profile, track, free.Count)].Id };
     }
 
     private static void SettleQuests(LocalProfileData next, LocalRewardTrack track, LocalMatchRecord match, LocalAchievementMatchEvidence evidence)
     {
         DealQuests(next, track);
-        var played = new QuestMatch { Class = match.DeckHero == null ? null : LocalCoreProgression.ClassName(match.DeckHero), NewestSet = FairPackRules.NewestCardSet,
+        var played = new QuestMatch { Class = match.DeckHero == null ? null : LocalCoreProgression.ClassName(match.DeckHero), NewestSet = NewestCardSet(TrackFormat(next)),
             Won = match.Result == "Won", Ranked = ArenaRules.IsRanked(match.Mode), Evidence = evidence };
         foreach (var pool in new[] { QuestPoolKind.Daily, QuestPoolKind.Weekly })
         {
@@ -90,7 +97,7 @@ public sealed partial class LocalProfile
 
     internal IReadOnlyList<QuestView> LadderQuests()
     {
-        string mode = data.Matches.LastOrDefault(match => match.Ladder != null)?.Mode;
+        string mode = data.Matches.LastOrDefault(match => InEra(data, match) && match.Ladder != null)?.Mode;
         bool wild = mode == CasualRules.WildRanked, classic = mode == CasualRules.ClassicRanked;
         var state = wild ? data.WildLadderState : classic ? data.ClassicLadderState : data.LadderState;
         string Floor(MilestoneDefinition row) => !wild && !classic ? row.Id

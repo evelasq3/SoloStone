@@ -5,6 +5,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using SabberStoneCore.Enums;
+using SabberStoneCore.Loader;
 using SabberStoneCore.Model;
 using EngineCard = SabberStoneCore.Model.Card;
 
@@ -82,7 +83,6 @@ public static class FairPackRules
     public static bool IsWildAdmitted(string cardId) => Catalogue.Value.IsWildAdmitted(cardId);
     internal static bool HasWildPoolVersion(int poolVersion) => Catalogue.Value.HasWildPoolVersion(Wild, poolVersion);
     internal static bool HasWildPoolVersion(string packType, int poolVersion) => Catalogue.Value.HasWildPoolVersion(packType, poolVersion);
-    internal static IEnumerable<IReadOnlyList<EngineCard>> HistoricalWildPools(string cardId) => Catalogue.Value.HistoricalWildPools(cardId);
 
     // Pinned Assembly-CSharp.dll BoosterDbId enum, carried by the generated policy catalogue.
     public static int NativeBoosterId(string packType) => Catalogue.Value.NativeBoosterId(packType);
@@ -91,7 +91,7 @@ public static class FairPackRules
     public static IReadOnlyList<EngineCard> Eligible(string packType, int ruleVersion, int poolVersion) => GetPool(packType, ruleVersion, poolVersion).Cards;
 
     public static FairPackDraw Generate(string packType, int ruleVersion, ulong packSeed, long packSequence,
-        FairPackCounters before, Func<string, int> acquired, int poolVersion = 0)
+        FairPackCounters before, Func<string, int> acquired, int poolVersion = 0, string format = null)
     {
         if (packSequence < 0) throw new ArgumentOutOfRangeException(nameof(packSequence));
         if (before == null) throw new ArgumentNullException(nameof(before));
@@ -102,7 +102,7 @@ public static class FairPackRules
             || (!before.FirstLegendaryReceived && (before.PacksOpened > 9 || before.PacksSinceLegendary != before.PacksOpened))
             || (before.FirstLegendaryReceived && before.PacksSinceLegendary >= before.PacksOpened))
             throw new ArgumentException("Invalid fair-pack counters.", nameof(before));
-        Pool pool = GetPool(packType, ruleVersion, poolVersion);
+        Pool pool = GetPool(packType, ruleVersion, poolVersion, format);
         var rng = new PackRandom(packSeed, packSequence, packType);
         var rarities = new Rarity[5];
         // Roll every rarity before card identity: collection history cannot affect rarity RNG consumption.
@@ -154,7 +154,7 @@ public static class FairPackRules
         if (rares == 0 && epics == 0) return new List<string>();
         var rng = new PackRandom(seed, season, type + ":season");
         var rarities = Enumerable.Repeat(Rarity.RARE, rares).Concat(Enumerable.Repeat(Rarity.EPIC, epics)).ToArray();
-        return DrawCards(GetPool(type, RuleVersion), rarities, acquired, ref rng);
+        return DrawCards(GetPool(type, RuleVersion, 0, CampaignFormats.Past?.Id), rarities, acquired, ref rng);
     }
 
     private static List<string> DrawCards(Pool pool, Rarity[] rarities, Func<string, int> acquired, ref PackRandom rng)
@@ -191,7 +191,30 @@ public static class FairPackRules
         return result;
     }
 
-    private static Pool GetPool(string packType, int version, int poolVersion = 0) => Catalogue.Value.GetPool(packType, version, poolVersion);
+    private static Pool GetPool(string packType, int version, int poolVersion = 0, string format = null)
+    {
+        var today = Catalogue.Value.GetPool(packType, version, poolVersion);
+        return format == null || packType == Classic ? today
+            : PastPool(packType, version, poolVersion, format) ?? throw new ArgumentOutOfRangeException(nameof(packType), "That pack is not out yet at " + format + ".");
+    }
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, Pool> pastPools =
+        new System.Collections.Concurrent.ConcurrentDictionary<string, Pool>(StringComparer.Ordinal);
+    private static Pool PastPool(string packType, int version, int poolVersion, string format) =>
+        pastPools.GetOrAdd(packType + "|" + poolVersion + "|" + format, _ =>
+        {
+            var cards = Catalogue.Value.GetPool(packType, version, poolVersion).Cards.Where(card => CampaignFormats.Current.FormatById[format].SetOf(card.Id) != null).ToArray();
+            return Pool.CanForm(cards) ? new Pool(cards) : null;
+        });
+
+    internal static bool CanOpen(string packType) => CanOpen(packType, CampaignFormats.Past?.Id);
+    internal static bool CanOpen(string packType, string format) => IsKnown(packType) && (format == null || packType == Classic || packType == Legacy
+        || PastPool(packType, RuleVersion, 0, format) != null);
+    internal static string OpenableNewestSet => CampaignFormats.Past?.NewestSet ?? NewestSet;
+    internal static IReadOnlyList<EngineCard> OpenableCards(string packType) =>
+        OpenableCards(packType, CampaignFormats.Past?.Id);
+    internal static IReadOnlyList<EngineCard> OpenableCards(string packType, string format) =>
+        packType != Legacy && CanOpen(packType, format) ? GetPool(packType, RuleVersion, 0, format).Cards : Array.Empty<EngineCard>();
 
     internal sealed class PackCatalogue
     {
@@ -231,18 +254,6 @@ public static class FairPackRules
         {
             if (packType == Wild) return wildPools.ContainsKey(poolVersion);
             return packType != null && wildExpansionPools.TryGetValue(packType, out var byWave) && byWave.ContainsKey(poolVersion);
-        }
-        internal IEnumerable<IReadOnlyList<EngineCard>> HistoricalWildPools(string cardId)
-        {
-            if (cardId == null) yield break;
-            foreach (var pair in wildPools.OrderBy(p => p.Key))
-                if (pair.Value.Cards.Any(c => c.Id == cardId))
-                    yield return pair.Value.Cards;
-            foreach (string packType in WildExpansionPackTypes)
-                if (wildExpansionPools.TryGetValue(packType, out var byWave))
-                    foreach (var pair in byWave.OrderBy(p => p.Key))
-                        if (pair.Value.Cards.Any(c => c.Id == cardId))
-                            yield return pair.Value.Cards;
         }
         internal int NativeBoosterId(string type)
         {

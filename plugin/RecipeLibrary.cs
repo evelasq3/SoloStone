@@ -361,7 +361,8 @@ public sealed class RecipeLibrary
     }
 
     private static LocalDeck MakeDeck(DeckRecipe recipe) => new LocalDeck(recipe.Name, recipe.Hero, Expand(recipe.Cards).ToArray(), recipe.IsClassic, recipe.IsWild)
-        .WithSideboards(recipe.Sideboards.Select(board => new LocalSideboard { Source = board.Owner, Cards = Expand(board.Cards).ToList() }), true);
+        .WithSideboards(recipe.Sideboards.Select(board => new LocalSideboard { Source = board.Owner, Cards = Expand(board.Cards).ToList() }), true,
+            stored: LocalCardCatalog.PastFormat != null);
     private static IEnumerable<string> Expand(IEnumerable<RecipeCard> rows) => rows.SelectMany(row => Enumerable.Repeat(row.Id, row.Count));
     internal static EngineCard FindCard(string id)
     {

@@ -667,7 +667,7 @@ internal static class RewardTrackChecks
             using (var profile = new LocalProfile(path))
             {
                 var migrated = System.Xml.Linq.XDocument.Load(path);
-                Check(LocalProfile.SaveVersion == 37 && (int)migrated.Root.Element("Version") == 37, "upgrades to save schema V37");
+                Check(LocalProfile.SaveVersion == 38 && (int)migrated.Root.Element("Version") == 38, "upgrades to save schema V38");
                 foreach (string field in retainedFields)
                     Check(System.Xml.Linq.XNode.DeepEquals(oldXml.Root.Element(field), migrated.Root.Element(field)), label + " migration preserves " + field);
                 Check(profile.StoredGoldBalance == gold && profile.DustBalance == dust && profile.UnopenedPacks == packs

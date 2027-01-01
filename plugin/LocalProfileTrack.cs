@@ -6,6 +6,11 @@ using SabberStoneCore.Model;
 
 public sealed partial class LocalProfile
 {
+    private static string TrackFormat(LocalProfileData profile) => LocalCardCatalog.LastFormatOf(profile.ActiveEra);
+    private static string TrackSet(LocalProfileData profile) => NewestPackSet(TrackFormat(profile));
+    private static string NewestPackSet(string format) => format == null ? FairPackRules.NewestSet : LocalCardCatalog.NewestSetAt(format);
+    private static SabberStoneCore.Enums.CardSet NewestCardSet(string format) => FairPackRules.OpenableCards(NewestPackSet(format), format)[0].Set;
+
     private static LocalRewardTrack GetOrCreateTrack(LocalProfileData profile) =>
         profile.RewardTrack ?? (profile.RewardTrack = new LocalRewardTrack());
 
@@ -66,7 +71,7 @@ public sealed partial class LocalProfile
         int Missing(SabberStoneCore.Model.Card card, int quality) => Math.Max(0, Playset(card.Id) - acquired[card.Id]
             .Where(row => quality == 0 || row.Premium == quality).Sum(row => row.Acquired));
         count = 0;
-        var cards = FairPackRules.Eligible(set, FairPackRules.RuleVersion).OrderBy(card => card.Id, StringComparer.Ordinal).ToList();
+        var cards = FairPackRules.OpenableCards(set, TrackFormat(profile)).OrderBy(card => card.Id, StringComparer.Ordinal).ToList();
         for (premium = 0; premium <= 1; premium++)
         {
             int quality = premium;
@@ -81,12 +86,13 @@ public sealed partial class LocalProfile
         return null;
     }
 
-    private static IEnumerable<string> Expansions() => FairPackRules.PackTypes.Where(type => type != FairPackRules.Standard && type != FairPackRules.Classic && !FairPackRules.IsWildPackType(type))
-        .OrderByDescending(type => type == FairPackRules.NewestSet).ThenByDescending(FairPackRules.NativeBoosterId);
+    private static IEnumerable<string> Expansions(string format) => FairPackRules.PackTypes.Where(type => type != FairPackRules.Standard && type != FairPackRules.Classic && !FairPackRules.IsWildPackType(type)
+            && FairPackRules.CanOpen(type, format))
+        .OrderByDescending(type => type == NewestPackSet(format)).ThenByDescending(FairPackRules.NativeBoosterId);
 
     private TrackReward NextBonus(int level)
     {
-        var card = BonusCard(data, FairPackRules.NewestSet, level, out int premium, out _);
+        var card = BonusCard(data, TrackSet(data), level, out int premium, out _);
         return card == null ? null : new TrackReward { RandomCard = card.Rarity, RandomCardPremium = premium,
             Text = premium == 0 ? "A random card you are missing from the newest expansion" : "A random Golden card you are missing from the newest expansion" };
     }
@@ -94,7 +100,7 @@ public sealed partial class LocalProfile
     private static void PayBonusLevels(LocalProfileData next, LocalRewardTrack track, LocalTrackReceipt receipt)
     {
         var rules = RewardTrackRules.Current;
-        string set = FairPackRules.NewestSet;
+        string set = TrackSet(next);
         if (!next.PackRevealPending) PayDeferredTrackBonuses(next, track, receipt);
         var claimed = new HashSet<int>(track.Claimed.Concat(track.DeferredBonuses.Select(bonus => bonus.Level)));
         int reached = rules.LevelAt(track.Xp);
@@ -154,7 +160,7 @@ public sealed partial class LocalProfile
     {
         paid = null;
         var rules = RewardTrackRules.Current;
-        var reward = level >= 1 && level <= rules.ListedLevels ? LevelReward(level) : null;
+        var reward = level >= 1 && level <= rules.ListedLevels ? LevelReward(level, TrackFormat(data)) : null;
         var track = data.RewardTrack;
         if (reward == null || level > rules.LevelAt(track?.Xp ?? 0) || (track?.Claimed.Contains(level) == true || track?.DeferredBonuses.Any(bonus => bonus.Level == level) == true)) return null;
         var next = Snapshot();
@@ -182,22 +188,24 @@ public sealed partial class LocalProfile
         }
     }
 
-    private static TrackReward LevelReward(int level)
+    private static TrackReward LevelReward(int level, string format)
     {
         var reward = RewardTrackRules.Current.RewardAt(level);
-        return reward.Packs == 0 ? reward : reward.WithPackType(PackTypeOf(reward.PackSet));
+        return reward.Packs == 0 ? reward : reward.WithPackType(PackTypeOf(reward.PackSet, format));
     }
 
-    private static string PackTypeOf(int set) =>
-        set == TrackReward.StandardPacks ? FairPackRules.Standard : Expansions().Skip(set - 1).FirstOrDefault() ?? FairPackRules.Standard;
+    private static string PackTypeOf(int set, string format) =>
+        set == TrackReward.StandardPacks ? FairPackRules.Standard : Expansions(format).Skip(set - 1).FirstOrDefault() ?? FairPackRules.Standard;
 
     private const int NothingLeftDust = 400;
 
-    private static readonly Lazy<Dictionary<int, List<string>>> TrackTreatments = new Lazy<Dictionary<int, List<string>>>(() =>
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, Dictionary<int, List<string>>> trackTreatments =
+        new System.Collections.Concurrent.ConcurrentDictionary<string, Dictionary<int, List<string>>>(StringComparer.Ordinal);
+    private static Dictionary<int, List<string>> TrackTreatments(string format) => trackTreatments.GetOrAdd(format ?? "", _ =>
     {
         string meta = LocalClassRewards.ActiveMeta;
-        var set = FairPackRules.NewestCardSet;
-        var cards = Cards.All.Where(card => card.Collectible && card.Set == set)
+        var set = NewestCardSet(format);
+        var cards = Cards.All.Where(card => card.Collectible && card.Set == set && LocalCardCatalog.InSetAt(format, card.Id))
             .OrderBy(card => card.Rarity).ThenBy(card => card.Id, StringComparer.Ordinal).Select(card => card.Id).Distinct().ToList();
         return new Dictionary<int, List<string>> {
             [2] = cards.Where(id => LocalCardPremium.HasDiamond(id, meta)).ToList(),
@@ -211,7 +219,7 @@ public sealed partial class LocalProfile
         var row = new SortedDictionary<int, TrackReward>();
         foreach (int premium in new[] { 2, 3 })
         {
-            var cards = TrackTreatments.Value[premium];
+            var cards = TrackTreatments(TrackFormat(data))[premium];
             foreach (var level in rules.CardLevels(cards, premium == 2).GroupBy(pair => pair.Key, pair => pair.Value))
                 row[level.Key] = CosmeticCards(level, premium);
         }
@@ -310,7 +318,7 @@ public sealed partial class LocalProfile
             bool due = Enumerable.Range(1, Math.Min(level, rules.ListedLevels)).Any(n => !claimed.Contains(n));
             if (!due)
             {
-                if (cosmeticLevels == null) cosmeticLevels = rules.Cosmetics.Keys.Concat(TrackTreatments.Value
+                if (cosmeticLevels == null) cosmeticLevels = rules.Cosmetics.Keys.Concat(TrackTreatments(TrackFormat(data))
                     .SelectMany(row => rules.CardLevels(row.Value, row.Key == 2).Select(pair => pair.Key))).ToArray();
                 due = cosmeticLevels.Any(n => n <= level && !track.Cosmetics.Any(c => c.Level == n));
             }
@@ -335,7 +343,7 @@ public sealed partial class LocalProfile
         bool Pending(int level) => level > rules.ListedLevels && level <= reached && !claimed.Contains(level);
         TrackReward DisplayReward(int level)
         {
-            var reward = LevelReward(level);
+            var reward = LevelReward(level, TrackFormat(data));
             if (!Pending(level)) return reward;
             var held = track.DeferredBonuses.FirstOrDefault(row => row.Level == level);
             return new TrackReward { Gold = held?.Gold ?? reward.Gold, Text = PendingText(level) };

@@ -16,10 +16,11 @@ namespace SabberStoneCore.Loader
     {
         // The launch collectibles in the bundled Core, Expert and Hall of Fame definitions end at DBF 1754.
         // This stable ledger allows an old save to be validated even on a fresh install without Classic assets.
+        // Lord Jaraxxus was a minion at launch and is one again today, but a Hero card at some past patches.
         public static IEnumerable<Card> CollectionLedger() => Cards.All.Where(c => c.Collectible && c.AssetId > 0 &&
-            c.AssetId <= 1754 && c.Type != CardType.HERO && (c.Set == CardSet.CORE || c.Set == CardSet.EXPERT1 || c.Set == CardSet.HOF))
+            c.AssetId <= 1754 && !c.Id.StartsWith("HERO_", StringComparison.Ordinal) && (c.Set == CardSet.CORE || c.Set == CardSet.EXPERT1 || c.Set == CardSet.HOF))
             .Select(c => new Card("VAN_" + c.Id, 0, new[] {
-                new Tag(GameTag.CARDTYPE, (int)c.Type), new Tag(GameTag.CLASS, (int)c.Class),
+                new Tag(GameTag.CARDTYPE, (int)(c.Type == CardType.HERO ? CardType.MINION : c.Type)), new Tag(GameTag.CLASS, (int)c.Class),
                 new Tag(GameTag.COLLECTIBLE, 1), new Tag(GameTag.CARD_SET, (int)CardSet.VANILLA),
                 new Tag(GameTag.RARITY, (int)ClassicRarity(c))
             }, new Dictionary<PlayReq, int>(), Array.Empty<string>(), Array.Empty<Tag>()));

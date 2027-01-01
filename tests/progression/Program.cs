@@ -10,6 +10,15 @@ if (args.SequenceEqual(new[] { "--reward-track-only" }))
     return;
 }
 
+if (args.SequenceEqual(new[] { "--eras-only" }))
+{
+    EraChecks.Run();
+    return;
+}
+
+if (PastPatchChecks.IsChild(args)) { PastPatchChecks.Play(args[1]); return; }
+if (args.FirstOrDefault() == "--past-patches") { PastPatchChecks.Run(args.Skip(1).ToArray()); return; }
+
 if (args.SequenceEqual(new[] { "--wild-printings-only" }))
 {
     ReviewRegressions.WildPrintings();
@@ -109,7 +118,7 @@ if (args.Length == 0 || args.SequenceEqual(new[] { "--arena" }))
     // The gate runs only this no-argument path; keep the save-catalog/cheat checks in it.
     var gateCatalogRoot = Path.Combine(Path.GetTempPath(), "hs-profile-catalog-" + Guid.NewGuid());
     Directory.CreateDirectory(gateCatalogRoot);
-    try { RewardV5Checks.Run(gateCatalogRoot); MatchTimingChecks.Run(gateCatalogRoot); GrindTierChecks.Run(gateCatalogRoot); NpcDifficultyChecks.Run(gateCatalogRoot); ProfileCatalogChecks.Run(gateCatalogRoot); StartupSaveChecks.Run(gateCatalogRoot); SaveHoldChecks.Run(gateCatalogRoot); HiddenLoanerChecks.Run(gateCatalogRoot); TestLoanerGateChecks.Run(gateCatalogRoot); MassPackChecks.Run(gateCatalogRoot); DeathKnightTipChecks.Run(gateCatalogRoot); PremiumPackChecks.Run(gateCatalogRoot); DeckRecordChecks.Run(gateCatalogRoot); RunProfileChecks.Run(gateCatalogRoot); BonusRewardChecks.Run(gateCatalogRoot); RewardTrackChecks.Run(gateCatalogRoot); }
+    try { RewardV5Checks.Run(gateCatalogRoot); MatchTimingChecks.Run(gateCatalogRoot); GrindTierChecks.Run(gateCatalogRoot); NpcDifficultyChecks.Run(gateCatalogRoot); ProfileCatalogChecks.Run(gateCatalogRoot); StartupSaveChecks.Run(gateCatalogRoot); SaveHoldChecks.Run(gateCatalogRoot); HiddenLoanerChecks.Run(gateCatalogRoot); TestLoanerGateChecks.Run(gateCatalogRoot); MassPackChecks.Run(gateCatalogRoot); DeathKnightTipChecks.Run(gateCatalogRoot); PremiumPackChecks.Run(gateCatalogRoot); DeckRecordChecks.Run(gateCatalogRoot); RunProfileChecks.Run(gateCatalogRoot); BonusRewardChecks.Run(gateCatalogRoot); RewardTrackChecks.Run(gateCatalogRoot); EraChecks.Run(); }
     finally { Directory.Delete(gateCatalogRoot, true); }
     return;
 }

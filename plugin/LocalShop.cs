@@ -417,13 +417,17 @@ public sealed class LocalShop
     }
     internal RecipeLibrary Library => library.Value;
     // A recipe or deck whose list waits on another branch's card or rule (RecipePending without a fallback): never offered.
+    // At a past patch neither is anything the patch did not have yet: a pack that cannot open, or a deck with a later card.
     // An unavailable library answers false, so callers keep their own per-offer failure handling.
     internal bool Withheld(LocalShopProduct product)
     {
+        if (product?.Kind == "Pack") return LocalCardCatalog.PastFormat != null && !FairPackRules.CanOpen(product.PackType);
         if (product == null || (product.Kind != "Recipe" && product.Kind != "Deck")) return false;
-        try { return Library.IsWithheld(product.RecipeId); }
+        try { return Library.IsWithheld(product.RecipeId) || NotOutYet(Library.FindRecipe(product.RecipeId)); }
         catch (InvalidOperationException) { return false; }
     }
+    internal static bool NotOutYet(DeckRecipe recipe) => LocalCardCatalog.PastFormat != null && recipe != null
+        && recipe.Cards.Concat(recipe.Sideboards.SelectMany(board => board.Cards)).Any(card => !LocalCardCatalog.Released(card.Id));
     internal static LocalShop Load(Stream catalog, Func<RecipeLibrary> loadRecipes) {
         if (catalog == null) throw new InvalidOperationException("Missing shop catalogue resource.");
         var root = EmbeddedJson.Object(EmbeddedJson.Read(catalog));
@@ -769,11 +773,14 @@ public sealed class LocalShop
             || cards.Any(id => !LocalProfile.KnownLedgerCard(id)))
             throw new InvalidOperationException((standardOnly ? "Invalid Standard recipe deck: " : "Invalid local deck: ") + name);
         var heroClass = LocalDecks.HeroClass(hero);
+        if (stored) {
+            if (cards.GroupBy(id => id).Any(group => group.Count() > LocalEconomy.MaximumPlayset)) throw new InvalidOperationException("Invalid local deck: " + name);
+            return;
+        }
         var cardDefs = cards.Select(Cards.FromId).ToArray();
         var touristClass = LocalDecks.TouristClass(cardDefs, heroClass);
-        if (// A stored deck may hold copies allowed under an older rarity; play and saving enforce today's limit.
-            cards.GroupBy(id => id).Any(group => group.Count() > (stored ? LocalEconomy.MaximumPlayset : LocalEconomy.PlayableCap(Cards.FromId(group.Key))))
-            || (!stored && !LocalCardCatalog.WithinCopyLimits(cards))
+        if (cards.GroupBy(id => id).Any(group => group.Count() > LocalEconomy.PlayableCap(Cards.FromId(group.Key)))
+            || !LocalCardCatalog.WithinCopyLimits(cards)
             || cardDefs.Any(card => (standardOnly && !IsStandardCard(card)) || !LocalDecks.IsAllowedInDeck(card, heroClass, touristClass)))
             throw new InvalidOperationException((standardOnly ? "Invalid Standard recipe deck: " : "Invalid local deck: ") + name);
         LocalDecks.ValidateRunes(cardDefs, heroClass, touristClass);
@@ -1083,6 +1090,7 @@ public sealed partial class LocalProfile
                 return new PreparedPurchase { IsReplay = true, Finalized = true, Owner = this, Receipt = Copy(existing) };
             }
             var product = LocalShop.Default.ProductRef(productId);
+            if (LocalCardCatalog.PastFormat != null && LocalShop.Default.Withheld(product)) throw new InvalidOperationException("Not out yet at this patch.");
             int price = Price(LocalShop.Default, data, product, quantity, profileOptions.AllCosmetics, purchasing: true);
             if (expectedPrice != price) throw new InvalidOperationException("Shop price changed; refresh the purchase.");
             var kit = kitId == null ? null : data.DeckKits.SingleOrDefault(k => k.Id == kitId);
@@ -1427,7 +1435,9 @@ public sealed partial class LocalProfile
     internal static LocalDeck PlayableDeck(string name, string hero, IEnumerable<string> ids, IEnumerable<LocalSideboard> sideboards, string format = null) {
         // The expanded ledger path accepts every stored hero; a match needs an implemented one, as Custom requires.
         if (!LocalDecks.PlayerHeroes.Contains(hero)) throw new InvalidOperationException("Unsupported local hero.");
-        return LedgerDeck(name, hero, ids, sideboards, true, format);
+        var deck = LedgerDeck(name, hero, ids, sideboards, true, format);
+        string error = format == ClassicFormat ? null : LocalCardCatalog.PastDeckError(hero, deck.CardIds, sideboards, format == WildFormat);
+        return error == null ? deck : throw new InvalidOperationException(error);
     }
     private static readonly Lazy<EngineCard[]> ledgerCards = new Lazy<EngineCard[]>(() => LocalCardCatalog.Current
         .Concat(LocalShop.StandardCollectionCards).Concat(LocalDecks.ClassicLedger.Value.Values).Concat(LocalDecks.WildCards.Value)
@@ -1513,42 +1523,13 @@ public sealed partial class LocalProfile
         foreach (var progress in p.PackCounters) ValidateCounters(progress.Counters);
         if (p.PackCounters.Sum(row => (long)row.Counters.PacksOpened) > p.PackSequence)
             throw new InvalidOperationException("Pack counters exceed sequence.");
-        var acquired = p.Collection.Concat(p.PremiumCollection).GroupBy(c => c.Id)
-            .ToDictionary(group => group.Key, group => group.Sum(c => c.Acquired));
-        var incompleteRarities = new Dictionary<string, HashSet<Rarity>>(StringComparer.Ordinal);
         foreach (var entry in p.Collection.Concat(p.PremiumCollection)) {
             // Rarity may have changed since these copies were acquired: accept either playset, never above two.
             if (entry.Acquired < Math.Min(entry.Count, 1) || entry.Acquired > MaximumPlayset || entry.Acquired < 0)
                 throw new InvalidOperationException("Invalid lifetime acquired count.");
-            // Retired premium grants stay owned history; only packs roll premium, so they never need extras checks.
-            if (entry.Premium != 0 && !IsCollectibleCard(entry.Id)) continue;
-            // Extras are copies beyond today's playset that lifetime acquisition does not explain (an epic pair
-            // acquired before a legendary correction is not an extra).
-            if (entry.Count - (entry.Premium == 0 ? 0 : ProgressionGrantedCount(p, entry.Id, entry.Premium))
-                <= Math.Max(Playset(entry.Id), entry.Acquired)) continue;
-            var card = LocalDecks.StoredCard(entry.Id);
-            // Legacy/Core cards never gained extras before V10 and cannot gain them now.
-            string type = CardPackType(card.Id);
-            // Premium copies of cards outside packs (Core, event grants) were never extras-checked; only packs roll premium.
-            if (type == null && entry.Premium != 0) continue;
-            if (type == null) throw new InvalidOperationException("Extras require complete acquisition of the set and rarity.");
-            if (type == FairPackRules.Wild) {
-                bool completedAnyHistoricalWave = FairPackRules.HistoricalWildPools(card.Id).Any(wavePool =>
-                    wavePool.Where(c => c.Rarity == card.Rarity)
-                        .All(c => acquired.TryGetValue(c.Id, out int count) && count >= LocalEconomy.PlayableCap(c)));
-                if (!completedAnyHistoricalWave)
-                    throw new InvalidOperationException("Extras require complete acquisition of the set and rarity.");
-                continue;
-            }
-            if (!incompleteRarities.TryGetValue(type, out var missing)) {
-                missing = new HashSet<Rarity>(FairPackRules.Eligible(type, FairPackRules.RuleVersion)
-                    // Extras (beyond two copies) keep today's full-playset rule: the ledger check needs it, and only a
-                    // legendary later corrected to a lower rarity with one copy can trip it.
-                    .Where(c => !acquired.TryGetValue(c.Id, out int count) || count < LocalEconomy.PlayableCap(c)).Select(c => c.Rarity));
-                incompleteRarities.Add(type, missing);
-            }
-            if (missing.Contains(card.Rarity))
-                throw new InvalidOperationException("Extras require complete acquisition of the set and rarity.");
+            // Extra copies come from packs alone. Whether a pack could give one yet depends on the patch it was opened at.
+            if (entry.Premium == 0 && entry.Count > Math.Max(Playset(entry.Id), entry.Acquired) && CardPackType(LocalDecks.StoredCard(entry.Id).Id) == null)
+                throw new InvalidOperationException("Extra copies of a card outside packs.");
         }
         if (p.LastPack != null) {
             if (p.PackSequence < 1 || !FairPackRules.KnownStoredType(p.LastPack.PackType)) throw new InvalidOperationException("Unknown receipt pack type.");
@@ -1647,7 +1628,7 @@ public sealed partial class LocalProfile
                     throw new InvalidOperationException("Legacy Legend deck cannot contain a snapshot.");
             } else {
                 if (!LocalShop.ValidId(d.MatchId)) throw new InvalidOperationException("Invalid Legend match ID.");
-                LedgerDeck(d.DeckName, d.Hero, d.Cards, d.Sideboards, true);
+                ValidateStoredDeck(d.DeckName, d.Hero, d.Cards, d.Sideboards, StandardFormat, true);
             }
         }
         if (p.MilestoneCatchUp != null) {
@@ -1834,10 +1815,10 @@ public sealed partial class LocalProfile
                 || !skins.Add(match.BonusHeroSkinId)))
                 throw new InvalidOperationException("Invalid bonus hero skin provenance.");
         }
-        foreach (var receipt in p.SeasonCashIns)
+        foreach (var receipt in p.OtherEras.SelectMany(era => era.SeasonCashIns).Concat(p.SeasonCashIns))
             if (receipt?.CardBackId > 0 && (!LocalShop.HistoricalBonusBacks.Contains(receipt.CardBackId) || !backs.Add(receipt.CardBackId)))
                 throw new InvalidOperationException("Invalid season card back provenance.");
-        foreach (var grant in p.RewardTrack?.Cosmetics ?? Enumerable.Empty<LocalTrackCosmetic>())
+        foreach (var grant in p.OtherEras.Select(era => era.RewardTrack).Append(p.RewardTrack).Where(track => track != null).SelectMany(track => track.Cosmetics))
         {
             if (grant.HeroSkin != null) skins.Add(grant.HeroSkin);
             if (grant.CardBack > 0) backs.Add(grant.CardBack);

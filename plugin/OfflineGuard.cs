@@ -87,6 +87,13 @@ public sealed class OfflineLaunchContext
       LaneId = laneId; Deck = deck; ShowProfileSelector = showProfileSelector; RelaunchTargetId = relaunchTargetId;
       RelaunchPreviousRunId = relaunchPreviousRunId; RelaunchToken = relaunchToken; InstalledRoot = installedRoot; }
 
+    internal string ExpectedProfile()
+    {
+        if (!savesPending) return ProfilePath;
+        try { return ProfileCatalog.ExpectedStartupProfile(RootProfilePath, RunId, RelaunchPreviousRunId, RelaunchToken); }
+        catch (Exception) { return null; }
+    }
+
     private bool savesPending;
     // The picker-capable decision. It consumes a tool request, finishes a crashed delete, arms the unfinished-start marker and reads the catalog, so it
     // waits for the save hold. Until then this launch looks like an unbound picker launch: root path, no selector, no choice.

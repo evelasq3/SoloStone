@@ -39,6 +39,8 @@ public sealed class LocalPackResult
     public int PoolVersion;
     public string PackType;
     public int PackRuleVersion;
+    public string Format;
+    public bool ShouldSerializeFormat() => Format != null;
     public FairPackCounters CountersBefore;
     public List<LocalPackCard> Cards = new List<LocalPackCard>();
 }

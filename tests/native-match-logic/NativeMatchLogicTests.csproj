@@ -12,6 +12,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../plugin/LocalProfileTrack.cs" Link="LocalProfileTrack.cs" />
+    <Compile Include="../../plugin/LocalProfileEras.cs" Link="LocalProfileEras.cs" />
     <Compile Include="../../plugin/LocalProfileQuests.cs" Link="LocalProfileQuests.cs" />
     <Compile Include="../../plugin/RewardTrackRules.cs" Link="RewardTrackRules.cs" />
     <Compile Include="../../plugin/TrackQuestRules.cs" Link="TrackQuestRules.cs" />

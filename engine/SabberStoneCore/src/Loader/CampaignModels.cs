@@ -81,6 +81,29 @@ namespace SabberStoneCore.Loader
         }
     }
 
+    public sealed class CampaignDeckTags
+    {
+        public string Archetype { get; }
+        public int PowerTier { get; }
+        public int PilotDifficulty { get; }
+        public int Annoyance { get; }
+        public int Fun { get; }
+        public string LowestBand { get; }
+        public string HighestBand { get; }
+
+        public CampaignDeckTags(string archetype = "midrange", int powerTier = 3, int pilotDifficulty = 3, int annoyance = 0, int fun = 3,
+            string lowestBand = "bronze", string highestBand = "legend")
+        {
+            Archetype = archetype;
+            PowerTier = powerTier;
+            PilotDifficulty = pilotDifficulty;
+            Annoyance = annoyance;
+            Fun = fun;
+            LowestBand = lowestBand;
+            HighestBand = highestBand;
+        }
+    }
+
     public sealed class CampaignOpponentDeck
     {
         public string Id { get; }
@@ -91,10 +114,15 @@ namespace SabberStoneCore.Loader
         public IReadOnlyList<PatchVersion> Patches { get; }
         public IReadOnlyList<CampaignDeckCard> Cards { get; }
         public IReadOnlyList<CampaignSideboard> Sideboards { get; }
+        public bool CasualOnly { get; }
+        public CampaignDeckTags Tags { get; }
 
         public CampaignOpponentDeck(string id, string name, string className, CardClass cardClass, FormatType mode,
-            IReadOnlyList<PatchVersion> patches, IReadOnlyList<CampaignDeckCard> cards, IReadOnlyList<CampaignSideboard> sideboards)
+            IReadOnlyList<PatchVersion> patches, IReadOnlyList<CampaignDeckCard> cards, IReadOnlyList<CampaignSideboard> sideboards,
+            bool casualOnly, CampaignDeckTags tags)
         {
+            CasualOnly = casualOnly;
+            Tags = tags;
             Id = id;
             Name = name;
             ClassName = className;
@@ -138,12 +166,16 @@ namespace SabberStoneCore.Loader
         public string Name { get; }
         public string ClassName { get; }
         public CardClass Class { get; }
+        public string Style { get; }
+        public string Strategy { get; }
         public IReadOnlyList<CampaignDeckCard> Cards { get; }
         public IReadOnlyList<CampaignSideboard> Sideboards { get; }
 
-        public CampaignStarterDeck(string id, string name, string className, CardClass cardClass,
+        public CampaignStarterDeck(string id, string name, string className, CardClass cardClass, string style, string strategy,
             IReadOnlyList<CampaignDeckCard> cards, IReadOnlyList<CampaignSideboard> sideboards)
         {
+            Style = style;
+            Strategy = strategy;
             Id = id;
             Name = name;
             ClassName = className;
@@ -199,8 +231,8 @@ namespace SabberStoneCore.Loader
 
         public IReadOnlyCollection<string> StandardLegalIds => _standardLegalIds;
         public IReadOnlyCollection<string> WildLegalIds => _wildLegalIds;
-        internal IReadOnlyCollection<string> StandardLegalNoBanIds => _standardNoBanIds;
-        internal IReadOnlyCollection<string> WildLegalNoBanIds => _wildNoBanIds;
+        public IReadOnlyCollection<string> StandardLegalNoBanIds => _standardNoBanIds;
+        public IReadOnlyCollection<string> WildLegalNoBanIds => _wildNoBanIds;
         internal IReadOnlyCollection<int> StandardNoBanIdentities => _standardNoBanIdentities;
         internal IReadOnlyCollection<int> WildNoBanIdentities => _wildNoBanIdentities;
         public IReadOnlyList<CampaignStarterDeck> Starters => _starters;

@@ -369,7 +369,7 @@ try {
     Write(extrasPath, extras);
     using (var p = new LocalProfile(extrasPath)) Check(p.Collection[completeRarity[0].Id] == 3, "extras allowed after full set-rarity acquisition even after disenchant");
     extras.Collection.Single(c => c.Id == completeRarity[1].Id).Acquired = 1; Write(extrasPath, extras);
-    Reject(() => { using var p = new LocalProfile(extrasPath); }, "extras refused before full set-rarity acquisition");
+    using (var p = new LocalProfile(extrasPath)) Check(p.Collection[completeRarity[0].Id] == 3, "extras won at a past patch stay");
     foreach (string id in new[] { "TIME_003", "EDR_000", "BE_036" }) {
         string path = Fresh("excluded-" + id);
         var invalid = Read(path); int cap = LocalEconomy.PlayableCap(Cards.FromId(id));

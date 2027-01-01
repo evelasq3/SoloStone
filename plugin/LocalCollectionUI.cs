@@ -507,7 +507,7 @@ internal sealed class LocalCollectionUI
     private bool IsWildDraft() => draftFormat == LocalProfile.WildFormat;
 
     private IEnumerable<EngineCard> DraftCatalogPool() =>
-        IsWildDraft() ? LocalDecks.WildDeckbuildingCards() : LocalDecks.CustomCards;
+        (IsWildDraft() ? LocalDecks.WildDeckbuildingCards() : LocalDecks.CustomCards).Where(card => LocalCardCatalog.Released(card?.Id));
 
     internal bool CanAdd(EngineCard card, int deckCount)
     {
@@ -527,7 +527,7 @@ internal sealed class LocalCollectionUI
     {
         string heroId = Heroes.SingleOrDefault(id => HeroName(id) == collectionFilter);
         var hero = heroId == null ? null : SabberStoneCore.Model.Cards.FromId(heroId);
-        return Sort(LocalDecks.CustomCards.Where(card => collectionFilter == "All" || (hero != null && LocalDecks.IsAllowedInDeck(card, hero.Class))));
+        return Sort(LocalDecks.CustomCards.Where(card => LocalCardCatalog.Released(card.Id)).Where(card => collectionFilter == "All" || (hero != null && LocalDecks.IsAllowedInDeck(card, hero.Class))));
     }
 
     internal List<EngineCard> CatalogCards()

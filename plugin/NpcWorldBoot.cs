@@ -18,12 +18,28 @@ internal static class NpcWorldBoot
 
     internal static NpcWorldCatalogs LoadCatalogs() => LoadCatalogs(null, null);
 
+#if ENGINE_SOURCE
+    private static readonly Lazy<NpcDeckLibrary> pastDecks = new Lazy<NpcDeckLibrary>(() =>
+        SabberStoneCore.Loader.CampaignFormats.Past is SabberStoneCore.Loader.CampaignFormat past ? NpcDeckLibrary.ForFormat(past, false) : null);
+    private static NpcDeckLibrary StandardDecks() => pastDecks.Value ?? NpcDeckLibrary.Parse(Read(NpcDeckLibrary.ResourceName));
+#else
+    private static NpcDeckLibrary StandardDecks() => NpcDeckLibrary.Parse(Read(NpcDeckLibrary.ResourceName));
+#endif
+
+    private static CasualDeckCatalog CasualDecks()
+    {
+        if (LocalCardCatalog.PastFormat == null) return CasualDeckCatalog.Parse(Read(CasualDeckCatalog.ResourceName));
+        var library = StandardDecks();
+        return new CasualDeckCatalog(new NpcDeckLibrary(library.Schema, library.LibraryVersion, library.ActiveMeta,
+            library.Decks.Where(deck => deck.Admission == "casual")), null);
+    }
+
     // casual: its decks join the ranked library (admission "casual": never generated, matched or inferred on the ladder).
     // arena (#6): its drafted decks join the library too (admission "arena": likewise never served by the ladder or Casual).
     internal static NpcWorldCatalogs LoadCatalogs(CasualDeckCatalog casual, ArenaDeckCatalog arena)
     {
         NpcWorldJson.Parser = EmbeddedJson.Parse;
-        var ranked = NpcDeckLibrary.Parse(Read(NpcDeckLibrary.ResourceName));
+        var ranked = StandardDecks();
         var withCasual = casual == null ? ranked : casual.MergeInto(ranked);
         return new NpcWorldCatalogs(arena == null ? withCasual : arena.MergeInto(withCasual),
             SkillCatalog.Parse(Read(SkillCatalog.ResourceName)), PersonalityCatalog.Parse(Read(PersonalityCatalog.ResourceName)),
@@ -33,7 +49,7 @@ internal static class NpcWorldBoot
 
     // Seam S11 startup entry (ClientBridge.Initialize, after SelectedProfile.Initialize). Points every world diagnostics sink
     // at the plugin log (rate limited), then generates and installs the world with its client seams. A failed boot logs
-    // once and leaves every hook null, so ladder play keeps today's opponents (LocalDecks.NextOpponent).
+    // once and leaves every hook null, so ladder play keeps today's opponents (LocalDecks.NextOpponent); past patches have none and refuse the match.
     internal static bool TryInstall(Action<string> log)
     {
         var limited = NpcWorldRuntime.RateLimited(log);
@@ -45,10 +61,10 @@ internal static class NpcWorldBoot
 #endif
         LocalDecks.ExternalDecksLog = limited;
         CasualDeckCatalog casual = null;
-        try { NpcWorldJson.Parser = EmbeddedJson.Parse; casual = CasualDeckCatalog.Parse(Read(CasualDeckCatalog.ResourceName)); }
+        try { NpcWorldJson.Parser = EmbeddedJson.Parse; casual = CasualDecks(); }
         catch (Exception failure) { limited?.Invoke("npc-world casual catalog unavailable: " + failure.Message); }
         ArenaDeckCatalog arena = null;
-        try { NpcWorldJson.Parser = EmbeddedJson.Parse; arena = ArenaDeckCatalog.Parse(Read(ArenaDeckCatalog.ResourceName)); }
+        try { NpcWorldJson.Parser = EmbeddedJson.Parse; if (LocalCardCatalog.PastFormat == null) arena = ArenaDeckCatalog.Parse(Read(ArenaDeckCatalog.ResourceName)); }
         catch (Exception failure) { limited?.Invoke("npc-world arena catalog unavailable: " + failure.Message); }
         bool installed = NpcWorldRuntime.TryInstallClient(() => NpcWorld.Generate(LoadCatalogs(casual, arena)), PendingNpcForDeck, log, casual, arena);
         if (installed && ClassicCompatibility.Enabled && LocalDecks.ClassicStarters.Count != 0)
@@ -79,8 +95,14 @@ internal static class NpcWorldBoot
 
     private static void InstallWild()
     {
-        var library = NpcDeckLibrary.Parse(Read("SoloStone.Npc.wild-decks-v1.json"));
-        NpcWorldRuntime.InstallWild(library);
+#if ENGINE_SOURCE
+        if (SabberStoneCore.Loader.CampaignFormats.Past is SabberStoneCore.Loader.CampaignFormat past)
+        {
+            NpcWorldRuntime.InstallWild(NpcDeckLibrary.ForFormat(past, true));
+            return;
+        }
+#endif
+        NpcWorldRuntime.InstallWild(NpcDeckLibrary.Parse(Read("SoloStone.Npc.wild-decks-v1.json")));
     }
 
     private static void InstallClassic(Action<string> log)

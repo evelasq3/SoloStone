@@ -290,7 +290,7 @@ internal static class NativeProfileSelector
         {
             popup?.ShowLoading();
             ClientBridge.BindStartupProfile(id);
-            EnterCurrent();
+            if (!quitting) EnterCurrent();
         }
         catch (Exception error)
         {
@@ -304,19 +304,21 @@ internal static class NativeProfileSelector
     {
         string blocked = SwitchBlocker();
         if (blocked != null) { ShowError(blocked); return; }
-        try
-        {
-            ProfileCatalog.RequestRelaunch(launch.RootProfilePath, launch.RunId, id);
-            NativeCollectionStatus.FlushPendingSeen(true, true);
-            quitting = true; popup?.ShowLoading();
-            OfflineProbe.RequestQuit(46, reason =>
-            {
-                quitting = false;
-                popup?.Open(false);
-                ShowError("Save switch could not finish while a save or backup was still running: " + reason);
-            });
-        }
+        try { Relaunch(id); }
         catch (Exception error) { ShowError(error.Message); }
+    }
+
+    internal static void Relaunch(string id)
+    {
+        ProfileCatalog.RequestRelaunch(launch.RootProfilePath, launch.RunId, id);
+        NativeCollectionStatus.FlushPendingSeen(true, true);
+        quitting = true; popup?.ShowLoading();
+        OfflineProbe.RequestQuit(46, reason =>
+        {
+            quitting = false;
+            popup?.Open(LocalLadder.Profile == null);
+            ShowError("Save switch could not finish while a save or backup was still running: " + reason);
+        });
     }
 
     internal static void Create(string name, ProfileOptions options)
@@ -334,7 +336,7 @@ internal static class NativeProfileSelector
             {
                 popup?.ShowLoading();
                 ClientBridge.BindStartupProfile(slot.Id);
-                EnterCurrent();
+                if (!quitting) EnterCurrent();
                 return;
             }
             ProfileCatalog.RequestRelaunch(launch.RootProfilePath, launch.RunId, slot.Id);

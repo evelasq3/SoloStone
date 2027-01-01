@@ -5,6 +5,8 @@
   <ItemGroup>
     <Compile Include="../shared/RepoRoot.cs" Link="RepoRoot.cs" />
     <Compile Include="../../plugin/arena/ArenaContract.cs" />
+    <Compile Include="../../plugin/LocalUiText.cs" Link="LocalUiText.cs" />
+    <Compile Include="../shared/MiniJSON.cs" Link="MiniJSON.cs" />
     <Compile Include="../../plugin/arena/ArenaStubService.cs" />
     <Compile Include="../shared/NativeArenaBoundaryMocks.cs" Link="NativeArenaBoundaryMocks.cs" />
     <Compile Include="../../plugin/NativeHomeUI.cs" Link="NativeHomeUI.cs" />

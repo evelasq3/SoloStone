@@ -194,7 +194,8 @@ public static class NpcCoreDecks
             var cards = deck.CardIds.GroupBy(id => id, StringComparer.Ordinal).Select(g => new NpcDeckCard(g.Key, g.Count()));
             rows.Add(new NpcDeckEntry(IdFor(cardClass), 1, deck.Name, cardClass, deck.Hero, Origin, Admission, null,
                 new NpcDeckTags(ArchetypeOf(deck.Style), 5, 2, 0, 3, LadderBand.Bronze, LadderBand.Legend),
-                new NpcDeckSource("solostone", null, null, null, "Core starter " + deck.Id), cards, new NpcDeckSideboard[0]));
+                new NpcDeckSource("solostone", null, null, null, "Core starter " + deck.Id), cards, deck.Sideboards.Select(board => new NpcDeckSideboard(board.Key,
+                    board.Value.GroupBy(id => id, StringComparer.Ordinal).Select(g => new NpcDeckCard(g.Key, g.Count()))))));
         }
         return rows;
     }

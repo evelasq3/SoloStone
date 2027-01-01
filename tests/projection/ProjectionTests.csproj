@@ -6,6 +6,7 @@
     <Compile Include="../../plugin/LocalClassRewards.cs" /><Compile Include="../../plugin/LocalDecks.cs"/><Compile Include="../../plugin/LocalDeckCards.cs"/><Compile Include="../../plugin/LocalEconomy.cs"/><Compile Include="../../plugin/StableSeed.cs" /><Compile Include="../../plugin/LocalCardCatalog.cs"/></ItemGroup><PropertyGroup><DefineConstants>$(DefineConstants);ENGINE_SOURCE</DefineConstants></PropertyGroup><ItemGroup><ProjectReference Include="../../engine/SabberStoneCore/SabberStoneCore.csproj" /></ItemGroup>
   <ItemGroup>
     <Compile Include="../../plugin/LocalProfileTrack.cs" Link="LocalProfileTrack.cs" />
+    <Compile Include="../../plugin/LocalProfileEras.cs" Link="LocalProfileEras.cs" />
     <Compile Include="../../plugin/LocalProfileQuests.cs" Link="LocalProfileQuests.cs" />
     <Compile Include="../../plugin/RewardTrackRules.cs" Link="RewardTrackRules.cs" />
     <Compile Include="../../plugin/TrackQuestRules.cs" Link="TrackQuestRules.cs" />

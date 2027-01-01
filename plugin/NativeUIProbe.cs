@@ -2998,6 +2998,12 @@ internal static partial class NativeUIProbe
     }
 
     // Keep these members after MassBoosterOpened. The binding scanner pins its generated iterator name.
+    internal static void NoticeMatchRefused() => DialogManager.Get()?.ShowPopup(new AlertPopup.PopupInfo {
+        m_headerText = NativeStrings.Get("GLOBAL_ERROR_GENERIC_HEADER", "Error"),
+        m_text = LocalUiText.Get("picker.watch-error", "This match could not start. Choose another deck."),
+        m_responseDisplay = AlertPopup.ResponseDisplay.OK
+    });
+
     // Collection hides the starter slots, but the native manager still needs space for them.
     internal static int DisplayedDeckLimit(int retail)
     {

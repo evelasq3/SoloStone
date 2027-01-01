@@ -182,7 +182,7 @@ internal static partial class LocalLadder
             bool personal = collectionUi.SelectedDeck.StartsWith("custom:", StringComparison.Ordinal);
             StartSelected(collectionUi.SelectedDeck, collectionUi.ResolveSelectedDeck(), personal);
         }
-        catch (Exception failure) { error = "Match could not start: " + failure.Message; collectionUi.SetError(error); screen = "Menu"; }
+        catch (Exception failure) { error = "Match could not start: " + failure.Message; Debug.LogError("MATCH_START_REFUSED " + failure); collectionUi.SetError(error); screen = "Menu"; }
     }
 
     private static bool CanStartSelected() => screen != "Starting" && screen != "Playing" && profile.Pending == null;
@@ -280,7 +280,7 @@ internal static partial class LocalLadder
 #endif
                     encounter = casual ? TryCasualEncounter(casualAi, casualOpponent, out worldDeck, classic, isWild)
                         : TryWorldEncounter(selected, out worldDeck, classic, isWild);
-                if (classic && encounter == null) throw new InvalidOperationException("Classic opponents are unavailable.");
+                if ((classic || LocalCardCatalog.PastFormat != null) && encounter == null) throw new InvalidOperationException("No opponent for this format.");
             }
             if (encounter != null)
             {
@@ -349,8 +349,10 @@ internal static partial class LocalLadder
             NpcWorldRuntime.End();
             opponentLabel = null;
             error = "Match could not start: " + failure.Message;
+            Debug.LogError("MATCH_START_REFUSED " + failure);
             collectionUi.SetError(error);
             screen = "Menu";
+            if (nativeMatchmaking && !arena) NativeUIProbe.NoticeMatchRefused();
         }
     }
 
@@ -363,7 +365,8 @@ internal static partial class LocalLadder
     // Matchmaker inputs are the player's ladder state and match history only (opponent ids, deck ids, results):
     // never the selected deck, hand or collection.
     // Everything that can fail for a given pick (matchmaker, deck resolution, deck validity, id shape) happens here, so a bad
-    // pick falls back to the legacy opponent instead of failing the same way on every retry.
+    // pick falls back to the legacy opponent instead of failing the same way on every retry. Classic and past patches have no
+    // legacy opponent: their match is refused.
     private static NpcEncounter TryWorldEncounter(string selected, out LocalDeck deck, bool classic = false, bool wild = false)
     {
         deck = null;
@@ -383,7 +386,7 @@ internal static partial class LocalLadder
         }
         catch (Exception failure)
         {
-            Debug.LogWarning("NPC world matchmaker failed; using the legacy opponent: " + failure.Message);
+            Debug.LogWarning("NPC world matchmaker failed: " + failure.Message);
             opponentLabel = null; deck = null;
             return null;
         }
@@ -593,7 +596,7 @@ internal static partial class LocalLadder
         }
         catch (Exception failure) when (!chosen)
         {
-            Debug.LogWarning("Casual matchmaker failed; using the legacy opponent: " + failure.Message);
+            Debug.LogWarning("Casual matchmaker failed: " + failure.Message);
             NpcWorldRuntime.End();
             opponentLabel = null;
             return null;

@@ -1362,7 +1362,7 @@ internal static partial class LocalCrafting
     internal static int MassExtras(IReadOnlyDictionary<string, int> counts, string id) => Math.Max(0, counts.GetValueOrDefault(id) - Playset(id));
 }
 internal sealed class EntityDef { internal string Id = "TEST_CARD"; internal string GetCardId() => Id; }
-internal static class LocalCardCatalog { internal static bool IsCore(string id) => id != null && id.StartsWith("CORE_", StringComparison.OrdinalIgnoreCase); }
+internal static class LocalCardCatalog { internal const string PastFormat = null; internal static bool IsCore(string id) => id != null && id.StartsWith("CORE_", StringComparison.OrdinalIgnoreCase); }
 internal sealed class CardSetDbfRecord { internal bool IsFeaturedCardSet { get; set; } internal bool IsCoreCardSet { get; set; } }
 internal static class GameUtils
 {

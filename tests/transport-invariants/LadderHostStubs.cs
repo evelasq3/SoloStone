@@ -4,6 +4,7 @@ internal static class NativeUIProbe
     internal static bool HideMenu => false;
     internal static PegasusShared.FormatType LocalDeckFormat => PegasusShared.FormatType.FT_STANDARD;
     internal static void Navigate(SceneMgr.Mode mode) => throw new System.NotSupportedException();
+    internal static void NoticeMatchRefused() { }
 }
 
 internal static class ClientBridge

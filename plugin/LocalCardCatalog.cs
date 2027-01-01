@@ -87,6 +87,54 @@ public static class LocalCardCatalog
         return card != null;
 #endif
     }
+#if ENGINE_SOURCE
+    internal static string PastFormat => SabberStoneCore.Loader.CampaignFormats.Past?.Id;
+    private static readonly Lazy<HashSet<string>> releasedIds = new Lazy<HashSet<string>>(() =>
+    {
+        var past = SabberStoneCore.Loader.CampaignFormats.Past;
+        var never = new SabberStoneCore.Loader.PatchVersion(int.MaxValue, int.MaxValue, int.MaxValue, int.MaxValue);
+        return new HashSet<string>(past.WildLegalNoBanIds.Concat(Cards.All.Where(card => past.EarliestFrom(card.Id).Equals(never)
+            && !ActiveMetaExtraCards.Contains(card.Id)).Select(card => card.Id)), StringComparer.Ordinal);
+    });
+    internal static bool Released(string id) => PastFormat == null || id != null && releasedIds.Value.Contains(id);
+    internal static string PastDeckError(string hero, IEnumerable<string> cards, IEnumerable<LocalSideboard> sideboards, bool wild)
+    {
+        var past = SabberStoneCore.Loader.CampaignFormats.Past;
+        if (past == null) return null;
+        var mode = wild ? SabberStoneCore.Enums.FormatType.FT_WILD : SabberStoneCore.Enums.FormatType.FT_STANDARD;
+        var boards = (sideboards ?? Enumerable.Empty<LocalSideboard>()).ToDictionary(row => row.Source, row => row.Cards.ToArray());
+        if (SabberStoneCore.Loader.CampaignFormats.IsDeckLegal(past, mode, Cards.FromId(hero).Class, cards, boards, out string reason)) return null;
+        var banned = cards.Concat(boards.Values.SelectMany(row => row)).Distinct().Select(Cards.FromId).Where(card => card.Collectible && !past.IsCardLegal(card, mode)).ToList();
+        return banned.Count == 0 ? reason : "Not allowed at this patch: " + string.Join(", ", banned.Select(card => card.Name)) + ".";
+    }
+    internal static bool InSetAt(string format, string id) => format == null || SabberStoneCore.Loader.CampaignFormats.Current.FormatById[format].SetOf(id) != null;
+    internal static string NewestSetAt(string format) => SabberStoneCore.Loader.CampaignFormats.Current.FormatById[format].NewestSet;
+    internal static bool IsPastFormat(string format) => SabberStoneCore.Loader.CampaignFormats.IsPast(format);
+    internal static string EraOf(string pastFormat)
+    {
+        var eras = SabberStoneCore.Loader.CampaignFormats.Eras;
+        var era = pastFormat == null ? eras.Last() : eras.Single(row => row.Formats.Contains(pastFormat));
+        return era == eras.Last() ? null : era.Id;
+    }
+    internal static string LastFormatOf(string era) => era == null ? null : SabberStoneCore.Loader.CampaignFormats.Eras.Single(row => row.Id == era).Formats.Last();
+    private static readonly Lazy<Dictionary<string, int>> trialCards = new Lazy<Dictionary<string, int>>(() =>
+    {
+        var past = SabberStoneCore.Loader.CampaignFormats.Past;
+        return past == null ? new Dictionary<string, int>() : past.StandardLegalNoBanIds.Where(id => past.TrialSets.Contains(past.SetOf(id)))
+            .ToDictionary(id => id, id => Cards.FromId(id).MaxAllowedInDeck, StringComparer.Ordinal);
+    });
+    internal static IReadOnlyDictionary<string, int> TrialCards => trialCards.Value;
+#else
+    internal const string PastFormat = null;
+    internal static bool Released(string id) => true;
+    internal static string PastDeckError(string hero, IEnumerable<string> cards, IEnumerable<LocalSideboard> sideboards, bool wild) => null;
+    internal static bool InSetAt(string format, string id) => true;
+    internal static string NewestSetAt(string format) => throw new NotSupportedException();
+    internal static bool IsPastFormat(string format) => false;
+    internal static string EraOf(string pastFormat) => null;
+    internal static string LastFormatOf(string era) => null;
+    internal static readonly IReadOnlyDictionary<string, int> TrialCards = new Dictionary<string, int>();
+#endif
     // #87: Standard deck legality. Active-meta sets (Core included) and listed extras; Basic, Classic and Hall of Fame are
     // Wild. InActiveMeta stays wider: it also decides what the collection may hold and show.
     internal static bool IsStandard(EngineCard card)

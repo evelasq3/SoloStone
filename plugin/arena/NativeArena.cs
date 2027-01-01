@@ -66,7 +66,7 @@ internal static partial class NativeArena
     private static bool Offline => NativeUIProbe.Active;
     private static bool Live => NativeUIProbe.Active && !disabled;
     private static bool Inert(bool popup = true) { Notice("Arena is unavailable in this session.", popup); return false; }
-    private static bool EntryBlocked => disabled || loadFailure != null;
+    private static bool EntryBlocked => disabled || loadFailure != null || LocalCardCatalog.PastFormat != null;
     // A failure anywhere in Arena disables Arena only. Every patch is gated on Offline, so the rest of the game is untouched.
     internal static void Disable(string reason, Exception error = null)
     {
@@ -77,7 +77,8 @@ internal static partial class NativeArena
         try { if (InDraft) log?.LogError("NATIVE_ARENA_DISABLED " + (NativeUIProbe.LeaveStuckScene(SceneMgr.Mode.DRAFT, SceneMgr.Mode.HUB) ?? "returning to HUB")); }
         catch (Exception) { }
     }
-    internal static void Unavailable() => Notice("Arena is unavailable in this session.");
+    internal static void Unavailable() => Notice(LocalCardCatalog.PastFormat == null ? "Arena is unavailable in this session."
+        : LocalUiText.Get("era.today-only", "Available only in today's game."));
     private static bool InDraft => Offline && SceneMgr.IsInitialized() && SceneMgr.Get().GetMode() == SceneMgr.Mode.DRAFT;
 
     internal static void Initialize(Harmony harmony, ManualLogSource logger)

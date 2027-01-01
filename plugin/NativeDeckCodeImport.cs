@@ -46,7 +46,7 @@ internal static class NativeDeckCodeImport
 
     private static bool Known(string id)
     {
-        try { return Cards.FromId(id) != null; }
+        try { return Cards.FromId(id) != null && LocalCardCatalog.Released(id); }
         catch (KeyNotFoundException) { return false; }
     }
 

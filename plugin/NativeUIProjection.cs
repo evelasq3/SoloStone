@@ -360,16 +360,16 @@ internal static class NativeUIProjection
     internal static List<string> NativeCollectiblePool(IEnumerable<string> craftable, IEnumerable<LocalCardCount> owned = null) => Supported.Concat(CosmeticHeroPool)
         .Concat(LocalDecks.ClassicCards.Value.Select(card => card.Id)).Concat(LocalDecks.WildCards.Value.Select(card => card.Id))
         .Concat(LocalDecks.FreeLegacyIds).Concat((craftable ?? Enumerable.Empty<string>()).Where(id => !LocalDecks.HiddenClassicCard(id))).Concat(OwnedGrantOnlyIds(owned))
-        .Distinct(StringComparer.Ordinal).OrderBy(id => id).ToList();
+        .Where(LocalCardCatalog.Released).Distinct(StringComparer.Ordinal).OrderBy(id => id).ToList();
     private static bool AdmittedGrantOnly(string id) => LocalWelcomeGift.HistoricalCardIds.Contains(id)
         && LocalProfile.KnownLedgerCard(id) && LocalCardCatalog.InActiveMeta(SabberStoneCore.Model.Cards.FromId(id));
     private static IEnumerable<string> OwnedGrantOnlyIds(IEnumerable<LocalCardCount> owned) =>
         (owned ?? Enumerable.Empty<LocalCardCount>()).Where(card => card.Count > 0 && AdmittedGrantOnly(card.Id)).Select(card => card.Id);
     // Deck-slot collectibility: native EvaluateSlot checks it before ownership, so narrowing it turns missing cards
     // (blue ghosts) into invalid ones. Keep the historical predicate and only add owned admitted grants.
-    internal static bool IsNativeCollectible(string id, LocalProfile profile) =>
+    internal static bool IsNativeCollectible(string id, LocalProfile profile) => LocalCardCatalog.Released(id) && (
         LocalDecks.IsLegalClassicCard(id) || LocalDecks.IsAdmittedWildCard(id) || LocalDecks.IsFreeLegacyCard(id) || Supported.Contains(id) || LocalDecks.TestStandardCardIds.Contains(id) || CosmeticHeroPool.Contains(id)
-        || (AdmittedGrantOnly(id) && profile.TotalOwnedCount(id) > 0);
+        || (AdmittedGrantOnly(id) && profile.TotalOwnedCount(id) > 0));
     internal static readonly HashSet<string> Supported = new HashSet<string>(LocalEconomy.Catalog.Select(c => c.Id)
 #if STANDARD_PROOF
         .Concat(ProofDecks.Get("proof-mage").CardIds).Concat(ProofDecks.Get("proof-warrior").CardIds)

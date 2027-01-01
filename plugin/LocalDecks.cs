@@ -34,10 +34,10 @@ public sealed class LocalDeck
     private readonly string[] cards;
     private Dictionary<string, string[]> sideboards = new Dictionary<string, string[]>();
     public IReadOnlyDictionary<string, string[]> Sideboards => sideboards.ToDictionary(row => row.Key, row => row.Value.ToArray());
-    internal LocalDeck WithSideboards(IEnumerable<LocalSideboard> selections, bool complete = false, bool allowInactive = false)
+    internal LocalDeck WithSideboards(IEnumerable<LocalSideboard> selections, bool complete = false, bool allowInactive = false, bool stored = false)
     {
         var rows = (selections ?? Enumerable.Empty<LocalSideboard>()).ToArray();
-        LocalDecks.ValidateNativeSave(cards, rows, complete, LocalDecks.TryHeroClass(Hero));
+        LocalDecks.ValidateNativeSave(cards, rows, complete, LocalDecks.TryHeroClass(Hero), stored || Id != "custom" && LocalCardCatalog.PastFormat != null);
         var next = rows.ToDictionary(row => row.Source, row => row.Cards.ToArray());
         if (Id == "custom" && !allowInactive && !IsWild && next.SelectMany(row => row.Value).Any(id => !LocalCardCatalog.InActiveMeta(Cards.FromId(id))))
             throw new InvalidOperationException("Sideboard card is outside the active meta.");
@@ -207,6 +207,11 @@ public static class LocalDecks
     internal static bool IsCustomCard(string id) => customCardIds.Value.Contains(id);
     internal static bool IsLegalDeckbuildingCard(string id) => legalCardIds.Value.Contains(id);
 
+#if ENGINE_SOURCE
+    // Must stay above the deck lists: a past patch's starters are checked while they are initialized.
+    private static readonly Lazy<Dictionary<string, EngineCard>> nativeSaveCardIndex = new Lazy<Dictionary<string, EngineCard>>(() =>
+        Cards.All.ToDictionary(card => card.Id, StringComparer.Ordinal));
+#endif
     public static readonly IReadOnlyList<string> PlayerHeroes = Array.AsReadOnly(
         LocalCoreProgression.Heroes.Where(IsImplementedPlayerHero).ToArray());
 
@@ -339,14 +344,14 @@ public static class LocalDecks
         {
             if (string.IsNullOrEmpty(hero) || !LocalCoreProgression.Heroes.Contains(hero)) throw new InvalidOperationException("Unsupported local hero.");
             Draft(name, "HERO_08", Array.Empty<string>());
-            if (ids.Length > DraftLimit(ids)) throw new InvalidOperationException("Local draft exceeds its deck-size limit.");
+            if (ids.Length > DraftLimit(ids) || complete && ids.Length != DeckSize(ids)) throw new InvalidOperationException("Local draft exceeds its deck-size limit.");
             foreach (string id in allIds)
             {
                 if (string.IsNullOrEmpty(id)) throw new InvalidOperationException("Unknown local card.");
                 try { if (Cards.FromId(id) == null) throw new InvalidOperationException("Unknown local card."); }
                 catch (KeyNotFoundException) { throw new InvalidOperationException("Unknown local card."); }
             }
-            return new LocalDeck(name, hero, ids, classic: false, wild: true).WithSideboards(rows, complete, allowInactive: true);
+            return new LocalDeck(name, hero, ids, classic: false, wild: true).WithSideboards(rows, complete, allowInactive: true, stored: true);
         }
         if (ids.Any(id => !IsLegalWildCard(id)))
             throw new InvalidOperationException("Card is not admitted for Wild play.");
@@ -1333,7 +1338,7 @@ public static class LocalDecks
     // (NativeUIProjection.PlayerLoanerKeys).
     public static readonly IReadOnlyList<LocalDeck> PlayerCoreStarterDecks = Array.AsReadOnly(
 #if ENGINE_SOURCE
-        new[] {
+        AtPatch(new[] {
             new LocalDeck("player-core-mage", "Spellfire Mage", "HERO_08", "Showcase opponents",
                 "Discover cheap spells with Whelps; burn and freeze early threats; Spellweaver's Brilliance and Fireball finish the game.", DeckStyle.Tempo,
                 new[] { "CATA_484", "CATA_485", "CORE_DRG_107", "END_022", "CORE_BAR_541", "CORE_CS2_024", "CORE_CS2_023", "CORE_EDR_001", "CATA_489", "CORE_CS2_029", "CORE_UNG_084", "CORE_CS2_032", "CATA_452" },
@@ -1378,11 +1383,21 @@ public static class LocalDecks
                 "Collect Corpses from every trade; Wrangler and Emergency Surgery fight for the board; drain with Drink Blood and Frostmourne.", DeckStyle.Value,
                 new[] { "RLK_503", "CORE_RLK_116", "EDR_814", "JAIL_441", "CORE_RLK_121", "RLK_048", "RLK_708", "TLC_443", "CORE_RLK_062", "RLK_024", "JAIL_454", "RLK_060", "RLK_720" },
                 new[] { "CORE_EDR_003", "CORE_RLK_087", "CORE_RLK_086", "CORE_RLK_506" })
-        }
+        })
 #else
         new LocalDeck[0]
 #endif
     );
+#if ENGINE_SOURCE
+    private static LocalDeck[] AtPatch(LocalDeck[] today)
+    {
+        var past = SabberStoneCore.Loader.CampaignFormats.Past;
+        return past == null ? today : today.Join(past.Starters, deck => HeroClass(deck.Hero), starter => starter.Class, (deck, starter) =>
+            new LocalDeck(deck.Id, starter.Name, deck.Hero, deck.Opponent, starter.Strategy, (DeckStyle)Enum.Parse(typeof(DeckStyle), starter.Style),
+                new string[0], starter.MainCardIds().ToArray()).WithSideboards(starter.SideboardMap()
+                    .Select(row => new LocalSideboard { Source = row.Key, Cards = row.Value.ToList() }), true)).ToArray();
+    }
+#endif
     // Retired meta loaners: out of every normal tray, still resolvable (Get, native id, display name) for saved
     // history and pending records. Never reuse their ids, native ids or display names.
     public static readonly IReadOnlyList<LocalDeck> RetiredPlayerStarterDecks = Array.AsReadOnly(
@@ -1408,11 +1423,6 @@ public static class LocalDecks
     // Every player default that must resolve: Core starters, then retired loaners.
     public static readonly IReadOnlyList<LocalDeck> PlayerStarterDecks = Array.AsReadOnly(
         PlayerCoreStarterDecks.Concat(RetiredPlayerStarterDecks).ToArray());
-#if ENGINE_SOURCE
-    // Unknown saved cards have no sideboard metadata and remain hidden by profile projection.
-    private static readonly Lazy<Dictionary<string, EngineCard>> nativeSaveCardIndex = new Lazy<Dictionary<string, EngineCard>>(() =>
-        Cards.All.ToDictionary(card => card.Id, StringComparer.Ordinal));
-#endif
 
     // Source-only opponents; never concatenate this list into a player or economy catalog.
     public static readonly IReadOnlyList<LocalDeck> NpcDecks = Array.AsReadOnly(
@@ -1442,6 +1452,11 @@ public static class LocalDecks
         new LocalDeck[0]
 #endif
     );
+    internal static IEnumerable<LocalDeck> BuiltIn =>
+#if ENGINE_SOURCE
+        SabberStoneCore.Loader.CampaignFormats.Past != null ? PlayerCoreStarterDecks :
+#endif
+        All.Concat(TestLoaners).Concat(TestOpponents).Concat(PlayerStarterDecks).Concat(NpcDecks);
     // UI-only definitions: never feed the economy, collection, packs, or custom deck catalog.
     internal static readonly IReadOnlyList<string> TestStandardCardIds = Array.AsReadOnly(
 #if ENGINE_SOURCE
@@ -1578,15 +1593,19 @@ public static class LocalDecks
     {
         string[] cards = ids?.ToArray() ?? throw new ArgumentNullException(nameof(ids));
         if (cards.Length > DraftLimit(cards)) throw new InvalidOperationException("Local draft exceeds its deck-size limit.");
-        CreateCustom(name, hero, cards.Where(id => !LocalCardCatalog.IsCore(id)),
-            LocalCoreProgression.Heroes, storedCardIds.Value, false, true);
+        if (!ValidDeckName(name) || !LocalCoreProgression.Heroes.Contains(hero) || cards.Any(id => !LocalCardCatalog.IsCore(id) && !storedCardIds.Value.Contains(id)))
+            throw new InvalidOperationException("Unknown local hero, card or deck name.");
+        ValidateFabled(cards.Where(id => !LocalCardCatalog.IsCore(id)));
+        try { CreateCustom(name, hero, cards.Where(id => !LocalCardCatalog.IsCore(id)), LocalCoreProgression.Heroes, storedCardIds.Value, false, true); }
+        catch (InvalidOperationException) { return false; }
         var available = cards.Where(id => !LocalCardCatalog.IsCore(id) || LocalCoreProgression.IsAvailable(id))
             .Select(Cards.FromId).ToArray();
         var touristClass = SabberStoneCore.Enums.CardClass.INVALID;
         if (PlayerHeroes.Contains(hero))
         {
             touristClass = TouristClass(available, HeroClass(hero));
-            ValidateRunes(available, HeroClass(hero), touristClass);
+            try { ValidateRunes(available, HeroClass(hero), touristClass); }
+            catch (InvalidOperationException) { return false; }
         }
         // Current Core metadata may change. Legality must never become a profile-load exception.
         return PlayerHeroes.Contains(hero) && cards.Where(id => !LocalCardCatalog.IsCore(id)).All(id => LocalCardCatalog.InActiveMeta(Cards.FromId(id)))
@@ -1857,7 +1876,7 @@ public static class LocalDecks
 
     // Shared by recipe validation and native editor save; incomplete ownership never rejects a draft.
     internal static void ValidateNativeSave(IEnumerable<string> main, IEnumerable<LocalSideboard> sideboards, bool complete = false,
-        SabberStoneCore.Enums.CardClass heroClass = SabberStoneCore.Enums.CardClass.INVALID)
+        SabberStoneCore.Enums.CardClass heroClass = SabberStoneCore.Enums.CardClass.INVALID, bool stored = false)
     {
         var ids = main.ToArray();
         var rows = (sideboards ?? Enumerable.Empty<LocalSideboard>()).ToArray();
@@ -1874,6 +1893,14 @@ public static class LocalDecks
             if (nativeSaveCardIndex.Value.TryGetValue(id, out var card) && card[(SabberStoneCore.Enums.GameTag)2931] > 0
                 && !SabberStoneCore.Actions.DeckbuildingRules.HasSideboard(id))
                 throw new InvalidOperationException("Unsupported native sideboard owner: " + id);
+        if (stored)
+        {
+            // Patches change costs, runes and rarities, so a stored deck may break a rule here. Refusing it would keep the save from opening.
+            if (rows.Any(row => !SabberStoneCore.Actions.DeckbuildingRules.HasSideboard(row.Source) || !ids.Contains(row.Source)
+                || row.Cards.Count > SabberStoneCore.Actions.DeckbuildingRules.SlotCount(row.Source) || row.Cards.Any(id => id == null || !Cards.TryFromId(id, out _))))
+                throw new InvalidOperationException("Invalid deckbuilding sideboard.");
+            return;
+        }
         SabberStoneCore.Actions.DeckbuildingRules.Validate(ids, rows.ToDictionary(row => row.Source, row => row.Cards.ToArray()),
             SabberStoneCore.Enums.FormatType.FT_WILD, complete, drafted: false, heroClass: heroClass);
 #else

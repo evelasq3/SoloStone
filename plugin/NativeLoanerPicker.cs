@@ -376,7 +376,7 @@ internal static class NativeLoanerPicker
                 m_id = "solostone-claim-starter",
                 m_headerText = "Claim " + starter.Name + "?",
                 m_text = "Get the missing cards and save this deck in My Decks? All " + group
-                    + " loaners will be removed from Play for this profile. This choice is permanent.",
+                    + " loaners will be removed from Play in this era. This choice is permanent.",
                 m_responseDisplay = AlertPopup.ResponseDisplay.CONFIRM_CANCEL,
                 m_confirmText = "CLAIM", m_cancelText = NativeStrings.Get("GLOBAL_CANCEL", "Cancel").ToUpperInvariant(),
                 m_keyboardEscIsCancel = true,

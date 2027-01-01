@@ -33,7 +33,7 @@ Concatenating the two eras' `formats` lists must reproduce the campaign order ex
 Each era has a `start` in its own list. The campaign default (`newSaveStart`) and every offer
 target (`to`) must belong to the campaign. Each era lists offers at levels 12, 25, 37, 50,
 62, 75, 87 and 100. The last offer in the first era points to the start of Violet Hold.
-These are data fields only. Loading a format does not advance a player or change a save.
+The game does not act on offers yet. Loading a format does not advance a player or change a save.
 
 ## Format files
 
@@ -63,8 +63,8 @@ completely. Omitted fields inherit from the parent.
 | `starterDecks` | Starter file ID (or the format's own ID for `"latest"`) |
 | `opponents` | Opponent library IDs |
 
-At most one format in a campaign may set `"cardsAsOf": "latest"`, and only in `era-mode`. That
-format keeps today's card definitions and random pools verbatim while taking its deck-legality sets
+At most one format in a campaign may set `"cardsAsOf": "latest"`, only in `era-mode` and only as the
+last format. That format keeps today's card definitions and random pools verbatim while taking its deck-legality sets
 from the campaign files.
 
 ## Set table and legal cards
@@ -104,14 +104,16 @@ validated with the engine's existing deckbuilding rules.
 
 - Opponent libraries live in `data/opponents/<id>.json` with `schemaVersion`, `id`, and `decks`.
   Each deck has `id`, `name`, lowercase `class`, `mode` (`"standard"` or `"wild"`), `cards`,
-  optional `sideboards`, and optional `patches`. Notes on a deck's source (`hero`, `tags`,
-  `version`, `origin`, `admission`, `source`) are allowed but not read.
+  optional `sideboards`, and optional `patches`. `tags` tell the matchmaker how strong a deck is and
+  at which ranks it is met. A deck without them is average and fits every rank. `"admission": "casual"`
+  keeps a deck out of Ranked. Notes on a deck's source (`hero`, `version`, `origin`, `source`) are
+  allowed but not read.
 - A format selects every opponent deck from its `opponents` libraries that matches the mode,
   matches `setsAsOf` (when `patches` is present), and is legal in that mode. Other decks are skipped.
 - Every class in `classes` must have at least one legal opponent deck in every mode of the format.
 - Starter files live in `data/starters/<id>.json` with the same deck shape, without `mode` or
-  `patches`; `hero`, `source`, `sourceId`, `style`, `strategy` and `powerTier` are allowed but not
-  read. Each class must have exactly one starter deck, legal in Standard.
+  `patches`, plus the `style` and `strategy` shown with the deck; `hero`, `source`, `sourceId` and
+  `powerTier` are allowed but not read. Each class must have exactly one starter deck, legal in Standard.
 - For the `"latest"` format only, `"npc-standard"` refers to `data/npc/decks-v1.json`,
   `"npc-wild"` refers to `data/npc/wild-decks-v1.json`, and setting `starterDecks` to the format's
   own ID refers to the built-in core starter decks.
@@ -127,13 +129,31 @@ one set of loaded card definitions. A malformed file stops loading with the file
 the offending field or location. The loader reads embedded data by default. For local checks,
 pass a directory containing `data/` as `dataRoot`.
 
+## Saves and past patches
+
+A past patch is today's game with a smaller card pool and the card values of that patch. A save
+names the patch it is at in `Format`, its first field; without one it is at today's game.
+`EraStartup` reads that field before any card is loaded and selects the format, so a move to another
+patch needs a restart of the game.
+
+- **Shared by every patch:** cards, gold, dust, packs, decks, cosmetics, class levels, runs and all of Classic.
+- **Kept per era:** Standard and Wild rank, Casual rating, season, rank trophies, Rewards Track, quests and the
+  claimed starter deck (`LocalProfileEras.cs`). Patches of one era share them.
+- **Hidden, never removed:** at a past patch the save keeps its later cards, and decks and packs that need them, but does not
+  show them. Cards of a set that was free to play are lent.
+- Arena and the Modes screen stay closed at a past patch.
+- A patch that leaves the game continues as today's game, and its era keeps its progress.
+
+Checks that decide what a save may hold (`LocalCardCatalog.InActiveMeta`, `IsStandard`) always
+answer for today. `LocalCardCatalog.Released` says whether the patch being played has a card.
+
 ## Checking changes
 
 1. Keep the set table and [card versions](CARD-VERSIONS.md) in sync with each new patch.
 2. Add a format that inherits from its predecessor. Repeat any still-active bans when
    replacing a ban list. Add the format to the campaign and its era.
 3. Update expected counts and patch boundaries in `tests/campaigns/`. Run
-   `python3 tests/run.py --suite campaigns --suite era-checks`.
+   `python3 tests/run.py --suite campaigns --suite era-checks --suite past-patches --suite npc-world-past-patches`.
 
 The campaign checks select every format separately, including today's game, and exercise
 invalid files. The era checks validate decks and play five seeded Standard and Wild games

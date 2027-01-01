@@ -19,7 +19,8 @@ public sealed partial class LocalProfile
         if (starter == null || IsLoanerHidden(key)
             || (starter.IsClassic && !LocalDecks.ClassicLoanersReady))
             throw new InvalidOperationException("This loaner is no longer available.");
-        return SavePersonalCopy(starter.Name, starter.Hero, starter.CardIds, null,
+        return SavePersonalCopy(starter.Name, starter.Hero, starter.CardIds,
+            starter.Sideboards.Select(board => new LocalSideboard { Source = board.Key, Cards = board.Value.ToList() }),
             starter.IsClassic ? ClassicFormat : StandardFormat, starter);
     }
 

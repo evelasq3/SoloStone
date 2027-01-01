@@ -53,26 +53,33 @@ public static class CardFrequencies
     private static Dictionary<CardClass, IReadOnlyList<CardFrequency>> BuildClassic(Func<IReadOnlyList<PopulationDeck>> source) =>
         source().GroupBy(d => d.Class).ToDictionary(group => group.Key, group => GoldenData.Copy(group.SelectMany(d => d.Cards)
             .GroupBy(id => id).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => new CardFrequency(g.Key, (double)g.Count() / group.Count()))));
-    private static LocalDeck[] SourceDecks() => LocalDecks.All.Concat(LocalDecks.TestLoaners.Where(d => d.Id.StartsWith("showcase-", StringComparison.Ordinal)))
+    private static PopulationDeck[] SourceDecks()
+    {
+#if ENGINE_SOURCE
+        if (SabberStoneCore.Loader.CampaignFormats.Past is SabberStoneCore.Loader.CampaignFormat past)
+            return past.OpponentsFor(FormatType.FT_STANDARD).Select(d => new PopulationDeck(d.Id, d.Class, d.MainCardIds())).ToArray();
+#endif
+        return LocalDecks.All.Concat(LocalDecks.TestLoaners.Where(d => d.Id.StartsWith("showcase-", StringComparison.Ordinal)))
             .Concat(LocalDecks.TestOpponents.Where(d => d.Id.StartsWith("showcase-", StringComparison.Ordinal)))
-            .Concat(LocalDecks.NpcDecks).OrderBy(d => d.Id, StringComparer.Ordinal).ToArray();
+            .Concat(LocalDecks.NpcDecks)
+            .OrderBy(d => d.Id, StringComparer.Ordinal).Select(d => new PopulationDeck(d.Id, LocalDecks.HeroClass(d.Hero), d.CardIds)).ToArray();
+    }
     // The class-table decks as an inference population (DeckInference fallback when no world population is installed).
-    internal static IEnumerable<PopulationDeck> PopulationDecks() =>
-        SourceDecks().Select(d => new PopulationDeck(d.Id, LocalDecks.HeroClass(d.Hero), d.CardIds));
+    internal static IEnumerable<PopulationDeck> PopulationDecks() => SourceDecks();
     private static IReadOnlyDictionary<CardClass, IReadOnlyList<CardFrequency>> Build()
     {
         var result = new Dictionary<CardClass, IReadOnlyList<CardFrequency>>();
         var decks = SourceDecks();
-        foreach (var heroClass in decks.Select(d => LocalDecks.HeroClass(d.Hero)).Distinct().OrderBy(c => (int)c)) {
+        foreach (var heroClass in decks.Select(d => d.Class).Distinct().OrderBy(c => (int)c)) {
             var weights = new SortedDictionary<string, double>(StringComparer.Ordinal);
 #if ENGINE_SOURCE
             foreach (string id in SabberStoneCore.CardSets.Client.StandardSets.CollectibleIds.OrderBy(x => x, StringComparer.Ordinal)) {
                 var card = Cards.FromId(id);
-                if (card.Implemented && LocalDecks.IsAllowedInDeck(card, heroClass)) weights[id] = .001;
+                if (card.Implemented && LocalCardCatalog.Released(id) && LocalDecks.IsAllowedInDeck(card, heroClass)) weights[id] = .001;
             }
 #endif
-            var known = decks.Where(d => LocalDecks.HeroClass(d.Hero) == heroClass).ToArray();
-            foreach (var deck in known) foreach (string id in deck.CardIds) {
+            var known = decks.Where(d => d.Class == heroClass).ToArray();
+            foreach (var deck in known) foreach (string id in deck.Cards) {
                 double old; weights.TryGetValue(id, out old); weights[id] = old + 1.0 / known.Length;
             }
             result[heroClass] = GoldenData.Copy(weights.Select(x => new CardFrequency(x.Key, x.Value)));

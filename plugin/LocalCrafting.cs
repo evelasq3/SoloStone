@@ -59,7 +59,7 @@ public static class LocalCrafting
     // them. Fabled primaries and sideboard owners are in: ordinary legendaries since owner 2026-10-30.
     internal static IReadOnlyList<string> CraftableCardIds => craftableCardIds.Value;
     private static readonly Lazy<string[]> craftableCardIds = new Lazy<string[]>(() =>
-        CraftableIds.Where(id => GetIneligibility(id) == CraftIneligibility.None).OrderBy(id => id, StringComparer.Ordinal).ToArray());
+        CraftableIds.Where(id => GetIneligibility(id) == CraftIneligibility.None && LocalCardCatalog.Released(id)).OrderBy(id => id, StringComparer.Ordinal).ToArray());
 
     public static CraftIneligibility GetIneligibility(string cardId)
     {
@@ -94,6 +94,7 @@ public static class LocalCrafting
     {
         craftCost = disenchantValue = 0;
         if (GetIneligibility(cardId) != CraftIneligibility.None) return false;
+        if (!LocalCardCatalog.Released(cardId) || LocalCardCatalog.TrialCards.ContainsKey(cardId)) return false;
         switch (Definitions[cardId].Rarity)
         {
             case Rarity.COMMON: craftCost = CommonCraft; break;

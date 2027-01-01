@@ -97,6 +97,23 @@ public sealed class NpcDeckLibrary
         }
     }
 
+#if ENGINE_SOURCE
+    internal static NpcDeckLibrary ForFormat(SabberStoneCore.Loader.CampaignFormat format, bool wild)
+    {
+        NpcDeckCard[] Rows(IEnumerable<SabberStoneCore.Loader.CampaignDeckCard> cards) => cards.Select(card => new NpcDeckCard(card.Id, card.Count)).ToArray();
+        NpcDeckEntry Entry(SabberStoneCore.Loader.CampaignOpponentDeck deck, bool casual, string prefix) => new NpcDeckEntry(
+            deck.Id.StartsWith("npc-", StringComparison.Ordinal) ? deck.Id : prefix + deck.Id, 1, deck.Name, deck.Class.ToString(),
+            SabberStoneCore.Model.Cards.HeroCard(deck.Class).Id, casual ? "casual-curated" : "candidate:" + deck.Id, casual ? "casual" : "admitted", null,
+            new NpcDeckTags(ParseEnum<DeckArchetype>(deck.Tags.Archetype), deck.Tags.PowerTier, deck.Tags.PilotDifficulty, deck.Tags.Annoyance,
+                deck.Tags.Fun, ParseEnum<LadderBand>(deck.Tags.LowestBand), ParseEnum<LadderBand>(deck.Tags.HighestBand)),
+            null, Rows(deck.Cards), deck.Sideboards.Select(board => new NpcDeckSideboard(board.Owner, Rows(board.Cards))));
+        var decks = format.OpponentsFor(wild ? SabberStoneCore.Enums.FormatType.FT_WILD : SabberStoneCore.Enums.FormatType.FT_STANDARD);
+        var entries = decks.Select(deck => Entry(deck, deck.CasualOnly, "npc-")).ToList();
+        if (entries.All(deck => deck.Admitted)) entries.AddRange(decks.Select(deck => Entry(deck, true, "npc-casual-")).Where(deck => entries.All(other => other.Id != deck.Id)));
+        return new NpcDeckLibrary(1, 1, wild ? "wild" : format.Id, entries);
+    }
+#endif
+
     public NpcDeckEntry Find(string id)
     {
         NpcDeckEntry deck;

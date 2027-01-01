@@ -340,11 +340,11 @@ internal static class PremiumPackChecks
             Check(profile.OwnedCount(golden.Id, 1) == 3 && profile.OwnedCount(signature.Id, 3) == 2, "premium extras did not replay");
             profile.CompleteNativePackReveal(profile.PackSequence, profile.LastPack.Cards.Select(card => card.Key));
         }
-        var tampered = Read(path);
+        var smaller = Read(path);
         var missing = FairPackRules.Eligible(FairPackRules.Standard, 2).First(card => card.Id != golden.Id && card.Rarity == Cards.FromId(golden.Id).Rarity && card.Set == Cards.FromId(golden.Id).Set);
-        tampered.Collection.Single(card => card.Id == missing.Id).Acquired = 0;
-        string bad = path + ".incomplete"; Write(bad, tampered);
-        Reject(() => { using var ignored = new LocalProfile(bad); }, "premium extras without complete rarity acquisition");
+        smaller.Collection.Single(card => card.Id == missing.Id).Acquired = 0;
+        string early = path + ".past"; Write(early, smaller);
+        using (var past = new LocalProfile(early)) Check(past.OwnedCount(golden.Id, 1) == 3, "premium extras won at a past patch, with a smaller pool, stay");
         using var sale = new LocalProfile(path);
         Check(sale.DisenchantablePremiumCount(golden.Id, 1) == 3
             && LocalCrafting.CommitPremiumBatch(sale, golden.Id, 1, CraftDirection.Disenchant, 1, 3).Ok, "premium extra is not disenchantable");

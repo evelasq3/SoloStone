@@ -171,6 +171,9 @@ public sealed class OfflineProbe : BaseUnityPlugin
             executable, localData, args, candidate, wine);
 #endif
         launchContext = launch;
+#if !STANDARD_PROOF
+        selectEra = EraStartup.Prepare(launch, Logger.LogInfo);
+#endif
         StartupTiming.Mark("isolation-guard");
         Root = launch.Root;
         Reports = launch.Reports;
@@ -346,11 +349,15 @@ public sealed class OfflineProbe : BaseUnityPlugin
     private Action initializeGameplay;
     private void StartGameplay()
     {
+        selectEra?.Invoke();
         initializeGameplay();
-        initializeGameplay = null;
+        selectEra = initializeGameplay = null;
     }
+    private Action selectEra;
 #endif
 
+    // Not inlined: compiling it runs class initializers that read cards.
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     private void InitializeGameplay(Harmony harmony, OfflineLaunchContext launch, string[] args, string identity)
     {
         string runId = launch.RunId;
@@ -611,7 +618,16 @@ public sealed class OfflineProbe : BaseUnityPlugin
         }
     }
 
-    private void OnGUI() { LocalLadder.Draw(); NativeBrandLabel.Draw(); NativeFpsCounter.Draw(); NativeMatchTracker.Draw(); NativeTurnClock.Draw(); NativeStatsScreen.Draw(); }
+    private void OnGUI()
+    {
+#if !STANDARD_PROOF
+        // OnGUI also runs in the frames that wait for the client's card records.
+        if (!probeActive || initializeGameplay != null) return;
+#endif
+        DrawGameplay();
+    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static void DrawGameplay() { LocalLadder.Draw(); NativeBrandLabel.Draw(); NativeFpsCounter.Draw(); NativeMatchTracker.Draw(); NativeTurnClock.Draw(); NativeStatsScreen.Draw(); }
     private void OnApplicationPause(bool paused)
     {
         if (paused) NativeMatchTracker.EndDrag();
