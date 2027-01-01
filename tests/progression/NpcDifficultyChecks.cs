@@ -17,9 +17,10 @@ internal static class NpcDifficultyChecks
 
     internal static void Run(string root)
     {
-        Check(NpcDifficultyIds.All.SequenceEqual(new[] { "easy", "medium", "hard", "extreme" }), "four levels in order");
+        Check(NpcDifficultyIds.All.SequenceEqual(new[] { "easy", "medium", "hard", "extreme", "neural" }), "five levels in order");
         Check(NpcDifficultyIds.Resolve(null) == "hard" && NpcDifficultyIds.NewSaveDefault == "medium", "absent = Hard, new saves Medium");
         Check(!NpcDifficultyIds.IsSelectable("extreme") && NpcDifficultyIds.IsLocked("extreme") && NpcDifficultyIds.Summary("extreme") == "Coming later", "Extreme locked");
+        Check(NpcDifficultyIds.IsSelectable("neural") && NpcDifficultyIds.Name("neural") == "Neural", "Neural selectable");
         Reject<InvalidOperationException>(() => NpcDifficultyIds.Resolve("nightmare"));
 
         string dir = Path.Combine(root, "npc-difficulty"); Directory.CreateDirectory(dir);
@@ -100,8 +101,41 @@ internal static class NpcDifficultyChecks
             Check(profile.History.Any(match => match.NpcDifficulty == NpcDifficultyIds.Easy), $"V{oldVersion} upgrade preserves match difficulty");
         }
 
+        string catalog = Path.Combine(dir, "neural", "profile.xml");
+        var created = ProfileCatalog.Create(catalog, "Neural", new ProfileOptions { NpcDifficulty = NpcDifficultyIds.Neural });
+        string slot = ProfileCatalog.ProfilePathForId(catalog, created.Id);
+        Check(Read(slot).NpcDifficulty == NpcDifficultyIds.Hard && Read(slot).NeuralNpcDifficulty, "Neural is stored as Hard with its flag");
+        var options = ProfileCatalog.OptionsForProfile(catalog, slot);
+        Check(options.NpcDifficulty == NpcDifficultyIds.Hard, "the options file names only levels an older version knows");
+        using (var profile = new LocalProfile(slot, options))
+        {
+            Check(profile.NpcDifficulty == NpcDifficultyIds.Neural, "the save's own level wins over the options file");
+            foreach (string mode in new[] { null, CasualRules.Mode })
+            {
+                profile.ArmNpcDifficulty(NpcDifficultyIds.Neural);
+                var match = profile.Begin("mage", "priest", 30, "npc.g.0001", "priest", 1450, mode);
+                profile.Settle(match.Id, "Won", 10, false);
+                profile.AcknowledgeRewardPresentation(match.Id);
+            }
+            profile.SetNpcDifficulty(NpcDifficultyIds.Hard);
+        }
+        using (var profile = new LocalProfile(slot, options))
+            Check(profile.NpcDifficulty == NpcDifficultyIds.Hard && profile.History.Count == 2
+                && profile.History.All(match => match.EffectiveNpcDifficulty == NpcDifficultyIds.Neural), "Ranked and Casual matches keep their level");
+
+        string contradictory = Path.Combine(dir, "contradictory.xml");
+        var invalid = Read(slot);
+        invalid.NpcDifficulty = NpcDifficultyIds.Easy;
+        invalid.NeuralNpcDifficulty = true;
+        Write(contradictory, invalid);
+        Reject<InvalidOperationException>(() => { using var _ = new LocalProfile(contradictory); });
+        invalid.NpcDifficulty = NpcDifficultyIds.Hard;
+        invalid.Matches.First().NpcDifficulty = NpcDifficultyIds.Easy;
+        Write(contradictory, invalid);
+        Reject<InvalidOperationException>(() => { using var _ = new LocalProfile(contradictory); });
+
         // Unknown or locked values in a save are refused, never silently changed.
-        foreach (string bad in new[] { "extreme", "nightmare" })
+        foreach (string bad in new[] { "extreme", "nightmare", "neural" })
         {
             string path = Path.Combine(dir, "bad-" + bad + ".xml");
             File.Copy(chosen, path);

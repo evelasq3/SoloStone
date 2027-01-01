@@ -52,6 +52,14 @@ namespace SabberStoneCore.Model
         [NonSerialized] private List<HistoryResolutionIndex[]> _indexChunks=new List<HistoryResolutionIndex[]>();
         [NonSerialized] private HistoryResolutionIndex[] _indexTail=new HistoryResolutionIndex[ChunkSize];
         private int _projectionOwner;
+        // Search copies only, never in a saved game: kept out of the snapshot layout.
+        [NonSerialized] private bool _residencesGuessed;
+        internal bool ResidencesGuessed => _residencesGuessed;
+        public void AssumeResidences()
+        {
+            if(!_projected) throw new InvalidOperationException("Residence assumptions require a fair view.");
+            _residencesGuessed=true;
+        }
         // The fair view's refusal to answer from private history (the same prefix the AI's FairHistory.IsPrivate matches).
         internal static bool IsPrivateRefusal(Exception e)=>e is NotSupportedException && e.Message.StartsWith("Private historical ",StringComparison.Ordinal);
         // Fair view: another player's cards in HAND show displays that need residence the viewer cannot know (Card.UpdateHistoryDisplays).
@@ -80,7 +88,7 @@ namespace SabberStoneCore.Model
         }
         internal void RequireResidenceIdentity(int entity,HistoryEntityProgress progress)
         {
-            if(_projected && (entity==0 || progress==null
+            if(_projected && !_residencesGuessed && (entity==0 || progress==null
                 || progress.Hand?.Entry.ControllerId!=_projectionOwner && progress.Deck?.Entry.ControllerId!=_projectionOwner))
                 throw new NotSupportedException("Private historical residence is unavailable in a fair view.");
         }

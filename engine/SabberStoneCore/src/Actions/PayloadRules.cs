@@ -50,10 +50,11 @@ namespace SabberStoneCore.Actions
         private const int GeneratedDecision = 18018;
         internal static void CaptureGeneratedDecision(Controller c, Card definition)
         {
-            if (definition.Id == "CATA_470t1" || definition.Id == "JAIL_EVENT_100t") StoreCard(c, GeneratedDecision, definition, 0);
+            if (definition.Id == "CATA_470t1" || definition.Id == "ICC_828t" || definition.Id == "JAIL_EVENT_100t") StoreCard(c, GeneratedDecision, definition, 0);
         }
-        internal static Card DecisionDefinition(Controller c, int dbfId) => dbfId == 127644 || dbfId == 133446
+        internal static Card DecisionDefinition(Controller c, int dbfId) => dbfId == 127644 || dbfId == 46119 || dbfId == 133446
             ? Entries(c, GeneratedDecision).LastOrDefault()?.Card : Cards.FromAssetId(dbfId);
+        public static IPlayable[] PlayedDefinition(Controller c) => Entries(c, GeneratedDecision);
         internal static void ClearGeneratedDecision(Controller c)
         {
             foreach (var entry in Entries(c, GeneratedDecision)) Remove(entry);

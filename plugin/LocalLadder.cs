@@ -288,6 +288,7 @@ internal static class LocalLadder
             // Reading claims and retires the file before the launch callback.
             DebugScenario scenario = DebugScenario.Read(null, message => Debug.LogWarning(message), ClientBridge.ClientKnowsCard,
                 DebugScenario.RunId, NativeTestControl.DiagnosticsEnabled);
+            prepared.Match.NeuralOpponent = encounter?.Difficulty == NpcDifficultyIds.Neural && scenario == null && !classic && !isWild;
             LocalAchievementPendingContext achievementContext = encounter != null && playtest == null && scenario == null && NativeMatch.SupportsAchievementEvidence
                 ? profile.AchievementContextFor(resolved, personal || arena, encounter.Npc.Id, encounter.Rating,
                     (casual || arena ? CasualAchievementBand(encounter.Rating) : NpcWorld.BandForStarIndex((classic ? profile.ClassicLadder : isWild ? profile.WildLadder : profile.Ladder).StarIndex)).ToString(), premiumEntries, personal ? profile.GetDraft(long.Parse(selected.Substring(7))).Sideboards : null, arena) : null;

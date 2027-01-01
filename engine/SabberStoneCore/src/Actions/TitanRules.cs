@@ -92,13 +92,19 @@ namespace SabberStoneCore.Actions
             if(!Active(body)) return;
             if(body[FourthUnavailable]==0) body[FourthUnavailable]=1;
             var ids=Abilities[body.Card.Id];var owner=body.Controller;
+            // A fair view drops abilities but keeps their ids, which new entities may take over below.
             for(int n=1;n<=3;n++)
             {
-                var actor=Actor(body,n);if(actor!=null)continue;
+                if(Actor(body,n)!=null)continue;
                 if(body.Game.IdEntityDic.TryGetValue(body[ActorTag(n)],out var old)
                     && old[GameTag.PARENT_CARD]==body.Id && old.Zone==old.Controller.SetasideZone)
                 { old[GameTag.PARENT_CARD]=0;old.Controller.SetasideZone.Remove(old);old[GameTag.ZONE]=(int)Zone.REMOVEDFROMGAME; }
-                actor=Entity.FromCard(owner,Cards.FromId(ids[n-1]),new EntityData
+                body.NativeTags.Remove(ActorTag(n));
+            }
+            for(int n=1;n<=3;n++)
+            {
+                if(Actor(body,n)!=null)continue;
+                var actor=Entity.FromCard(owner,Cards.FromId(ids[n-1]),new EntityData
                 { [GameTag.CREATOR]=body.Id,[GameTag.PARENT_CARD]=body.Id,[AbilityLocked]=body[SpentTag(n)] },zone:owner.SetasideZone);
                 body[ActorTag(n)]=actor.Id;
                 if(body.Game.History) body.Game.PowerHistory.Add(PowerHistoryBuilder.ShowEntity(actor));

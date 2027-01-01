@@ -116,6 +116,7 @@ namespace SabberStoneCore.Model.Entities
 			get => _capturedCard;
 			set
 			{
+				if (value == null && _capturedCard != null) Card = Cards.FromId(Card.Id);
 				_capturedCard = value;
 				if (value != null && Game.History && (Card.Text?.Contains("{0}") ?? false))
 				{
