@@ -482,6 +482,7 @@ internal static partial class ClientBridge
                 else if (launch.AutoOpenTargetId == null || ProfileCatalog.SelectedId(launch.RootProfilePath) != id)
                     ProfileCatalog.CommitSelection(launch.RootProfilePath, id);
             }
+            EraSwitch.AfterBind(id, log.LogInfo);
             ProfileStartupStatus.WriteBound(reports, runId, id ?? "fixed", path);
             log.LogInfo("SAVE_BOUND " + path);
         }

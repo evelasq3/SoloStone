@@ -341,7 +341,7 @@ public sealed class LocalProfileData
     public string ActiveEra;
     public List<LocalEraProgress> OtherEras = new List<LocalEraProgress>();
     public bool ShouldSerializeOtherEras() => OtherEras != null && OtherEras.Count != 0;
-    public string MissingFormat;
+    public string MissingFormat, MovedFrom;
     // Shares every list with the save: replace lists in a view, never change them.
     internal LocalProfileData View()
     {
@@ -2985,7 +2985,7 @@ public sealed partial class LocalProfile : IDisposable
         var source = data;
         return new LocalProfileData {
         SourceLedger = source,
-        Format = source.Format, ActiveEra = source.ActiveEra, OtherEras = source.OtherEras.ToList(), MissingFormat = source.MissingFormat,
+        Format = source.Format, ActiveEra = source.ActiveEra, OtherEras = source.OtherEras.ToList(), MissingFormat = source.MissingFormat, MovedFrom = source.MovedFrom,
         CasualOpponentDeckKey = source.CasualOpponentDeckKey,
         CasualAiMode = source.CasualAiMode, CasualAiStrength = source.CasualAiStrength,
         CasualDifficulty = source.CasualDifficulty,

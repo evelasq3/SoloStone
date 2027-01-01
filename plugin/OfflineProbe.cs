@@ -627,7 +627,7 @@ public sealed class OfflineProbe : BaseUnityPlugin
         DrawGameplay();
     }
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-    private static void DrawGameplay() { LocalLadder.Draw(); NativeBrandLabel.Draw(); NativeFpsCounter.Draw(); NativeMatchTracker.Draw(); NativeTurnClock.Draw(); NativeStatsScreen.Draw(); }
+    private static void DrawGameplay() { LocalLadder.Draw(); NativeUIProbe.DrawClosedPacks(); NativeUIProbe.DrawHiddenDecks(); NativeBrandLabel.Draw(); NativeFpsCounter.Draw(); NativeMatchTracker.Draw(); NativeTurnClock.Draw(); NativeStatsScreen.Draw(); }
     private void OnApplicationPause(bool paused)
     {
         if (paused) NativeMatchTracker.EndDrag();

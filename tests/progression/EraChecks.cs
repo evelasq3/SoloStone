@@ -17,6 +17,12 @@ internal static class EraChecks
         if (write != null) save.FinishProfileWrite(write, write.Task.GetAwaiter().GetResult());
     }
 
+    private static void AcknowledgeMove(this LocalProfile save)
+    {
+        var write = save.BeginAcknowledgeMove();
+        save.FinishProfileWrite(write, write.Task.GetAwaiter().GetResult());
+    }
+
     internal static void Run()
     {
         var dir = Directory.CreateTempSubdirectory();
@@ -26,6 +32,8 @@ internal static class EraChecks
             RetiredPack(dir.FullName);
             LegendOne(dir.FullName);
             Tracks(dir.FullName);
+            Invitations(dir.FullName);
+            WhatAMoveLeaves(dir.FullName);
             PlayAcrossEras(dir.FullName);
         }
         finally { dir.Delete(true); }
@@ -55,7 +63,7 @@ internal static class EraChecks
             Check(profile.Format == null && profile.ActiveEra == null && profile.MissingFormat == "retired" && profile.Gold == gold, "a retired patch continues in today's game");
             profile.CompleteNativePackReveal(profile.PackSequence, profile.PendingPacks.SelectMany(p => p.Cards.Select(c => c.Key)));
             profile.AcknowledgeRewardPresentation(profile.History.Last().Id);
-            profile.AcknowledgeMissingFormat();
+            profile.AcknowledgeMove();
             Check(profile.MissingFormat == null && profile.TrackLevel(null) == 1 && profile.TrackLevel("cataclysm") == 101, "told once, track kept");
             profile.MoveTo(Cataclysm);
         }
@@ -260,5 +268,46 @@ internal static class EraChecks
         var match = RewardTrackChecks.Play(save, "mage", "Won");
         Check(match.Track.LevelCards.Any() && match.Track.LevelCards.All(c => era.SetOf(c.Id) == era.NewestSet), "the bonus card is its era's");
         Console.WriteLine("PASS each era's track pays that era's cards and packs");
+    }
+
+    private static void Invitations(string root)
+    {
+        using var save = RewardTrackChecks.Open(Path.Combine(root, "invitations"), out var path);
+        var today = save.RewardTrackView();
+        Check(today.Levels.All(level => level.Reward.Invitation == null), "today's track leads nowhere");
+        save.MoveTo(Cataclysm);
+        var view = save.RewardTrackView();
+        var offers = SabberStoneCore.Loader.CampaignFormats.Eras.First().Offers;
+        Check(view.Contents != today.Contents && offers.Count == 8 && view.Levels.Where(level => level.Reward.Invitation != null)
+            .Select(level => (level.Level, level.Reward.Invitation)).SequenceEqual(offers.Select(offer => (offer.Level, offer.To))), "each offer of the era is a level of its track");
+        foreach (var offer in offers)
+        {
+            var usual = RewardTrackRules.Current.RewardAt(offer.Level);
+            Check(usual.Gold + usual.Dust > 0 && usual.Packs == 0, "an invitation replaces gold or dust, level " + offer.Level);
+        }
+        save.CommitChange(p => p.RewardTrack = new LocalRewardTrack { Xp = RewardTrackRules.Current.TotalXpAt(12) });
+        int gold = save.Gold, packs = Packs(save, FairPackRules.Standard);
+        var claim = save.BeginClaimTrackLevel(12, out var paid);
+        save.FinishProfileWrite(claim, claim.Task.GetAwaiter().GetResult());
+        Check(paid.Invitation == "cataclysm-35.0.3" && save.Gold == gold && Packs(save, FairPackRules.Standard) == packs + 20, "an invitation pays 20 Standard packs");
+        Check(save.BeginClaimTrackLevel(12, out _) == null, "an invitation pays once");
+        save.MoveTo("cataclysm-35.6.2");
+        Check(save.BeginClaimTrackLevel(12, out _) == null, "also at another patch of its era");
+        Console.WriteLine("PASS a past era's track leads to its next patches and pays packs there");
+    }
+
+    private static int Packs(LocalProfile save, string type) => save.Ledger.UnopenedPacks.Where(pack => pack.PackType == type).Sum(pack => pack.Count);
+
+    private static void WhatAMoveLeaves(string root)
+    {
+        using var save = RewardTrackChecks.Open(Path.Combine(root, "moved"), out var path);
+        Check(save.MovedFrom == null && save.BeginAcknowledgeMove() == null, "nothing to tell before a move");
+        save.MoveTo(Cataclysm);
+        Check(save.MovedFrom == "" && System.Xml.Linq.XDocument.Load(path).Root.Element("MovedFrom") != null, "the save remembers that it came from today's game");
+        save.AcknowledgeMove();
+        Check(save.MovedFrom == null, "told once");
+        save.MoveTo("cataclysm-35.0.3");
+        Check(save.MovedFrom == Cataclysm, "a move between past patches");
+        Console.WriteLine("PASS a move is told once");
     }
 }

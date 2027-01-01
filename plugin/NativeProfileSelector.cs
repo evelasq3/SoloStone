@@ -53,6 +53,7 @@ internal static class NativeProfileSelector
         log = logger; launch = context;
         if (context.SnapshotId != null || context.LaneId != 0) return;
         NativeOptionsPace.Initialize(logger);
+        NativeOptionsEra.Initialize(logger);
         NativeOptionsDifficulty.Initialize(logger);
         harmony.Patch(AccessTools.Method(typeof(BnetBar), "HandleEscapeKey") ?? throw new MissingMethodException("BnetBar", "HandleEscapeKey"),
             prefix: new HarmonyMethod(typeof(NativeProfileSelector), nameof(BeforeEscape)));
@@ -308,14 +309,17 @@ internal static class NativeProfileSelector
         catch (Exception error) { ShowError(error.Message); }
     }
 
-    internal static void Relaunch(string id)
+    internal static void Relaunch(string id, Action<string> failed = null)
     {
         ProfileCatalog.RequestRelaunch(launch.RootProfilePath, launch.RunId, id);
         NativeCollectionStatus.FlushPendingSeen(true, true);
         quitting = true; popup?.ShowLoading();
+        NativeEraPicker.ShowRestarting(EraStartup.ReadFormat(ProfileCatalog.ProfilePathForId(RootProfilePath, id)) ?? EraHistory.Today);
         OfflineProbe.RequestQuit(46, reason =>
         {
             quitting = false;
+            if (failed != null) { failed(reason); return; }
+            NativeEraPicker.CloseRestarting();
             popup?.Open(LocalLadder.Profile == null);
             ShowError("Save switch could not finish while a save or backup was still running: " + reason);
         });
@@ -339,12 +343,9 @@ internal static class NativeProfileSelector
                 if (!quitting) EnterCurrent();
                 return;
             }
-            ProfileCatalog.RequestRelaunch(launch.RootProfilePath, launch.RunId, slot.Id);
-            NativeCollectionStatus.FlushPendingSeen(true, true);
-            quitting = true; popup?.ShowLoading();
-            OfflineProbe.RequestQuit(46, reason =>
+            Relaunch(slot.Id, reason =>
             {
-                quitting = false;
+                NativeEraPicker.CloseRestarting();
                 popup?.Open(false);
                 ShowError(LocalUiText.Format("save.error.create", "Save creation/opening did not finish. Retry or choose another. {0}",
                     SaveMenuText.Error(reason)));

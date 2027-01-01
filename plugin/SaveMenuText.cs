@@ -28,6 +28,7 @@ internal static class SaveMenuText
             case "Home is busy.": return LocalUiText.Get("save.error.busy", message);
             case "Finish the pending reward first.": return LocalUiText.Get("save.error.reward", message);
             case "Finish the current match first.": return LocalUiText.Get("save.delete.refused-match", message);
+            case "Finish the pack reveal first.": return LocalUiText.Get("save.error.packs", message);
             default: return message;
         }
     }

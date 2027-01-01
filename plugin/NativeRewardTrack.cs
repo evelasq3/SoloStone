@@ -27,6 +27,7 @@ internal static class NativeRewardTrack
     private static Dictionary<int, TrackReward> cosmeticOffers = new Dictionary<int, TrackReward>();
     private static ConditionalWeakTable<RewardTrackNodeRewardsDataModel, TrackReward> displayedOffers =
         new ConditionalWeakTable<RewardTrackNodeRewardsDataModel, TrackReward>();
+    private static Dictionary<int, TrackReward> invitations = new Dictionary<int, TrackReward>();
     private static Dictionary<int, string> pendingBonuses = new Dictionary<int, string>();
 
     internal static Func<TrackView> Source;
@@ -104,6 +105,7 @@ internal static class NativeRewardTrack
             if (level.Cosmetic != null) Set(row, "PAID_REWARD_LIST", List(level.Cosmetic));
             Add(GameDbf.RewardTrackLevel, row, LevelIds + level.Level);
         }
+        invitations = view.Levels.Where(level => level.Reward.Invitation != null).ToDictionary(level => level.Level, level => level.Reward);
         cosmeticOffers = view.Levels.Where(level => level.Cosmetic != null).ToDictionary(level => level.Level, level => level.Cosmetic);
         pendingBonuses = view.Levels.Where(level => level.AutomaticPending).ToDictionary(level => level.Level, level => level.Reward.Text);
         var bonus = view.Levels.SelectMany(level => new[] { level.Cosmetic, level.Reward }).FirstOrDefault(reward => reward?.RandomCard != null);
@@ -230,6 +232,7 @@ internal static class NativeRewardTrack
     private static void PresentClaim(TrackReward paid, int level)
     {
         NativeJournal.ShowReward(paid);
+        if (paid.Invitation != null) EraSwitch.Invite(paid.Invitation);
         ApplyState(Source().ForJournal());
         installed = null;
         string title = GameStrings.Format("GLUE_PROGRESSION_REWARD_TRACK_REWARD_SCROLL_TITLE", level);
@@ -269,6 +272,13 @@ internal static class NativeRewardTrack
         {
             displayedOffers.Remove(__result);
             displayedOffers.Add(__result, offer);
+        }
+        if (__result.PaidType == RewardTrackPaidType.RTPT_FREE && invitations.TryGetValue(__result.Level, out var invitation))
+        {
+            __result.Summary = EraHistory.Label(invitation.Invitation);
+            __result.Items = new RewardListDataModel { Description = Describe(invitation), Items = new DataModelList<RewardItemDataModel> {
+                new RewardItemDataModel { ItemType = RewardItemType.REWARD_TRACK_XP, Quantity = 1 } } };
+            return;
         }
         // Past the listed levels the client words every reward as an amount of gold.
         if (__result.Level <= lastListed) return;

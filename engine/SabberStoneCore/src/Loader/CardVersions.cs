@@ -24,7 +24,7 @@ namespace SabberStoneCore.Loader
 
     internal static class CardVersions
     {
-        private static readonly PatchVersion Newest = new PatchVersion(37, 0, 2);
+        internal static readonly PatchVersion Newest = new PatchVersion(37, 0, 2);
 
         internal static readonly PatchVersion MainFile = new PatchVersion(37, 0, 0);
 

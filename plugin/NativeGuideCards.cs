@@ -120,6 +120,7 @@ internal static class NativeGuideCards
     {
         try
         {
+            if (!__result && __instance is CardListPopup changes && NativePatchChanges.Owns(changes)) { changes.Hide(); __result = true; return; }
             var page = Current;
             if (__result || page == null || !page.Appeared || !(__instance is CardListPopup popup)) return;
             page.Advance = false;
@@ -158,7 +159,9 @@ internal static class NativeGuideCards
         catch (Exception error) { NativeUIProbe.LogRecipeFailure(new InvalidOperationException("guide-cards-failed", error)); }
     }
 
-    private static void CancelQueued(object info)
+    internal static bool ShowsInfo(CardListPopup popup, CardListPopup.Info info) => ReferenceEquals(typeof(CardListPopup).GetField("m_info", Private)?.GetValue(popup), info);
+
+    internal static void CancelQueued(object info)
     {
         var dialogs = DialogManager.Get();
         var field = typeof(DialogManager).GetField("m_dialogRequests", Private);

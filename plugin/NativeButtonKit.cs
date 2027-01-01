@@ -416,6 +416,30 @@ internal static class NativeButtonKit
             if (body <= 0) return;
             room = body * .85f;
         }
+        BoundLabel(text, right, room);
+    }
+
+    internal static void FitLabelToWindow(UIBButton button)
+    {
+        Component text = LabelOf(button);
+        Camera view = ViewOf(button);
+        if (text == null || view == null) return;
+        Vector3 right = view.transform.right;
+        Transform part = button.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Background" && t.GetComponent<MeshFilter>() != null);
+        if (part == null || !SpanOf(part, right, out float lo, out float hi) || hi <= lo) return;
+        SetFlag(text, "ResizeToFit", true);
+        SetFlag(text, "WordWrap", false);
+        BoundLabel(text, right, (hi - lo) * .96f);
+    }
+
+    private static void SetFlag(Component text, string property, bool value)
+    {
+        var info = HarmonyLib.AccessTools.Property(text.GetType(), property);
+        if (info != null && info.CanWrite) info.SetValue(text, value, null);
+    }
+
+    private static void BoundLabel(Component text, Vector3 right, float room)
+    {
         for (int pass = 0; pass < 2; pass++)
         {
             Bounds? box = ProfileFormKit.RectBounds(text);

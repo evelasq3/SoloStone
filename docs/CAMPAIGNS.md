@@ -33,7 +33,12 @@ Concatenating the two eras' `formats` lists must reproduce the campaign order ex
 Each era has a `start` in its own list. The campaign default (`newSaveStart`) and every offer
 target (`to`) must belong to the campaign. Each era lists offers at levels 12, 25, 37, 50,
 62, 75, 87 and 100. The last offer in the first era points to the start of Violet Hold.
-The game does not act on offers yet. Loading a format does not advance a player or change a save.
+For a save at a past patch, the Rewards Track levels of its era's offers pay 20 Standard packs in place of gold or dust, and
+ask whether to move to the offer's patch when that is a later one. Loading a format does not advance a player or change a save.
+
+`data/progression/eras-v1.json` has a row for each era with what the year wheel shows: its name, its Hearthstone year, the card
+pack whose logo the client has, and the class set or mini-set that came out during the era with the patch it came with. A new
+era needs a row there.
 
 ## Format files
 

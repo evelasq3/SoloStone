@@ -26,6 +26,9 @@ internal static class NpcWorldBoot
     private static NpcDeckLibrary StandardDecks() => NpcDeckLibrary.Parse(Read(NpcDeckLibrary.ResourceName));
 #endif
 
+    internal static IReadOnlyDictionary<string, int> PlayedCards() => StandardDecks().Decks.SelectMany(deck => deck.Cards)
+        .GroupBy(card => card.Id).ToDictionary(group => group.Key, group => group.Sum(card => card.Count));
+
     private static CasualDeckCatalog CasualDecks()
     {
         if (LocalCardCatalog.PastFormat == null) return CasualDeckCatalog.Parse(Read(CasualDeckCatalog.ResourceName));

@@ -128,9 +128,9 @@ internal static partial class NativeUIProbe
         if (!Application.isFocused || Time.timeScale <= 0f) return false;
         bool gameplay = matchToast && GameplayRewardContextReady;
         if ((!RewardContextReady && !gameplay) || Profile == null || Profile.Pending != null || Profile.PackRevealPending
-            || replayArmed || replayRunning || armedPack != null || revealDirector != null
+            || replayRunning || armedPack != null || revealDirector != null
             || NativeRewardUI.Active || NativeAchievements.Active || (!gameplay && ClientBridge.OwnsLocalPostMatch)
-            || NativeCrafting.PresentationBusy || NativeShop.PresentationBusy || NativeWelcomeUI.ScrollActive || NativeQuestNotice.Active)
+            || NativeCrafting.PresentationBusy || NativeShop.PresentationBusy || NativeWelcomeUI.ScrollActive || NativeEraPicker.Visible || NativeQuestNotice.Active)
             return false;
         var bar = BnetBar.Get();
         var box = Box.Get();
@@ -174,6 +174,8 @@ internal static partial class NativeUIProbe
         NativeRewardTrack.Initialize(harmony, logger);
         NativeQuestPage.Initialize(harmony, logger);
         NativeQuestNotice.Initialize(logger);
+        NativeEraPicker.Initialize(logger);
+        NativePatchChanges.Initialize(logger);
         NativeJournal.Initialize(logger);
         Hook(harmony, typeof(Options), "GetBoolImpl", nameof(OnboardingOption), new[] { typeof(Option), typeof(bool).MakeByRefType() });
         // #272: the client marks its own remove-card tip seen through SetBool; keep that flag in the save.
@@ -441,7 +443,11 @@ internal static partial class NativeUIProbe
             NativeAchievements.Update();
             NativeTierRewards.Update();
             NativeWelcomeUI.Update(Profile, WelcomeContextReady, WelcomeScrollHubReady);
+            NativeEraPicker.Update();
             NativeQuestNotice.Update(Profile, WelcomeContextReady);
+            NativePatchChanges.Update();
+            EraSwitch.Update(WelcomeContextReady);
+            NativeHomeEra.Update(AtHome(), HomeEraInputAllowed, WelcomeContextReady);
             NativeCollectionStatus.Update();
             NativeFormatLock.Update();
             if (ClientChecks.LoanerBindingsAvailable) NativeLoanerPicker.LeavePlayIfNeeded();
@@ -1666,7 +1672,7 @@ internal static partial class NativeUIProbe
     }
     internal static int DeckCount => decks.Count;
     private static void OnPlay(UIEvent e) => StartPicked(false);
-    internal static bool PickerCanStart => ready && !sceneWaiting && failure.Length == 0 && NativeResultsUI.CanStart
+    internal static bool PickerCanStart => !EraSwitch.Moving && ready && !sceneWaiting && failure.Length == 0 && NativeResultsUI.CanStart
         && LocalLadder.Screen != "Starting" && LocalLadder.Screen != "Playing"
         && !NativeDeckPickerGuide.Open;
     // Play and the #28 REMATCH button: the same validated start; a rematch keeps the last match's NPC and deck.
@@ -1782,6 +1788,12 @@ internal static partial class NativeUIProbe
     }
 
     // Gated while a native presentation owns HUB input; stale receipt phases still do not block it.
+    private static bool HomeEraInputAllowed() => HomeButtonGate() && RewardContextReady && !NativePatchChanges.Open
+        && !NativeEraPicker.Visible && !NativeQuestNotice.Active && !NativeWelcomeUI.ScrollActive && !NativeRewardUI.Active
+        && NativeHomeUI.DrawerFeatsVisible(Box.Get()) && UniversalInputManager.Get()?.IsDialogActive() != true
+        && DialogManager.Get()?.ShowingDialog() != true && PopupDisplayManager.Get()?.IsShowing != true
+        && GameMenu.Get()?.GameMenuIsShown() != true && OptionsMenu.Get()?.IsShown() != true
+        && Shop.Get()?.IsOpen() != true;
     private static bool HomeButtonGate() => !NativeRewardUI.BlocksHome && !NativeAchievements.Active
         && !NativeProfileSelector.BlocksHome;
     private static bool HomePacks(Box __instance)
@@ -1824,6 +1836,7 @@ internal static partial class NativeUIProbe
         scene.NotifySceneLoaded();
         target = SceneMgr.Mode.HUB; sceneBegan = Time.realtimeSinceStartup; sceneWaiting = scene.IsTransitioning();
         if (!sceneWaiting) State("SceneLoaded:HUB");
+        NativeHomeUI.EraSlot = NativeHomeEra.ReserveSlot;
         NativeHomeUI.BeginHub();
         ConfigureHomeButtons(box, true);
         return false;

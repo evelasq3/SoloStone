@@ -58,7 +58,7 @@ internal static class NativeRewardUI
     // A visible toast and its one-frame stable-HUB continuation own input just like reward boxes/popups; so does the #57
     // welcome reward scroll (from the popup's OK until the scroll is gone).
     internal static bool BlocksHome => NativeAchievementToast.Active || NativeResultsUI.BlocksEscape
-        || display != null || OwnPopupUp() || NativeWelcomeUI.ScrollActive || NativeQuestNotice.Active;
+        || display != null || OwnPopupUp() || NativeWelcomeUI.ScrollActive || NativeEraPicker.Visible || NativeQuestNotice.Active;
 
     // While a reward presentation is up only its own controls take input: the boxes, Done, DETAILED RESULTS and the
     // presentation's dialogs. The HUB Box buttons are gated (NativeUIProbe) and the ui tree reports them covered.
@@ -67,7 +67,7 @@ internal static class NativeRewardUI
         if (element == null) return false;
         if (ReferenceEquals(element, detailedButton) || ReferenceEquals(element, rematchButton)
             || ReferenceEquals(element, revealButton)) return true;
-        if (NativeWelcomeUI.OwnsInput(element) || NativeQuestNotice.OwnsInput(element)) return true;
+        if (NativeEraPicker.OwnsInput(element) || NativeWelcomeUI.OwnsInput(element) || NativeQuestNotice.OwnsInput(element)) return true;
         if (display != null && element.transform.IsChildOf(display.transform)) return true;
         return element.GetComponentInParent<DialogBase>() != null;
     }
@@ -191,7 +191,7 @@ internal static class NativeRewardUI
         // #57 Escape over the welcome reward scroll dismisses it (its own Hide); while it loads Escape does nothing.
         if (NativeWelcomeUI.DismissOnEscape()) { __result = true; return false; }
         // Escape over Feats closes Feats (like a click outside) instead of opening the Game Menu over the Journal.
-        if (NativeQuestNotice.CloseOnEscape()) { __result = true; return false; }
+        if (NativeEraPicker.SwallowEscape() || NativeQuestNotice.CloseOnEscape()) { __result = true; return false; }
         if (NativeAchievements.CloseOnEscape()) { __result = true; return false; }
         bool exactOwner = display != null && ReferenceEquals(RewardBoxesDisplay.Get(), display);
         LocalRewardEscapeAction action = LocalRewardPresentation.PostMatchEscape(LocalRewardPresentation.RewardEscape(

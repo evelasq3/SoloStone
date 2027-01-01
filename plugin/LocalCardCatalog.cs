@@ -117,6 +117,8 @@ public static class LocalCardCatalog
         return era == eras.Last() ? null : era.Id;
     }
     internal static string LastFormatOf(string era) => era == null ? null : SabberStoneCore.Loader.CampaignFormats.Eras.Single(row => row.Id == era).Formats.Last();
+    internal static string InvitationAt(string pastFormat, int level) => pastFormat == null ? null
+        : SabberStoneCore.Loader.CampaignFormats.Eras.Single(row => row.Formats.Contains(pastFormat)).Offers.SingleOrDefault(offer => offer.Level == level)?.To;
     private static readonly Lazy<Dictionary<string, int>> trialCards = new Lazy<Dictionary<string, int>>(() =>
     {
         var past = SabberStoneCore.Loader.CampaignFormats.Past;
@@ -133,6 +135,7 @@ public static class LocalCardCatalog
     internal static bool IsPastFormat(string format) => false;
     internal static string EraOf(string pastFormat) => null;
     internal static string LastFormatOf(string era) => null;
+    internal static string InvitationAt(string pastFormat, int level) => null;
     internal static readonly IReadOnlyDictionary<string, int> TrialCards = new Dictionary<string, int>();
 #endif
     // #87: Standard deck legality. Active-meta sets (Core included) and listed extras; Basic, Classic and Hall of Fame are

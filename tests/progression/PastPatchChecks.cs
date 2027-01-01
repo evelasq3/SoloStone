@@ -123,7 +123,7 @@ internal static class PastPatchChecks
         string format = EraStartup.ReadFormat(path);
         if (format == null) throw new Exception("The save names no past patch.");
         var past = CampaignFormats.Select(format);
-        Check(LocalCardCatalog.PastFormat == format, "selected");
+        Check(LocalCardCatalog.PastFormat == format && EraHistory.Active == format && EraHistory.IsLater(EraHistory.Today) && !EraHistory.IsLater(format), "selected");
         NewSave(Path.GetDirectoryName(path));
         string match;
         using (var save = new LocalProfile(path))
@@ -239,6 +239,7 @@ internal static class PastPatchChecks
             if (legal) playable++; else { refused++; Check(save.NotPlayableReason(deck.Id).StartsWith("Not allowed at this patch: "), save.NotPlayableReason(deck.Id)); }
         }
         Check(playable > 0 && (hidden > 0) == later && refused == 1, "decks playable " + playable + ", hidden " + hidden + ", refused " + refused);
+        Check(save.HiddenDecks.Select(deck => deck.Id).Order().SequenceEqual(save.Ledger.CustomDecks.Select(deck => deck.Id).Except(visible.Keys).Order()), "the list of hidden decks");
         Console.WriteLine($"decks playable {playable}, hidden {hidden}, refused {refused}");
         // Brittlebone Buccaneer needed no rune before 35.2.0, so this deck fits the three runes only there.
         if (past.SetsAsOf < new PatchVersion(35, 2, 0, 0))
@@ -274,6 +275,7 @@ internal static class PastPatchChecks
 
     private static void Packs(LocalProfile save, CampaignFormat past)
     {
+        Check(save.ClosedPacks + save.PackInventory.Sum(pack => pack.Count) == save.Ledger.UnopenedPacks.Sum(pack => pack.Count), "the count of packs that wait");
         foreach (var pack in save.Ledger.UnopenedPacks.Where(row => row.Count > 0).ToList())
         {
             if (pack.PackType == FairPackRules.Legacy || pack.PackType == FairPackRules.Classic) { save.OpenPack(pack.PackType); continue; }

@@ -1,0 +1,8 @@
+{
+ "schema": 1,
+ "_doc": "How the year wheel shows the eras of data/campaigns/era-mode.json. yearName: the Hearthstone year. boosterId: the card pack whose logo the player's client shows. miniSet or classSet: the smaller set that came out during the era, and the patch it came with.",
+ "eras": [
+  {"id": "cataclysm", "name": "Cataclysm", "year": 2026, "yearName": "Year of the Scarab", "boosterId": 1030, "classSet": {"name": "Restoration of Azeroth", "format": "cataclysm-35.4.0"}},
+  {"id": "violet-hold", "name": "Escape from Violet Hold", "year": 2026, "yearName": "Year of the Scarab", "boosterId": 1047, "classSet": {"name": "Azeroth's Most Wanted", "format": "violet-hold-36.4.0"}}
+ ]
+}

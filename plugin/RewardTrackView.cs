@@ -14,6 +14,8 @@ internal sealed class TrackReward
     internal IReadOnlyList<string> SkinChoices = new string[0];
     internal string PackType;
     internal const int StandardPacks = 0;
+    internal string Invitation;
+    internal const int InvitationPacks = 20;
     internal int PackSet = 1;
     internal IReadOnlyList<LocalCardCount> Cards = new LocalCardCount[0];
     internal SabberStoneCore.Enums.Rarity? RandomCard;
@@ -24,7 +26,7 @@ internal sealed class TrackReward
     {
         string Field(string value) => value == null ? "-" : value.Length + ":" + value;
         return string.Join("/", Packs, Field(PackType), Gold, Dust, EpicTokens, LegendaryTokens,
-            Field(HeroSkin), CardBack, Coin, (int?)RandomCard, RandomCardPremium, Field(Text),
+            Field(HeroSkin), CardBack, Coin, (int?)RandomCard, RandomCardPremium, Field(Text), Field(Invitation),
             string.Concat(SkinChoices.Select(Field)), string.Join(",", Cards.Select(card => Field(card.Id) + "/" + card.Premium + "/" + card.Count)));
     }
 

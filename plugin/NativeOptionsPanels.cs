@@ -416,6 +416,8 @@ internal static class NativeOptionsPanels
                         NativeTouchUiOption.AttachTouch, NativeTouchUiOption.SyncTouch);
                 if (NativeOptionsPace.Available)
                     AddPlank(panel, reset, 1, "pace", NativeOptionsPaceText.Id, NativeOptionsPaceText.ObjectName, NativeOptionsPace.Attach, NativeOptionsPace.Sync, NativeOptionsPace.Wanted);
+                if (NativeOptionsEra.Available)
+                    AddPlank(panel, reset, 1, "era", NativeOptionsEra.Id, NativeOptionsEra.ObjectName, NativeOptionsEra.Attach, NativeOptionsEra.Sync, NativeOptionsEra.Wanted);
                 if (NativeOptionsDifficulty.Available)
                     AddPlank(panel, reset, 1, "difficulty", NativeOptionsDifficulty.Id, NativeOptionsDifficulty.ObjectName, NativeOptionsDifficulty.Attach, NativeOptionsDifficulty.Sync, NativeOptionsDifficulty.Wanted);
                 AddPlank(panel, reset, 1, "casualOpponent", "options.casual-opponent", "SoloStoneCasualOpponentOption",

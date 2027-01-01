@@ -23,6 +23,7 @@ C	Assembly-CSharp	BoxDressingDbfRecord	.ctor	System.Void()
 C	Assembly-CSharp	ButtonListMenu	.ctor	System.Void()
 C	Assembly-CSharp	BuyProductEventArgs	.ctor	System.Void(System.Int64,CurrencyType,System.Int32,System.Boolean)
 C	Assembly-CSharp	CardBackRewardData	.ctor	System.Void(System.Int32)
+C	Assembly-CSharp	CardChangeDbfRecord	.ctor	System.Void()
 C	Assembly-CSharp	CardHeroDbfRecord	.ctor	System.Void()
 C	Assembly-CSharp	CardListPopup+Info	.ctor	System.Void()
 C	Assembly-CSharp	CardRewardData	.ctor	System.Void(System.String,TAG_PREMIUM,System.Int32,System.Boolean) | C	Assembly-CSharp	CardRewardData	.ctor	System.Void(System.String,TAG_PREMIUM,System.Int32,System.Boolean,System.Int32)
@@ -1036,6 +1037,7 @@ M	*	UberText	GetTextBounds	()
 M	*	UberText	UpdateNow	(System.Boolean)
 M	*	UnityEngine.Animator	Update	(System.Single)
 M	*	iTween	Count	(UnityEngine.GameObject)
+M	*	iTween	ScaleTo	(UnityEngine.GameObject,UnityEngine.Vector3,System.Single)
 M	Assembly-CSharp	AbsDeckPickerTrayDisplay	LoadHeroButtons	*
 M	Assembly-CSharp	AbsDeckPickerTrayDisplay	OnPlayGameButtonReleased	*
 M	Assembly-CSharp	AbsDeckPickerTrayDisplay	PlayGame	*
@@ -1395,6 +1397,8 @@ M	Assembly-CSharp	CardBackManager	HandleFavoriteToggle	*
 M	Assembly-CSharp	CardBackManager	SetCollectionCardBackOwned	System.Void(System.Int32)
 M	Assembly-CSharp	CardBackManager	get_TheRandomCardBackID	System.Int32()
 M	Assembly-CSharp	CardBackRewardData	get_CardBackID	System.Int32()
+M	Assembly-CSharp	CardChangeDbfRecord	SetChangeType	System.Void(Assets.CardChange+ChangeType)
+M	Assembly-CSharp	CardChangeDbfRecord	SetTagId	System.Void(System.Int32)
 M	Assembly-CSharp	CardDbfRecord	StripUnusedLocales	*
 M	Assembly-CSharp	CardDbfRecord	get_Name	DbfLocValue()
 M	Assembly-CSharp	CardDbfRecord	get_NoteMiniGuid	System.String()
@@ -2426,6 +2430,7 @@ M	Assembly-CSharp	Hearthstone.DataModels.RewardTrackNodeRewardsDataModel	get_Pai
 M	Assembly-CSharp	Hearthstone.DataModels.RewardTrackNodeRewardsDataModel	get_RewardTrackId	System.Int32()
 M	Assembly-CSharp	Hearthstone.DataModels.RewardTrackNodeRewardsDataModel	set_IsClaimable	System.Void(System.Boolean)
 M	Assembly-CSharp	Hearthstone.DataModels.RewardTrackNodeRewardsDataModel	set_IsClaimed	System.Void(System.Boolean)
+M	Assembly-CSharp	Hearthstone.DataModels.RewardTrackNodeRewardsDataModel	set_Items	System.Void(Hearthstone.DataModels.RewardListDataModel)
 M	Assembly-CSharp	Hearthstone.DataModels.RewardTrackNodeRewardsDataModel	set_Summary	System.Void(System.String)
 M	Assembly-CSharp	Hearthstone.DataModels.ShopBrowserButtonDataModel	get_DisplayProduct	Hearthstone.DataModels.ProductDataModel()
 M	Assembly-CSharp	Hearthstone.DataModels.ShopButtonDataModel	get_HasNewItems	System.Boolean()
@@ -3573,6 +3578,9 @@ M	Assembly-CSharp	StoreManager	StartStoreBuy	*
 M	Assembly-CSharp	StoreManager	UnblockStoreInterface	System.Void()
 M	Assembly-CSharp	StoreManager	get_IsShopBeingDestroyed	System.Boolean()
 M	Assembly-CSharp	StoreManager	set_FirstNoticesProcessed	System.Void(System.Boolean)
+M	Assembly-CSharp	StorePackDef	GetLogoTextureGlowName	System.String()
+M	Assembly-CSharp	StorePackDef	GetLogoTextureName	System.String()
+M	Assembly-CSharp	StorePackDef	GetMiniSetTextureName	System.String()
 M	Assembly-CSharp	SubSpellController	AttachTasklistToSubSpell	(PowerTaskList,SubSpellController+SubSpellInstance)
 M	Assembly-CSharp	SubSpellController	GetSubSpellInstanceForTasklist	(PowerTaskList)
 M	Assembly-CSharp	SubSpellController	OnSubSpellFinished	(Spell,System.Object)
@@ -3706,6 +3714,7 @@ M	UnityEngine.CoreModule	UnityEngine.Bounds	get_extents	UnityEngine.Vector3()
 M	UnityEngine.CoreModule	UnityEngine.Bounds	get_max	UnityEngine.Vector3()
 M	UnityEngine.CoreModule	UnityEngine.Bounds	get_min	UnityEngine.Vector3()
 M	UnityEngine.CoreModule	UnityEngine.Bounds	get_size	UnityEngine.Vector3()
+M	UnityEngine.CoreModule	UnityEngine.Camera	CopyFrom	System.Void(UnityEngine.Camera)
 M	UnityEngine.CoreModule	UnityEngine.Camera	Render	System.Void()
 M	UnityEngine.CoreModule	UnityEngine.Camera	ScreenToWorldPoint	UnityEngine.Vector3(UnityEngine.Vector3)
 M	UnityEngine.CoreModule	UnityEngine.Camera	ViewportToWorldPoint	UnityEngine.Vector3(UnityEngine.Vector3)
@@ -3729,15 +3738,19 @@ M	UnityEngine.CoreModule	UnityEngine.Camera	set_aspect	System.Void(System.Single
 M	UnityEngine.CoreModule	UnityEngine.Camera	set_backgroundColor	System.Void(UnityEngine.Color)
 M	UnityEngine.CoreModule	UnityEngine.Camera	set_clearFlags	System.Void(UnityEngine.CameraClearFlags)
 M	UnityEngine.CoreModule	UnityEngine.Camera	set_cullingMask	System.Void(System.Int32)
+M	UnityEngine.CoreModule	UnityEngine.Camera	set_depth	System.Void(System.Single)
 M	UnityEngine.CoreModule	UnityEngine.Camera	set_farClipPlane	System.Void(System.Single)
 M	UnityEngine.CoreModule	UnityEngine.Camera	set_nearClipPlane	System.Void(System.Single)
 M	UnityEngine.CoreModule	UnityEngine.Camera	set_orthographic	System.Void(System.Boolean)
 M	UnityEngine.CoreModule	UnityEngine.Camera	set_orthographicSize	System.Void(System.Single)
+M	UnityEngine.CoreModule	UnityEngine.Camera	set_rect	System.Void(UnityEngine.Rect)
 M	UnityEngine.CoreModule	UnityEngine.Camera	set_targetTexture	System.Void(UnityEngine.RenderTexture)
 M	UnityEngine.CoreModule	UnityEngine.Color	Lerp	UnityEngine.Color(UnityEngine.Color,UnityEngine.Color,System.Single)
 M	UnityEngine.CoreModule	UnityEngine.Color	get_black	UnityEngine.Color()
 M	UnityEngine.CoreModule	UnityEngine.Color	get_clear	UnityEngine.Color()
 M	UnityEngine.CoreModule	UnityEngine.Color	get_white	UnityEngine.Color()
+M	UnityEngine.CoreModule	UnityEngine.Color32	op_Implicit	UnityEngine.Color(UnityEngine.Color32)
+M	UnityEngine.CoreModule	UnityEngine.Color32	op_Implicit	UnityEngine.Color32(UnityEngine.Color)
 M	UnityEngine.CoreModule	UnityEngine.Component	GetComponent	!!0()
 M	UnityEngine.CoreModule	UnityEngine.Component	GetComponent	UnityEngine.Component(System.Type)
 M	UnityEngine.CoreModule	UnityEngine.Component	GetComponentInChildren	!!0()
@@ -3759,6 +3772,7 @@ M	UnityEngine.CoreModule	UnityEngine.Debug	LogWarning	System.Void(System.Object)
 M	UnityEngine.CoreModule	UnityEngine.GL	Clear	System.Void(System.Boolean,System.Boolean,UnityEngine.Color)
 M	UnityEngine.CoreModule	UnityEngine.GameObject	AddComponent	!!0()
 M	UnityEngine.CoreModule	UnityEngine.GameObject	GetComponent	!!0()
+M	UnityEngine.CoreModule	UnityEngine.GameObject	GetComponent	UnityEngine.Component(System.String)
 M	UnityEngine.CoreModule	UnityEngine.GameObject	GetComponent	UnityEngine.Component(System.Type)
 M	UnityEngine.CoreModule	UnityEngine.GameObject	GetComponentInChildren	!!0()
 M	UnityEngine.CoreModule	UnityEngine.GameObject	GetComponentInChildren	!!0(System.Boolean)
@@ -3778,7 +3792,10 @@ M	UnityEngine.CoreModule	UnityEngine.LayerMask	op_Implicit	UnityEngine.LayerMask
 M	UnityEngine.CoreModule	UnityEngine.Light	set_cullingMask	System.Void(System.Int32)
 M	UnityEngine.CoreModule	UnityEngine.Material	CopyPropertiesFromMaterial	System.Void(UnityEngine.Material)
 M	UnityEngine.CoreModule	UnityEngine.Material	GetColor	UnityEngine.Color(System.String)
+M	UnityEngine.CoreModule	UnityEngine.Material	GetTexture	UnityEngine.Texture(System.String)
 M	UnityEngine.CoreModule	UnityEngine.Material	HasProperty	System.Boolean(System.String)
+M	UnityEngine.CoreModule	UnityEngine.Material	SetFloat	System.Void(System.String,System.Single)
+M	UnityEngine.CoreModule	UnityEngine.Material	SetTexture	System.Void(System.String,UnityEngine.Texture)
 M	UnityEngine.CoreModule	UnityEngine.Material	get_mainTexture	UnityEngine.Texture()
 M	UnityEngine.CoreModule	UnityEngine.Material	get_mainTextureOffset	UnityEngine.Vector2()
 M	UnityEngine.CoreModule	UnityEngine.Material	get_mainTextureScale	UnityEngine.Vector2()
@@ -3793,10 +3810,12 @@ M	UnityEngine.CoreModule	UnityEngine.MaterialPropertyBlock	SetColor	System.Void(
 M	UnityEngine.CoreModule	UnityEngine.MaterialPropertyBlock	SetFloat	System.Void(System.String,System.Single)
 M	UnityEngine.CoreModule	UnityEngine.Mathf	Abs	System.Single(System.Single)
 M	UnityEngine.CoreModule	UnityEngine.Mathf	Approximately	System.Boolean(System.Single,System.Single)
+M	UnityEngine.CoreModule	UnityEngine.Mathf	Atan2	System.Single(System.Single,System.Single)
 M	UnityEngine.CoreModule	UnityEngine.Mathf	CeilToInt	System.Int32(System.Single)
 M	UnityEngine.CoreModule	UnityEngine.Mathf	Clamp	System.Int32(System.Int32,System.Int32,System.Int32)
 M	UnityEngine.CoreModule	UnityEngine.Mathf	Clamp	System.Single(System.Single,System.Single,System.Single)
 M	UnityEngine.CoreModule	UnityEngine.Mathf	Clamp01	System.Single(System.Single)
+M	UnityEngine.CoreModule	UnityEngine.Mathf	Cos	System.Single(System.Single)
 M	UnityEngine.CoreModule	UnityEngine.Mathf	FloorToInt	System.Int32(System.Single)
 M	UnityEngine.CoreModule	UnityEngine.Mathf	Lerp	System.Single(System.Single,System.Single,System.Single)
 M	UnityEngine.CoreModule	UnityEngine.Mathf	Max	System.Int32(System.Int32,System.Int32)
@@ -3805,8 +3824,10 @@ M	UnityEngine.CoreModule	UnityEngine.Mathf	Max	System.Single(System.Single[])
 M	UnityEngine.CoreModule	UnityEngine.Mathf	Min	System.Int32(System.Int32,System.Int32)
 M	UnityEngine.CoreModule	UnityEngine.Mathf	Min	System.Single(System.Single,System.Single)
 M	UnityEngine.CoreModule	UnityEngine.Mathf	Min	System.Single(System.Single[])
+M	UnityEngine.CoreModule	UnityEngine.Mathf	MoveTowards	System.Single(System.Single,System.Single,System.Single)
 M	UnityEngine.CoreModule	UnityEngine.Mathf	Round	System.Single(System.Single)
 M	UnityEngine.CoreModule	UnityEngine.Mathf	RoundToInt	System.Int32(System.Single)
+M	UnityEngine.CoreModule	UnityEngine.Mathf	Sin	System.Single(System.Single)
 M	UnityEngine.CoreModule	UnityEngine.Mathf	Sqrt	System.Single(System.Single)
 M	UnityEngine.CoreModule	UnityEngine.Matrix4x4	MultiplyPoint3x4	UnityEngine.Vector3(UnityEngine.Vector3)
 M	UnityEngine.CoreModule	UnityEngine.Matrix4x4	Scale	UnityEngine.Matrix4x4(UnityEngine.Vector3)
@@ -3847,6 +3868,7 @@ M	UnityEngine.CoreModule	UnityEngine.Object	set_hideFlags	System.Void(UnityEngin
 M	UnityEngine.CoreModule	UnityEngine.Object	set_name	System.Void(System.String)
 M	UnityEngine.CoreModule	UnityEngine.Quaternion	Angle	System.Single(UnityEngine.Quaternion,UnityEngine.Quaternion)
 M	UnityEngine.CoreModule	UnityEngine.Quaternion	AngleAxis	UnityEngine.Quaternion(System.Single,UnityEngine.Vector3)
+M	UnityEngine.CoreModule	UnityEngine.Quaternion	Euler	UnityEngine.Quaternion(System.Single,System.Single,System.Single)
 M	UnityEngine.CoreModule	UnityEngine.Quaternion	Inverse	UnityEngine.Quaternion(UnityEngine.Quaternion)
 M	UnityEngine.CoreModule	UnityEngine.Quaternion	LookRotation	UnityEngine.Quaternion(UnityEngine.Vector3,UnityEngine.Vector3)
 M	UnityEngine.CoreModule	UnityEngine.Quaternion	ToString	System.String(System.String,System.IFormatProvider)
@@ -3900,11 +3922,13 @@ M	UnityEngine.CoreModule	UnityEngine.Resources	FindObjectsOfTypeAll	!!0[]()
 M	UnityEngine.CoreModule	UnityEngine.Screen	get_height	System.Int32()
 M	UnityEngine.CoreModule	UnityEngine.Screen	get_width	System.Int32()
 M	UnityEngine.CoreModule	UnityEngine.Sprite	Create	UnityEngine.Sprite(UnityEngine.Texture2D,UnityEngine.Rect,UnityEngine.Vector2,System.Single)
+M	UnityEngine.CoreModule	UnityEngine.Sprite	Create	UnityEngine.Sprite(UnityEngine.Texture2D,UnityEngine.Rect,UnityEngine.Vector2,System.Single,System.UInt32,UnityEngine.SpriteMeshType)
 M	UnityEngine.CoreModule	UnityEngine.Sprite	get_bounds	UnityEngine.Bounds()
 M	UnityEngine.CoreModule	UnityEngine.Sprite	get_rect	UnityEngine.Rect()
 M	UnityEngine.CoreModule	UnityEngine.Sprite	get_texture	UnityEngine.Texture2D()
 M	UnityEngine.CoreModule	UnityEngine.SpriteRenderer	get_sprite	UnityEngine.Sprite()
 M	UnityEngine.CoreModule	UnityEngine.SpriteRenderer	set_color	System.Void(UnityEngine.Color)
+M	UnityEngine.CoreModule	UnityEngine.SpriteRenderer	set_flipX	System.Void(System.Boolean)
 M	UnityEngine.CoreModule	UnityEngine.SpriteRenderer	set_sprite	System.Void(UnityEngine.Sprite)
 M	UnityEngine.CoreModule	UnityEngine.SystemInfo	get_operatingSystem	System.String()
 M	UnityEngine.CoreModule	UnityEngine.Texture	get_filterMode	UnityEngine.FilterMode()
@@ -3940,6 +3964,7 @@ M	UnityEngine.CoreModule	UnityEngine.Transform	InverseTransformVector	UnityEngin
 M	UnityEngine.CoreModule	UnityEngine.Transform	IsChildOf	System.Boolean(UnityEngine.Transform)
 M	UnityEngine.CoreModule	UnityEngine.Transform	Rotate	System.Void(UnityEngine.Vector3,System.Single,UnityEngine.Space)
 M	UnityEngine.CoreModule	UnityEngine.Transform	SetParent	System.Void(UnityEngine.Transform,System.Boolean)
+M	UnityEngine.CoreModule	UnityEngine.Transform	SetPositionAndRotation	System.Void(UnityEngine.Vector3,UnityEngine.Quaternion)
 M	UnityEngine.CoreModule	UnityEngine.Transform	TransformPoint	UnityEngine.Vector3(UnityEngine.Vector3)
 M	UnityEngine.CoreModule	UnityEngine.Transform	TransformVector	UnityEngine.Vector3(UnityEngine.Vector3)
 M	UnityEngine.CoreModule	UnityEngine.Transform	get_childCount	System.Int32()
@@ -3972,6 +3997,7 @@ M	UnityEngine.CoreModule	UnityEngine.Vector2	op_Division	UnityEngine.Vector2(Uni
 M	UnityEngine.CoreModule	UnityEngine.Vector2	op_Implicit	UnityEngine.Vector2(UnityEngine.Vector3)
 M	UnityEngine.CoreModule	UnityEngine.Vector2	op_Inequality	System.Boolean(UnityEngine.Vector2,UnityEngine.Vector2)
 M	UnityEngine.CoreModule	UnityEngine.Vector2	op_Subtraction	UnityEngine.Vector2(UnityEngine.Vector2,UnityEngine.Vector2)
+M	UnityEngine.CoreModule	UnityEngine.Vector3	Distance	System.Single(UnityEngine.Vector3,UnityEngine.Vector3)
 M	UnityEngine.CoreModule	UnityEngine.Vector3	Dot	System.Single(UnityEngine.Vector3,UnityEngine.Vector3)
 M	UnityEngine.CoreModule	UnityEngine.Vector3	Lerp	UnityEngine.Vector3(UnityEngine.Vector3,UnityEngine.Vector3,System.Single)
 M	UnityEngine.CoreModule	UnityEngine.Vector3	LerpUnclamped	UnityEngine.Vector3(UnityEngine.Vector3,UnityEngine.Vector3,System.Single)
@@ -4033,6 +4059,7 @@ M	UnityEngine.IMGUIModule	UnityEngine.GUIStyle	set_wordWrap	System.Void(System.B
 M	UnityEngine.IMGUIModule	UnityEngine.GUIStyleState	set_textColor	System.Void(UnityEngine.Color)
 M	UnityEngine.IMGUIModule	UnityEngine.GUIUtility	get_systemCopyBuffer	System.String()
 M	UnityEngine.IMGUIModule	UnityEngine.GUIUtility	set_systemCopyBuffer	System.Void(System.String)
+M	UnityEngine.InputLegacyModule	UnityEngine.Input	GetKeyDown	System.Boolean(UnityEngine.KeyCode)
 M	UnityEngine.InputLegacyModule	UnityEngine.Input	get_anyKey	System.Boolean()
 M	UnityEngine.InputLegacyModule	UnityEngine.Input	get_mousePosition	UnityEngine.Vector3()
 M	UnityEngine.InputLegacyModule	UnityEngine.Input	get_mouseScrollDelta	UnityEngine.Vector2()
@@ -4424,6 +4451,8 @@ T	Assembly-CSharp	Assets.BoxDressing
 T	Assembly-CSharp	Assets.BoxDressing+BoxDressingType		
 T	Assembly-CSharp	Assets.CardBack		
 T	Assembly-CSharp	Assets.CardBack+Source		
+T	Assembly-CSharp	Assets.CardChange		
+T	Assembly-CSharp	Assets.CardChange+ChangeType		
 T	Assembly-CSharp	Assets.CardHero		
 T	Assembly-CSharp	Assets.CardHero+HeroType		
 T	Assembly-CSharp	Assets.CardHero+PortraitCurrency		
@@ -5000,6 +5029,7 @@ T	Assembly-CSharp	ShopTabController
 T	Assembly-CSharp	ShopTabController+TabData		
 T	Assembly-CSharp	ShopTabData		
 T	Assembly-CSharp	ShopType		
+T	Assembly-CSharp	ShopUtils		
 T	Assembly-CSharp	ShopWindowController		
 T	Assembly-CSharp	SideQuestSpellController		
 T	Assembly-CSharp	SideboardCardDbfRecord		
@@ -5021,6 +5051,7 @@ T	Assembly-CSharp	Store+ExitCallback
 T	Assembly-CSharp	StoreButton		
 T	Assembly-CSharp	StoreButton+State		
 T	Assembly-CSharp	StoreManager		
+T	Assembly-CSharp	StorePackDef		
 T	Assembly-CSharp	StorePurchaseAuth		
 T	Assembly-CSharp	StorePurchaseAuth+ButtonStyle		
 T	Assembly-CSharp	StoreQuantityPrompt		
@@ -5145,6 +5176,7 @@ T	UnityEngine.CoreModule	UnityEngine.Shader
 T	UnityEngine.CoreModule	UnityEngine.SkinnedMeshRenderer		
 T	UnityEngine.CoreModule	UnityEngine.Space		
 T	UnityEngine.CoreModule	UnityEngine.Sprite		
+T	UnityEngine.CoreModule	UnityEngine.SpriteMeshType		
 T	UnityEngine.CoreModule	UnityEngine.SpriteRenderer		
 T	UnityEngine.CoreModule	UnityEngine.SystemInfo		
 T	UnityEngine.CoreModule	UnityEngine.Texture		
@@ -5280,6 +5312,8 @@ V	Assembly-CSharp	Assets.AdventureData+Adventuresubscene	DUNGEON_CRAWL	5
 V	Assembly-CSharp	Assets.AdventureData+Adventuresubscene	INVALID	-1
 V	Assembly-CSharp	Assets.AdventureData+Adventuresubscene	LOCATION_SELECT	8
 V	Assembly-CSharp	Assets.CardBack+Source	SEASON	1
+V	Assembly-CSharp	Assets.CardChange+ChangeType	BUFF	1
+V	Assembly-CSharp	Assets.CardChange+ChangeType	NERF	2
 V	Assembly-CSharp	Assets.CardHero+HeroType	UNKNOWN	0
 V	Assembly-CSharp	Assets.CardHero+PortraitCurrency	GOLD	1
 V	Assembly-CSharp	Assets.CardHero+PortraitCurrency	UNKNOWN	0
@@ -5491,6 +5525,7 @@ V	Assembly-CSharp	RewardItemType	GOLD	14
 V	Assembly-CSharp	RewardItemType	HERO_SKIN	3
 V	Assembly-CSharp	RewardItemType	PET	49
 V	Assembly-CSharp	RewardItemType	RANDOM_CARD	7
+V	Assembly-CSharp	RewardItemType	REWARD_TRACK_XP	52
 V	Assembly-CSharp	RewardItemType	SELLABLE_DECK	20
 V	Assembly-CSharp	RewardItemType	UNDEFINED	0
 V	Assembly-CSharp	ScenarioDbId	INVALID	0
@@ -5541,14 +5576,18 @@ V	Assembly-CSharp	VisualsFormatType	VFT_CLASSIC	3
 V	Assembly-CSharp	VisualsFormatType	VFT_STANDARD	2
 V	Assembly-CSharp	VisualsFormatType	VFT_WILD	1
 V	UnityEngine.CoreModule	UnityEngine.CameraClearFlags	SolidColor	2
+V	UnityEngine.CoreModule	UnityEngine.FilterMode	Trilinear	2
 V	UnityEngine.CoreModule	UnityEngine.FindObjectsSortMode	None	0
 V	UnityEngine.CoreModule	UnityEngine.HideFlags	DontUnloadUnusedAsset	32
 V	UnityEngine.CoreModule	UnityEngine.HideFlags	HideAndDontSave	61
+V	UnityEngine.CoreModule	UnityEngine.KeyCode	LeftArrow	276
+V	UnityEngine.CoreModule	UnityEngine.KeyCode	RightArrow	275
 V	UnityEngine.CoreModule	UnityEngine.KeyCode	S	115
 V	UnityEngine.CoreModule	UnityEngine.KeyCode	T	116
 V	UnityEngine.CoreModule	UnityEngine.RenderTextureFormat	ARGB32	0
 V	UnityEngine.CoreModule	UnityEngine.Rendering.ShadowCastingMode	Off	0
 V	UnityEngine.CoreModule	UnityEngine.Space	World	0
+V	UnityEngine.CoreModule	UnityEngine.SpriteMeshType	FullRect	0
 V	UnityEngine.CoreModule	UnityEngine.TextureFormat	ARGB32	5
 V	UnityEngine.CoreModule	UnityEngine.TextureFormat	RGBA32	4
 V	UnityEngine.CoreModule	UnityEngine.TextureWrapMode	Clamp	1

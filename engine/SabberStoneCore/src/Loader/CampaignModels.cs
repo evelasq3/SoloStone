@@ -220,6 +220,9 @@ namespace SabberStoneCore.Loader
         public PatchVersion SetsAsOf { get; }
 
         public bool HasWild => _modeSet.Contains("wild");
+
+        public IReadOnlyDictionary<string, PrintedCard> PrintedCards(ISet<string> ids) => CardFacts.PrintedAt(this, ids);
+
         public IReadOnlyList<string> Classes { get; }
         public IReadOnlyList<CardClass> ClassEnums { get; }
         public IReadOnlyList<string> StandardSets { get; }

@@ -20,6 +20,9 @@ internal static class NativeHomeUI
     private static bool journalSlotReported;
     private static bool summaryPending;
 
+    internal static bool EraSlot { get; set; }
+    internal static Transform EraAnchor(Box box) => EraSlot ? box?.m_OpenPacksButton?.transform.parent : null;
+
     internal static void BeginHub()
     {
         hiddenLabelPaths.Clear();
@@ -375,11 +378,12 @@ internal static class NativeHomeUI
         }
         // Each slot carries its sibling label, badge and hitbox.
         float step = collection.position.x - packs.position.x;
-        if (journal != null) { MoveX(journal, packs.position.x - step); MoveX(store, packs.position.x - 2 * step); }
-        else MoveX(store, packs.position.x - step);
+        float left = packs.position.x - (EraSlot ? 2 : 1) * step;
+        if (journal != null) { MoveX(journal, left); MoveX(store, left - step); }
+        else MoveX(store, left);
         var mesh = box.m_Drawer?.GetDrawerMesh();
         if (mesh == null || mesh.bounds.size.x <= 0) { PlaceJournalWidget(box, journal); return; }
-        float middle = journal != null ? packs.position.x - step / 2 : packs.position.x;
+        float middle = (store.position.x + collection.position.x) / 2;
         float centre = mesh.bounds.center.x, shift = centre - middle;
         if (Math.Abs(shift) > Math.Abs(step) * 0.001f)
         {

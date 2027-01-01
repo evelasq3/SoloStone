@@ -31,9 +31,9 @@ public sealed partial class LocalProfile
 
     private static string EraPrefix(LocalProfileData profile) => profile.ActiveEra == null ? "" : profile.ActiveEra + ":";
 
-    internal string MoveBlock => data.Pending != null || RunFightUnderway(data) ? "Finish the match first."
-        : data.PackRevealPending ? "Finish opening your packs first."
-        : data.PendingRewardPresentationId != null ? "Collect your rewards first." : null;
+    internal string MoveBlock => data.Pending != null || RunFightUnderway(data) ? "Finish the current match first."
+        : data.PackRevealPending ? "Finish the pack reveal first."
+        : data.PendingRewardPresentationId != null ? "Finish the pending reward first." : null;
 
     internal PendingProfileWrite BeginMoveTo(string format)
     {
@@ -43,8 +43,11 @@ public sealed partial class LocalProfile
         var next = Snapshot();
         Activate(next, LocalCardCatalog.EraOf(format), profileOptions);
         next.Format = format;
+        next.MovedFrom = data.Format ?? "";
         return BeginProfileWrite(next);
     }
+
+    internal string MovedFrom => data.MovedFrom;
 
     private static bool RestoreEra(LocalProfileData profile, ProfileOptions options)
     {
@@ -58,13 +61,16 @@ public sealed partial class LocalProfile
     }
 
     internal string MissingFormat => data.MissingFormat;
-    internal void AcknowledgeMissingFormat()
+    internal PendingProfileWrite BeginAcknowledgeMove()
     {
-        if (data.MissingFormat == null) return;
+        if (data.MissingFormat == null && data.MovedFrom == null) return null;
         var next = Snapshot();
-        next.MissingFormat = null;
-        Commit(next);
+        next.MissingFormat = next.MovedFrom = null;
+        return BeginProfileWrite(next);
     }
+
+    internal IReadOnlyList<LocalCustomDeck> HiddenDecks => data.CustomDecks.Where(deck => WaitingDecks.Contains(deck.Id)).Select(Copy).ToList();
+    internal int ClosedPacks => data.UnopenedPacks.Where(pack => !FairPackRules.CanOpen(pack.PackType)).Sum(pack => pack.Count);
 
     private static LocalEraProgress Park(LocalProfileData p) => new LocalEraProgress {
         EraId = p.ActiveEra, LastFormat = p.Format,
@@ -116,7 +122,7 @@ public sealed partial class LocalProfile
         var rows = profile.OtherEras;
         if (rows == null || rows.Any(row => row?.SeasonCashIns == null || row.Trophies == null || row.HiddenLoaners == null)
             || rows.Select(row => row.EraId ?? "").Append(profile.ActiveEra ?? "").Distinct().Count() != rows.Count + 1
-            || rows.Select(row => row.LastFormat).Append(profile.Format).Append(profile.MissingFormat).Concat(rows.Select(row => row.EraId))
+            || rows.Select(row => row.LastFormat).Append(profile.Format).Append(profile.MissingFormat).Append(profile.MovedFrom == "" ? null : profile.MovedFrom).Concat(rows.Select(row => row.EraId))
                 .Append(profile.ActiveEra).Any(id => id != null && !LocalShop.ValidId(id))
             || profile.Pending != null && !InEra(profile, profile.Pending)
             || profile.Matches.Any(match => match?.EraId != profile.ActiveEra && rows.All(row => row.EraId != match?.EraId)))

@@ -160,7 +160,7 @@ public sealed partial class LocalProfile
     {
         paid = null;
         var rules = RewardTrackRules.Current;
-        var reward = level >= 1 && level <= rules.ListedLevels ? LevelReward(level, TrackFormat(data)) : null;
+        var reward = level >= 1 && level <= rules.ListedLevels ? LevelReward(level) : null;
         var track = data.RewardTrack;
         if (reward == null || level > rules.LevelAt(track?.Xp ?? 0) || (track?.Claimed.Contains(level) == true || track?.DeferredBonuses.Any(bonus => bonus.Level == level) == true)) return null;
         var next = Snapshot();
@@ -188,8 +188,10 @@ public sealed partial class LocalProfile
         }
     }
 
-    private static TrackReward LevelReward(int level, string format)
+    private TrackReward LevelReward(int level)
     {
+        string invitation = LocalCardCatalog.InvitationAt(data.Format, level), format = TrackFormat(data);
+        if (invitation != null) return new TrackReward { Packs = TrackReward.InvitationPacks, PackSet = TrackReward.StandardPacks, PackType = FairPackRules.Standard, Invitation = invitation };
         var reward = RewardTrackRules.Current.RewardAt(level);
         return reward.Packs == 0 ? reward : reward.WithPackType(PackTypeOf(reward.PackSet, format));
     }
@@ -343,7 +345,7 @@ public sealed partial class LocalProfile
         bool Pending(int level) => level > rules.ListedLevels && level <= reached && !claimed.Contains(level);
         TrackReward DisplayReward(int level)
         {
-            var reward = LevelReward(level, TrackFormat(data));
+            var reward = LevelReward(level);
             if (!Pending(level)) return reward;
             var held = track.DeferredBonuses.FirstOrDefault(row => row.Level == level);
             return new TrackReward { Gold = held?.Gold ?? reward.Gold, Text = PendingText(level) };
