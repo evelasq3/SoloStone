@@ -102,4 +102,5 @@
     <EmbeddedResource Include="../../data/npc/skills-v1.json" LogicalName="SoloStone.Npc.skills-v1.json" />
     <EmbeddedResource Include="../../data/npc/personalities-v1.json" LogicalName="SoloStone.Npc.personalities-v1.json" />
   </ItemGroup>
+  <Import Project="../../plugin/Npc/Networks.targets" Condition="'$(ClientTransport)' == 'true'" />
 </Project>

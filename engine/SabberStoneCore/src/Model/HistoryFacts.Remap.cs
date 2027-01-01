@@ -17,6 +17,7 @@ namespace SabberStoneCore.Model
                 CurrentTurn = CurrentTurn,
                 _initialFrozen = _initialFrozen,
                 _projected = _projected,
+                _residencesGuessed = _residencesGuessed,
                 _projectionOwner = _projectionOwner,
                 _consumers = _consumers,
                 _definitions = _definitions,

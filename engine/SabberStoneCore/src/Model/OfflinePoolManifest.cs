@@ -16,6 +16,7 @@ namespace SabberStoneCore.Model
         private static readonly Lazy<OfflinePoolManifest> InstalledCache =
             new Lazy<OfflinePoolManifest>(() => OfflinePoolPolicy.Load().BuildManifest());
         internal static OfflinePoolManifest Installed => InstalledCache.Value;
+        public bool IsInstalled => ReferenceEquals(this, Installed);
 
         public const int CurrentSchemaVersion = 1;
         public const string CurrentSamplingVersion = "partial-fisher-yates/1";

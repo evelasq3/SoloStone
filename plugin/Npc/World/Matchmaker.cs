@@ -230,7 +230,7 @@ public sealed class LadderMatchmaker : IMatchmaker
 
             string reason = request.StarIndex < LadderRules.DiamondFiveIndex ? "hidden-rating"
                 : request.StarIndex < LadderRules.LegendIndex || request.Shifted ? "fixed-field" : "legend-field";
-            var encounter = NpcDifficultyShaper.Shape(Encounter(chosen.Npc, deck.Deck, chosen.Rating, seed, reason),
+            var encounter = NpcDifficultyShaper.ShapeQueue(Encounter(chosen.Npc, deck.Deck, chosen.Rating, seed, reason),
                 request.Difficulty, request.Position, World, buildProfile);
             return new MatchPick(encounter, target, level, widened, bandRelaxed, regularDraw);
         }
@@ -260,7 +260,7 @@ public sealed class LadderMatchmaker : IMatchmaker
         refusal = RematchRefusal(request, npcId, deckId, out NpcIdentity npc, out NpcDeckEntry deck, out double rating);
         if (refusal != null) return null;
         int seed = StableSeed.Derive(request.ProfileSeed, request.MatchIndex);
-        lock (gate) return NpcDifficultyShaper.Shape(Encounter(npc, deck, rating, seed, "rematch"), request.Difficulty, request.Position,
+        lock (gate) return NpcDifficultyShaper.ShapeQueue(Encounter(npc, deck, rating, seed, "rematch"), request.Difficulty, request.Position,
             World, buildProfile);
     }
 

@@ -727,6 +727,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild.Barrens
                 secret.ActivatedTrigger?.Remove();
                 c.SecretZone.Remove(secret);
                 var soldier = BarrensShared.SummonId(g, c, s, "BAR_879t");
+                c.SetasideZone.Add(secret);
                 if (soldier != null && soldier.Zone == c.BoardZone)
                 {
                     PayloadRules.StoreCard(soldier, BarrensShared.SecretPayloadKey, secret.Card, PayloadPolicy.ShowOwner);

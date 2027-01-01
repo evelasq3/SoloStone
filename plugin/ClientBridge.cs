@@ -633,6 +633,9 @@ internal static partial class ClientBridge
             || DefLoader.Get() == null || !DefLoader.Get().HasLoadedEntityDefs() || GameMgr.Get() == null || Network.Get() == null) return;
         ready = true;
         LocalLadder.Ready();
+#if ENGINE_SOURCE
+        if (LocalLadder.Profile?.NpcDifficulty == NpcDifficultyIds.Neural) NetworkCatalog.Warm();
+#endif
     }
 
     // An unstarted native match plus the setup it was validated for. Built before LocalProfile.Begin commits Pending.
@@ -909,7 +912,7 @@ internal static partial class ClientBridge
     private static void QueueStagedMatch(bool nativeMatchmaking)
     {
 #if ENGINE_SOURCE
-        if (match.DebugScenario != null && match.ActiveEncounter?.MissionId > 0)
+        if (match.NeuralOpponent || match.DebugScenario != null && match.ActiveEncounter?.MissionId > 0)
             match.PrepareStart();
 #endif
         var manager = GameMgr.Get();
