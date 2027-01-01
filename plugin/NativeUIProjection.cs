@@ -755,6 +755,7 @@ internal static class NativeUIProjection
         try { return DeckId(deck); }
         catch (ArgumentException) { return 0; }
     }
+    internal static bool IsPlayerDeck(long deckId) => IsPersonalId(deckId) || HideableLoanerKey(deckId) != null;
     internal static bool IsPersonalId(long deckId) => deckId == LegacyPersonalDeckId
         || deckId >= FirstAllocatedPersonalDeckId;
     private static IEnumerable<string> LoanerKeys => DeckKeys.Skip(1).Concat(LocalDecks.ClassicStarters.Select(deck => deck.Id));
@@ -1439,9 +1440,9 @@ internal static class NativeUIProjection
     // The tray has already switched. Even if the preference cannot be saved, its buttons must
     // follow the live format, which may differ from the remembered choice on a fallback client.
     internal static void RememberPlayMode(LocalProfile profile, bool casual, string format, bool wasClassic,
-        Action reloadGroup, bool wasCasual = false)
+        Action reloadGroup, bool wasCasual = false, bool clearOpponent = false)
     {
-        try { profile.SetPreferredPlayMode(casual, format); }
+        try { profile.SetPreferredPlayMode(casual, format, clearOpponent); }
         finally
         {
             // Once both pages have retired, the native tray can switch formats in place.

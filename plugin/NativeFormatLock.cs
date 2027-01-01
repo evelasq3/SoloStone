@@ -184,7 +184,11 @@ internal static class NativeFormatLock
                     : target == FormatType.FT_CLASSIC ? LocalProfile.ClassicFormat
                     : target == FormatType.FT_WILD ? LocalProfile.WildFormat
                     : LocalProfile.StandardFormat;
-                NativeUIProjection.RememberPlayMode(profile, casual, format, __state.classic, NativeLoanerPicker.ReloadForGroupChange, __state.casual);
+                bool stale = __state.casual && !casual && NativeCasualOpponentUI.IncompatibleWith(profile,
+                    target == FormatType.FT_CLASSIC, target == FormatType.FT_WILD);
+                NativeUIProjection.RememberPlayMode(profile, casual, format, __state.classic,
+                    NativeLoanerPicker.ReloadForGroupChange, __state.casual, stale);
+                if (stale && profile.CasualOpponentDeckKey == null) NativeCasualOpponentUI.NotifyCleared();
             }
             catch (Exception error) { log?.LogWarning("NATIVE_FORMAT " + error.Message); }
         }

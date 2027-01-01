@@ -71,11 +71,14 @@ internal static class HiddenLoanerChecks
         {
             profile.SelectCardBack(0);
             Check(profile.HiddenLoaners.Count == 0 && !File.ReadAllText(path).Contains("HiddenLoaners"), "a new save hides nothing and writes no element");
+            Check(ReferenceEquals(profile.OpponentRecipe(mage), LocalDecks.Get(mage)), "a starter can be the Casual opponent");
+            Reject(() => profile.OpponentRecipe(LocalDecks.TestDecisionsId), "a test loaner is no Casual opponent");
             Check(profile.HideLoaner(mage) && !profile.HideLoaner(mage) && profile.IsLoanerHidden(mage) && profile.HiddenLoaners.SequenceEqual(new[] { mage }),
                 "hiding a starter commits once (idempotent)");
             Reject(() => profile.HideLoaner("player-rogue-imbue"), "a retired meta loaner cannot be hidden");
             Reject(() => profile.HideLoaner(LocalDecks.TestDecisionsId), "a test loaner cannot be hidden");
             Reject(() => profile.HideLoaner("910000010"), "a personal deck cannot be hidden");
+            Reject(() => profile.OpponentRecipe(mage), "a hidden starter is no Casual opponent");
             profile.HideLoaner(priest);
             profile.SelectCardBack(0);
         }

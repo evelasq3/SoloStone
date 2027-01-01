@@ -38,6 +38,26 @@ internal static class NpcDifficultyChecks
         }
         Check(!File.ReadAllText(old).Contains("NpcDifficulty"), "Hard saves and matches never write the element");
 
+        string slot = Path.Combine(dir, "opponent.xml");
+        File.Copy(old, slot);
+        Check(!File.ReadAllText(slot).Contains("CasualOpponentDeckKey"), "old saves omit the empty opponent slot");
+        using (var profile = new LocalProfile(slot))
+        {
+            Check(profile.CasualOpponentDeckKey == null, "old save starts without a chosen deck");
+            var write = profile.BeginCasualOpponentDeck("custom:71");
+            Check(profile.CasualOpponentDeckKey == null, "a pending write cannot publish an uncommitted choice");
+            profile.FinishProfileWrite(write, write.Task.GetAwaiter().GetResult());
+            Check(profile.BeginCasualOpponentDeck("custom:71") == null, "same opponent needs no write");
+            profile.SetNpcDifficulty("medium");
+        }
+        using (var profile = new LocalProfile(slot))
+        {
+            Check(profile.CasualOpponentDeckKey == "custom:71", "opponent survives settings and restart");
+            var write = profile.BeginCasualOpponentDeck(null);
+            profile.FinishProfileWrite(write, write.Task.GetAwaiter().GetResult());
+        }
+        Check(!File.ReadAllText(slot).Contains("CasualOpponentDeckKey"), "cleared slot leaves no element");
+
         // A new save takes the Create save choice; without one, Medium.
         string fresh = Path.Combine(dir, "fresh.xml");
         using (var profile = new LocalProfile(fresh)) { profile.PersistNewProfile(new ProfileOptions()); }

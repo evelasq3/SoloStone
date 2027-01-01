@@ -6,6 +6,7 @@
     <EngineSource>true</EngineSource><DefineConstants>$(DefineConstants);ENGINE_SOURCE</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../plugin/OpponentDeckFilter.cs" Link="OpponentDeckFilter.cs" />
     <Compile Include="../../plugin/LocalDecks.cs" Link="LocalDecks.cs" />
     <Compile Include="../../plugin/LocalDeckCards.cs" Link="LocalDeckCards.cs" />
     <Compile Include="../../plugin/LocalCardCatalog.cs" Link="LocalCardCatalog.cs" />

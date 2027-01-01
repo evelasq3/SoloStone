@@ -76,7 +76,7 @@ public sealed partial class LocalProfile
     public bool IsClassicPreferred => CasualRules.IsClassic(data.PlayMode);
     public bool IsWildPreferred => CasualRules.IsWild(data.PlayMode);
     public void SetPreferredPlayMode(bool casual, bool classic) => SetPreferredPlayMode(casual, classic ? ClassicFormat : StandardFormat);
-    public void SetPreferredPlayMode(bool casual, string format)
+    public void SetPreferredPlayMode(bool casual, string format, bool clearOpponent = false)
     {
         bool classic = format == ClassicFormat;
         bool wild = format == WildFormat;
@@ -86,9 +86,10 @@ public sealed partial class LocalProfile
         string mode = classic ? (casual ? CasualRules.ClassicMode : CasualRules.ClassicRanked)
             : wild ? (casual ? CasualRules.WildMode : CasualRules.WildRanked)
             : casual ? CasualRules.Mode : null;
-        if (mode == data.PlayMode) return;
+        if (mode == data.PlayMode && (!clearOpponent || data.CasualOpponentDeckKey == null)) return;
         var next = Snapshot();
         next.PlayMode = mode;
+        if (clearOpponent) next.CasualOpponentDeckKey = null;
         Commit(next);
     }
 

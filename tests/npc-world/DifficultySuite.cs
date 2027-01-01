@@ -34,6 +34,7 @@ internal static class DifficultySuite
         DisplayCap();
         RealResolver();
         Casual();
+        CasualOpponentSelection();
         Console.WriteLine("difficulty suite passed");
     }
 
@@ -52,6 +53,59 @@ internal static class DifficultySuite
         Program.Require(NpcDifficulties.Easy.DisplayShift == 240 && NpcDifficulties.Hard.DisplayShift == 0, "display shift in rating points");
         Program.Require(NpcDifficulties.Easy.CoreChance(0) == 0 && NpcDifficulties.Easy.CoreChance(-15) == 0.5
             && NpcDifficulties.Easy.CoreChance(-60) == 1, "Core share rises below Bronze 10");
+    }
+
+    private static void CasualOpponentSelection()
+    {
+        var world = Real(casual: true);
+        var catalog = CasualDeckCatalog.Parse(Program.Data("casual-decks-v1.json"));
+        var matchmaker = new CasualMatchmaker(world, catalog);
+        var request = new CasualRequest(Profile, 0, 0, LadderRules.StartRating, null, NpcDifficulties.Easy);
+        var encounter = matchmaker.Next(request);
+        var loaner = LocalDecks.PlayerCoreStarterDecks.First();
+        var chosen = CasualOpponent.Entry(loaner.Id, loaner);
+        Program.Require(chosen.ExpandedCardIds().OrderBy(id => id).SequenceEqual(loaner.CardIds.OrderBy(id => id))
+            && CasualOpponent.FitsFormat(chosen, false, false) && !CasualOpponent.FitsFormat(chosen, true, false),
+            "chosen loaner copies the legal list and keeps its own format");
+        var slot = new OpponentDeckSlot();
+        Program.Require(slot.Restore("custom:71", _ => OpponentDeckSlot.RequirePlayable(loaner, false, false))
+            && slot.Name == loaner.Name, "the restored slot resolves the saved recipe");
+        Program.Require(!slot.Restore(slot.Key, _ => OpponentDeckSlot.RequirePlayable(loaner, false, true))
+            && slot.Key == null, "a format change clears a stale opponent");
+        Program.Require(!slot.Restore("custom:71", _ => OpponentDeckSlot.RequirePlayable(null, false, false))
+            && slot.Key == null, "a deleted deck cannot be restored");
+        var shaped = CasualOpponent.Shape(encounter, chosen, CasualOpponent.ChosenReason);
+        Program.Require(ReferenceEquals(shaped.Deck, chosen) && ReferenceEquals(shaped.Skill, encounter.Skill)
+            && shaped.Npc.Id == encounter.Npc.Id && shaped.Rating == encounter.Rating, "chosen deck preserves the heuristic NPC");
+        NpcWorldRuntime.Install(world, new LadderMatchmaker(world));
+        try
+        {
+            NpcWorldRuntime.Begin(shaped);
+            Program.Require(NpcWorldRuntime.DeckForId(chosen.Id)?.Build().Count == loaner.CardIds.Count
+                && NpcWorldRuntime.PlanForId(chosen.EffectivePlanId) != null, "chosen deck and plan are served for the active encounter");
+            NpcWorldRuntime.End();
+            Program.Require(NpcWorldRuntime.DeckForId(chosen.Id) == null, "chosen deck is no longer served after the match");
+        }
+        finally { NpcWorldRuntime.Uninstall(); }
+        Program.Require(ReferenceEquals(chosen, CasualOpponent.PreferredDeck(chosen, world.Catalogs.Decks, _ => false,
+            request, false, false, encounter.MatchSeed)), "the chosen deck takes precedence over the catalog filter");
+        var filtered = CasualOpponent.PreferredDeck(null, world.Catalogs.Decks, deck => deck.Admission == "casual",
+            request, false, false, encounter.MatchSeed);
+        Program.Require(filtered != null && filtered.Admission == "casual" && CasualOpponent.FitsFormat(filtered, false, false),
+            "filter serves a matching legal deck");
+        var filter = new OpponentDeckFilter(filtered.Class, filtered.Tags.Archetype);
+        var choices = CasualOpponent.FilterChoices(world.Catalogs.Decks, filter.Matches, false, false).ToArray();
+        Program.Require(filter.Active && filter.Matches(filtered) && choices.Length > 0
+            && choices.All(deck => deck.Class == filtered.Class && deck.Tags.Archetype == filtered.Tags.Archetype),
+            "picker class and archetype criteria both apply to the real Casual catalog");
+        Program.Require(OpponentDeckFilter.FormatOf(true, false, true, false, false), "a selected Wild deck sets the picker format");
+        Program.Require(OpponentDeckFilter.FormatOf(false, true, false, true, false), "a tray without a selection keeps the Wild opponent choice");
+        Program.Require(!OpponentDeckFilter.FormatOf(true, true, false, true, false), "a selected Standard deck changes the format");
+        Program.Require(OpponentDeckFilter.FormatOf(false, false, false, false, true), "the first frame without a selection uses the client's format");
+        var cleared = new OpponentDeckFilter();
+        Program.Require(!cleared.Active && cleared.Matches(filtered), "clearing the picker filter admits the catalog again");
+        Program.Require(CasualOpponent.PreferredDeck(null, world.Catalogs.Decks, _ => false, request, false, false, encounter.MatchSeed) == null,
+            "empty preference leaves the ordinary queue pick available");
     }
 
     private static void CoreDecks(NpcWorld world)
