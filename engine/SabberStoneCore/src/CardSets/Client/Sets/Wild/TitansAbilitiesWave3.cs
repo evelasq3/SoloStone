@@ -17,10 +17,10 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
 {
     internal static class TitansAbilitiesWave3
     {
-        private static OfflinePoolFilter Legendary=>new OfflinePoolFilter(PoolScope.Wild,type:CardType.MINION,rarity:Rarity.LEGENDARY);
-        private static OfflinePoolFilter Rune(GameTag rune)=>new OfflinePoolFilter(PoolScope.Wild,classMode:PoolClassMode.Exact,exactClass:CardClass.DEATHKNIGHT,keyword:rune);
-        private static OfflinePoolFilter SixCost=>OfflinePoolFilter.Random(type:CardType.MINION,minCost:6,maxCost:6,scope:PoolScope.Wild);
-        private static OfflinePoolFilter Deathrattle=>OfflinePoolFilter.Discover(type:CardType.MINION,keyword:GameTag.DEATHRATTLE,scope:PoolScope.Wild);
+        private static OfflinePoolFilter Legendary=>new OfflinePoolFilter(Loader.DatedRules.MatchScope,type:CardType.MINION,rarity:Rarity.LEGENDARY);
+        private static OfflinePoolFilter Rune(GameTag rune)=>new OfflinePoolFilter(Loader.DatedRules.MatchScope,classMode:PoolClassMode.Exact,exactClass:CardClass.DEATHKNIGHT,keyword:rune);
+        private static OfflinePoolFilter SixCost=>OfflinePoolFilter.Random(type:CardType.MINION,minCost:6,maxCost:6,scope:Loader.DatedRules.MatchScope);
+        private static OfflinePoolFilter Deathrattle=>OfflinePoolFilter.Discover(type:CardType.MINION,keyword:GameTag.DEATHRATTLE,scope:Loader.DatedRules.MatchScope);
         [OfflinePool("TTN_429",97103)]
         internal static PoolRequirement[] AmanPools()=>new[]{
             new PoolRequirement("legendary-minion-any-class",Legendary,new[]{"PRIEST"}),

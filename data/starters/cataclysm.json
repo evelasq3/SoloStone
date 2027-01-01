@@ -1,0 +1,920 @@
+{
+  "schemaVersion": 1,
+  "id": "cataclysm",
+  "decks": [
+    {
+      "id": "blizzard-cataclysm-arise-onyxia",
+      "name": "Arise, Onyxia",
+      "class": "deathknight",
+      "hero": "HERO_11",
+      "style": "Control",
+      "strategy": "Spend and gain Health on purpose, Herald with Ultraxion and Envoys, and finish with Arisen Onyxia and Deathwing.",
+      "powerTier": 4,
+      "sourceId": "blizzard-cataclysm-arise-onyxia",
+      "source": "https://hearthstone.wiki.gg/wiki/CATACLYSM_Recipe!",
+      "cards": [
+        {
+          "id": "EDR_813",
+          "count": 2
+        },
+        {
+          "id": "EDR_971",
+          "count": 2
+        },
+        {
+          "id": "CORE_EDR_002",
+          "count": 2
+        },
+        {
+          "id": "CORE_NEW1_020",
+          "count": 2
+        },
+        {
+          "id": "EDR_814",
+          "count": 2
+        },
+        {
+          "id": "RLK_708",
+          "count": 2
+        },
+        {
+          "id": "TIME_612",
+          "count": 2
+        },
+        {
+          "id": "CATA_780",
+          "count": 2
+        },
+        {
+          "id": "CORE_CATA_007",
+          "count": 2
+        },
+        {
+          "id": "TIME_618",
+          "count": 1
+        },
+        {
+          "id": "CATA_722",
+          "count": 2
+        },
+        {
+          "id": "CATA_156",
+          "count": 2
+        },
+        {
+          "id": "CATA_497",
+          "count": 1
+        },
+        {
+          "id": "EDR_810",
+          "count": 2
+        },
+        {
+          "id": "EDR_844",
+          "count": 1
+        },
+        {
+          "id": "CATA_155",
+          "count": 1
+        },
+        {
+          "id": "EDR_000",
+          "count": 1
+        },
+        {
+          "id": "CATA_190h",
+          "count": 1
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "blizzard-cataclysm-azsharas-attacks",
+      "name": "Azshara's Attacks",
+      "class": "demonhunter",
+      "hero": "HERO_10",
+      "style": "Tempo",
+      "strategy": "Attack with the hero each turn and Herald along the way; Azshara gives your hero Windfury for the finish.",
+      "powerTier": 3,
+      "sourceId": "blizzard-cataclysm-azsharas-attacks",
+      "source": "https://hearthstone.wiki.gg/wiki/CATACLYSM_Recipe!",
+      "cards": [
+        {
+          "id": "CATA_528",
+          "count": 2
+        },
+        {
+          "id": "CORE_YOP_001",
+          "count": 2
+        },
+        {
+          "id": "CATA_526",
+          "count": 2
+        },
+        {
+          "id": "CATA_530",
+          "count": 2
+        },
+        {
+          "id": "CORE_BT_491",
+          "count": 2
+        },
+        {
+          "id": "EDR_840",
+          "count": 2
+        },
+        {
+          "id": "END_007",
+          "count": 2
+        },
+        {
+          "id": "TLC_902",
+          "count": 2
+        },
+        {
+          "id": "CATA_525",
+          "count": 2
+        },
+        {
+          "id": "EDR_820",
+          "count": 2
+        },
+        {
+          "id": "TLC_833",
+          "count": 2
+        },
+        {
+          "id": "TIME_441",
+          "count": 2
+        },
+        {
+          "id": "CATA_722",
+          "count": 2
+        },
+        {
+          "id": "END_006",
+          "count": 1
+        },
+        {
+          "id": "CATA_497",
+          "count": 1
+        },
+        {
+          "id": "CATA_151",
+          "count": 1
+        },
+        {
+          "id": "CATA_190h",
+          "count": 1
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "blizzard-cataclysm-mana-dreams",
+      "name": "Mana Dreams",
+      "class": "druid",
+      "hero": "HERO_06",
+      "style": "Value",
+      "strategy": "Hold the board and gain Mana; once you have spent 25 Mana, Merithra fills your hand with Dragons that cost (1).",
+      "powerTier": 3,
+      "sourceId": "blizzard-cataclysm-mana-dreams",
+      "source": "https://hearthstone.wiki.gg/wiki/CATACLYSM_Recipe!",
+      "cards": [
+        {
+          "id": "CORE_EX1_169",
+          "count": 2
+        },
+        {
+          "id": "CATA_130",
+          "count": 2
+        },
+        {
+          "id": "CATA_131",
+          "count": 2
+        },
+        {
+          "id": "CATA_135",
+          "count": 2
+        },
+        {
+          "id": "EDR_843",
+          "count": 2
+        },
+        {
+          "id": "END_007",
+          "count": 2
+        },
+        {
+          "id": "END_011",
+          "count": 2
+        },
+        {
+          "id": "CATA_111",
+          "count": 2
+        },
+        {
+          "id": "END_008",
+          "count": 2
+        },
+        {
+          "id": "TIME_045",
+          "count": 2
+        },
+        {
+          "id": "CATA_132",
+          "count": 2
+        },
+        {
+          "id": "EDR_856",
+          "count": 1
+        },
+        {
+          "id": "CS3_024",
+          "count": 1
+        },
+        {
+          "id": "FIR_907",
+          "count": 1
+        },
+        {
+          "id": "TLC_236",
+          "count": 1
+        },
+        {
+          "id": "TLC_468",
+          "count": 2
+        },
+        {
+          "id": "CATA_139",
+          "count": 1
+        },
+        {
+          "id": "CATA_140",
+          "count": 1
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "blizzard-cataclysm-ebyssians-flight",
+      "name": "Ebyssian's Flight",
+      "class": "hunter",
+      "hero": "HERO_05",
+      "style": "Tempo",
+      "strategy": "Play Dragons every turn. One Dragon turns Ebyssian in your hand into a 12/12, and he gives your Dragons Rush for the rest of the game.",
+      "powerTier": 3,
+      "sourceId": "blizzard-cataclysm-ebyssians-flight",
+      "source": "https://hearthstone.wiki.gg/wiki/CATACLYSM_Recipe!",
+      "cards": [
+        {
+          "id": "CATA_554",
+          "count": 2
+        },
+        {
+          "id": "CATA_556",
+          "count": 2
+        },
+        {
+          "id": "CATA_558",
+          "count": 2
+        },
+        {
+          "id": "CORE_BAR_801",
+          "count": 2
+        },
+        {
+          "id": "CATA_614",
+          "count": 2
+        },
+        {
+          "id": "EDR_889",
+          "count": 2
+        },
+        {
+          "id": "FIR_909",
+          "count": 2
+        },
+        {
+          "id": "CATA_111",
+          "count": 2
+        },
+        {
+          "id": "CATA_551",
+          "count": 2
+        },
+        {
+          "id": "TIME_045",
+          "count": 2
+        },
+        {
+          "id": "CATA_820",
+          "count": 2
+        },
+        {
+          "id": "EDR_856",
+          "count": 1
+        },
+        {
+          "id": "EDR_572",
+          "count": 2
+        },
+        {
+          "id": "CATA_552",
+          "count": 2
+        },
+        {
+          "id": "CATA_553",
+          "count": 1
+        },
+        {
+          "id": "END_033",
+          "count": 2
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "blizzard-cataclysm-spell-storm",
+      "name": "Spell Storm",
+      "class": "mage",
+      "hero": "HERO_08",
+      "style": "Tempo",
+      "strategy": "Deal damage with a spell every turn so that Raincaller grows, and finish the hero with burn.",
+      "powerTier": 3,
+      "sourceId": "blizzard-cataclysm-spell-storm",
+      "source": "https://hearthstone.wiki.gg/wiki/CATACLYSM_Recipe!",
+      "cards": [
+        {
+          "id": "CATA_484",
+          "count": 2
+        },
+        {
+          "id": "CATA_485",
+          "count": 2
+        },
+        {
+          "id": "CORE_DRG_107",
+          "count": 2
+        },
+        {
+          "id": "CORE_SW_108",
+          "count": 2
+        },
+        {
+          "id": "CATA_487",
+          "count": 2
+        },
+        {
+          "id": "CORE_BAR_541",
+          "count": 2
+        },
+        {
+          "id": "CORE_CS2_024",
+          "count": 2
+        },
+        {
+          "id": "FIR_911",
+          "count": 2
+        },
+        {
+          "id": "FIR_929",
+          "count": 2
+        },
+        {
+          "id": "TIME_855",
+          "count": 2
+        },
+        {
+          "id": "TLC_226",
+          "count": 2
+        },
+        {
+          "id": "CATA_458",
+          "count": 1
+        },
+        {
+          "id": "CATA_483",
+          "count": 2
+        },
+        {
+          "id": "CATA_489",
+          "count": 2
+        },
+        {
+          "id": "CORE_CS2_029",
+          "count": 1
+        },
+        {
+          "id": "CATA_452",
+          "count": 2
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "blizzard-cataclysm-end-times-end-turns",
+      "name": "End Times, End Turns",
+      "class": "paladin",
+      "hero": "HERO_04",
+      "style": "Value",
+      "strategy": "Effects at the end of the turn do the work: Nozdormu gives your minions Divine Shield, and each lost shield makes a minion in hand bigger through Fordragon.",
+      "powerTier": 3,
+      "sourceId": "blizzard-cataclysm-end-times-end-turns",
+      "source": "https://hearthstone.wiki.gg/wiki/CATACLYSM_Recipe!",
+      "cards": [
+        {
+          "id": "CORE_ICC_038",
+          "count": 2
+        },
+        {
+          "id": "CATA_472",
+          "count": 2
+        },
+        {
+          "id": "CATA_477",
+          "count": 2
+        },
+        {
+          "id": "EDR_105",
+          "count": 2
+        },
+        {
+          "id": "TIME_015",
+          "count": 2
+        },
+        {
+          "id": "CATA_480",
+          "count": 2
+        },
+        {
+          "id": "END_013",
+          "count": 2
+        },
+        {
+          "id": "TIME_003",
+          "count": 2
+        },
+        {
+          "id": "CATA_474",
+          "count": 2
+        },
+        {
+          "id": "EDR_856",
+          "count": 1
+        },
+        {
+          "id": "TIME_100",
+          "count": 2
+        },
+        {
+          "id": "CATA_473",
+          "count": 1
+        },
+        {
+          "id": "CATA_478",
+          "count": 2
+        },
+        {
+          "id": "CATA_999",
+          "count": 2
+        },
+        {
+          "id": "EDR_258",
+          "count": 1
+        },
+        {
+          "id": "CATA_475",
+          "count": 2
+        },
+        {
+          "id": "CORE_SW_047",
+          "count": 1
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "blizzard-cataclysm-ruby-heals",
+      "name": "Ruby Heals",
+      "class": "priest",
+      "hero": "HERO_09",
+      "style": "Value",
+      "strategy": "Heal every turn; Ruby Sanctum turns a healing effect into damage, and Medivh's staff doubles both.",
+      "powerTier": 4,
+      "sourceId": "blizzard-cataclysm-ruby-heals",
+      "source": "https://hearthstone.wiki.gg/wiki/CATACLYSM_Recipe!",
+      "cards": [
+        {
+          "id": "CATA_301",
+          "count": 2
+        },
+        {
+          "id": "CATA_302",
+          "count": 2
+        },
+        {
+          "id": "CORE_AT_055",
+          "count": 2
+        },
+        {
+          "id": "TLC_820",
+          "count": 2
+        },
+        {
+          "id": "CATA_303",
+          "count": 2
+        },
+        {
+          "id": "CORE_EX1_012",
+          "count": 1
+        },
+        {
+          "id": "EDR_105",
+          "count": 2
+        },
+        {
+          "id": "CORE_BAR_311",
+          "count": 2
+        },
+        {
+          "id": "TIME_433",
+          "count": 2
+        },
+        {
+          "id": "CATA_216",
+          "count": 2
+        },
+        {
+          "id": "EDR_856",
+          "count": 1
+        },
+        {
+          "id": "END_026",
+          "count": 2
+        },
+        {
+          "id": "TLC_816",
+          "count": 2
+        },
+        {
+          "id": "CATA_308",
+          "count": 2
+        },
+        {
+          "id": "CATA_307",
+          "count": 1
+        },
+        {
+          "id": "TIME_890",
+          "count": 1
+        },
+        {
+          "id": "TIME_890t",
+          "count": 1
+        },
+        {
+          "id": "TIME_890t2",
+          "count": 1
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "blizzard-cataclysm-sinestras-steals",
+      "name": "Sinestra's Steals",
+      "class": "rogue",
+      "hero": "HERO_03",
+      "style": "Value",
+      "strategy": "Collect spells from other classes; with Sinestra in play each of them casts twice.",
+      "powerTier": 4,
+      "sourceId": "blizzard-cataclysm-sinestras-steals",
+      "source": "https://hearthstone.wiki.gg/wiki/CATACLYSM_Recipe!",
+      "cards": [
+        {
+          "id": "CORE_EX1_145",
+          "count": 2
+        },
+        {
+          "id": "CORE_RLK_567",
+          "count": 1
+        },
+        {
+          "id": "CATA_200",
+          "count": 2
+        },
+        {
+          "id": "EDR_528",
+          "count": 2
+        },
+        {
+          "id": "TIME_039",
+          "count": 2
+        },
+        {
+          "id": "CATA_203",
+          "count": 2
+        },
+        {
+          "id": "CATA_785",
+          "count": 2
+        },
+        {
+          "id": "CORE_DMF_511",
+          "count": 2
+        },
+        {
+          "id": "TIME_711",
+          "count": 2
+        },
+        {
+          "id": "CATA_158",
+          "count": 2
+        },
+        {
+          "id": "CATA_202",
+          "count": 2
+        },
+        {
+          "id": "EDR_856",
+          "count": 1
+        },
+        {
+          "id": "TIME_770",
+          "count": 2
+        },
+        {
+          "id": "CATA_722",
+          "count": 2
+        },
+        {
+          "id": "CATA_154",
+          "count": 1
+        },
+        {
+          "id": "CATA_497",
+          "count": 1
+        },
+        {
+          "id": "TLC_522",
+          "count": 1
+        },
+        {
+          "id": "CATA_190h",
+          "count": 1
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "blizzard-cataclysm-alakirs-storm",
+      "name": "Al'akir's Storm",
+      "class": "shaman",
+      "hero": "HERO_02",
+      "style": "Tempo",
+      "strategy": "Take the board with cheap Elementals, Herald, and let Al'Akir bring two more minions that cost (1).",
+      "powerTier": 2,
+      "sourceId": "blizzard-cataclysm-alakirs-storm",
+      "source": "https://hearthstone.wiki.gg/wiki/CATACLYSM_Recipe!",
+      "cards": [
+        {
+          "id": "CORE_GIL_531",
+          "count": 2
+        },
+        {
+          "id": "TIME_218",
+          "count": 2
+        },
+        {
+          "id": "CATA_210",
+          "count": 2
+        },
+        {
+          "id": "CORE_BOT_451",
+          "count": 2
+        },
+        {
+          "id": "CORE_WC_042",
+          "count": 2
+        },
+        {
+          "id": "CATA_561",
+          "count": 2
+        },
+        {
+          "id": "CATA_565",
+          "count": 2
+        },
+        {
+          "id": "TIME_213",
+          "count": 2
+        },
+        {
+          "id": "CATA_563",
+          "count": 2
+        },
+        {
+          "id": "TLC_222",
+          "count": 2
+        },
+        {
+          "id": "CATA_569",
+          "count": 2
+        },
+        {
+          "id": "CATA_722",
+          "count": 2
+        },
+        {
+          "id": "CORE_CATA_004",
+          "count": 1
+        },
+        {
+          "id": "CATA_497",
+          "count": 1
+        },
+        {
+          "id": "CATA_153",
+          "count": 1
+        },
+        {
+          "id": "CATA_568",
+          "count": 2
+        },
+        {
+          "id": "CATA_190h",
+          "count": 1
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "blizzard-cataclysm-chogalls-master-plan",
+      "name": "Cho'gall's Master Plan",
+      "class": "warlock",
+      "hero": "HERO_07",
+      "style": "Control",
+      "strategy": "Clear the board and Herald; Cho'gall destroys minions in the enemy's deck, and the Egg of Khelos hatches into a 20/20.",
+      "powerTier": 4,
+      "sourceId": "blizzard-cataclysm-chogalls-master-plan",
+      "source": "https://hearthstone.wiki.gg/wiki/CATACLYSM_Recipe!",
+      "cards": [
+        {
+          "id": "TLC_451",
+          "count": 2
+        },
+        {
+          "id": "CATA_210",
+          "count": 2
+        },
+        {
+          "id": "EDR_485",
+          "count": 2
+        },
+        {
+          "id": "FIR_954",
+          "count": 2
+        },
+        {
+          "id": "TLC_449",
+          "count": 2
+        },
+        {
+          "id": "CATA_725",
+          "count": 2
+        },
+        {
+          "id": "CORE_ICC_055",
+          "count": 2
+        },
+        {
+          "id": "DINO_411",
+          "count": 2
+        },
+        {
+          "id": "CATA_498",
+          "count": 2
+        },
+        {
+          "id": "DINO_410",
+          "count": 1
+        },
+        {
+          "id": "TLC_252",
+          "count": 1
+        },
+        {
+          "id": "CATA_492",
+          "count": 2
+        },
+        {
+          "id": "EDR_856",
+          "count": 1
+        },
+        {
+          "id": "CATA_722",
+          "count": 2
+        },
+        {
+          "id": "CATA_491",
+          "count": 2
+        },
+        {
+          "id": "CATA_497",
+          "count": 1
+        },
+        {
+          "id": "CATA_726",
+          "count": 1
+        },
+        {
+          "id": "CATA_190h",
+          "count": 1
+        }
+      ],
+      "sideboards": []
+    },
+    {
+      "id": "blizzard-cataclysm-fires-of-ragnaros",
+      "name": "Fires of Ragnaros",
+      "class": "warrior",
+      "hero": "HERO_01",
+      "style": "Control",
+      "strategy": "Remove everything with weapon and spells, then win with Ragnaros and Deathwing.",
+      "powerTier": 3,
+      "sourceId": "blizzard-cataclysm-fires-of-ragnaros",
+      "source": "https://hearthstone.wiki.gg/wiki/CATACLYSM_Recipe!",
+      "cards": [
+        {
+          "id": "CATA_585",
+          "count": 2
+        },
+        {
+          "id": "CORE_CS2_108",
+          "count": 2
+        },
+        {
+          "id": "CORE_REV_990",
+          "count": 2
+        },
+        {
+          "id": "END_020",
+          "count": 2
+        },
+        {
+          "id": "CATA_582",
+          "count": 2
+        },
+        {
+          "id": "CORE_AT_064",
+          "count": 2
+        },
+        {
+          "id": "TIME_750",
+          "count": 2
+        },
+        {
+          "id": "TIME_873",
+          "count": 2
+        },
+        {
+          "id": "CATA_580",
+          "count": 2
+        },
+        {
+          "id": "CATA_160",
+          "count": 2
+        },
+        {
+          "id": "EDR_856",
+          "count": 1
+        },
+        {
+          "id": "CATA_722",
+          "count": 2
+        },
+        {
+          "id": "TIME_715",
+          "count": 2
+        },
+        {
+          "id": "CATA_497",
+          "count": 1
+        },
+        {
+          "id": "CATA_581",
+          "count": 2
+        },
+        {
+          "id": "CATA_150",
+          "count": 1
+        },
+        {
+          "id": "CATA_190h",
+          "count": 1
+        }
+      ],
+      "sideboards": []
+    }
+  ]
+}

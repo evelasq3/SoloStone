@@ -46,6 +46,20 @@ namespace SabberStoneCore.Model
 			TargetCard = resolved.Card;
 		}
 
+		public PlayHistoryEntry(PlayHistoryEntry play, Card source, int sourceId) { this = play; SourceCard = source; SourceId = sourceId; }
+
+		public PlayHistoryEntry HideSecret()
+		{
+			var anonymous = new Card("", -1, new[] {
+				new Tag(Enums.GameTag.CARDNAME, "SECRET"),
+				new Tag(Enums.GameTag.CARD_ID, -1),
+				new Tag(Enums.GameTag.CARDTYPE, (int)Enums.CardType.SPELL),
+				new Tag(Enums.GameTag.CLASS, (int)SourceCard.Class),
+				new Tag(Enums.GameTag.SECRET, 1)
+			}, new System.Collections.Generic.Dictionary<Enums.PlayReq, int>(), null, new Tag[0]);
+			return new PlayHistoryEntry(this, anonymous, 0);
+		}
+
 		public PlayHistoryEntry(in Card srcCard)
 		{
 			SourceCard = srcCard;

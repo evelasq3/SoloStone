@@ -426,6 +426,9 @@ public static class NpcWorldRuntime
     {
         var world = World;
         if (world == null || planId == null) return null;
+        var active = Active;
+        if (active?.Reason == CasualOpponent.ChosenReason && planId == active.Deck.EffectivePlanId)
+            return AutoDeckPlan.Derive(active.Deck);
         lock (planGate)
         {
             DeckPlan plan;
@@ -451,9 +454,11 @@ public static class NpcWorldRuntime
     // SkilledPilot rebuilds its own variants (no-reply, no-lethal) from the inner GoldenPilot, so no extra pilot is built
     // here (a ReplyK=0 GoldenPilot throws in CardFrequencies). Live 2026-10-25: a decorator that cannot run must never
     // drop the NPC to the legacy LocalBot; GuardedSkilledPilot falls back to the undecorated pilot instead.
-    internal static IGoldenPilot DecoratePilot(NpcProfile profile, IGoldenPilot pilot)
+    internal static IGoldenPilot DecoratePilot(NpcProfile profile, IGoldenPilot pilot) =>
+        DecoratePilot(Active, profile, pilot);
+
+    internal static IGoldenPilot DecoratePilot(NpcEncounter active, NpcProfile profile, IGoldenPilot pilot)
     {
-        var active = Active;
         if (active == null || active.Skill == null || active.Profile == null || profile == null || profile.Id != active.Profile.Id) return pilot;
         var skill = active.Skill;
         if (skill.Mistakes.Count == 0 && skill.Temperature <= 0) return pilot;
@@ -475,9 +480,11 @@ public static class NpcWorldRuntime
     public static Action<string> DifficultyLog { get; set; }
     private static NpcEncounter difficultyLogged;
 
-    internal static MulliganPolicy MulliganFor(NpcProfile profile, DeckPlan plan)
+    internal static MulliganPolicy MulliganFor(NpcProfile profile, DeckPlan plan) =>
+        MulliganFor(Active, profile, plan);
+
+    internal static MulliganPolicy MulliganFor(NpcEncounter active, NpcProfile profile, DeckPlan plan)
     {
-        var active = Active;
         if (active == null || active.Skill == null || active.Profile == null || profile == null || profile.Id != active.Profile.Id) return null;
         return profile.Arena != null || active.Skill.Chance(MistakeKind.GreedyMulligan) > 0
             ? new SkilledMulligan(plan, active.Skill, active.MatchSeed, profile.Arena) : null;
@@ -511,6 +518,9 @@ public static class NpcWorldRuntime
     // whatever its admission, named for that encounter's NPC (the native name plate reads LocalDeck.Opponent).
     public static LocalDeck DeckForId(string deckId)
     {
+        var active = Active;
+        if (active?.Reason == CasualOpponent.ChosenReason && deckId == active.Deck.Id)
+            return NpcDeckLibrary.ToLocalDeck(active.Deck, active.Npc.DisplayName);
         var resolver = deckResolver;
         return deckId == null ? null : resolver?.Invoke(deckId) ?? classicResolver?.Invoke(deckId) ?? wildResolver?.Invoke(deckId);
     }

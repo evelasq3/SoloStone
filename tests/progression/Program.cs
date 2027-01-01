@@ -335,6 +335,15 @@ if (args.SequenceEqual(new[] { "--extended" }))
                 profile.SaveDraft(draft.Id, draft.Name, draft.Hero, new[] { locked.Id }, 0);
                 Check(!profile.IsDeckComplete(draft.Id), "locked Core deck remains incomplete");
                 Check(profile.CustomDecks.Any(d => d.Id == draft.Id && d.Cards.Contains(locked.Id)), "locked Core slots remain visible");
+                var recipe = StandardDeckFixture.Deck(profile, draft.Hero)
+                    .Where(id => LocalCardCatalog.CopyGroup(id) != locked.CopyGroup).Take(29).Append(locked.Id).ToArray();
+                profile.SaveDraft(draft.Id, draft.Name, draft.Hero, recipe, 0);
+                Check(!profile.IsDeckComplete(draft.Id) && profile.MissingDeckSlotCount(draft.Id) > 0,
+                    "the player still needs the missing cards");
+                Check(profile.OpponentRecipe(draft.Id).Build().Select(card => card.Id).SequenceEqual(recipe)
+                    && !profile.IsDeckComplete(draft.Id), "a complete opponent recipe grants no cards to the player");
+                profile.SaveDraft(draft.Id, draft.Name, draft.Hero, recipe.Take(29), 0);
+                Reject(() => profile.OpponentRecipe(draft.Id), "short opponent recipe after edit");
                 Check(1000 % winXp == 0, "level 10 is a whole number of wins");
                 for (int i = 0; i < 1000 / winXp; i++)
                 {

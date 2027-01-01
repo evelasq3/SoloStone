@@ -339,6 +339,16 @@ namespace SabberStoneCore.Model.Entities
 			_cardsPlayedPreviousTurn = CardsPlayedThisTurn.ToArray();
 		}
 
+		// A play is in both PlayHistory and CardsPlayedThisTurn: a fair copy must replace it in both.
+		public void ReplacePlayForFairView(int index, PlayHistoryEntry play)
+		{
+			PlayHistory[index] = play;
+			int slot = index - (PlayHistory.Count - CardsPlayedThisTurn.Count);
+			if (slot >= 0) CardsPlayedThisTurn[slot] = play.SourceCard;
+			else if (slot >= -_cardsPlayedPreviousTurn.Length)
+				_cardsPlayedPreviousTurn[_cardsPlayedPreviousTurn.Length + slot] = play.SourceCard;
+		}
+
 		internal bool HasKindredMatch(Card card)
 		{
 			return _cardsPlayedPreviousTurn.Any(previous => Actions.KindredRules.SharesKindredType(card, previous));

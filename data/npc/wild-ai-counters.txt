@@ -1,0 +1,153 @@
+cards this turn
+minions this turn
+spells this turn
+spells this game
+friendly deaths this turn
+drawn this turn
+hero damage this turn
+hero healing this turn
+discards this game
+heralds
+imbues
+corpses
+herald class
+minion attacks this turn
+mana spent this turn
+hero powers this game
+hero powers this turn
+fel spells this game
+plays that did not start in the deck
+overload this game
+hero attacks this game
+undead played under the Blessing
+turns taken
+leylines cheaper
+leylines again
+leylines stronger
+companion cost
+companion 1
+companion 2
+companion 3
+extra companions
+void souls
+centred shot
+minion types this turn
+minion types last turn
+watfin altered card
+chaotic tendrils
+discovered this turn
+dealt spell damage this turn
+played a quest
+undead died since own last turn
+hero took damage this turn
+hero health changed this turn
+hero health as the turn began
+spell damage this turn
+minions just played a
+minions just played b
+minions just played c
+niri repeats
+saucier slot a
+saucier slot b
+cost paid for the last card played
+cost of the starting minions
+turn began at step
+restored health this turn
+pull of the moon spell
+following the ghosts played
+mana next turn
+follow grant played
+slice and dice ends the turn
+card that just burned
+evidence grants in hand
+evidence due
+harsh sentences waiting
+minion played on own turn 0
+minion played on own turn 1
+minion played on own turn 2
+minion played on own turn 3
+minion played on own turn 4
+minion played on own turn 5
+coin replacement
+cards played for 2 mana
+shuffles into own deck
+last shuffle
+that was a new shuffle
+hurt 0
+hurt 1
+hurt 2
+hurt 3
+warptooth due
+dragons this turn
+dragons last turn
+jade golems
+friendly attacks this game
+enemy hero hits this turn
+totems summoned
+secrets played
+invocations
+singleton deck
+ritual attack
+time warp spent
+libram discount
+hero power damage this game
+beasts summoned
+non-Rogue hand entries
+health restored this game
+mana spent on spells
+own-turn health changes
+spells played on friendly characters
+completed player spells
+shattered pieces cast
+bonus hero power damage
+weapons equipped for bassist
+secrets triggered
+watch posts summoned
+health restored this turn
+relics resolved
+next launch discount
+starships launched
+snapshot taken
+snapshot played
+armor from hero power
+attack from hero power
+lightshows
+armor gained on own turn
+Abyssal Curses received
+discoveries made
+discoveries this turn
+asteroid bonus
+last spell played on an enemy
+spells played on characters
+spell schools used
+locations used
+damage events on own turns
+damage taken on own turns
+previous elemental turns
+holy spells cast
+holy spells cast this turn
+cards drawn after mulligan
+excavations
+mine tier
+has forged
+waiting piles of bones
+armor changed this turn
+earthen summons
+plagues shuffled
+astral automatons summoned
+schools of spells played
+hero damage during own turns
+spell cast on previous own turn
+dragon summons
+minions died this game
+one-cost cards played
+schools of all spells cast
+nature spells cast this turn
+treants summoned
+outcast cards played
+death records before previous turn ended
+last completed player spell
+corpses spent this game
+rommath used
+Harth Stonebrew used
+estimated enemy plagues

@@ -13,11 +13,14 @@ namespace SabberStoneCore.CardSets.Client.Sets
         {
             card.Implemented = true;
             card.ExcludeFromLegacyRandomPools = true;
-            card.Power = new Power { DeathrattleTask = new CustomTask((g, c, s, t, stack) => {
+            card.Power = WithCount(2);
+        }
+
+        internal static Power WithCount(int count) =>
+            new Power { DeathrattleTask = new CustomTask((g, c, s, t, stack) => {
                 // Index zero is the bottom of the deck.
-                for (int i = 0; i < 2 && !c.DeckZone.IsFull; i++)
+                for (int i = 0; i < count && !c.DeckZone.IsFull; i++)
                     c.DeckZone.AddGenerated(Cards.FromId("JAIL_399t1"), s, position: 0, reveal: true);
             }) };
-        }
     }
 }

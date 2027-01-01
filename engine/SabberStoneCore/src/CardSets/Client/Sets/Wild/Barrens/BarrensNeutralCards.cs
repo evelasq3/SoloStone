@@ -293,7 +293,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild.Barrens
 
         private static void PeonFrenzy(Game g, Controller c, Minion me, int dealt)
         {
-            var filter = new OfflinePoolFilter(PoolScope.Wild, PoolClassMode.Exact, c.HeroClass, type: CardType.SPELL);
+            var filter = new OfflinePoolFilter(Loader.DatedRules.MatchScope, PoolClassMode.Exact, c.HeroClass, type: CardType.SPELL);
             var spell = BarrensShared.RandomPoolCard(g, c, me, filter, PoolDestination.Hand);
             BarrensShared.AddCardToHand(c, me, spell);
         }
@@ -333,14 +333,14 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild.Barrens
             if (highest.Length > 1) g.OnRandomHappened(true);
             var drawn = Generic.Draw(c, pick);
             int summonCost = drawn?.Cost ?? topCost;
-            var minionFilter = OfflinePoolFilter.Random(type: CardType.MINION, minCost: summonCost, maxCost: summonCost, scope: PoolScope.Wild);
+            var minionFilter = OfflinePoolFilter.Random(type: CardType.MINION, minCost: summonCost, maxCost: summonCost, scope: Loader.DatedRules.MatchScope);
             var minion = BarrensShared.RandomPoolCard(g, c, s, minionFilter, PoolDestination.Summon);
             BarrensShared.SummonCard(g, c, s, minion);
         }
 
         private static Card[] DiscoverScorpidSpells(Game g, Controller c, IEntity s, TaskStack stack)
         {
-            var filter = OfflinePoolFilter.Discover(type: CardType.SPELL, scope: PoolScope.Wild);
+            var filter = OfflinePoolFilter.Discover(type: CardType.SPELL, scope: Loader.DatedRules.MatchScope);
             return BarrensShared.DiscoverPoolOffers(g, c, s, filter, 3, PoolDestination.Hand);
         }
 

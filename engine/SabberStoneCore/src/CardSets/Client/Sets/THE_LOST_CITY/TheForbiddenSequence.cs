@@ -1,4 +1,5 @@
 using SabberStoneCore.Enchants;
+using SabberStoneCore.Enums;
 using SabberStoneCore.Model;
 namespace SabberStoneCore.CardSets.Client.Sets
 {
@@ -8,7 +9,7 @@ namespace SabberStoneCore.CardSets.Client.Sets
         internal static void Configure(Card card)
         {
             card.Implemented = true; card.ExcludeFromLegacyRandomPools = true;
-            QuestDefinition.Register(new QuestDefinition(118183, 8, QuestRewardKind.CardToHand, "TLC_460t"));
+            QuestDefinition.Register(new QuestDefinition(118183, card[GameTag.QUEST_PROGRESS_TOTAL], QuestRewardKind.CardToHand, "TLC_460t"));
             card.Power = new Power();
         }
         [StandardCard("TLC_460t", 118191)]

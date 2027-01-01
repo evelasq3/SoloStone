@@ -40,7 +40,8 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
         };
 
         private static readonly OfflinePoolFilter MurlocPool =
-            new OfflinePoolFilter(PoolScope.Wild, classMode: PoolClassMode.Any, type: CardType.MINION, race: Race.MURLOC);
+            new OfflinePoolFilter(Loader.DatedRules.MatchScope,
+                classMode: PoolClassMode.Any, type: CardType.MINION, race: Race.MURLOC);
 
         internal static bool IsZergCard(Card card) => card != null && card[ZergTag] > 0;
         internal static bool IsTerranCard(Card card) => card != null && card[TerranTag] > 0;
@@ -119,11 +120,11 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
             return match == null ? null : Generic.Draw(c, match);
         }
 
-        private static Card PickFactionCard(Game g, Controller c, IEntity s, CardType type,
+        internal static Card PickFactionCard(Game g, Controller c, IEntity s, CardType type,
             Func<Card, bool> predicate, PoolDestination destination = PoolDestination.Hand)
         {
             var pool = OfflineCardPools.Candidates(g, c.HeroClass,
-                    new OfflinePoolFilter(PoolScope.Wild, classMode: PoolClassMode.Any, type: type),
+                    new OfflinePoolFilter(Loader.DatedRules.MatchScope, classMode: PoolClassMode.Any, type: type),
                     s.Card.AssetId, destination, controller: c)
                 .Where(predicate)
                 .OrderBy(card => card.AssetId)

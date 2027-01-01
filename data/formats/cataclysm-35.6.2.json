@@ -1,0 +1,8 @@
+{
+ "schemaVersion": 1,
+ "id": "cataclysm-35.6.2",
+ "label": "Cataclysm (2026), patch 35.6.2",
+ "date": "2026-06-11",
+ "cardsAsOf": "35.6.2",
+ "basedOn": "cataclysm-35.6.0"
+}

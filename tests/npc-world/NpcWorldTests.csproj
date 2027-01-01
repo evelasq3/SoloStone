@@ -6,6 +6,7 @@
     <EngineSource>true</EngineSource><DefineConstants>$(DefineConstants);ENGINE_SOURCE</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../plugin/OpponentDeckFilter.cs" Link="OpponentDeckFilter.cs" />
     <Compile Include="../../plugin/LocalDecks.cs" Link="LocalDecks.cs" />
     <Compile Include="../../plugin/LocalDeckCards.cs" Link="LocalDeckCards.cs" />
     <Compile Include="../../plugin/LocalCardCatalog.cs" Link="LocalCardCatalog.cs" />
@@ -27,4 +28,5 @@
     <None Include="../../data/arena/legendary-groups-v1.json" LinkBase="data/arena" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 <ItemGroup><Compile Include="../../plugin/GrindTiers.cs" Link="GrindTiers.cs" /><Compile Include="../../plugin/NpcDifficultyIds.cs" Link="NpcDifficultyIds.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../plugin/NpcAiPolicy.cs" Link="NpcAiPolicy.cs" /></ItemGroup>
 </Project>

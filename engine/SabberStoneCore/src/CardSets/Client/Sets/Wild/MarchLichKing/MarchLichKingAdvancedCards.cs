@@ -18,6 +18,17 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
 {
     internal static partial class MarchLichKingClassCards
     {
+        internal static void RecastSpellsFromOutsideDeck(Game g,Controller c,IEntity s)
+        {
+            var spells=g.HistoryFacts.Query.Casts().Where(f=>f.ControllerId==c.Id&&f.CasterKind==HistoryCastKind.Player
+                &&f.Outcome==HistoryCastOutcome.Completed&&f.DefinitionKnown&&!g.HistoryFacts.Query.StartedInDeck(f.EntityId,c.Id))
+                .Select(f=>f.Definition.ReadDefinition()).ToArray();
+            foreach(var spell in spells){
+                if(g.State==State.COMPLETE)break;
+                AutoPlayRules.Play(Entity.FromCard(c,spell,zone:c.SetasideZone),s);
+            }
+        }
+
         private static void ApplyAdvanced(Action<int,string,Action<Card>> register)
         {
             void Register(int dbf,string id,Action<Card> configure=null)=>register(dbf,id,card=>{
@@ -173,13 +184,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
                 SetPower(card,(g,c,s,t,k)=>{
                     if(c[RepeatRules.RommathUsed]!=0)return;
                     c[RepeatRules.RommathUsed]=1;
-                    var spells=g.HistoryFacts.Query.Casts().Where(f=>f.ControllerId==c.Id&&f.CasterKind==HistoryCastKind.Player
-                        &&f.Outcome==HistoryCastOutcome.Completed&&f.DefinitionKnown&&!g.HistoryFacts.Query.StartedInDeck(f.EntityId,c.Id))
-                        .Select(f=>f.Definition.ReadDefinition()).ToArray();
-                    foreach(var spell in spells){
-                        if(g.State==State.COMPLETE)break;
-                        AutoPlayRules.Play(Entity.FromCard(c,spell,zone:c.SetasideZone),s);
-                    }
+                    RecastSpellsFromOutsideDeck(g,c,s);
                 });
             });
 

@@ -82,6 +82,13 @@ internal static partial class Program
         foreach (string moved in new[] { "--rematch-only", "--canonical-privacy-assertions-only" })
             if (args.Contains(moved)) throw new ArgumentException(moved + " moved to the native-match-logic suite");
         ControllerAdmissionInvariant.Install();
+        if (args.Contains("--npc-neural-only")) { NpcTurnRunnerTests.NeuralAuthorization(); return; }
+        if (args.Length == 3 && args[0] == "--spectator")
+        {
+            SpectatorProof(args[1], int.Parse(args[2]));
+            return;
+        }
+        if (args.Contains("--npc-classic-neural-only")) { NpcTurnRunnerTests.ClassicNeuralAuthorization(); return; }
         if (args.Contains("--batch5-presentation-only"))
         {
             NativeMatch.ClockFreeBot = true;
@@ -456,8 +463,10 @@ internal static partial class Program
         HandTargetChoiceHistory();
         ChoiceToolsNative();
         NpcTurnRunnerTests.Run();
+        NpcTurnRunnerTests.NeuralAuthorization();
         NpcPresentationTests.Run();
         NpcWorldIntegrationTests.Run();
+        SpectatorProof("standard", 1);
         ConcedeFinishesThroughEngine();
         NpcConcedeForTestWinsThroughEngine();
         LoseForTestIsAPlainLoss();

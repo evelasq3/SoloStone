@@ -338,13 +338,15 @@ internal static class NativeStatsScreen
         {
             var game = stats.Recent[i];
             bool won = game.Result == "Won";
-            string against = game.Cards?.OpponentClass ?? game.OpponentClass;
+            string against = game.EffectiveOpponentClass;
+            // The installed client exposes a read-only rich-text style. Keep deck names literal in this label.
+            string opponent = game.Opponent?.Replace('<', '＜').Replace('>', '＞');
             cachedRecentGames[i] = new CachedRecentGame
             {
                 ResultText = DeckStatsText.Result(game.Result),
                 ResultColor = won ? new Color(.55f, .9f, .55f) : new Color(1f, .5f, .45f),
                 SummaryText = (string.IsNullOrEmpty(against) ? "" : "vs " + DeckStatsText.ClassName(against))
-                    + (string.IsNullOrEmpty(game.Opponent) ? "" : " (" + game.Opponent + ")") + "   " + game.Turns + " turns   " + (game.Casual ? "Casual" : "Ranked"),
+                    + (string.IsNullOrEmpty(opponent) ? "" : " (" + opponent + ")") + "   " + game.Turns + " turns   " + (game.Casual ? "Casual" : "Ranked"),
                 DayText = DeckStatsText.Day(game.Settled)
             };
         }

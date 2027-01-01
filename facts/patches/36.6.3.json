@@ -1,0 +1,4 @@
+{"schemaVersion": 1, "patch": "36.6.3", "source": "HearthstoneJSON https://api.hearthstonejson.com/v1/253932/enUS/cards.json", "cards": [
+{"id":"JAIL_200","dbf":127815,"tags":[[2,2],[48,5],[183,1988],[199,2],[202,5],[203,3],[321,1]],"name":"Infest the Scullery","text":"[x]Summon two random\n2-Cost minions.\n<i>(Improved by your hero\nattacks this game.)</i>"},
+{"id":"TLC_600","dbf":117714,"tags":[[45,6],[47,6],[48,8],[183,1952],[199,10],[200,24],[202,4],[203,1],[218,1],[321,1],[4028,1]],"name":"Windpeak Wyrm","text":"[x]<b>Battlecry:</b> Deal 5 damage\nand gain 5 Armor.\n<b>Kindred:</b> Costs (2) less."}
+]}

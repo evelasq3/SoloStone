@@ -1,0 +1,12 @@
+{"schemaVersion": 1, "patch": "35.2.0", "source": "HearthstoneJSON https://api.hearthstonejson.com/v1/239550/enUS/cards.json", "cards": [
+{"id":"AV_308","dbf":67826,"tags":[[45,1],[47,2],[48,1],[183,1626],[199,9],[202,4],[203,1],[218,1],[321,1],[1508,1]],"name":"Grave Defiler","text":"[x]<b>Battlecry:</b> Choose a Fel\nspell in your hand.\nGet a copy of it."},
+{"id":"DED_502","dbf":65591,"tags":[[48,3],[183,1578],[199,5],[202,5],[203,3],[321,1],[1635,5],[1824,1]],"name":"Righteous Defense","text":"[x]Set a minion's stats\nto 1/1. Give the stats\nit lost to a random\nminion in your hand."},
+{"id":"GIL_531","dbf":46998,"tags":[[45,1],[183,1125],[190,1],[199,8],[200,20],[202,4],[203,1],[218,1],[321,1]],"name":"Witch's Apprentice","text":"<b>Taunt</b>\n<b>Battlecry:</b> Add a random Shaman spell to your hand."},
+{"id":"MIS_100","dbf":105511,"tags":[[48,4],[183,1897],[199,1],[202,5],[203,3],[321,1],[1635,6],[1824,1],[2196,2]],"name":"Helm of Humiliation","text":"Give a minion -5/-5. Give a random minion in your hand +5/+5."},
+{"id":"REV_507","dbf":78117,"tags":[[183,1691],[199,14],[202,5],[203,3],[321,1]],"name":"Dispose of Evidence","text":"Give your hero +3 Attack this turn. Pick from 3 cards in your hand to shuffle into your deck."},
+{"id":"RLK_018","dbf":78320,"refs":[[791,1]],"tags":[[48,2],[183,1869],[199,1],[202,5],[203,1],[321,1],[1452,94902],[1635,6],[2198,1]],"name":"Plague Strike","text":"Deal $3 damage to a minion. If it dies, summon a 2/2 Zombie with <b>Rush</b>."},
+{"id":"TTN_468","dbf":97687,"tags":[[45,3],[47,3],[48,3],[183,1858],[199,10],[200,18],[202,4],[203,1],[218,1],[321,1]],"name":"Steam Guardian","text":"<b>Battlecry:</b> Draw a spell. Reduce the Cost of a random Fire spell in your hand by (1)."},
+{"id":"VAC_436","dbf":107920,"refs":[[217,1],[1085,1]],"tags":[[32,1],[45,4],[47,1],[48,2],[183,1905],[199,1],[200,11],[202,4],[203,3],[321,1],[2198,1],[2522,1]],"name":"Brittlebone Buccaneer","text":"Whenever you play a <b>Deathrattle</b> minion,\ngive it <b>Reborn</b>."},
+{"id":"VAC_526","dbf":106379,"tags":[[48,4],[183,1905],[199,10],[202,5],[203,3],[321,1],[349,1],[1635,2]],"name":"Char","text":"[x]Deal $7 damage to a minion.\nGive a random minion\nin your hand stats equal\nto the excess damage."},
+{"id":"VAC_702t3","dbf":114403,"tags":[[48,3],[183,1905],[199,12],[202,5],[321,0],[858,45726]],"name":"Wondrous Wand","text":"Draw 3 cards.\nSet their Cost to (1)."}
+]}

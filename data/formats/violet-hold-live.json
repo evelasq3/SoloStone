@@ -1,0 +1,15 @@
+{
+ "schemaVersion": 1,
+ "id": "violet-hold-live",
+ "label": "Today",
+ "date": "2026-10-20",
+ "cardsAsOf": "latest",
+ "setsAsOf": "36.6.3",
+ "basedOn": "violet-hold-36.6.3",
+ "wildBan": [],
+ "starterDecks": "violet-hold-live",
+ "opponents": [
+  "npc-standard",
+  "npc-wild"
+ ]
+}

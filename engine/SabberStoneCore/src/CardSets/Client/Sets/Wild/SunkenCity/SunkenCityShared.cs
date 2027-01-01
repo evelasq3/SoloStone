@@ -207,6 +207,11 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
         {
             var pool = RandomPool(g, c, s, IsColossalCard);
             if (pool.Count >= 3) return pool;
+            if (Loader.CampaignFormats.Past is { } fmt)
+            {
+                var mode = Loader.CampaignFormats.Mode(g);
+                return Cards.All.Where(x => x.Collectible && x.Implemented && IsColossalCard(x) && fmt.IsCardLegal(x, mode)).ToArray();
+            }
             return Cards.All.Where(x => x.Collectible && x.Implemented && IsColossalCard(x)).ToArray();
         }
 

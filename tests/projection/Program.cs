@@ -64,6 +64,7 @@ Check((bool)Call("IsPersonalId",910000001L),"migrated personal ID remains valid"
 Check((bool)Call("IsPersonalId",910000010L),"allocated personal ID is valid");
 Check(!(bool)Call("IsPersonalId",910000002L),"loaner ID cannot become personal");
 Check(!(bool)Call("IsPersonalId",0L),"zero cannot become personal");
+Check((bool)Call("IsPlayerDeck",910000010L) && !(bool)Call("IsPlayerDeck",0L) && !(bool)Call("IsPlayerDeck",-1L),"an empty deck box holds no deck");
 var receipt = new[] {"CS2_179","EX1_019","EX1_007","EX1_561","CS2_087"};
 Check(string.Join(",",(string[])Call("Receipt",new object[]{receipt})) == "CS2_179,EX1_019,EX1_007,EX1_561,CS2_087","receipt order preserved literally");
 Reject("Receipt",new object[]{new[]{"CS2_179"}});

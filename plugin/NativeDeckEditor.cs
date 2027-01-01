@@ -538,6 +538,23 @@ internal static partial class NativeUIProbe
             __instance.GetDeckID(), out bool locked)) ___m_isLocked = locked;
     }
 
+    private static readonly FieldInfo RecipeCountLabel = AccessTools.Field(typeof(CollectionDeckBoxVisual), "m_invalidCardCountIndicatorText");
+
+    private static void ShowRecipeCount(CollectionDeckBoxVisual __instance)
+    {
+        if (active) NativeCasualOpponentUI.RegisterBox(__instance);
+        if (!active || !NativeUIProjection.CasualPlayMode || !IsPlayLoanerContext(true) || __instance == null) return;
+        long id = __instance.GetDeckID();
+        if (!NativeUIProjection.IsPersonalId(id) || !decks.TryGetValue(id, out var local)
+            || __instance.m_invalidCardCountIndicator == null || RecipeCountLabel?.GetValue(__instance) is not UnityEngine.Component label) return;
+        if (__instance.m_invalidCardCountIndicator.activeSelf) return;
+        int missing = Profile.MissingDeckSlotCount(id);
+        if (missing <= 0) return;
+        int total = local.CardIds.Count;
+        __instance.m_invalidCardCountIndicator.SetActive(true);
+        ProfileFormKit.SetText(label, Math.Max(0, total - missing) + "/" + Math.Max(30, total));
+    }
+
     private static void ShowLoanerTooltip(CollectionDeckBoxVisual __instance, bool ___m_isLocked)
     {
         if (__instance != null && NativeUIProjection.ShowLoanerTooltip(active, CurrentCollectionScene(),

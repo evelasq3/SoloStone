@@ -55,7 +55,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
             // [MIS_701] Wave of Nostalgia
             R(r, 105500, "MIS_701", card => Power(card, (g, c, s, t, k) =>
             {
-                var pool = PastCards(g, x => x.Type == CardType.MINION && x.Rarity == Rarity.LEGENDARY).ToArray();
+                var pool = PastCards(g, c, x => x.Type == CardType.MINION && x.Rarity == Rarity.LEGENDARY).ToArray();
                 if (pool.Length == 0) return;
                 foreach (var m in c.BoardZone.Interactable.Concat(c.Opponent.BoardZone.Interactable).Where(Alive).ToArray())
                     Generic.TransformBlock(m.Controller, Pick(g, pool), m);

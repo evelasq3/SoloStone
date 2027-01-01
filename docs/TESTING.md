@@ -25,6 +25,7 @@ $env:SOLOSTONE_CLASSIC_MATCH_CACHE = (Resolve-Path (python tools/classic_match_c
 dotnet run -c Release --project tests/classic-cards/ClassicCards.csproj -- --coverage private/classic-coverage.tsv
 dotnet run -c Release --project tests/native-match/NativeMatchTests.csproj -- --classic-match-only
 python tests/run.py --suite classic-profile-client
+python tests/run.py --suite classic-ai-client
 ```
 
 The cache contains all 503 installed Classic definitions and stays under the ignored `private/` directory. The `classic-cards-client` suite plays each of the 382 collectibles and runs targeted scenarios for the historical rules. The `classic-legacy-client` suite also runs the shared card proofs against the installed Classic printings. The `classic-cards` CI suite uses synthetic definitions to check Classic identity, pool isolation and inherited powered-up conditions.
@@ -194,6 +195,7 @@ compiled hooks against your client. That needs `references/bepinex/BepInEx.dll` 
 | `ai` | Opponent AI fairness: it may not see hidden information |
 | `npc-world-distribution` | The mistake distribution of the opponent skill tiers: 200 seeded trials per tier on six fixtures stay inside their priced bounds (the `--passivity-distribution` run of the `npc-world` program, about a minute; the default `npc-world` run leaves it out) |
 | `ai-audit` | The dated AI audit reproduction of 2026-10-31 that `ai` does not reach (`--audit C1`; the second audit case runs in `ai`) |
+| `standard-ai` | [Neural player](NEURAL-PLAYER.md) network integrity and hidden-information checks on paired Standard and Wild games, including planted leaks. `classic-ai-client` does the same for Classic |
 | `ai-golden` | Opponent AI decisions on recorded positions (lethal, replies, planning, mulligan) and the three golden decks |
 | `ai-golden-audit` | The dated AI audit reproductions of 2026-10-31 for planning, replies, lethal and mulligan (the `ai-golden` program under `--audit`) |
 | `parallel-groups` | The card lists behind each offline card pool, and the group proof checks |
@@ -217,6 +219,10 @@ compiled hooks against your client. That needs `references/bepinex/BepInEx.dll` 
 | `standard-native` | Native Standard-format flow checks that need no client: quest definitions, playability policy, loaners, definition audit, input trace binding |
 | `goldens` | Recorded games replay to the same result on the current engine, with a well-formed event history (see below) |
 | `goldens-rerecord` | `goldens rerecord` restores only the changed games and leaves the rest of a golden file byte-identical |
+| `card-versions` | Past patches (`facts/patches/`): each patch loads in a run of its own, its costs, stats, texts and classes match the patch files and an independent sample, and scenes play the changed effects. Today's date keeps every registered script |
+| `card-versions-next-patch` | A made-up later patch changes only the cards it names and leaves their older versions as they were |
+| `campaigns` | The campaign and its 17 formats (`data/campaigns/`, `data/formats/`): legal card counts, random pools, card versions, opponents and starter decks of each format, each selected in a run of its own, and clear errors for broken data files. See [CAMPAIGNS.md](CAMPAIGNS.md) |
+| `era-checks` | Every deck of the first Cataclysm and Violet Hold formats is legal, and five seeded games in each finish and generate only legal cards |
 | `fuzz` | 200 random games: no crash, the same result twice, no broken invariant |
 | `launcher` | The launcher and installer logic. The runner builds the release launcher first, so its scans run. Some checks skip without a Hearthstone client, and so does the scan of the release plugin (that build needs the client's libraries; `installer/test-all.sh` builds and scans it) |
 | `run-tool` | This runner: `--client` refuses `references/game` itself, a link to it, or files that link into it, and a failed copy keeps the earlier copy |

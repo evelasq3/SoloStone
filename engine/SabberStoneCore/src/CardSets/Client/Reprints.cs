@@ -30,6 +30,7 @@ namespace SabberStoneCore.CardSets.Client
 					throw new InvalidDataException("Invalid reprint module: " + definition.CardId);
 				Card reprint = cards[definition.CardId];
 				reprint.UseBehaviourFrom(original);
+				CardVersions.ApplyTo(reprint);
 				Aliases.Add(reprint.AssetId, original.AssetId);
 			}
 		}

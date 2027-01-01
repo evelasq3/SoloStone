@@ -196,14 +196,14 @@ internal static class NativeRematchUI
         return true;
     }
 
-    internal static Rect ScreenRect(Camera camera, GameObject root)
+    internal static Rect ScreenRect(Camera camera, GameObject root, Collider[] colliders = null)
     {
         bool phone = UniversalInputManager.UsePhoneUI;
         var pass = NativeUiTree.PhoneRenderPassOf(root);
         bool any = false; float left = 0, right = 0, bottom = 0, top = 0;
-        foreach (Collider collider in root.GetComponentsInChildren<Collider>(false))
+        foreach (Collider collider in colliders ?? root.GetComponentsInChildren<Collider>(false))
         {
-            if (!collider.enabled) continue;
+            if (collider == null || !collider.enabled || !collider.gameObject.activeInHierarchy) continue;
             if (phone)
             {
                 Rect rect = DeckLayout.ColliderRect(collider, camera, pass);

@@ -1,0 +1,27 @@
+<Project>
+  <PropertyGroup>
+    <DefineConstants>$(DefineConstants);NPC_NETWORKS</DefineConstants>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="$(MSBuildThisFileDirectory)Neural/*.cs;$(MSBuildThisFileDirectory)Classic/*.cs;$(MSBuildThisFileDirectory)../NpcAiPolicy.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Neural/*.cs" LinkBase="Npc/Neural" />
+    <Compile Include="$(MSBuildThisFileDirectory)Classic/*.cs" LinkBase="Npc/Classic" />
+    <Compile Include="$(MSBuildThisFileDirectory)../NpcAiPolicy.cs" Link="NpcAiPolicy.cs" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)../../data/npc/standard-ai-net-1.txt" LogicalName="SoloStone.Networks.violet-hold.net-1.txt" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)../../data/npc/standard-ai-net-2.txt" LogicalName="SoloStone.Networks.violet-hold.net-2.txt" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)../../data/npc/standard-ai-words.txt" LogicalName="SoloStone.Networks.violet-hold.words.txt" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)../../data/npc/standard-ai-counters.txt" LogicalName="SoloStone.Networks.violet-hold.counters.txt" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)../../data/npc/decks-v1.json" LogicalName="SoloStone.Networks.violet-hold.decks.json" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)../../data/npc/wild-ai-net-1.txt" LogicalName="SoloStone.Networks.wild.net-1.txt" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)../../data/npc/wild-ai-net-2.txt" LogicalName="SoloStone.Networks.wild.net-2.txt" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)../../data/npc/wild-ai-words.txt" LogicalName="SoloStone.Networks.wild.words.txt" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)../../data/npc/wild-ai-counters.txt" LogicalName="SoloStone.Networks.wild.counters.txt" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)../../data/npc/wild-decks-v1.json" LogicalName="SoloStone.Networks.wild.decks.json" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)../../data/npc/classic-ai-net.txt" LogicalName="SoloStone.Networks.classic.net.txt" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)../../data/npc/classic-ai-mulligan.txt" LogicalName="SoloStone.Networks.classic.mulligan.txt" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)../../data/npc/classic-decks-v1.json" LogicalName="SoloStone.Networks.classic.decks.json" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)../../data/npc/card-traits.txt" LogicalName="SoloStone.Networks.card-traits.txt" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)../../data/npc/networks.tsv" LogicalName="SoloStone.Networks.networks.tsv" />
+  </ItemGroup>
+</Project>

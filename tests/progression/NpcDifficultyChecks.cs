@@ -17,9 +17,10 @@ internal static class NpcDifficultyChecks
 
     internal static void Run(string root)
     {
-        Check(NpcDifficultyIds.All.SequenceEqual(new[] { "easy", "medium", "hard", "extreme" }), "four levels in order");
+        Check(NpcDifficultyIds.All.SequenceEqual(new[] { "easy", "medium", "hard", "extreme", "neural" }), "five levels in order");
         Check(NpcDifficultyIds.Resolve(null) == "hard" && NpcDifficultyIds.NewSaveDefault == "medium", "absent = Hard, new saves Medium");
         Check(!NpcDifficultyIds.IsSelectable("extreme") && NpcDifficultyIds.IsLocked("extreme") && NpcDifficultyIds.Summary("extreme") == "Coming later", "Extreme locked");
+        Check(NpcDifficultyIds.IsSelectable("neural") && NpcDifficultyIds.Name("neural") == "Neural", "Neural selectable");
         Reject<InvalidOperationException>(() => NpcDifficultyIds.Resolve("nightmare"));
 
         string dir = Path.Combine(root, "npc-difficulty"); Directory.CreateDirectory(dir);
@@ -37,6 +38,71 @@ internal static class NpcDifficultyChecks
             profile.Settle(hard.Id, "Won", 8, false); profile.AcknowledgeRewardPresentation(profile.History.Last().Id);
         }
         Check(!File.ReadAllText(old).Contains("NpcDifficulty"), "Hard saves and matches never write the element");
+
+        string slot = Path.Combine(dir, "opponent.xml");
+        File.Copy(old, slot);
+        Check(!File.ReadAllText(slot).Contains("CasualOpponentDeckKey"), "old saves omit the empty opponent slot");
+        using (var profile = new LocalProfile(slot))
+        {
+            Check(profile.CasualOpponentDeckKey == null, "old save starts without a chosen deck");
+            var write = profile.BeginCasualOpponentDeck("custom:71");
+            Check(profile.CasualOpponentDeckKey == null, "a pending write cannot publish an uncommitted choice");
+            profile.FinishProfileWrite(write, write.Task.GetAwaiter().GetResult());
+            Check(profile.BeginCasualOpponentDeck("custom:71") == null, "same opponent needs no write");
+            profile.SetNpcDifficulty("medium");
+        }
+        using (var profile = new LocalProfile(slot))
+        {
+            Check(profile.CasualOpponentDeckKey == "custom:71", "opponent survives settings and restart");
+            var write = profile.BeginCasualOpponentDeck(null);
+            profile.FinishProfileWrite(write, write.Task.GetAwaiter().GetResult());
+        }
+        Check(!File.ReadAllText(slot).Contains("CasualOpponentDeckKey"), "cleared slot leaves no element");
+
+        string dial = Path.Combine(dir, "dial.xml");
+        File.Copy(old, dial);
+        Check(!File.ReadAllText(dial).Contains("CasualDifficulty"), "old saves need no dial field");
+        using (var profile = new LocalProfile(dial))
+        {
+            Check(profile.CasualDifficulty == "hard", "old saves start at their usual difficulty");
+            profile.SetNpcDifficulty("easy");
+            Check(profile.CasualDifficulty == "easy", "untouched dial still follows NPC difficulty");
+            Reject<ArgumentException>(() => profile.BeginCasualSettings(NpcAiPolicy.Heuristic, 50, "extreme"));
+            Reject<ArgumentException>(() => profile.BeginCasualSettings(NpcAiPolicy.Heuristic, 50, "neural"));
+            Reject<ArgumentOutOfRangeException>(() => profile.BeginCasualSettings(NpcAiPolicy.Neural, 0, "easy"));
+            Reject<ArgumentOutOfRangeException>(() => profile.BeginCasualSettings(NpcAiPolicy.Neural, 101, "easy"));
+            foreach (var difficulty in new[] { "easy", "hard", "medium" })
+            {
+                var write = profile.BeginCasualSettings(NpcAiPolicy.Heuristic, 50, difficulty);
+                profile.FinishProfileWrite(write, write.Task.GetAwaiter().GetResult());
+                Check(profile.CasualDifficulty == difficulty && profile.BeginCasualSettings(NpcAiPolicy.Heuristic, 50, difficulty) == null,
+                    "dial selection is idempotent");
+                Check(profile.NpcDifficulty == "easy", "Casual does not change NPC difficulty");
+            }
+            profile.SetNpcDifficulty("hard");
+        }
+        using (var profile = new LocalProfile(dial))
+            Check(profile.CasualDifficulty == "medium" && profile.NpcDifficulty == "hard",
+                "explicit Casual level survives NPC difficulty changes and restart");
+
+        using (var profile = new LocalProfile(dial))
+        {
+            Check(profile.SpectatorStrength == 102, "the lower seat starts at Medium");
+            Reject<ArgumentOutOfRangeException>(() => profile.BeginSpectatorStrength(0));
+            Reject<ArgumentOutOfRangeException>(() => profile.BeginSpectatorStrength(104));
+            foreach (int strength in new[] { 1, 100, 101, 102, 103 })
+            {
+                var write = profile.BeginSpectatorStrength(strength);
+                profile.FinishProfileWrite(write, write.Task.GetAwaiter().GetResult());
+                Check(profile.SpectatorStrength == strength && profile.BeginSpectatorStrength(strength) == null,
+                    "lower seat selection is idempotent");
+            }
+            var upper = profile.BeginCasualSettings(NpcAiPolicy.Heuristic, 50, "easy");
+            profile.FinishProfileWrite(upper, upper.Task.GetAwaiter().GetResult());
+        }
+        using (var profile = new LocalProfile(dial))
+            Check(profile.SpectatorStrength == 103 && profile.CasualDifficulty == "easy" && profile.NpcDifficulty == "hard",
+                "both seats keep independent levels after restart");
 
         // A new save takes the Create save choice; without one, Medium.
         string fresh = Path.Combine(dir, "fresh.xml");
@@ -116,8 +182,87 @@ internal static class NpcDifficultyChecks
                 $"V{oldVersion} upgrade preserves match difficulty and receipt");
         }
 
+        string catalog = Path.Combine(dir, "rollback", "profile.xml");
+        var rollback = ProfileCatalog.Create(catalog, "Neural rollback", new ProfileOptions { NpcDifficulty = NpcDifficultyIds.Neural });
+        string slotPath = ProfileCatalog.ProfilePathForId(catalog, rollback.Id);
+        Check(Read(slotPath).NpcDifficulty == NpcDifficultyIds.Hard && Read(slotPath).NeuralNpcDifficulty, "wizard stamps the compatible root fields");
+        var options = ProfileCatalog.OptionsForProfile(catalog, slotPath);
+        Check(options.NpcDifficulty == NpcDifficultyIds.Hard && !File.ReadAllText(Path.Combine(Path.GetDirectoryName(slotPath), "profile-options.xml")).Contains("NeuralNpcDifficulty"),
+            "wizard writes only a legacy Hard choice to portable options");
+        using (var profile = new LocalProfile(slotPath, options))
+        {
+            Check(profile.NpcDifficulty == NpcDifficultyIds.Neural, "profile choice overrides portable options");
+            profile.CreateDraft("Retained draft", "HERO_08");
+            profile.ArmNpcDifficulty(NpcDifficultyIds.Neural);
+            var ranked = profile.Begin("mage", "priest", 30, "npc.g.0001", "priest", 1450);
+            profile.Settle(ranked.Id, "Won", 10, false);
+            profile.AcknowledgeRewardPresentation(ranked.Id);
+            profile.ArmChosenOpponent("Retained opponent", "PRIEST");
+            const string synthetic = "npc-own-custom123-12345678";
+            profile.ArmNpcDifficulty(NpcDifficultyIds.Neural);
+            var casual = profile.Begin("mage", synthetic, 31, "npc.g.0001", synthetic, 1450, CasualRules.Mode);
+            profile.Settle(casual.Id, "Won", 10, false);
+            profile.AcknowledgeRewardPresentation(casual.Id);
+            profile.SetNpcDifficulty(NpcDifficultyIds.Hard);
+        }
+        using (var profile = new LocalProfile(slotPath, options))
+            Check(profile.NpcDifficulty == NpcDifficultyIds.Hard && profile.CasualAiMode == NpcAiPolicy.Heuristic && profile.History.First().EffectiveNpcDifficulty == NpcDifficultyIds.Neural
+                && profile.History.Last().ChosenOpponent.Name == "Retained opponent", "Hard preference preserves historical metadata");
+
+        string contradictory = Path.Combine(dir, "contradictory.xml");
+        var invalid = Read(slotPath);
+        invalid.NpcDifficulty = NpcDifficultyIds.Easy;
+        invalid.NeuralNpcDifficulty = true;
+        Write(contradictory, invalid);
+        Reject<InvalidOperationException>(() => { using var _ = new LocalProfile(contradictory); });
+        invalid.NpcDifficulty = NpcDifficultyIds.Hard;
+        invalid.Matches.First().NpcDifficulty = NpcDifficultyIds.Easy;
+        Write(contradictory, invalid);
+        Reject<InvalidOperationException>(() => { using var _ = new LocalProfile(contradictory); });
+
+        string levelPath = Path.Combine(dir, "chosen-level.xml");
+        using (var profile = new LocalProfile(levelPath)) profile.PersistNewProfile(new ProfileOptions { NpcDifficulty = NpcDifficultyIds.Hard });
+        var leveled = Read(levelPath);
+        leveled.CasualDifficulty = NpcDifficultyIds.Easy;
+        Write(levelPath, leveled);
+        using (var profile = new LocalProfile(levelPath))
+        {
+            profile.SetNpcDifficulty(NpcDifficultyIds.Neural);
+            Check(profile.CasualDifficulty == NpcDifficultyIds.Easy && profile.CasualAiMode == NpcAiPolicy.Heuristic
+                && profile.CasualAiStrength == NpcAiPolicy.DefaultStrength, "Neural difficulty keeps a Casual level that was already chosen");
+        }
+
+        string suggestions = Path.Combine(dir, "suggestions.xml");
+        using (var profile = new LocalProfile(suggestions))
+        {
+            profile.PersistNewProfile(new ProfileOptions { NpcDifficulty = NpcDifficultyIds.Neural });
+            Check(profile.CasualDifficulty == NpcDifficultyIds.Hard && profile.CasualAiMode == NpcAiPolicy.Neural
+                && profile.CasualAiStrength == NpcAiPolicy.MaxStrength, "a Neural save plays Casual at full strength until its dial is set");
+            var write = profile.BeginCasualSettings(NpcAiPolicy.Neural, 62, NpcDifficultyIds.Easy);
+            profile.FinishProfileWrite(write, write.Task.GetAwaiter().GetResult());
+            write = profile.BeginSpectatorStrength(103);
+            profile.FinishProfileWrite(write, write.Task.GetAwaiter().GetResult());
+            write = profile.BeginSpectatorStrength(24);
+            profile.FinishProfileWrite(write, write.Task.GetAwaiter().GetResult());
+            Check(Read(suggestions).SpectatorStrength == 103, "the previous spectator picker still sees Hard");
+            for (int i = 0; i <= NpcAiPolicy.SuggestionMinimum; i++)
+            {
+                Check(profile.SuggestedCasualStrength(NpcAiPolicy.VioletHold) == null, "no suggestion before five eligible matches");
+                profile.ArmCasualAi(NpcAiPolicy.Casual(NpcAiPolicy.VioletHold, NpcAiPolicy.Neural, 62));
+                var game = profile.Begin("mage", "priest", 100 + i, "npc.g.0001", "priest", 1450, CasualRules.Mode);
+                profile.Settle(game.Id, "Won", 10, false, playedRequestedNpcAi: i > 0);
+                profile.AcknowledgeRewardPresentation(game.Id);
+            }
+        }
+        using (var profile = new LocalProfile(suggestions))
+            Check(profile.NpcDifficulty == NpcDifficultyIds.Neural && profile.CasualDifficulty == NpcDifficultyIds.Easy
+                && profile.CasualAiMode == NpcAiPolicy.Neural && profile.CasualAiStrength == 62 && profile.SpectatorStrength == 24
+                && profile.SuggestedCasualStrength(NpcAiPolicy.VioletHold) == 70 && profile.SuggestedCasualStrength(NpcAiPolicy.Wild) == null
+                && !profile.History.First().CasualAi.PlayedAsRequested,
+                "the dial, separate NPC difficulty, fallback and format-specific suggestion survive reopening");
+
         // Unknown or locked values in a save are refused, never silently changed.
-        foreach (string bad in new[] { "extreme", "nightmare" })
+        foreach (string bad in new[] { "extreme", "nightmare", "neural" })
         {
             string path = Path.Combine(dir, "bad-" + bad + ".xml");
             File.Copy(chosen, path);

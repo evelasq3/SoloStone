@@ -1,0 +1,4 @@
+{"schemaVersion": 1, "patch": "36.6.0", "source": "HearthstoneJSON https://api.hearthstonejson.com/v1/251952/enUS/cards.json", "cards": [
+{"id":"GDB_448","dbf":110881,"refs":[[218,1]],"tags":[[2,0],[32,1],[45,6],[47,6],[48,9],[114,1],[183,1935],[199,8],[200,18],[202,4],[203,5],[321,1],[362,1],[1932,1]],"name":"Murmur","text":"Your <b>Battlecry</b> minions cost (1), but immediately die after being played."},
+{"id":"JAIL_307","dbf":126100,"tags":[[48,5],[183,1988],[199,10],[202,5],[203,3],[321,1],[1635,2]],"name":"Crowd Control","text":"Deal $2 damage to all minions, twice. If your deck has 25 or more cards, this costs (2) less."}
+]}

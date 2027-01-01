@@ -58,8 +58,9 @@ namespace SabberStoneCore.Model.RandomPools
             Format = format; Destination = destination; ManifestHash = manifest.Hash;
             var members = new List<OfflinePoolPolicy.Member>();
             var cards = new List<Card>();
-            IEnumerable<OfflinePoolPolicy.Member> source = manifest.Standard;
-            if (format == GenerationFormat.Wild) source = source.Concat(WildExtra(manifest));
+            IEnumerable<OfflinePoolPolicy.Member> source = format == GenerationFormat.Wild
+                ? (manifest.Wild ?? manifest.Standard.Concat(WildExtra(manifest)))
+                : manifest.Standard;
             foreach (var m in source)
             {
                 // Hero cards never belong to a random pool (legacy pools excluded them too). Neither did they hold
@@ -97,10 +98,12 @@ namespace SabberStoneCore.Model.RandomPools
         {
             if (game == null) throw new ArgumentNullException(nameof(game));
             Census?.Invoke(source?.Card?.Id, false);
-            var manifest = game.OfflinePools ?? (game.FormatType == FormatType.FT_CLASSIC ? OfflinePoolManifest.Classic : OfflinePoolManifest.Installed);
+            var manifest = game.OfflinePools ?? (game.FormatType == FormatType.FT_CLASSIC ? OfflinePoolManifest.Classic : OfflinePoolManifest.Active);
             var slot = PerManifest.GetValue(manifest, _ => new Slot());
             var unlocked = GenerationBans.Unlocked(controller ?? source?.Controller);
-            return slot.Pools.GetOrAdd((game.PoolFormat, destination, unlocked), key => new MatchRandomPool(manifest, key.Item1, key.Item2, key.Item3));
+            var pool = slot.Pools.GetOrAdd((game.PoolFormat, destination, unlocked), key => new MatchRandomPool(manifest, key.Item1, key.Item2, key.Item3));
+            OfflineCardPools.CandidatesRead?.Invoke(PoolScope.Standard, pool.All);
+            return pool;
         }
 
         /// <summary>Every generatable card (the AllStandard shape): no heroes.</summary>

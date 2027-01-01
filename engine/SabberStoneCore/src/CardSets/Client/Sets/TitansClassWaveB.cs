@@ -16,7 +16,7 @@ namespace SabberStoneCore.CardSets.Client.Sets
 {
     internal static class TitansClassWaveB
     {
-        private static OfflinePoolFilter Spells=>OfflinePoolFilter.Random(type:CardType.SPELL,scope:PoolScope.Wild);
+        private static OfflinePoolFilter Spells=>OfflinePoolFilter.Random(type:CardType.SPELL,scope:Loader.DatedRules.MatchScope);
         [OfflinePool("TTN_477",98123)] internal static PoolRequirement[] MoltenPools()=>new[]{new PoolRequirement("random-spell",Spells,new[]{"MAGE"})};
         internal static void Apply(Action<int,string,Action<Card>> register)
         {

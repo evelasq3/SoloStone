@@ -16,6 +16,14 @@ namespace SabberStoneCore.Model
         // him in dozens of lines). The authoritative game never estimates: what the NPC is finally offered is exact.
         public void MarkSearchCopy() => _gameConfig.SearchCopy = true;
 
+        public void RedactNeuralSetup()
+        {
+            RedactSetupDecksForFairView();
+            _gameConfig.Player1Sideboards = _gameConfig.Player2Sideboards = null;
+            _gameConfig.Player1StartingHand = _gameConfig.Player2StartingHand = null;
+            _gameConfig.RandomSeed = Seed;
+        }
+
         internal bool IsSearchCopy => _gameConfig.SearchCopy;
     }
 }

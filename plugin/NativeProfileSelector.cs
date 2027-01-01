@@ -220,17 +220,32 @@ internal static class NativeProfileSelector
     internal static string ReadDifficulty(string path)
     {
         OfflineGuard.ValidateProfileFiles(path);
+        string difficulty = null;
+        bool? neural = null;
         using (var reader = System.Xml.XmlReader.Create(path, new System.Xml.XmlReaderSettings {
             DtdProcessing = System.Xml.DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = 64 * 1024 * 1024
         }))
-            // Optional Arena fields and pace precede difficulty. Stop at Version, before match history.
             while (reader.Read())
             {
                 if (reader.NodeType != System.Xml.XmlNodeType.Element || reader.Depth != 1) continue;
-                if (reader.LocalName == "NpcDifficulty") return NpcDifficultyIds.Resolve(reader.ReadElementContentAsString());
                 if (reader.LocalName == "Version" || reader.LocalName == "Matches" || reader.LocalName == "History") break;
+                if (reader.LocalName != "NpcDifficulty" && reader.LocalName != "NeuralNpcDifficulty") continue;
+                using (var field = reader.ReadSubtree())
+                {
+                    field.Read();
+                    if (field.LocalName == "NpcDifficulty")
+                    {
+                        if (difficulty != null) throw new InvalidOperationException("Duplicate NPC difficulty.");
+                        difficulty = field.ReadElementContentAsString();
+                    }
+                    else
+                    {
+                        if (neural.HasValue) throw new InvalidOperationException("Duplicate Neural difficulty.");
+                        neural = field.ReadElementContentAsBoolean();
+                    }
+                }
             }
-        return NpcDifficultyIds.Default;
+        return NpcDifficultyIds.ResolveStored(difficulty, neural == true);
     }
 
     internal static string SlotDifficulty(string id)
@@ -720,6 +735,9 @@ internal sealed class NativeProfileMenu : ButtonListMenu
         DifficultyRows(kit, "save.difficulty.set:", () => LocalLadder.Profile?.NpcDifficulty ?? NpcDifficultyIds.Default, id => {
             if (LocalLadder.Profile == null) return;
             LocalLadder.Profile.SetNpcDifficulty(id);
+#if ENGINE_SOURCE
+            NpcWorldBoot.WarmNeuralModels();
+#endif
             NativeOptionsDifficulty.Sync();
         });
         Label("SoloStoneDifficultyNote", LocalUiText.Get("save.next-match", "Applies from your next match."), LabelColor, .7f);
@@ -871,7 +889,7 @@ internal sealed class NativeProfileMenu : ButtonListMenu
         return content;
     }
 
-    // Single-line difficulty rows reserve a fixed cell, so four rows add only 2.4 plank heights to the form.
+    // Single-line difficulty rows reserve a fixed cell, so five rows add three plank heights to the form.
     private float ArrangeDifficultyRow(PegUIElement control, Component glyph, Component name, Vector3 origin, float unit, float width, bool kit)
     {
         float left = Vector3.Dot(origin, right) - width / 2 + unit * .35f, middle = Vector3.Dot(origin, up);

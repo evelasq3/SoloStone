@@ -61,8 +61,40 @@ internal static class OwnSecretFairnessTests
         var g = FairViewTests.Copy(reply); return g.Player1.PlayerId == seat ? g.Player1 : g.Player2;
     }
 
+    // A format can be selected once per process.
+    private static void PastSecrets()
+    {
+        foreach (string format in new[] { "cataclysm-35.0.0", "violet-hold-36.0.0" })
+        {
+            var info = new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath);
+            if (Path.GetFileNameWithoutExtension(Environment.ProcessPath) == "dotnet")
+                info.ArgumentList.Add(typeof(OwnSecretFairnessTests).Assembly.Location);
+            info.ArgumentList.Add("--secrets-of");
+            info.ArgumentList.Add(format);
+            using var child = System.Diagnostics.Process.Start(info);
+            child.WaitForExit();
+            DriverTests.Check(child.ExitCode == 0, "Secrets of " + format);
+        }
+    }
+
+    internal static void SecretsOf(string format)
+    {
+        SabberStoneCore.Loader.CampaignFormats.Select(format);
+        foreach (var hero in new[] { CardClass.HUNTER, CardClass.MAGE, CardClass.PALADIN, CardClass.ROGUE })
+            foreach (var (mode, type) in new[] { (SabberStoneCore.Config.GenerationFormat.Standard, FormatType.FT_STANDARD),
+                (SabberStoneCore.Config.GenerationFormat.Wild, FormatType.FT_WILD) })
+            {
+                var offered = FairBotState.TrackerSecretPool(mode, hero, Cards.HeroCard(hero).Id).Select(c => c.Name).ToHashSet();
+                var legal = Cards.All.Where(c => c.IsSecret && !c.IsQuest && c.Class == hero && c.Power?.Trigger != null
+                    && Cards.IsFormatLegal(c, type)).Select(c => c.Name).ToHashSet();
+                DriverTests.Check(offered.SetEquals(legal), $"{format} {type} {hero}: offered {string.Join(", ", offered.Except(legal))}; missing {string.Join(", ", legal.Except(offered))}");
+            }
+        Console.WriteLine("PASS Secrets of " + format);
+    }
+
     internal static void Run()
     {
+        PastSecrets();
         foreach (SabberStoneCore.Config.GenerationFormat format in Enum.GetValues(typeof(SabberStoneCore.Config.GenerationFormat)))
         {
             var pool = FairBotState.TrackerSecretPool(format, CardClass.MAGE, "HERO_08").ToArray();

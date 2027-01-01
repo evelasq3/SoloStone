@@ -270,7 +270,18 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild.Paradise
                 }
                 var pool = CollectiblePool(g, c, s, PoolDestination.Hand)
                     .Where(x => x.Class == CardClass.WARLOCK).ToList();
-                if (pool.Count == 0) pool = Cards.All.Where(x => x.Collectible && x.Class == CardClass.WARLOCK).ToList();
+                if (pool.Count == 0)
+                {
+                    if (Loader.CampaignFormats.Past is { } fmt)
+                    {
+                        var mode = Loader.CampaignFormats.Mode(g);
+                        pool = Cards.All.Where(x => x.Collectible && x.Class == CardClass.WARLOCK && fmt.IsCardLegal(x, mode)).ToList();
+                    }
+                    else
+                    {
+                        pool = Cards.All.Where(x => x.Collectible && x.Class == CardClass.WARLOCK).ToList();
+                    }
+                }
                 if (pool.Count == 0) return;
                 foreach (var p in c.HandZone.Where(x => !CardClassRules.IsAllowedInDeck(x.Card, CardClass.WARLOCK) || x.Card.Class == CardClass.NEUTRAL).ToArray())
                 {

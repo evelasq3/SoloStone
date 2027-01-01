@@ -1,0 +1,12 @@
+{
+ "schemaVersion": 1,
+ "id": "violet-hold-36.0.3",
+ "label": "Escape from Violet Hold (2026), patch 36.0.3",
+ "date": "2026-07-21",
+ "cardsAsOf": "36.0.3",
+ "basedOn": "violet-hold-36.0.0",
+ "wildBan": [
+  "EDR_271",
+  "JAIL_509"
+ ]
+}

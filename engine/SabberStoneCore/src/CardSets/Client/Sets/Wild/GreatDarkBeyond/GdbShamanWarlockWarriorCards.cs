@@ -330,10 +330,10 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild.GreatDarkBeyond
                 {
                     PowerTask = new CustomTask((g, c, s, t, stack) =>
                     {
-                        var playedDemons = g.HistoryFacts.Query.Plays()
-                            .Where(f => f.ControllerId == c.Id && f.EntityId != s.Id
+                        var playedDemons = g.HistoryFacts.Query.ForeignPlays(c.Id)
+                            .Where(f => f.EntityId != s.Id
                                 && f.CardType == CardType.MINION && GdbSharedRules.MatchesRace(f.Races, Race.DEMON)
-                                && f.DefinitionKnown && f.OriginKnown && !f.StartedInDeck)
+                                && f.DefinitionKnown)
                             .ToArray();
                         foreach (var fact in playedDemons)
                         {

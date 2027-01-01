@@ -62,6 +62,7 @@
   <ItemGroup><Compile Include="../shared/NativeMatchTransportId.cs" Link="NativeMatchTransportId.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../shared/PinnedPoolFixture.cs" Link="PinnedPoolFixture.cs" /></ItemGroup>
   <ItemGroup Condition="'$(ClientTransport)' != 'true'">
+    <Compile Include="../../plugin/NpcAiPolicy.cs" Link="NpcAiPolicy.cs" />
     <Compile Include="../shared/MiniJSON.cs" Link="MiniJSON.cs" />
     <Compile Remove="PetTransportProof.cs" />
   </ItemGroup>
@@ -109,4 +110,5 @@
     <EmbeddedResource Include="../../data/npc/skills-v1.json" LogicalName="SoloStone.Npc.skills-v1.json" />
     <EmbeddedResource Include="../../data/npc/personalities-v1.json" LogicalName="SoloStone.Npc.personalities-v1.json" />
   </ItemGroup>
+  <Import Project="../../plugin/Npc/Networks.targets" Condition="'$(ClientTransport)' == 'true'" />
 </Project>

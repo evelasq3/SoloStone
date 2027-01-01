@@ -16,10 +16,10 @@ namespace SabberStoneCore.CardSets.Client.Sets
 {
     internal static class TitansClassWaveD
     {
-        private static OfflinePoolFilter SpellChoice=>OfflinePoolFilter.Discover(type:CardType.SPELL,scope:PoolScope.Wild);
-        private static OfflinePoolFilter Shadow=>new OfflinePoolFilter(PoolScope.Wild,PoolClassMode.Exact,CardClass.PRIEST,CardType.SPELL,spellSchool:5);
-        private static OfflinePoolFilter Transform=>OfflinePoolFilter.Random(type:CardType.MINION,scope:PoolScope.Wild);
-        private static OfflinePoolFilter Overheal=>OfflinePoolFilter.Discover(scope:PoolScope.Wild);
+        private static OfflinePoolFilter SpellChoice=>OfflinePoolFilter.Discover(type:CardType.SPELL,scope:Loader.DatedRules.MatchScope);
+        private static OfflinePoolFilter Shadow=>new OfflinePoolFilter(Loader.DatedRules.MatchScope,PoolClassMode.Exact,CardClass.PRIEST,CardType.SPELL,spellSchool:5);
+        private static OfflinePoolFilter Transform=>OfflinePoolFilter.Random(type:CardType.MINION,scope:Loader.DatedRules.MatchScope);
+        private static OfflinePoolFilter Overheal=>OfflinePoolFilter.Discover(scope:Loader.DatedRules.MatchScope);
         [OfflinePool("YOG_507",100995)]internal static PoolRequirement[] VoidPools()=>new[]{new PoolRequirement("spell",SpellChoice,new[]{"MAGE"})};
         [OfflinePool("YOG_520",101077)]internal static PoolRequirement[] VariaPools()=>new[]{new PoolRequirement("shadow-priest-spell",Shadow,new[]{"PRIEST"})};
         [OfflinePool("TTN_485",98253)]internal static PoolRequirement[] AlignPools()=>new[]{new PoolRequirement("minion-cost",Transform,new[]{"PRIEST"},PoolCostBinding.StackNumber,ordinaryCost:6,allowThinExactCost:true,destination:PoolDestination.Transform)};
@@ -45,7 +45,7 @@ namespace SabberStoneCore.CardSets.Client.Sets
             for(int i=0;i<n&&!p.BoardZone.IsFull;i++){int idx=g.Random.Next(8);g.OnRandomHappened(true);new SummonTask("TTN_480t"+(idx==0?"":idx.ToString())).Process(g,p,s,t,st);}
         }
         private static void Raden(Game g,Controller p,IEntity s,IPlayable t,TaskStack st){
-            foreach(var fact in g.HistoryFacts.Query.Plays().Where(f=>f.ControllerId==p.Id&&f.EntityId!=s.Id&&f.CardType==CardType.MINION&&f.DefinitionKnown&&f.OriginKnown&&!f.StartedInDeck).ToArray()){
+            foreach(var fact in g.HistoryFacts.Query.ForeignPlays(p.Id).Where(f=>f.EntityId!=s.Id&&f.CardType==CardType.MINION&&f.DefinitionKnown).ToArray()){
                 if(p.BoardZone.IsFull)break;var minion=(Minion)Entity.FromCard(p,fact.Definition.ReadDefinition());Generic.SummonBlock(g,minion,-1,s);
             }
         }

@@ -676,7 +676,10 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild.Alterac
                 {
                     PowerTask = new DecisionBattlecryTask("wild/AV_308/v1",
                         new DiscoverThenContinueTask((g, c, s, stack) =>
-                            PickDistinct(g, c.HandZone.OfType<Spell>().Where(IsFelSpell).Select(p => p.Card), 3).ToArray()),
+                        {
+                            var fel = c.HandZone.OfType<Spell>().Where(IsFelSpell).Select(p => p.Card);
+                            return Loader.DatedRules.ChooseFromWholeHand ? fel.ToArray() : PickDistinct(g, fel, 3).ToArray();
+                        }),
                         new CustomTask((g, c, s, t, stack) =>
                         {
                             var picked = stack?.Playables?.FirstOrDefault();

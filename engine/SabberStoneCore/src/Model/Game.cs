@@ -142,6 +142,8 @@ namespace SabberStoneCore.Model
 
 		/// <summary>The match's random pool policy (see <see cref="GameConfig.PoolFormat"/>).</summary>
 		public GenerationFormat PoolFormat => _gameConfig.EffectivePoolFormat;
+		[field: NonSerialized] public int OpeningCoinEntityId { get; private set; }
+		[field: NonSerialized] public long OpeningCoinHandSequence { get; private set; }
 
 		internal Util.DeepCloneableRandom Random { get; set; }
 
@@ -500,6 +502,8 @@ namespace SabberStoneCore.Model
 			// History also controls entity/tag materialization; only suppress the output.
 			_gameConfig.History = game.History;
 
+			OpeningCoinEntityId = game.OpeningCoinEntityId;
+			OpeningCoinHandSequence = game.OpeningCoinHandSequence;
 			CloneIndex = game.CloneIndex;
 			NextCloneIndex = game.NextCloneIndex;
 			_nextDecisionId = game._nextDecisionId;
@@ -898,7 +902,7 @@ namespace SabberStoneCore.Model
             }
 			if (OfflinePools == null)
 			{
-				OfflinePools = _gameConfig.ReplayPools ?? (FormatType == FormatType.FT_CLASSIC ? OfflinePoolManifest.Classic : OfflinePoolManifest.Installed);
+				OfflinePools = _gameConfig.ReplayPools ?? (FormatType == FormatType.FT_CLASSIC ? OfflinePoolManifest.Classic : OfflinePoolManifest.Active);
 				// Filling consumes RNG; pin first, preserving player 1/player 2/start draw order.
 				if (_gameConfig.FillDecks)
 				{
@@ -1160,7 +1164,11 @@ namespace SabberStoneCore.Model
 							[GameTag.CARDTYPE] = (int)CardType.SPELL,
 							[GameTag.CREATOR] = FirstPlayer.Opponent.PlayerId
 						});
-						Generic.AddHandPhase(FirstPlayer.Opponent, coin);
+						if (Generic.AddHandPhase(FirstPlayer.Opponent, coin))
+						{
+							OpeningCoinEntityId = coin.Id;
+							OpeningCoinHandSequence = HistoryFacts.Query.HandEntries().FirstOrDefault(fact => fact.EntityId == coin.Id)?.Sequence ?? 0;
+						}
 					}
 				}
 

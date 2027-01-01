@@ -15,6 +15,12 @@ using SabberStoneCore.Model.Entities;
 using EitherSideRules = SabberStoneCore.Actions.EitherSideRules;
 using NativeTailRules = SabberStoneCore.Actions.NativeTailRules;
 using SabberStoneCore.Model.Rewind;
+using ClassicAiPilot = SoloStone.ClassicAi.ClassicAiPilot;
+using ClassicBrainSource = SoloStone.ClassicAi.ClassicBrainSource;
+using NeuralMatchEvidence = SoloStone.ClassicAi.NeuralMatchEvidence;
+using NeuralOpeningOffer = SoloStone.ClassicAi.NeuralOpeningOffer;
+using NeuralOpeningJob = SoloStone.ClassicAi.NeuralOpeningJob;
+using NeuralWeakeningJob = SoloStone.ClassicAi.NeuralWeakeningJob;
 #endif
 using SabberStoneCore.Tasks.PlayerTasks;
 using NativeEntity = PegasusGame.Entity;
@@ -453,7 +459,8 @@ public sealed class NativeMatch
 #endif
     internal Func<long> RewardClock { get; set; } = () => MonotonicMilliseconds;
     private readonly int seed, startingStars;
-    private int planningTurn = -1, decisionIndex;
+    private int planningTurn = -1;
+    private ref int decisionIndex => ref driver.Decision;
     private readonly System.Diagnostics.Stopwatch turnClock = new System.Diagnostics.Stopwatch();
     public Action<string> BotTrace;
     internal Action<string> ChoiceTrace;
@@ -496,11 +503,52 @@ public sealed class NativeMatch
         : IsOpposingBoardPlay(action) ? DisguisedPowerKeyword
         : 0;
 #endif
+    private sealed class AiSeat
+    {
+        internal NpcProfile Profile;
+        internal string Difficulty;
+        internal IGoldenPilot Pilot;
+        internal NpcAiRequest Ai;
+        internal MulliganPolicy Mulligan;
+        internal NpcTurnRunner Runner;
+        internal int Turn = -1, Decision;
+        internal int EndedTurn = -1;
+        internal long PublicStart, PublicSwing;
+#if ENGINE_SOURCE
+        internal bool Requested;
+        internal NeuralMatchEvidence Evidence;
+        internal ClassicAiPilot Neural;
+        internal NeuralOpeningJob Opening;
+        internal int OutTurn = -1, Weakening;
+#endif
+    }
+
+    private AiSeat driver = new AiSeat();
+    private AiSeat bottom, top;
+    internal bool Spectating => bottom != null;
+    internal bool NeedsNeuralOpening => NpcAi?.UseNeural == true || bottom?.Ai.UseNeural == true;
+    private bool DrivingBottom => driver == bottom;
+    private Controller ActingBot => DrivingBottom ? Game.Player1 : Game.Player2;
+    private Controller ActingEnemy => DrivingBottom ? Game.Player2 : Game.Player1;
+    private LocalDeck ActingDeck => DrivingBottom ? playerDeck : opponentDeck;
     private NpcProfile npcProfile;
     private IGoldenPilot npcPilot;
+    internal NpcAiRequest NpcAi { get => driver.Ai; set => driver.Ai = value; }
+#if ENGINE_SOURCE
+    internal bool PlayedRequestedNpcAi => !requestedNeural || neuralEvidence?.PlayedNeuralPolicy == true;
+    private bool requestedNeural { get => driver.Requested; set => driver.Requested = value; }
+    private NeuralMatchEvidence neuralEvidence { get => driver.Evidence; set => driver.Evidence = value; }
+    private ClassicAiPilot neuralPilot;
+    private int neuralOutTurn { get => driver.OutTurn; set => driver.OutTurn = value; }
+    private bool NeuralPlays => neuralPilot != null && neuralOutTurn != Game.Turn;
+    private int neuralWeakening { get => driver.Weakening; set => driver.Weakening = value; }
+    private NeuralOpeningJob neuralOpening { get => driver.Opening; set => driver.Opening = value; }
+#else
+    internal bool PlayedRequestedNpcAi => NpcAi?.UseNeural != true;
+#endif
     // A run boss's search options (BotDriver.ForBoss), kept for the match.
     private DriverOptions bossDriverOptions;
-    private NpcTurnRunner npcRunner;
+    private NpcTurnRunner npcRunner { get => driver.Runner; set => driver.Runner = value; }
     private NpcPresentation npcPresentation;
     private bool npcConcessionPending;
     private bool npcTiltConcessionPending;
@@ -524,7 +572,8 @@ public sealed class NativeMatch
     internal bool NpcConcededForTest { get; private set; }
     internal bool HumanDefeatedForTest { get; private set; }
     public bool HumanConceded { get; private set; }
-    private int npcTurn = -1, recorderOptionIndex = -1, publicEventIndex;
+    private ref int npcTurn => ref driver.Turn;
+    private int recorderOptionIndex = -1, publicEventIndex;
     private bool npcStopped, resultRecorded;
     private LocalAchievementMatchEvidence achievementEvidence;
     private readonly MatchRecorder matchRecorder;
@@ -570,7 +619,18 @@ public sealed class NativeMatch
         ResetNpcConcession();
         npcBigTurnSeen = false;
         npcRunner?.Cancel();
+        if (Spectating)
+        {
+            (DrivingBottom ? top : bottom).Runner?.Cancel();
+#if ENGINE_SOURCE
+            (DrivingBottom ? top : bottom).Opening?.Discard();
+#endif
+        }
         npcPresentation?.Cancel();
+#if ENGINE_SOURCE
+        neuralOpening?.Discard();
+        neuralOpening = null;
+#endif
     }
 
     public int BotNodes { get; private set; }
@@ -594,6 +654,36 @@ public sealed class NativeMatch
         };
         seed = 1337;
         matchRecorder = new MatchRecorder(line => BotTrace?.Invoke(line));
+    }
+
+    internal NativeMatch(Action<int, IProtoBuf> send, LocalDeck player, LocalDeck opponent, int seed,
+        NpcEncounter first, NpcAiRequest firstAi, NpcEncounter second, NpcAiRequest secondAi) : this(send)
+    {
+        this.seed = seed;
+        playerDeck = player;
+        opponentDeck = opponent;
+        playerHero = ResolveHero(player.Hero);
+        playerCards = player.Build();
+        premiumDeckCards = PremiumEntries(playerCards.Select(card => card.Id), null);
+        bottom = SpectatorSeat(first, firstAi);
+        top = SpectatorSeat(second, secondAi);
+        SelectDriver(top);
+        ShowBothHands = true;
+        PlayerTurnTimerEnabled = false;
+    }
+
+    private static AiSeat SpectatorSeat(NpcEncounter encounter, NpcAiRequest ai)
+    {
+        var profile = encounter.Profile;
+        var plan = encounter.Reason == CasualOpponent.ChosenReason ? AutoDeckPlan.Derive(encounter.Deck)
+            : DeckPlans.ForId(profile.PlanId) ?? AutoDeckPlan.Derive(encounter.Deck);
+        var fallback = new DeckPlanMulligan(plan);
+        var skilled = NpcWorldRuntime.MulliganFor(encounter, profile, plan);
+        return new AiSeat {
+            Ai = ai, Profile = profile, Difficulty = encounter.Difficulty ?? NpcDifficultyIds.Hard,
+            Pilot = NpcWorldRuntime.DecoratePilot(encounter, profile, new GoldenPilot(profile, plan)),
+            Mulligan = skilled == null ? (MulliganPolicy)fallback : new GuardedMulligan(skilled, fallback)
+        };
     }
 
     public NativeMatch(Action<int, IProtoBuf> send, string playerDeck, string opponentDeck, int seed, int startingStars = 0,
@@ -741,6 +831,12 @@ public sealed class NativeMatch
         DebugScenario = scenario; DebugScenarioApplied = applied;
         committed?.Invoke(applied);
         StopNpc();
+        NpcAi = null;
+        requestedNeural = false;
+        neuralPilot = null;
+        neuralOutTurn = -1;
+        neuralWeakening = 0;
+        neuralEvidence = null;
         npcPilot = pilot; npcProfile = profile;
         // Per-game state a fresh game must not inherit. The transport caches (client view, privacy, proxies, premiums) are
         // deliberately NOT cleared here: AppendRewindReset consumes them while converting the reset block, retiring the old
@@ -1016,7 +1112,7 @@ public sealed class NativeMatch
         // Hot-seat: no cosmetic pets (each belongs to one seat, and the seat played changes every turn).
         if (hotSeat) { cosmeticPet = null; OpponentPetCard = null; petLikes = null; }
         string npcDifficulty = cosmetics?.NpcDifficulty;
-        npcPilot = hotSeat ? null : CreateNpcPilot(npcDifficulty, out npcProfile);
+        if (!Spectating) npcPilot = hotSeat ? null : CreateNpcPilot(npcDifficulty, out npcProfile);
 #if ENGINE_SOURCE
         // A boss keeps its client presentation (hover only). A personality-bearing run opponent (Duels) is played
         // like a ladder NPC with emotes, hover, deterministic card backs, pets (when enabled), and premium finishes.
@@ -1144,6 +1240,17 @@ public sealed class NativeMatch
         sandboxNpcDifficulty = npcDifficulty;
 #endif
 #endif
+#if ENGINE_SOURCE
+        if (Spectating)
+        {
+            SelectDriver(bottom);
+            ConfigureNeuralPilot();
+            SelectDriver(top);
+        }
+        ConfigureNeuralPilot();
+        BotTrace?.Invoke("mode=" + Game.PoolFormat
+            + " network=" + (neuralPilot == null ? "ordinary" : NetworkCatalog.For(NpcAi.Pool).Name));
+#endif
         IdentifyStartingCoin();
         ResetNpcPresentation();
         CaptureCosmeticPowerCards();
@@ -1175,8 +1282,76 @@ public sealed class NativeMatch
         return profile == null ? null : NpcPilots.Create(profile, line => BotTrace?.Invoke(line));
     }
 
+#if ENGINE_SOURCE
+    private void ConfigureNeuralPilot()
+    {
+        if (Spectating)
+            BotTrace?.Invoke("SPECTATE seat=" + ActingBot.PlayerId + " mode=" + NpcAi.Mode + " difficulty="
+                + driver.Difficulty + " strength=" + NpcAi.Strength + " pool=" + NpcAi.Pool);
+        requestedNeural = NpcAi?.UseNeural == true;
+        neuralPilot = null;
+        neuralOutTurn = -1;
+        neuralEvidence = null;
+        if (!requestedNeural) return;
+        if (npcPilot == null || hotSeat || BossDeck || activeEncounter != null || DebugScenario != null
+            || playerDeck?.Drafted == true || ActingDeck?.Drafted == true
+            || NpcWorldRuntime.Active?.Reason == NpcWorldRuntime.ArenaReason)
+            return;
+        if (!WildMatch && ActingDeck?.IsWild == true || !IsClassic && Game.OfflinePools?.IsInstalled != true) return;
+        var model = NetworkCatalog.For(Game.PoolFormat);
+        if (model == null || model.Pool != NpcAi.Pool) return;
+
+        var tuning = NpcAiPolicy.Tune(NpcAi.Pool, NpcAi.Strength, Spectating);
+        neuralWeakening = tuning.WeakeningPercent;
+        ClassicBrainSource source = model.Player;
+        neuralPilot = new ClassicAiPilot(source, tuning.Lines, tuning.SoftMilliseconds, tuning.TurnMilliseconds);
+        neuralEvidence = new NeuralMatchEvidence();
+        BotTrace?.Invoke("neural=on pool=" + NpcAi.Pool + " strength=" + NpcAi.Strength + " lines=" + tuning.Lines
+            + " softMs=" + (int)tuning.SoftMilliseconds + " turnMs=" + (int)tuning.TurnMilliseconds + " weakening=" + neuralWeakening);
+        if (ActingBot.Choice?.ChoiceType == ChoiceType.MULLIGAN
+            && !NpcAiPolicy.Weaken(StableSeed.Derive(seed, 0x4d554c4c), neuralWeakening))
+            neuralOpening = new NeuralOpeningJob(NpcNeuralOpening(ActingBot.Choice), ActingBot.HeroClass, source);
+    }
+#endif
+
+#if ENGINE_SOURCE
+    private bool HandOffNeural(Exception error)
+    {
+        if (Game == null || !NeuralPlays) return false;
+        neuralOutTurn = Game.Turn;
+        neuralEvidence?.MarkRuntimeFallback();
+        BotTrace?.Invoke("neural-handoff=" + (error.GetType().Name + ":" + error.Message).Replace('\r', ' ').Replace('\n', ' '));
+        return true;
+    }
+
+    internal NeuralOpeningOffer NpcNeuralOpening(Choice choice) =>
+        NeuralOpeningOffer.FromGame(Game, ActingBot, choice, ActingDeck.CardIds, ActingDeck.Sideboards);
+#endif
+
+    private MulliganView NpcMulliganView(Choice choice) => new MulliganView(choice.Choices.Select(id => new MulliganCard(id,
+        Game.IdEntityDic[id].Card.Id, Game.IdEntityDic[id].Card.Cost)), Game.FirstPlayer == ActingEnemy,
+        DrivingBottom ? playerDeck.CardIds : BotDeckIds, ActingEnemy.Hero.Card.Class);
+
+    private IReadOnlyList<int> NpcMulliganKeeps(NpcProfile npc, Choice choice)
+    {
+        var view = NpcMulliganView(choice);
+#if ENGINE_SOURCE
+        var opening = neuralOpening;
+        neuralOpening = null;
+        if (opening != null)
+        {
+            var keeps = opening.Take(NpcNeuralOpening(choice));
+            if (keeps != null) return keeps;
+            neuralEvidence?.MarkRuntimeFallback();
+            BotTrace?.Invoke("neural-mulligan-fallback");
+        }
+#endif
+        return BotDriver.Mulligan(view, driver.Mulligan ?? BotMulliganPolicy(npc));
+    }
+
     private void ResetNpcPresentation()
     {
+        if (Spectating) return;
         if (npcProfile != null)
             npcPresentation = new NpcPresentation(npcProfile, PresentationSettings, MatchId, Game.Player2.PlayerId,
                 () => NpcClock(), () => NpcEmotesSquelched, SendNpcPresentation, NpcMemory,
@@ -1272,11 +1447,116 @@ public sealed class NativeMatch
         return game;
     }
 
+    private void SelectDriver(AiSeat next)
+    {
+        if (driver == next) return;
+#if ENGINE_SOURCE
+        driver.Neural = neuralPilot;
+        neuralPilot = next.Neural;
+#endif
+        driver = next;
+        npcProfile = driver.Profile;
+        npcPilot = driver.Pilot;
+    }
+
+    internal Action<int, string> SpectatorAction { get; set; }
+    private double spectatorHold;
+    private List<int> openingKeeps;
+    private bool spectatorNext;
+    private int spectatorBoardTurn = -1;
+    private double spectatorSyncUntil;
+    internal Func<int, bool, bool> SpectatorChoiceDealt { get; set; }
+    private double waitForDealUntil;
+
+    private PowerEntityChoices topOpening;
+    private List<int> topKeeps;
+
+    private void BeginSpectatorOpening()
+    {
+        topOpening = PowerChoicesBuilder.EntityChoices(Game, Game.Player2.Choice);
+        topKeeps = NpcMulliganKeeps(npcProfile, Game.Player2.Choice).ToList();
+        SelectDriver(bottom);
+        openingKeeps = NpcMulliganKeeps(npcProfile, Game.Player1.Choice).ToList();
+        send(17, ToNativeChoice(topOpening));
+        SendHumanChoice();
+        HoldSpectatorChoice(true);
+    }
+
+    private void HoldSpectatorChoice(bool opening)
+    {
+        spectatorHold = NpcClock() + (opening ? 5500 : 2100);
+        waitForDealUntil = DrivingBottom ? NpcClock() + 15000 : 0;
+    }
+
+    private bool SpectatorReady()
+    {
+        if (npcStopped || !started || Game == null || Game.State == State.COMPLETE) return false;
+        if (!SynchronousNpc && waitForDealUntil > 0 && humanChoices != null)
+        {
+            bool opening = openingKeeps != null;
+            if (SpectatorChoiceDealt?.Invoke(humanChoices.Index, opening) == false)
+            {
+                if (NpcClock() < waitForDealUntil) return false;
+                BotTrace?.Invoke("spectator choice display timeout id=" + humanChoices.Index);
+            }
+            else spectatorHold = Math.Max(spectatorHold, NpcClock() + (opening ? 3000 : 1800));
+            waitForDealUntil = 0;
+        }
+        if (!SynchronousNpc && NpcClock() < spectatorHold) return false;
+        if (openingKeeps == null)
+        {
+            if (!SynchronousNpc && spectatorBoardTurn != Game.Turn && ActingBot.Choice == null)
+            {
+                if (NpcClock() < spectatorSyncUntil && NativeNpcTurnSynchronized?.Invoke(Game.Turn) == false) return false;
+                spectatorBoardTurn = Game.Turn;
+            }
+            return true;
+        }
+        if (topOpening != null)
+        {
+            SpectatorAction?.Invoke(2, "keep " + string.Join(",", topKeeps));
+            Process(ChooseTask.Mulligan(Game.Player2, topKeeps));
+            SendOpposingChosen(topOpening, topKeeps);
+            SendHistory(Game.PowerHistory.Last);
+            topOpening = null;
+            topKeeps = null;
+            spectatorHold = NpcClock() + 1800;
+            return false;
+        }
+        var keeps = openingKeeps;
+        openingKeeps = null;
+        SpectatorAction?.Invoke(1, "keep " + string.Join(",", keeps));
+        CompleteHumanChoice(humanChoices.Index, keeps, false);
+        DriveUntilHumanInput();
+        return false;
+    }
+
+    private void PrepareSpectatorAction()
+    {
+        if (Game.State == State.COMPLETE || npcStopped) return;
+        spectatorNext = false;
+        var actor = Game.Player1.Choice != null ? Game.Player1 :
+            Game.Player2.Choice != null ? Game.Player2 : Game.CurrentPlayer;
+        SelectDriver(actor == Game.Player1 ? bottom : top);
+        if (actor.Choice != null)
+        {
+            if (DrivingBottom) SendHumanChoice();
+            HoldSpectatorChoice(false);
+        }
+        if (npcRunner == null || npcTurn != Game.Turn)
+        {
+            spectatorSyncUntil = NpcClock() + OpeningNpcSyncWaitMilliseconds;
+            StartNpcTurn();
+        }
+        else if (!npcRunner.Active) npcRunner.Resume();
+    }
+
     private void SendOpening()
     {
         ObserveRewardHistory(Game.PowerHistory.Last);
         SendHistory(Game.PowerHistory.Last);
 
+        if (Spectating) { BeginSpectatorOpening(); return; }
         if (activeEncounter?.SkipMulligan == true)
         {
             rewardPlayStartedAt = RewardClock();
@@ -1295,10 +1575,7 @@ public sealed class NativeMatch
         // Hot-seat: Player 2 keeps its opening hand. The client's mulligan screen is a one-time sequence at game start and does
         // not open again for a second friendly player after a seat swap (live 2026-11-22: "Opponent Still Choosing..." stays up).
         var botKeeps = BossDeck || hotSeat ? Game.Player2.Choice.Choices.ToList()
-            : npc == null || DeckPlans.ForId(npc.PlanId) == null ? new List<int>() : new List<int>(BotDriver.Mulligan(
-            new MulliganView(Game.Player2.Choice.Choices.Select(id => new MulliganCard(id,
-                Game.IdEntityDic[id].Card.Id, Game.IdEntityDic[id].Card.Cost)), Game.FirstPlayer == Game.Player1,
-                BotDeckIds, Game.Player1.Hero.Card.Class), BotMulliganPolicy(npc)));
+            : npc == null || DeckPlans.ForId(npc.PlanId) == null ? new List<int>() : NpcMulliganKeeps(npc, Game.Player2.Choice).ToList();
         send(17, ToNativeChoice(botChoices));
 #if ENGINE_SOURCE
         AnswerDecision(botDecision.Id, botDecision.ControllerId, botKeeps);
@@ -1654,7 +1931,7 @@ public sealed class NativeMatch
         RetireOpposingChoiceActors(concealed);
         if (opposingChoices != null || !OpposingChoicePending(out var choice)) return;
         var shown = PowerChoicesBuilder.EntityChoices(Game, choice);
-        shown.HideChosen = true;
+        shown.HideChosen = !(Spectating && ShowBothHands);
         var proxies = new NativePowerHistory();
         int maxEngineId = Game.IdEntityDic.Values.Max(entity => entity.Id);
         for (int i = 0; i < shown.Entities.Count; i++)
@@ -1663,13 +1940,28 @@ public sealed class NativeMatch
             if (proxy <= maxEngineId) throw new InvalidOperationException("Choice proxy IDs exhausted.");
             opposingProxies.Add(proxy, shown.Entities[i]);
             shown.Entities[i] = proxy;
-            // Hidden identity only: no CARD_ID, definition, creator or link to an original.
+            // Even in the open view, use an independent display entity with no deck position
+            // or link to the original. Only spectators see the offered card's identity.
             var create = new PowerHistoryData { FullEntity = new PegasusGame.PowerHistoryEntity { Entity = proxy, Name = "",
                 Tags = new List<NativeTag> {
                     new NativeTag { Name = (int)GameTag.ENTITY_ID, Value = proxy },
                     new NativeTag { Name = (int)GameTag.CONTROLLER, Value = Game.Player2.PlayerId },
                     new NativeTag { Name = (int)GameTag.ZONE, Value = (int)EngineZone.SETASIDE },
                     new NativeTag { Name = (int)GameTag.ZONE_POSITION, Value = 0 } } } };
+            if (Spectating && ShowBothHands && Game.IdEntityDic.TryGetValue(opposingProxies[proxy], out var offer))
+            {
+                // The client chooses a hand actor by CARDTYPE, not just by name.
+                var face = PowerHistoryBuilder.ShowEntity(offer).Entity;
+                face.Id = proxy;
+                face.Tags[GameTag.ENTITY_ID] = proxy;
+                face.Tags[GameTag.CONTROLLER] = Game.Player2.PlayerId;
+                face.Tags[GameTag.ZONE] = (int)EngineZone.SETASIDE;
+                face.Tags[GameTag.ZONE_POSITION] = 0;
+                face.Tags[GameTag.CREATOR] = shown.SourceId;
+                face.Tags.Remove(GameTag.LINKED_ENTITY);
+                face.Tags[GameTag.CARDTYPE] = (int)offer.Card.Type;
+                create.FullEntity = ToNativeHistoryEntity(face, true);
+            }
             proxies.List.Add(create); TrackVisibility(create);
         }
         SendPowerHistory(proxies);
@@ -2036,7 +2328,7 @@ public sealed class NativeMatch
     internal void TickTurnTimer(long now)
     {
         if (npcStopped && npcProfile != null) { HideNpcRope(); return; }
-        if (hotSeat) return; // two people at one client: no turn timer for either seat
+        if (hotSeat || Spectating) return;
         if (Game == null || Game.State == State.COMPLETE) { HideNpcRope(); return; }
         if (Game.Step != Step.MAIN_ACTION) return;
         bool npcTurn = Game.CurrentPlayer == Game.Player2;
@@ -2417,7 +2709,12 @@ public sealed class NativeMatch
         bool observeHuman = npcPresentation != null && task.Controller == Game.Player1
             && Game.Step == Step.MAIN_ACTION && !(task is ChooseTask);
         var publicBefore = observeHuman ? NpcPublicPosition() : null;
-        if (npcProfile != null && task.Controller == Game.Player1 && task is EndTurnTask && Game.Step == Step.MAIN_ACTION)
+        if (Spectating && task.Controller == ActingBot && task is EndTurnTask && Game.Step == Step.MAIN_ACTION)
+        {
+            driver.PublicSwing = driver.PublicStart - NpcPublicPosition().Value;
+            driver.EndedTurn = Game.Turn;
+        }
+        else if (npcProfile != null && task.Controller == Game.Player1 && task is EndTurnTask && Game.Step == Step.MAIN_ACTION)
         {
             npcHumanTurnEndValue = publicBefore?.Value ?? NpcPublicPosition().Value;
             npcHumanTurnEndTurn = Game.Turn;
@@ -2925,6 +3222,7 @@ public sealed class NativeMatch
         for (int count = 0; count < MaxBotActions; count++)
         {
             // Bot thinking can run ahead of the client; only native readiness starts the human clock.
+            if (Spectating) { PrepareSpectatorAction(); return; }
             if (Game.CurrentPlayer != HumanSeat && !hotSeat) RefreshTurnDeadline(MonotonicMilliseconds);
             if (Game.State == State.COMPLETE)
                 return;
@@ -2973,14 +3271,11 @@ public sealed class NativeMatch
                     mulliganChoice = PowerChoicesBuilder.EntityChoices(Game, choice);
                     var npc = BossDeck ? null : NpcCatalog.ForDeck(opponentDeck?.Id);
                     var keeps = BossDeck ? choice.Choices.ToList()
-                        : npc == null || DeckPlans.ForId(npc.PlanId) == null ? new List<int>() : new List<int>(BotDriver.Mulligan(
-                        new MulliganView(choice.Choices.Select(id => new MulliganCard(id,
-                            Game.IdEntityDic[id].Card.Id, Game.IdEntityDic[id].Card.Cost)), Game.FirstPlayer == Game.Player1,
-                            BotDeckIds, Game.Player1.Hero.Card.Class), BotMulliganPolicy(npc)));
+                        : npc == null || DeckPlans.ForId(npc.PlanId) == null ? new List<int>() : NpcMulliganKeeps(npc, choice).ToList();
                     send(17, ToNativeChoice(mulliganChoice));
                     task = ChooseTask.Mulligan(Game.Player2, keeps);
                 }
-                else task = ChooseBotTask(Game.Player2.Options());
+                else task = ChooseBotTask(BotDriver.Options(Game.Player2));
             }
             else
             {
@@ -3006,6 +3301,9 @@ public sealed class NativeMatch
     private void RecordNpcTimeout(PlayerTask task)
     {
         if (npcProfile == null) return;
+#if ENGINE_SOURCE
+        neuralEvidence?.MarkRuntimeFallback();
+#endif
         var context = new GoldenContext(Game.Turn, ++decisionIndex,
             unchecked(997 * Game.Turn + decisionIndex * 31), npcProfile);
         var decision = new ReadyNpcDecision(DriverTrace.Forced("timeout", task)).Result;
@@ -3018,13 +3316,13 @@ public sealed class NativeMatch
     private double NpcTurnDeadlineLeft() =>
         timedTurn == Game.Turn && turnDeadline != long.MaxValue ? turnDeadline - MonotonicMilliseconds : double.PositiveInfinity;
 
-    private bool NpcCanAct() => !npcStopped && Game != null && Game.State != State.COMPLETE
-        && Game.Turn == npcTurn && Game.Player1.Choice == null
-        && (Game.CurrentPlayer == Game.Player2 || Game.Player2.Choice != null);
+    private bool NpcCanAct() => (!Spectating || !spectatorNext) && !npcStopped && Game != null && Game.State != State.COMPLETE
+        && Game.Turn == npcTurn && (ActingEnemy.Choice == null || Spectating && ActingBot.Choice != null)
+        && (Game.CurrentPlayer == ActingBot || ActingBot.Choice != null);
 
     private List<PlayerTask> NpcTasks()
     {
-        var tasks = Game.Player2.Options();
+        var tasks = BotDriver.Options(ActingBot);
 #if ENGINE_SOURCE
         tasks = tasks.Where(NativeActionEnabled).ToList();
 #endif
@@ -3039,12 +3337,19 @@ public sealed class NativeMatch
         long? humanEndValue = npcHumanTurnEndTurn == Game.Turn - 1 ? npcHumanTurnEndValue : null;
         npcHumanTurnEndValue = null;
         npcHumanTurnEndTurn = -1;
-        if (NpcConcession.ProvesPublicBoardLethal(Game, BotPlayerId))
+        if (NpcConcession.ProvesPublicBoardLethal(Game, ActingBot.PlayerId))
             npcPresentation?.Queue(NpcReaction.BotDoomed, publicEventIndex);
         // Require a confirmed pre-NPC-turn snapshot so forced turn ends (e.g. Slice and Dice)
         // never fold NPC turn-start fatigue damage into the human's turn swing.
         npcHumanBigTurn = npcLastPublicValue.HasValue && humanEndValue.HasValue
             && humanEndValue.Value - npcLastPublicValue.Value >= npcProfile.Personality.Emotes.SwingThreshold;
+        if (Spectating)
+        {
+            var previous = DrivingBottom ? top : bottom;
+            driver.PublicStart = value;
+            npcHumanBigTurn = previous.EndedTurn == Game.Turn - 1
+                && previous.PublicSwing >= npcProfile.Personality.Emotes.SwingThreshold;
+        }
         if (npcHumanBigTurn)
             npcPresentation?.Queue(NpcReaction.HumanBigTurn, publicEventIndex);
         npcLastPublicValue = value;
@@ -3054,12 +3359,12 @@ public sealed class NativeMatch
             BeginNpcDecision, NpcFallback, ActNpc, () => NativeNpcIdle?.Invoke() ?? true,
             line => BotTrace?.Invoke(line), matchRecorder, () => publicEventIndex, NpcTurnNodes,
             action => npcPresentation?.ActedCardDwell(action.Source,
-                new HashSet<int>(Game.Player2.HandZone.Concat(Game.Player2.BoardZone).Select(card => card.Id))) ?? 0,
+                new HashSet<int>(ActingBot.HandZone.Concat(ActingBot.BoardZone).Select(card => card.Id))) ?? 0,
             () => NativeNpcBusyReason?.Invoke(),
             // Nozdormu-style finite turn deadline (monotonic clock), so elite+ never searches into a timed-out turn.
             NpcTurnDeadlineLeft,
 #if ENGINE_SOURCE
-            OpposingChoiceHold);
+            OpposingChoiceHold, HandOffNeural);
 #else
             null);
 #endif
@@ -3075,13 +3380,13 @@ public sealed class NativeMatch
 #endif
         if (DebugScenario?.HeroAttack == "npc")
         {
-            var attack = tasks.FirstOrDefault(t => t.PlayerTaskType == PlayerTaskType.HERO_ATTACK && t.Target == Game.Player1.Hero);
+            var attack = tasks.FirstOrDefault(t => t.PlayerTaskType == PlayerTaskType.HERO_ATTACK && t.Target == ActingEnemy.Hero);
             if (attack != null) return new ReadyNpcDecision(DriverTrace.Forced("hero-skin-scenario", attack));
         }
         if (DebugScenario?.HeroPower == "npc")
         {
             var power = tasks.Where(t => t.PlayerTaskType == PlayerTaskType.HERO_POWER)
-                .OrderByDescending(t => t.Target == Game.Player1.Hero).FirstOrDefault();
+                .OrderByDescending(t => t.Target == ActingEnemy.Hero).FirstOrDefault();
             if (power != null) return new ReadyNpcDecision(DriverTrace.Forced("hero-skin-power-scenario", power));
         }
         var end = timedTurn == Game.Turn && MonotonicMilliseconds >= turnDeadline
@@ -3090,14 +3395,34 @@ public sealed class NativeMatch
         var forced = BotDriver.Forced(Game, tasks, out var trace, (npcPilot as IGoldenPilotHost)?.Options);
         if (forced != null) return new ReadyNpcDecision(trace);
         var options = (npcPilot as IGoldenPilotHost)?.Options;
+        FairOptions neuralFairOptions = null;
+#if ENGINE_SOURCE
+        if (NeuralPlays)
+            neuralFairOptions = new FairOptions { RemoveOpponentSecrets = true, TrackOwnDeck = true, MaterializeOwnDeckTriggers = true };
+#endif
         var view = options?.FairViewFactory == null
-            ? FairBotState.Create(Game, BotPlayerId, context.ArtificialSeed, opponentDeck.Style)
-            : options.FairViewFactory(Game, BotPlayerId, context.ArtificialSeed, BossDeck ? DeckStyle.Value : opponentDeck.Style);
+            ? FairBotState.Create(Game, ActingBot.PlayerId, context.ArtificialSeed, ActingDeck.Style, neuralFairOptions)
+            : options.FairViewFactory(Game, ActingBot.PlayerId, context.ArtificialSeed, BossDeck ? DeckStyle.Value : ActingDeck.Style);
         Action<string> faultReporter = line => BotTrace?.Invoke(line);
         view.FaultReporter = faultReporter;
         var publicContext = new GoldenContext(context.Turn, context.DecisionIndex, context.ArtificialSeed,
             context.NpcProfile, (npcPilot as IGoldenPilotHost)?.PublicInputs);
-        var job = ((IFrameSlicedGoldenPilot)npcPilot).Begin(view, publicContext);
+        IGoldenDecisionJob job;
+#if ENGINE_SOURCE
+        if (NeuralPlays)
+        {
+            var legal = tasks.Select(BotAction.From).ToArray();
+            if (NpcAiPolicy.Weaken(NpcAiPolicy.DecisionSeed(seed, context.Turn, context.DecisionIndex), neuralWeakening))
+                job = new NeuralWeakeningJob(view, legal);
+            else
+            {
+                SeatMemory.AddTo(view, Game);
+                job = neuralPilot.Begin(view, legal);
+            }
+        }
+        else
+#endif
+            job = ((IFrameSlicedGoldenPilot)npcPilot).Begin(view, publicContext);
         return job is ReadyNpcDecision ? job
             : BackgroundDecisionJob.WrapIfEligible(job, SynchronousNpc, BackgroundNpc, r => view.FaultReporter = r, faultReporter);
     }
@@ -3117,13 +3442,13 @@ public sealed class NativeMatch
             try {
                 int seed = unchecked(997 * Game.Turn + decisionIndex * 31);
                 var options = (npcPilot as IGoldenPilotHost)?.Options;
-                var view = options?.FairViewFactory == null ? FairBotState.Create(Game, BotPlayerId, seed, opponentDeck.Style)
-                    : options.FairViewFactory(Game, BotPlayerId, seed, BossDeck ? DeckStyle.Value : opponentDeck.Style);
+                var view = options?.FairViewFactory == null ? FairBotState.Create(Game, ActingBot.PlayerId, seed, ActingDeck.Style)
+                    : options.FairViewFactory(Game, ActingBot.PlayerId, seed, BossDeck ? DeckStyle.Value : ActingDeck.Style);
                 view.FaultReporter = line => BotTrace?.Invoke(line);
                 // Turn budget exhausted (clock cut, no planner line): never pass with free useful actions left because the
                 // one-ply fallback had no time to look at them (FastFinish.Fallback; other reasons keep the bounded fallback).
                 task = FastFinish.Fallback(view, tasks.Select(BotAction.From).ToArray(), reason,
-                    () => npcRunner.SpendFallbackNode(), out fastFinish, out compared).Resolve(tasks);
+                    () => npcRunner?.SpendFallbackNode() == true, out fastFinish, out compared).Resolve(tasks);
                 view.ReportAllDiscarded();
             }
             catch (Exception error) when (!(error is OutOfMemoryException)) {
@@ -3132,6 +3457,10 @@ public sealed class NativeMatch
                 task = tasks.FirstOrDefault(t => t.PlayerTaskType == PlayerTaskType.END_TURN) ?? LocalBot.Choose(tasks);
             }
         }
+#if ENGINE_SOURCE
+        if (neuralPilot != null)
+            BotTrace?.Invoke("neural-fallback=" + reason.Replace('\r', ' ').Replace('\n', ' '));
+#endif
         var decision = new GoldenDecision(BotAction.From(task), 0, 0, 0, "Forced", reason, compared,
             fastFinish != null ? FastFinish.DriverKind : trace?.Kind ?? "fallback");
         if (fastFinish != null) decision.SearchInfo.FastFinish = fastFinish;
@@ -3150,15 +3479,19 @@ public sealed class NativeMatch
             matchRecorder.Write(r => (r as PlaytestRecord)?.CorrectDecision(decision));
             BotTrace?.Invoke("npc=" + npcProfile.Id + " resolve-fallback=" + decision.FallbackReason);
         }
-        if (!BossDeck && task.PlayerTaskType == PlayerTaskType.END_TURN && decision.DriverKind == "search"
+        bool searched = decision.DriverKind == "search";
+#if ENGINE_SOURCE
+        searched |= decision.DriverKind == ClassicAiPilot.DriverKind;
+#endif
+        if (!BossDeck && task.PlayerTaskType == PlayerTaskType.END_TURN && searched
             && string.IsNullOrEmpty(decision.FallbackReason)
             && string.IsNullOrEmpty(decision.SearchInfo?.FallbackWhy)
             && decision.SearchInfo?.ValidationFallback != true
             && string.IsNullOrEmpty(decision.SearchInfo?.FastFinish)
             && decision.Stop != "Clock" && npcRunner?.ClockCut != true)
         {
-            bool clearLoss = NpcConcession.ShouldConcede(Game, BotPlayerId, npcProfile, MatchId, publicEventIndex, true);
-            bool tiltLoss = !clearLoss && NpcConcession.ShouldTiltConcede(Game, BotPlayerId, npcProfile, MatchId,
+            bool clearLoss = NpcConcession.ShouldConcede(Game, ActingBot.PlayerId, npcProfile, MatchId, publicEventIndex, true);
+            bool tiltLoss = !clearLoss && NpcConcession.ShouldTiltConcede(Game, ActingBot.PlayerId, npcProfile, MatchId,
                 publicEventIndex, true, npcHumanBigTurn, npcRunner?.LethalFound == true);
             if (clearLoss || tiltLoss)
             {
@@ -3176,23 +3509,43 @@ public sealed class NativeMatch
             && string.IsNullOrEmpty(decision.FallbackReason)) || NpcFinalAttack(task);
 #if ENGINE_SOURCE
         PowerEntityChoices rewindChoice = null;
-        if (Game.Player2.Choice?.ChoiceAction == ChoiceAction.REWIND)
+        if (!DrivingBottom && ActingBot.Choice?.ChoiceAction == ChoiceAction.REWIND)
         {
-            rewindChoice = PowerChoicesBuilder.EntityChoices(Game, Game.Player2.Choice);
+            rewindChoice = PowerChoicesBuilder.EntityChoices(Game, ActingBot.Choice);
             send(17, ToNativeChoice(rewindChoice));
         }
 #endif
-        npcDiagnosticDecision = decision;
-        try { Process(task); }
-        finally { npcDiagnosticDecision = null; }
+        bool bottomChoice = false;
+        if (Spectating)
+        {
+            SpectatorAction?.Invoke(ActingBot.PlayerId, BotAction.From(task).ToString());
+            if (DrivingBottom && humanChoices != null && task is ChooseTask pick)
+            {
+                var displayed = pick.Choices.Select(id => {
+                    int proxy = deckChoiceOriginals.FirstOrDefault(pair => pair.Value == id).Key;
+                    return proxy != 0 ? proxy : id;
+                }).ToList();
+                CompleteHumanChoice(humanChoices.Index, displayed, false);
+                bottomChoice = true;
+            }
+        }
+        if (!bottomChoice)
+        {
+            npcDiagnosticDecision = decision;
+            try { Process(task); }
+            finally { npcDiagnosticDecision = null; }
+        }
 #if ENGINE_SOURCE
+        neuralEvidence?.Observe(decision);
+        if (decision.DriverKind != ClassicAiPilot.DriverKind && task.PlayerTaskType != PlayerTaskType.END_TURN)
+            neuralPilot?.ObserveExternalAction();
         DebugScenario?.NpcPlayProcessed(task, DebugScenarioLog);
 #endif
 #if ENGINE_SOURCE
         if (rewindChoice != null) SendChosen(rewindChoice, ((ChooseTask)task).Choices);
 #endif
         npcLastPublicValue = NpcPublicPosition().Value;
-        if (Game.State != State.COMPLETE && Game.CurrentPlayer == Game.Player2)
+        if (Game.State != State.COMPLETE && Game.CurrentPlayer == ActingBot)
         {
             if (lethalReaction) npcPresentation?.Queue(NpcReaction.BotLethalFound, publicEventIndex);
             bool big = npcTurnStartValue - npcLastPublicValue.Value >= npcProfile.Personality.Emotes.SwingThreshold;
@@ -3205,8 +3558,10 @@ public sealed class NativeMatch
                 npcPresentation?.Queue(NpcReaction.OwnBigTurn, publicEventIndex);
             }
         }
+        if (Spectating) spectatorNext = bottomChoice || Game.Player1.Choice != null || Game.Player2.Choice != null;
         BotNodes += decision.Nodes;
         if (decision.DriverKind == "fallback") BotFallbacks++;
+        if (bottomChoice) return;
         SendHistory(Game.PowerHistory.Last);
 #if ENGINE_SOURCE
         if (rewindChoice != null) RetireChosenChoiceActors(rewindChoice, ((ChooseTask)task).Choices,
@@ -3220,6 +3575,7 @@ public sealed class NativeMatch
         FlushDeferredOpposing();
         FlushChoiceRecovery();
 #endif
+        if (Spectating && !SpectatorReady()) return;
         if (openingNpcWaiting && !npcStopped && Game != null && Game.State != State.COMPLETE)
         {
             if (!OpeningNpcReady()) return;
@@ -3233,8 +3589,8 @@ public sealed class NativeMatch
                 ResetNpcConcession(aborted: true);
                 return;
             }
-            if (Game.Turn != npcConcessionTurn || Game.CurrentPlayer != Game.Player2
-                || Game.Player1.Choice != null || Game.Player2.Choice != null)
+            if (Game.Turn != npcConcessionTurn || Game.CurrentPlayer != ActingBot
+                || ActingEnemy.Choice != null || ActingBot.Choice != null)
             {
                 ResetNpcConcession(aborted: true);
                 DriveUntilHumanInput();
@@ -3245,20 +3601,20 @@ public sealed class NativeMatch
                 npcPresentation?.Tick(false, false);
                 return;
             }
-            bool stillLost = npcTiltConcessionPending ? NpcConcession.IsTiltBlowout(Game, BotPlayerId)
-                : NpcConcession.IsClearLoss(Game, BotPlayerId);
+            bool stillLost = npcTiltConcessionPending ? NpcConcession.IsTiltBlowout(Game, ActingBot.PlayerId)
+                : NpcConcession.IsClearLoss(Game, ActingBot.PlayerId);
             if (stillLost)
             {
                 npcPresentation?.Tick(Game.Step == Step.MAIN_ACTION && (NativePresentationInputReady?.Invoke() ?? true), false);
                 if (HoldConcessionForFarewell()) return;
                 ResetNpcConcession();
                 OpponentConceded = true;
-                Process(ConcedeTask.Any(Game.Player2));
+                Process(ConcedeTask.Any(ActingBot));
                 SendHistory(Game.PowerHistory.Last);
                 return;
             }
             ResetNpcConcession(aborted: true);
-            Process(EndTurnTask.Any(Game.Player2));
+            Process(EndTurnTask.Any(ActingBot));
             SendHistory(Game.PowerHistory.Last);
             DriveUntilHumanInput();
             return;
@@ -3266,10 +3622,10 @@ public sealed class NativeMatch
         if (!npcStopped && Game != null && Game.State != State.COMPLETE)
             npcPresentation?.Tick((NativeNpcIdle?.Invoke() ?? true) && (NativePresentationInputReady?.Invoke() ?? true)
                 && Game.Step == Step.MAIN_ACTION
-                && Game.Player1.Choice == null && Game.Player2.Choice == null
-                && (Game.CurrentPlayer != Game.Player1 || (NativeHumanInputReady?.Invoke() ?? true)),
+                && ActingEnemy.Choice == null && ActingBot.Choice == null
+                && (Game.CurrentPlayer != ActingEnemy || (NativeHumanInputReady?.Invoke() ?? true)),
                 // Choices interrupt the move too; a waiting reaction must never block answering one.
-                Game.CurrentPlayer == Game.Player1 || Game.Player1.Choice != null || Game.Player2.Choice != null);
+                Game.CurrentPlayer == ActingEnemy || ActingEnemy.Choice != null || ActingBot.Choice != null);
 #if ENGINE_SOURCE
         ObserveOpposingChoiceReveal();
 #endif
@@ -3280,8 +3636,8 @@ public sealed class NativeMatch
         if (!npcStopped && Game.State != State.COMPLETE
             && npcRunner.State == NpcTurnState.Thinking)
             npcPresentation?.Hover(() => npcRunner.Candidates.Select(action => action.Source),
-                new HashSet<int>(Game.Player2.HandZone.Concat(Game.Player2.BoardZone).Select(card => card.Id)),
-                Game.Player2.HandZone.Select(card => card.Id));
+                new HashSet<int>(ActingBot.HandZone.Concat(ActingBot.BoardZone).Select(card => card.Id)),
+                ActingBot.HandZone.Select(card => card.Id));
         if (!npcRunner.Active && !npcStopped && !npcConcessionPending && Game.State != State.COMPLETE)
             DriveUntilHumanInput();
     }
@@ -3300,12 +3656,12 @@ public sealed class NativeMatch
             && turnDeadline - MonotonicMilliseconds < ConcessionFarewellHoldMilliseconds + 1000);
 
     private NpcPublicPosition NpcPublicPosition() => new NpcPublicPosition(
-        Game.Player1.BoardZone.Select(m => new NpcPublicMinion(m.Id, m.AttackDamage, m.Health,
+        ActingEnemy.BoardZone.Select(m => new NpcPublicMinion(m.Id, m.AttackDamage, m.Health,
             string.IsNullOrWhiteSpace(m.Card.Text) && (m.AppliedEnchantments?.Count ?? 0) == 0)),
-        Game.Player2.BoardZone.Select(m => new NpcPublicMinion(m.Id, m.AttackDamage, m.Health,
+        ActingBot.BoardZone.Select(m => new NpcPublicMinion(m.Id, m.AttackDamage, m.Health,
             string.IsNullOrWhiteSpace(m.Card.Text) && (m.AppliedEnchantments?.Count ?? 0) == 0)),
-        (long)Game.Player1.Hero.Health + Game.Player1.Hero.Armor, (long)Game.Player2.Hero.Health + Game.Player2.Hero.Armor,
-        Game.Player1.RemainingMana, Game.Player1.HandZone.Count);
+        (long)ActingEnemy.Hero.Health + ActingEnemy.Hero.Armor, (long)ActingBot.Hero.Health + ActingBot.Hero.Armor,
+        ActingEnemy.RemainingMana, ActingEnemy.HandZone.Count);
 
     private bool NpcFinalAttack(PlayerTask task)
     {
@@ -3314,8 +3670,8 @@ public sealed class NativeMatch
 #else
         int target = task.Target?.Id ?? 0;
 #endif
-        var human = Game.Player1;
-        var attacker = task.PlayerTaskType == PlayerTaskType.HERO_ATTACK ? Game.Player2.Hero : task.Source as Character;
+        var human = ActingEnemy;
+        var attacker = task.PlayerTaskType == PlayerTaskType.HERO_ATTACK ? ActingBot.Hero : task.Source as Character;
         return (task.PlayerTaskType == PlayerTaskType.MINION_ATTACK || task.PlayerTaskType == PlayerTaskType.HERO_ATTACK)
             && target == human.Hero.Id && attacker != null && human.SecretZone.Count == 0
             && !human.Hero.IsImmune && human.Hero[GameTag.DIVINE_SHIELD] == 0 && human.Hero[GameTag.HEALTH_MINIMUM] == 0
@@ -3325,7 +3681,7 @@ public sealed class NativeMatch
 #if ENGINE_SOURCE
     private bool NpcDoubledBattlecry(PlayerTask task)
     {
-        var player = Game.Player2;
+        var player = ActingBot;
         return player.HeroPowers.Any(power => power.Card.Id == "JAIL_800hp2")
             && Game.HistoryFacts.Query.Plays().Count(play => play.ControllerId == player.Id
                 && play.CardType == CardType.MINION) % 5 == 0;
@@ -4331,7 +4687,8 @@ public sealed class NativeMatch
                 // An automatic play paid nothing from hand: no last-known hand cost.
                 if (revealedEntities.Contains(play.Source) && NativePetReactions.IsCardPlay(play))
                 {
-                    int paidCost = movedCost?.Value ?? VisibleTransportTag(play.Source, GameTag.COST);
+                    // A card that became another one sends no Cost when it is free.
+                    int paidCost = movedCost?.Value ?? (visibleTransportTags[play.Source].TryGetValue((int)GameTag.COST, out int shownCost) ? shownCost : 0);
                     PowerHistoryData cost = ToNativeHistory(PowerHistoryBuilder.TagChange(
                         play.Source, GameTag.TAG_LAST_KNOWN_COST_IN_HAND, paidCost));
                     if (cost != null)
@@ -4562,6 +4919,7 @@ public sealed class NativeMatch
 #endif
 #if ENGINE_SOURCE
         AppendSharedStoredReveals(packet);
+        if (ShowBothHands) AppendOpenHandReveals(packet);
         AppendEntityReferenceRefresh(packet);
 #endif
         SendPowerHistory(packet);
@@ -4621,14 +4979,6 @@ public sealed class NativeMatch
         return rows.ToArray();
     }
 #endif
-
-    private int VisibleTransportTag(int entityId, GameTag tag)
-    {
-        if (!visibleTransportTags.TryGetValue(entityId, out var tags)
-            || !tags.TryGetValue((int)tag, out int value))
-            throw new InvalidOperationException("Visible transport tag is unavailable: " + entityId + ":" + tag);
-        return value;
-    }
 
 #if ENGINE_SOURCE
     private int decisionHandTargetSource;
@@ -4925,6 +5275,20 @@ public sealed class NativeMatch
                     { at = i; break; }
                 }
             packet.List.Insert(at, reveal);
+            TrackVisibility(reveal);
+        }
+    }
+
+    // The named SHOW goes before the move, so that the client deals the card face up.
+    private void AppendOpenHandReveals(NativePowerHistory packet)
+    {
+        foreach (var card in Game.Player2.HandZone.Concat<IPlayable>(Game.Player2.SecretZone).OrderBy(c => c.Id).ToArray())
+        {
+            if (!clientTransportCards.TryGetValue(card.Id, out string sent) || sent.Length != 0 || IsHiddenFromHuman(card.Id, null)) continue;
+            int at = packet.List.FindLastIndex(row => row.HasTagChange && row.TagChange.Entity == card.Id && row.TagChange.Tag == (int)GameTag.ZONE);
+            var tags = new Dictionary<GameTag, int>(SabberStoneCore.Kettle.PowerHistoryBuilder.FullEntity(card).Entity.Tags);
+            var reveal = new PowerHistoryData { ShowEntity = ToNativeHistoryEntity(new EngineHistoryEntity { Id = card.Id, Name = card.Card.Id, Tags = tags }, true) };
+            packet.List.Insert(at < 0 ? packet.List.Count : at, reveal);
             TrackVisibility(reveal);
         }
     }
@@ -7466,6 +7830,9 @@ public sealed class NativeMatch
                     // CornerSpellReplacementManager reads the player's variant to create the pet's layout anchor.
                     entity.Tags.Add(new NativeTag { Name = 4037, Value = cosmeticPetVariant });
                 }
+                // The client's own switch for an open hand (Player.IsRevealed): the opposing hand is dealt face up and can be hovered.
+                if (player.PlayerId == BotPlayerId && ShowBothHands)
+                    entity.Tags.Add(new NativeTag { Name = (int)GameTag.ZONES_REVEALED, Value = 1 });
                 if (player.PlayerId == BotPlayerId && OpponentPetCard != null) {
                     entity.Tags.Add(new NativeTag { Name = 4017, Value = opponentPetEntityId });
                     // The opposing corner spell (TOP_RIGHT) reads the opponent's variant, like the friendly one reads ours.
@@ -9000,6 +9367,8 @@ public sealed class NativeMatch
     }
 #endif
 
+    internal bool ShowBothHands { get; set; }
+
     private bool IsHiddenFromHuman(int id, IDictionary<GameTag, int> tags,
         IReadOnlyDictionary<int, EngineHistoryEntity> resetEntities = null)
     {
@@ -9045,7 +9414,7 @@ public sealed class NativeMatch
         if (resetEntities != null && zone == EngineZone.SETASIDE && rewindAnonymousEntities?.Contains(id) == true) return true;
         // The immutable grant/mark batch owns creation visibility, even if discard happened before flush.
         if ((zone == EngineZone.INVALID || zone == EngineZone.SETASIDE)
-            && temporaryHandOrigins.TryGetValue(id, out int origin) && origin == BotPlayerId) return true;
+            && temporaryHandOrigins.TryGetValue(id, out int origin) && origin == BotPlayerId && !ShowBothHands) return true;
 #endif
         if (resetEntities == null && (!hasController || !hasZone || zone == EngineZone.INVALID) && Game.IdEntityDic.ContainsKey(id))
         {
@@ -9084,7 +9453,7 @@ public sealed class NativeMatch
         int replacedZone = resetEntities != null ? TagValue(tags, SabberStoneCore.Actions.CardStateBoundary.ReplacedHiddenZone)
             : Game.IdEntityDic.TryGetValue(id, out var replaced) ? replaced[SabberStoneCore.Actions.CardStateBoundary.ReplacedHiddenZone] : 0;
         if (zone == EngineZone.SETASIDE && (replacedZone == (int)EngineZone.DECK
-            || replacedZone == (int)EngineZone.HAND && controller == BotPlayerId)) return true;
+            || replacedZone == (int)EngineZone.HAND && controller == BotPlayerId && !ShowBothHands)) return true;
         if ((zone == EngineZone.SETASIDE || zone == EngineZone.REMOVEDFROMGAME) && controller == BotPlayerId
             && (privateChoiceOffers.Contains(id)
                 || TagValue(tags, SabberStoneCore.Actions.Generic.PrivateDecisionOfferTag) == BotPlayerId)) return true;
@@ -9096,10 +9465,10 @@ public sealed class NativeMatch
                 if (next.Choices != null && next.Choices.Contains(id)) return true;
         int privateHandOwner = resetEntities != null ? TagValue(tags, SabberStoneCore.Actions.ShatterRules.PrivateHandOwner)
             : Game.IdEntityDic.TryGetValue(id, out var shatter) ? shatter[SabberStoneCore.Actions.ShatterRules.PrivateHandOwner] : 0;
-        if (privateHandOwner == BotPlayerId &&
+        if (privateHandOwner == BotPlayerId && !ShowBothHands &&
             (zone == EngineZone.INVALID || zone == EngineZone.SETASIDE || zone == EngineZone.REMOVEDFROMGAME)) return true;
 #endif
-        if (zone == EngineZone.DECK || controller == BotPlayerId && zone == EngineZone.HAND) return true;
+        if (zone == EngineZone.DECK || controller == BotPlayerId && zone == EngineZone.HAND && !ShowBothHands) return true;
 #if ENGINE_SOURCE
         // A hidden card stays anonymous in SETASIDE. Fresh snapshots staging a card for a hidden zone
         // are private too. Public display actors and explicit reveal snapshots still carry their names.
@@ -9108,7 +9477,7 @@ public sealed class NativeMatch
                 || tags != null && TagValue(tags, GameTag.REVEALED) != 1 && IsStagedForHiddenZone(id)))
             return true;
 #endif
-        if (controller != BotPlayerId || zone != EngineZone.SECRET) return false;
+        if (controller != BotPlayerId || zone != EngineZone.SECRET || ShowBothHands) return false;
         // Resolve a definition only for Secret-zone policy; other zones need no identity lookup.
         if (tags != null && tags.TryGetValue(GameTag.SECRET, out int secret)) return secret == 1;
 #if ENGINE_SOURCE

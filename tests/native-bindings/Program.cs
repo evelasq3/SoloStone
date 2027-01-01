@@ -170,6 +170,41 @@ if (enumValueRows.Length == 0) throw new Exception("The binding manifest has no 
 }
 Console.WriteLine("PASS " + clientLine + " client enum values (" + enumValueRows.Length + ")");
 
+MethodSignature(gameMetadata, "CollectionDeckBoxVisual", "GetCollectionDeck", Array.Empty<string>(), "CollectionDeck", signatures);
+MethodSignature(gameMetadata, "PegUI", "RemoveAsMouseDownElement", new[] { "PegUIElement" }, "Void", signatures);
+var casualStart = Calls(plugin, pluginMetadata, Method(pluginMetadata, "NativeUIProbe", "StartPicked")).ToList();
+int opponentPreference = casualStart.IndexOf(("NativeCasualOpponentUI", "Request"));
+int opponentValidation = casualStart.IndexOf(("NativeCasualOpponentUI", "CheckChosen"));
+if (opponentPreference < 0 || opponentValidation <= opponentPreference
+    || casualStart.IndexOf(("LocalLadder", "StartSelected")) <= opponentValidation)
+    throw new Exception("Casual picker must revalidate the chosen deck before passing its preference to the queue.");
+int watchStart = casualStart.IndexOf(("LocalLadder", "Spectate"));
+int playPreference = casualStart.LastIndexOf(("NativeCasualOpponentUI", "Request"));
+int playValidation = casualStart.LastIndexOf(("NativeCasualOpponentUI", "CheckChosen"));
+if (watchStart <= opponentValidation || playPreference <= watchStart || playValidation <= playPreference
+    || casualStart.IndexOf(("LocalLadder", "StartSelected")) <= playValidation)
+    throw new Exception("Spectate and Play each revalidate their own Casual opponent selection.");
+var spectate = Calls(plugin, pluginMetadata, Method(pluginMetadata, "LocalLadder", "Spectate")).ToList();
+if (spectate.Count(call => call == ("LocalLadder", "TryCasualEncounter")) != 2
+    || !spectate.Contains(("LocalProfile", "get_SpectatorStrength"))
+    || !spectate.Contains(("ClientBridge", "StartRunMatch"))
+    || spectate.Any(call => call.Type == "LocalProfile" && !call.Method.StartsWith("get_", StringComparison.Ordinal)))
+    throw new Exception("Spectate should start two independent seats without writing to the profile.");
+var opponentChoose = Calls(plugin, pluginMetadata, Method(pluginMetadata, "NativeCasualOpponentUI", "Choose")).ToList();
+int resolveOpponent = opponentChoose.IndexOf(("LocalLadder", "ResolveCasualOpponent"));
+if (resolveOpponent < 0 || opponentChoose.IndexOf(("NativeCasualOpponentUI", "ClearDeck")) <= resolveOpponent)
+    throw new Exception("An unavailable dragged deck must not replace an existing valid choice.");
+var casualDrag = Method(pluginMetadata, "NativeCasualOpponentUI", "UpdateInput");
+if (!IlCalls.Calls(plugin.GetMethodBody(casualDrag.RelativeVirtualAddress).GetILBytes(), pluginMetadata)
+    .Contains("PegUI.RemoveAsMouseDownElement"))
+    throw new Exception("Casual deck dragging must release the native deck's mouse-down ownership.");
+Console.WriteLine("PASS Casual picker drag bindings and validated match-start path");
+
+var casualEncounter = Calls(plugin, pluginMetadata, Method(pluginMetadata, "LocalLadder", "TryCasualEncounter")).ToList();
+if (!casualEncounter.Contains(("LocalProfile", "get_CasualDifficulty"))
+    || casualEncounter.Contains(("LocalProfile", "get_NpcDifficulty")))
+    throw new Exception("Casual matchmaking must honor the separate dial selection.");
+
 var pickerCollection = MethodSignature(gameMetadata, "DeckPickerTrayDisplay", "NavigateToCollectionManager",
     Array.Empty<string>(), "Void", signatures);
 var pickerCollectionCalls = Calls(game, gameMetadata, pickerCollection).ToList();
@@ -1526,7 +1561,7 @@ foreach (var premium in new[] { ("NORMAL", 0), ("GOLDEN", 1), ("DIAMOND", 2), ("
 if (Field(gameMetadata, "CraftingPendingTransaction", "Premium").DecodeSignature(signatures, (object)null) != "TAG_PREMIUM")
     failures.Add("CraftingPendingTransaction premium field changed");
 MethodSignature(pluginMetadata, "NativeCrafting", "CloseFailed", new[] { "CraftingManager", "Exception" }, "Exception", signatures);
-MethodSignature(pluginMetadata, "LocalProfile", "Settle", new[] { "String", "String", "Int32", "Boolean", "LocalRewardFacts", "Nullable`1<Double>", "Nullable`1<Boolean>", "LocalAchievementMatchEvidence", "LocalPetXpCounts", "LocalMatchCardStats" }, "LocalMatchRecord", signatures);
+MethodSignature(pluginMetadata, "LocalProfile", "Settle", new[] { "String", "String", "Int32", "Boolean", "LocalRewardFacts", "Nullable`1<Double>", "Nullable`1<Boolean>", "LocalAchievementMatchEvidence", "LocalPetXpCounts", "LocalMatchCardStats", "Nullable`1<Boolean>" }, "LocalMatchRecord", signatures);
 MethodSignature(pluginMetadata, "NativeCrafting", "SettlementDust", new[] { "LocalProfile" }, "Void", signatures);
 MethodSignature(pluginMetadata, "NativeCrafting", "CraftingLogin", new[] { "IEnumerable`1<CodeInstruction>", "MethodBase" },
     "IEnumerable`1<CodeInstruction>", signatures);
@@ -2298,7 +2333,7 @@ try
             failures.Add("Dungeon Run: refresh crafting dust after a successful " + commit + " payout");
     }
     // A run fight marker the save refused to roll back refuses every match start: each start and each scene change rolls it back first.
-    if (!Body(MethodSignature(pluginMetadata, "LocalLadder", "StartSelected", new[] { "String", "LocalDeck", "Boolean", "Boolean", "Boolean", "Boolean", "Boolean", "Boolean" }, "Void", signatures))
+    if (!Body(MethodSignature(pluginMetadata, "LocalLadder", "StartSelected", new[] { "String", "LocalDeck", "Boolean", "Boolean", "Boolean", "Boolean", "Boolean", "Boolean", "CasualOpponentPreference" }, "Void", signatures))
             .Contains("NativeRunModes.FlushFailedStart")
         || !Body(Method(pluginMetadata, "NativeUIProbe", "Navigate")).Contains("NativeRunModes.FlushFailedStart"))
         failures.Add("Dungeon Run: every match start and every scene change must roll back a refused run fight marker first (FlushFailedStart)");

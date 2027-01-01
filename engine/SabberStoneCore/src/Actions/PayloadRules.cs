@@ -50,10 +50,11 @@ namespace SabberStoneCore.Actions
         private const int GeneratedDecision = 18018;
         internal static void CaptureGeneratedDecision(Controller c, Card definition)
         {
-            if (definition.Id == "CATA_470t1" || definition.Id == "JAIL_EVENT_100t") StoreCard(c, GeneratedDecision, definition, 0);
+            if (definition.Id == "CATA_470t1" || definition.Id == "ICC_828t" || definition.Id == "JAIL_EVENT_100t") StoreCard(c, GeneratedDecision, definition, 0);
         }
-        internal static Card DecisionDefinition(Controller c, int dbfId) => dbfId == 127644 || dbfId == 133446
+        internal static Card DecisionDefinition(Controller c, int dbfId) => dbfId == 127644 || dbfId == 46119 || dbfId == 133446
             ? Entries(c, GeneratedDecision).LastOrDefault()?.Card : Cards.FromAssetId(dbfId);
+        public static IPlayable[] PlayedDefinition(Controller c) => Entries(c, GeneratedDecision);
         internal static void ClearGeneratedDecision(Controller c)
         {
             foreach (var entry in Entries(c, GeneratedDecision)) Remove(entry);
@@ -98,7 +99,7 @@ namespace SabberStoneCore.Actions
         {
             // Decide before any copy/death: a later generated consumer needs the earlier events too.
             int tracking = 0;
-            if (game.PoolFormat == Config.GenerationFormat.Wild)
+            if (Loader.DatedRules.RecordsForRetiredCards(game))
             {
                 if (!DeathCaptureCards.IsEmpty) tracking |= 1;
                 if (!WeaponEquipTrackingCards.IsEmpty) tracking |= 4;
@@ -124,7 +125,7 @@ namespace SabberStoneCore.Actions
                 foreach (var candidate in OfflineCardPools.Candidates(game.OfflinePools, owner.HeroClass, pool.Filter, card.AssetId, pool.Destination, OfflineCardPools.PrintedClassMask(card), GenerationBans.Groups.All))
                     if (!seen.Contains(candidate.Id)) pending.Push(candidate);
             }
-            if ((tracking & 3) != 3 && game.PoolFormat == Config.GenerationFormat.Wild && game.OfflinePools != null
+            if ((tracking & 3) != 3 && Loader.DatedRules.RecordsForRetiredCards(game) && game.OfflinePools != null
                 && (game.Player1.DeckCards.Any(c => c.Power != null) || game.Player2.DeckCards.Any(c => c.Power != null)))
             {
                 foreach (var member in Loader.WildCatalog.PoolMembers(game.OfflinePools))

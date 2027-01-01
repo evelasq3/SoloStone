@@ -57,6 +57,7 @@
   </ItemGroup>
   <ItemGroup><Compile Include="../shared/NativeMatchTransportId.cs" Link="NativeMatchTransportId.cs" /></ItemGroup>
   <ItemGroup Condition="'$(ClientTransport)' != 'true'">
+    <Compile Include="../../plugin/NpcAiPolicy.cs" Link="NpcAiPolicy.cs" />
     <Compile Include="../shared/MiniJSON.cs" Link="MiniJSON.cs" />
     <Compile Remove="LocationChecks.cs" />
   </ItemGroup>
@@ -102,4 +103,5 @@
     <EmbeddedResource Include="../../data/arena/arena-rules-v1.json" LogicalName="SoloStone.Arena.arena-rules-v1.json" />
     <EmbeddedResource Include="../../data/arena/legendary-groups-v1.json" LogicalName="SoloStone.Arena.legendary-groups-v1.json" />
   </ItemGroup>
+  <Import Project="../../plugin/Npc/Networks.targets" Condition="'$(ClientTransport)' == 'true'" />
 </Project>

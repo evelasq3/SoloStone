@@ -30,13 +30,15 @@ namespace SabberStoneCore.CardSets.Client.Sets
             });
         }
         [StandardCard("JAIL_800e", 126417)]
-        internal static void Discount(Card card)
+        internal static void Discount(Card card) => ConfigureDiscount(card, 3);
+
+        internal static void ConfigureDiscount(Card card, int unlockTurn)
         {
             card.Implemented = true; card.ExcludeFromLegacyRandomPools = true; card.ConsumesHistory = true;
             card.Power = new Power { Aura = new Aura(AuraType.HAND, Effects.ReduceCost(2)) {
                 Restless = true, Condition = new SelfCondition(p => p is Minion
                     && p.Controller.HeroPowers.Any(h => h.Card.Id == "JAIL_800hp1")
-                    && p.Game.HistoryFacts.Query.TurnsTaken(p.Controller.Id) >= 3
+                    && p.Game.HistoryFacts.Query.TurnsTaken(p.Controller.Id) >= unlockTurn
                     && p.Controller.NumMinionsPlayedThisTurn == 0)
             } };
         }
@@ -73,7 +75,9 @@ namespace SabberStoneCore.CardSets.Client.Sets
         }
         private static int PlayCount(Controller c) => c.Game.HistoryFacts.Query.Plays()
             .Count(f => f.ControllerId == c.Id && f.CardType == CardType.MINION);
-        private static int MugRemaining(IPlayable p) => System.Math.Max(0,3-p.Game.HistoryFacts.Query.TurnsTaken(p.Controller.Id));
+        internal static int LockTurns { get; set; } = 3;
+        private static int MugRemaining(IPlayable p) =>
+            System.Math.Max(0, LockTurns - p.Game.HistoryFacts.Query.TurnsTaken(p.Controller.Id));
         // Published SDN1 is PROGRESS toward the fifth play, not minions remaining. JAIL_800hp2 carries ENTITY_TAG_THRESHOLD
         // (2459=2 selects SDN1, 2460=5): the pinned client's EntityTagThresholdCardTextBuilder prints "(5 - SDN1 left!)",
         // or "(Ready!)" once SDN1 >= 5. Feeding "remaining" inverted the hint (7 plays showed 2 left, the 8th showed 3).

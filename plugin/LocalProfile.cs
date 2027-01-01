@@ -97,10 +97,15 @@ public sealed class LocalMatchRecord
     public string NpcDeckId;
     public double? NpcRating;   // the encounter's rating; Settle falls back to it when the caller passes none
     public bool? NpcConceded;   // the NPC conceded (player Won); null = not recorded
-    // NPC difficulty the match was played on (NpcDifficultyIds): written only for Easy/Medium world encounters, so Hard
-    // matches and older saves stay byte-identical (no version bump).
+    // NPC difficulty the match was played on (NpcDifficultyIds): written for Easy and Medium encounters and Ranked Neural.
+    // Hard matches omit the field, as do older saves (no version bump).
     public string NpcDifficulty;
     public bool ShouldSerializeNpcDifficulty() => NpcDifficulty != null;
+    public bool NeuralNpcDifficulty;
+    public bool ShouldSerializeNeuralNpcDifficulty() => NeuralNpcDifficulty;
+    [XmlIgnore] public string EffectiveNpcDifficulty => NeuralNpcDifficulty ? NpcDifficultyIds.Neural : NpcDifficulty;
+    public LocalCasualAiSnapshot CasualAi;
+    public LocalChosenOpponent ChosenOpponent;
     public LocalPlacementOpponent PlacementOpponent;
     // XmlSerializer writes xsi:nil for a null Nullable<T>; *Specified omits the element so older saves stay byte-identical.
     [XmlIgnore] public bool NpcRatingSpecified { get => NpcRating.HasValue; set { } }
@@ -145,6 +150,19 @@ public sealed class LocalMatchRecord
     public bool ShouldSerializeBonusCardBackId() => BonusCardBackId != 0;
     public string BonusHeroSkinId;
     public bool ShouldSerializeBonusHeroSkinId() => BonusHeroSkinId != null;
+}
+
+public sealed class LocalCasualAiSnapshot
+{
+    public string Pool, Mode;
+    public int Strength;
+    public bool PlayedAsRequested;
+    public bool ShouldSerializePlayedAsRequested() => PlayedAsRequested;
+}
+
+public sealed class LocalChosenOpponent
+{
+    public string Name, Class;
 }
 
 public sealed class LocalCasualReceipt
@@ -380,6 +398,9 @@ public sealed class LocalProfileData
     // keeps today's NPCs. Optional element, written only once set (no version bump). Applies from the next match.
     public string NpcDifficulty;
     public bool ShouldSerializeNpcDifficulty() => NpcDifficulty != null;
+    // Neural is stored as Hard with this flag, so a version without it still opens the save.
+    public bool NeuralNpcDifficulty;
+    public bool ShouldSerializeNeuralNpcDifficulty() => NeuralNpcDifficulty;
     public LocalRewardTrack RewardTrack;
     public bool ShouldSerializeRewardTrack() => RewardTrack != null;
     public int Version;
@@ -444,6 +465,16 @@ public sealed class LocalProfileData
     [XmlIgnore] public bool WildCasualRatingSpecified { get => WildCasualRating.HasValue; set { } }
     public double? CasualRating;
     [XmlIgnore] public bool CasualRatingSpecified { get => CasualRating.HasValue; set { } }
+    public string CasualOpponentDeckKey;
+    public string CasualAiMode;
+    public int CasualAiStrength = NpcAiPolicy.UnsetStrength;
+    public bool ShouldSerializeCasualAiStrength() => CasualAiStrength != NpcAiPolicy.UnsetStrength;
+    public string CasualDifficulty;
+    // Keep the ordinary dial value readable by saves with the three-level spectator picker.
+    public int SpectatorNeuralStrength;
+    public bool ShouldSerializeSpectatorNeuralStrength() => SpectatorNeuralStrength != 0;
+    public int SpectatorStrength;
+    public bool ShouldSerializeSpectatorStrength() => SpectatorStrength != 0;
     // #608 cash in rank: the current ladder season per format (absent = 1; written only once above 1) and, per format,
     // the ranked match count the last cash-in reset the ladder after (0 = none), so ValidateLadderCore can restart the
     // receipt replay from a fresh ladder at that point. Season cash-ins keep their own receipt list.
@@ -910,8 +941,58 @@ public sealed partial class LocalProfile : IDisposable
     // The file this instance holds the lock on: what "the open save" means to the catalog (ProfileCatalog.IsOpenSave).
     internal string FilePath => path;
 
+    internal string CasualDifficulty => data.CasualDifficulty ??
+        (NpcDifficulty == NpcDifficultyIds.Neural ? NpcDifficultyIds.Hard : NpcDifficulty);
+    internal PendingProfileWrite BeginCasualSettings(string mode, int strength, string difficulty)
+    {
+        if (!NpcAiPolicy.ValidMode(mode)) throw new ArgumentException("Invalid Casual mode.", nameof(mode));
+        if (!NpcAiPolicy.ValidStrength(strength)) throw new ArgumentOutOfRangeException(nameof(strength));
+        if (!NpcDifficultyIds.IsSelectable(difficulty) || difficulty == NpcDifficultyIds.Neural)
+            throw new ArgumentOutOfRangeException(nameof(difficulty));
+        if (data.CasualAiMode == mode && data.CasualAiStrength == strength && data.CasualDifficulty == difficulty) return null;
+        var next = Snapshot();
+        next.CasualAiMode = mode;
+        next.CasualAiStrength = strength;
+        next.CasualDifficulty = difficulty;
+        return BeginProfileWrite(next);
+    }
+
+    internal int SpectatorStrength => data.SpectatorNeuralStrength > 0 ? data.SpectatorNeuralStrength
+        : data.SpectatorStrength == 0 ? 102 : data.SpectatorStrength;
+    internal PendingProfileWrite BeginSpectatorStrength(int strength)
+    {
+        if (strength < 1 || strength > 103) throw new ArgumentOutOfRangeException(nameof(strength));
+        if (strength == SpectatorStrength) return null;
+        var next = Snapshot();
+        next.SpectatorNeuralStrength = NpcAiPolicy.ValidStrength(strength) ? strength : 0;
+        if (next.SpectatorNeuralStrength == 0) next.SpectatorStrength = strength;
+        return BeginProfileWrite(next);
+    }
+
+    public string CasualAiMode => data.CasualAiMode ?? (NeuralByDefault ? NpcAiPolicy.Neural : NpcAiPolicy.DefaultMode);
+    public int CasualAiStrength => data.CasualAiStrength != NpcAiPolicy.UnsetStrength ? data.CasualAiStrength
+        : NeuralByDefault ? NpcAiPolicy.MaxStrength : NpcAiPolicy.DefaultStrength;
+    private bool NeuralByDefault => data.CasualDifficulty == null && NpcDifficulty == NpcDifficultyIds.Neural;
+
+    public int? SuggestedCasualStrength(string pool)
+    {
+        if (CasualAiMode != NpcAiPolicy.Neural || !NpcAiPolicy.SupportsNeural(pool)) return null;
+        return NpcAiPolicy.Estimate(data.Matches.Where(match => match.CasualAi?.PlayedAsRequested == true
+            && match.CasualAi.Pool == pool && match.CasualAi.Mode == NpcAiPolicy.Neural && !match.Conceded)
+            .Select(match => (match.CasualAi.Strength, match.Result)));
+    }
+
+    internal string CasualOpponentDeckKey => data.CasualOpponentDeckKey;
+    internal PendingProfileWrite BeginCasualOpponentDeck(string key)
+    {
+        if (key == data.CasualOpponentDeckKey) return null;
+        var next = Snapshot();
+        next.CasualOpponentDeckKey = key;
+        return BeginProfileWrite(next);
+    }
+
     // The save's NPC difficulty id; absent in the save = Hard (NpcDifficultyIds.Default).
-    public string NpcDifficulty => NpcDifficultyIds.Resolve(data.NpcDifficulty);
+    public string NpcDifficulty => NpcDifficultyIds.ResolveStored(data.NpcDifficulty, data.NeuralNpcDifficulty);
 
     // Options > NPC Difficulty and the save page: any selectable level, any time; the next match uses it (a pending or running
     // match keeps the level it began with). Extreme is locked.
@@ -919,8 +1000,14 @@ public sealed partial class LocalProfile : IDisposable
     {
         if (!NpcDifficultyIds.IsSelectable(id)) throw new ArgumentException("NPC difficulty not selectable: " + id);
         if (NpcDifficulty == id) return false;   // picking Hard on an old save (no field) leaves its bytes alone
-        var next = Snapshot(); next.NpcDifficulty = id; Commit(next);
+        var next = Snapshot(); SetStoredNpcDifficulty(next, id); Commit(next);
         return true;
+    }
+
+    private static void SetStoredNpcDifficulty(LocalProfileData next, string id)
+    {
+        next.NeuralNpcDifficulty = id == NpcDifficultyIds.Neural;
+        next.NpcDifficulty = next.NeuralNpcDifficulty ? NpcDifficultyIds.Hard : id;
     }
 
     public bool SetGrindTier(string id)
@@ -1296,6 +1383,12 @@ public sealed partial class LocalProfile : IDisposable
     private bool armedDebugScenario;
     internal void ArmDebugScenario() { armedDebugScenario = true; }
     // One-shot: the NEXT Begin stamps this NPC difficulty on its world encounter (LocalProfileNpcWorld sets it from the encounter).
+    private NpcAiRequest armedCasualAi;
+    internal void ArmCasualAi(NpcAiRequest request) { armedCasualAi = request; }
+    private LocalChosenOpponent armedChosenOpponent;
+    internal void ArmChosenOpponent(string name, string opponentClass) =>
+        armedChosenOpponent = new LocalChosenOpponent { Name = name, Class = opponentClass };
+
     private string armedNpcDifficulty;
     internal void ArmNpcDifficulty(string id) { armedNpcDifficulty = id; }
     internal void DisarmDebugScenario() { armedDebugScenario = false; armedFirstPlayer = null; }
@@ -1319,6 +1412,8 @@ public sealed partial class LocalProfile : IDisposable
         int? pacing = armedPetPacing; armedPetPacing = null;
         bool debugScenario = armedDebugScenario; armedDebugScenario = false;
         int firstPlayer = armedFirstPlayer ?? StableSeed.MatchFirstPlayer(seed); armedFirstPlayer = null;
+        var chosenOpponent = armedChosenOpponent; armedChosenOpponent = null;
+        var casualAi = armedCasualAi; armedCasualAi = null;
         string npcDifficulty = armedNpcDifficulty; armedNpcDifficulty = null;
         if (npcDifficulty == NpcDifficultyIds.Hard || npcId == null) npcDifficulty = null;
         if (npcDifficulty != null && !NpcDifficultyIds.IsSelectable(npcDifficulty)) throw new ArgumentException("Invalid NPC difficulty.");
@@ -1356,7 +1451,12 @@ public sealed partial class LocalProfile : IDisposable
         next.Pending = new LocalMatchRecord {
             Id = Guid.NewGuid().ToString(), Deck = deck, DeckHero = ResolveDeckHero(deck, data), Opponent = opponent, Seed = seed, FirstPlayer = firstPlayer,
             StartedUtc = DateTime.UtcNow.ToString("o"), RewardVersion = LocalEconomy.RollRewardVersion, GrindTier = GrindTier.Id, RewardFacts = DefaultFacts(), Unstarted = unstarted, DebugScenario = debugScenario,
-            NpcId = npcId, NpcDeckId = npcDeckId, NpcRating = npcRating, NpcDifficulty = npcDifficulty, Mode = mode,
+            ChosenOpponent = CasualRules.IsCasual(mode) ? chosenOpponent : null,
+            NpcId = npcId, NpcDeckId = npcDeckId, NpcRating = npcRating, Mode = mode,
+            NpcDifficulty = npcDifficulty == NpcDifficultyIds.Neural ? null : npcDifficulty,
+            NeuralNpcDifficulty = npcDifficulty == NpcDifficultyIds.Neural,
+            CasualAi = casualAi == null || !CasualRules.IsCasual(mode) ? null : new LocalCasualAiSnapshot {
+                Pool = casualAi.Pool, Mode = casualAi.UseNeural ? NpcAiPolicy.Neural : NpcAiPolicy.Heuristic, Strength = casualAi.Strength },
             ArenaRunId = arenaRun?.RunId, ArenaMode = arenaRun?.Mode ?? ArenaMode.Legacy,
             ArenaPlayableRedraftCardId = arenaRun?.PlayableRedraftCard(),
             PlacementOpponent = Copy(placementOpponent),
@@ -1443,7 +1543,7 @@ public sealed partial class LocalProfile : IDisposable
     // npcConceded: the NPC conceded (NativeMatch.OpponentConceded); null = not recorded.
     public LocalMatchRecord Settle(string id, string result, int turns, bool conceded, LocalRewardFacts facts = null, double? opponentRating = null,
         bool? npcConceded = null, LocalAchievementMatchEvidence achievementEvidence = null, LocalPetXpCounts petXp = null,
-        LocalMatchCardStats cardStats = null)
+        LocalMatchCardStats cardStats = null, bool? playedRequestedNpcAi = null)
     {
         if ((result != "Won" && result != "Lost" && result != "Tied") || turns < 0 || turns > MaximumTurns
             || (conceded && result != "Lost") || (npcConceded == true && (result != "Won" || conceded)))
@@ -1476,6 +1576,8 @@ public sealed partial class LocalProfile : IDisposable
             if (old.Result != result || old.Turns != turns || old.Conceded != conceded || !Same(old.RewardFacts, suppliedFacts)
                 || (old.Ladder?.OpponentRating != null && (opponentRating ?? old.NpcRating ?? old.Ladder.RatingBefore) != old.Ladder.OpponentRating)
                 || (old.Casual != null && (opponentRating ?? old.NpcRating ?? old.Casual.RatingBefore) != old.Casual.OpponentRating)
+                || (playedRequestedNpcAi.HasValue && old.CasualAi?.Mode == NpcAiPolicy.Neural
+                    && old.CasualAi.PlayedAsRequested != playedRequestedNpcAi.Value)
                 || (npcConceded.HasValue && (old.NpcConceded ?? false) != npcConceded.Value)
                 || (petXp != null && old.PetSmall.HasValue && (old.PetSmall != petXp.Small || old.PetMedium != petXp.Medium || old.PetLarge != petXp.Large))
                 || (ArenaRules.IsArena(old.Mode) ? false : old.AchievementContext == null ? achievementEvidence != null
@@ -1500,6 +1602,7 @@ public sealed partial class LocalProfile : IDisposable
         match.PackReward = reward.PackReward;
         match.RewardFacts = suppliedFacts;
         match.NpcConceded = npcConceded;
+        if (match.CasualAi?.Mode == NpcAiPolicy.Neural) match.CasualAi.PlayedAsRequested = playedRequestedNpcAi == true;
         // Offered counts are only the input of ApplyPetReceipt: they stay on the receipt under event rules (rule 2 or 3) with a pet recipient.
         match.PetSmall = petXp?.Small; match.PetMedium = petXp?.Medium; match.PetLarge = petXp?.Large;
         // Card stats are a record, never a reward input: an invalid set is dropped, not a reason to refuse the result.
@@ -2190,6 +2293,26 @@ public sealed partial class LocalProfile : IDisposable
         return "The saved deck is incomplete. Acquire missing cards before playing.";
     }
 
+    internal LocalDeck OpponentRecipe(string key)
+    {
+        if (IsHideableLoaner(key) && !IsLoanerHidden(key)) return LocalDecks.Get(key);
+        const string prefix = "custom:";
+        if (!key.StartsWith(prefix, StringComparison.Ordinal)
+            || !long.TryParse(key.Substring(prefix.Length), System.Globalization.NumberStyles.None,
+                System.Globalization.CultureInfo.InvariantCulture, out long id))
+            throw new InvalidOperationException("Choose a saved opponent deck.");
+        return OpponentRecipe(id);
+    }
+
+    internal LocalDeck OpponentRecipe(long id)
+    {
+        var d = GetDraft(id);
+        if (d == null || WildCards(id).Count != 0 ||
+            (d.Format != null && d.Format != StandardFormat && d.Format != WildFormat && d.Format != ClassicFormat))
+            throw new InvalidOperationException(NotPlayableReason(id));
+        return PlayableDeck(d.Name, d.Hero, d.Cards, d.Sideboards, d.Format);
+    }
+
     public bool IsDeckComplete(long id)
     {
         var deck = GetDraft(id);
@@ -2817,7 +2940,11 @@ public sealed partial class LocalProfile : IDisposable
         var source = data;
         return new LocalProfileData {
         SourceLedger = source,
-        Version = CurrentVersion, GrindTier = source.GrindTier, NpcDifficulty = source.NpcDifficulty,
+        CasualOpponentDeckKey = source.CasualOpponentDeckKey,
+        CasualAiMode = source.CasualAiMode, CasualAiStrength = source.CasualAiStrength,
+        CasualDifficulty = source.CasualDifficulty,
+        SpectatorStrength = source.SpectatorStrength, SpectatorNeuralStrength = source.SpectatorNeuralStrength,
+        Version = CurrentVersion, GrindTier = source.GrindTier, NpcDifficulty = source.NpcDifficulty, NeuralNpcDifficulty = source.NeuralNpcDifficulty,
         RewardTrack = Copy(source.RewardTrack),
         ArenaRun = source.ArenaRun?.Copy(),
         ClassicArenaRun = source.ClassicArenaRun?.Copy(),
@@ -3224,8 +3351,13 @@ public sealed partial class LocalProfile : IDisposable
     private static void ValidateV14(LocalProfileData profile, bool allCosmetics = false, double legendRating = 0, bool allDecks = false, bool skipPendingPackReplay = false)
     {
         GrindTiers.Find(profile?.GrindTier);
+        if (profile != null && profile.SpectatorStrength != 0 && (profile.SpectatorStrength < 101 || profile.SpectatorStrength > 103))
+            throw new InvalidOperationException("Invalid spectator strength.");
+        if (profile?.CasualDifficulty != null && (!NpcDifficultyIds.IsSelectable(profile.CasualDifficulty) || profile.CasualDifficulty == NpcDifficultyIds.Neural))
+            throw new InvalidOperationException("Invalid Casual difficulty.");
         if (profile?.NpcDifficulty != null && !NpcDifficultyIds.IsSelectable(profile.NpcDifficulty))
             throw new InvalidOperationException("Invalid NPC difficulty.");
+        NpcDifficultyIds.ResolveStored(profile?.NpcDifficulty, profile?.NeuralNpcDifficulty == true);
         if (profile.RewardTrack == null && profile.Matches?.Any(match =>
             match?.RewardVersion == LocalEconomy.TrackRewardVersion && match.Result != "Abandoned") == true)
             throw new InvalidOperationException("A settled rewards track match requires a rewards track ledger.");
@@ -3233,6 +3365,11 @@ public sealed partial class LocalProfile : IDisposable
         ValidateV8(profile, allCosmetics, legendRating, allDecks, skipPendingPackReplay);
         ValidateArena(profile);
         ValidateAchievements(profile);
+        if (profile != null && ((profile.CasualAiMode != null && !NpcAiPolicy.ValidMode(profile.CasualAiMode))
+            || (profile.CasualAiStrength != NpcAiPolicy.UnsetStrength && !NpcAiPolicy.ValidStrength(profile.CasualAiStrength))))
+            throw new InvalidOperationException("Invalid Casual opponent settings.");
+        if (profile != null && profile.SpectatorNeuralStrength != 0 && !NpcAiPolicy.ValidStrength(profile.SpectatorNeuralStrength))
+            throw new InvalidOperationException("Invalid spectator strength.");
         if (profile.HiddenLoaners == null || profile.HiddenLoaners.Any(key => !IsStarterLoanerShape(key))
             || profile.HiddenLoaners.Distinct(StringComparer.Ordinal).Count() != profile.HiddenLoaners.Count)
             throw new InvalidOperationException("Invalid hidden starter decks.");
@@ -3664,8 +3801,22 @@ public sealed partial class LocalProfile : IDisposable
         if (!ValidNpcFields(match.NpcId, match.NpcDeckId, match.NpcRating)
             || (match.NpcConceded == true && (pending || match.Result != "Won" || match.Conceded)) || (pending && match.NpcConceded != null)
             || (match.NpcDifficulty != null && (match.NpcId == null || match.NpcDifficulty == NpcDifficultyIds.Hard
-                || !NpcDifficultyIds.IsSelectable(match.NpcDifficulty))))
+                || match.NpcDifficulty == NpcDifficultyIds.Neural || !NpcDifficultyIds.IsSelectable(match.NpcDifficulty)))
+            || (match.NeuralNpcDifficulty && (match.NpcDifficulty != null || match.NpcId == null || ArenaRules.IsArena(match.Mode))))
             throw new InvalidOperationException("Invalid NPC encounter record.");
+        if (match.ChosenOpponent != null && (!CasualRules.IsCasual(match.Mode) || match.NpcId == null
+            || match.NpcDeckId == null || match.NpcDeckId != match.Opponent
+            || !LocalDecks.ValidDeckName(match.ChosenOpponent.Name)
+            || LocalCoreProgression.HeroForClass(match.ChosenOpponent.Class) == null))
+            throw new InvalidOperationException("Invalid chosen Casual opponent record.");
+        var casualAi = match.CasualAi;
+        if (casualAi != null && (!CasualRules.IsCasual(match.Mode) || !NpcAiPolicy.ValidStrength(casualAi.Strength)
+            || !NpcAiPolicy.ValidMode(casualAi.Mode) || (casualAi.Mode == NpcAiPolicy.Neural && !NpcAiPolicy.KnownPool(casualAi.Pool))
+            || (CasualRules.IsClassic(match.Mode) ? casualAi.Pool != NpcAiPolicy.Classic
+                : CasualRules.IsWild(match.Mode) ? casualAi.Pool != NpcAiPolicy.Wild
+                : casualAi.Pool != NpcAiPolicy.VioletHold && casualAi.Pool != NpcAiPolicy.Other)
+            || (pending && casualAi.PlayedAsRequested)))
+            throw new InvalidOperationException("Invalid Casual opponent record.");
         var placement = match.PlacementOpponent;
         if (placement != null)
         {
@@ -4123,7 +4274,11 @@ public sealed partial class LocalProfile : IDisposable
         Pet = match.Pet, PetXpBefore = match.PetXpBefore, PetXpAfter = match.PetXpAfter, PetRules = match.PetRules,
         PetSmall = match.PetSmall, PetMedium = match.PetMedium, PetLarge = match.PetLarge, PetPacingPercent = match.PetPacingPercent,
         NpcId = match.NpcId, NpcDeckId = match.NpcDeckId, NpcRating = match.NpcRating, NpcConceded = match.NpcConceded,
-        NpcDifficulty = match.NpcDifficulty, PlacementOpponent = Copy(match.PlacementOpponent), RivalGold = match.RivalGold,
+        ChosenOpponent = match.ChosenOpponent == null ? null : new LocalChosenOpponent { Name = match.ChosenOpponent.Name, Class = match.ChosenOpponent.Class },
+        CasualAi = match.CasualAi == null ? null : new LocalCasualAiSnapshot {
+            Pool = match.CasualAi.Pool, Mode = match.CasualAi.Mode, Strength = match.CasualAi.Strength,
+            PlayedAsRequested = match.CasualAi.PlayedAsRequested },
+        NpcDifficulty = match.NpcDifficulty, NeuralNpcDifficulty = match.NeuralNpcDifficulty, PlacementOpponent = Copy(match.PlacementOpponent), RivalGold = match.RivalGold,
         AchievementContext = Copy(match.AchievementContext), AchievementEvidenceFingerprint = match.AchievementEvidenceFingerprint,
         AchievementGrants = match.AchievementGrants?.Select(Copy).ToList(), Mode = match.Mode,
         ArenaMode = match.ArenaMode, ArenaRunId = match.ArenaRunId, ArenaWins = match.ArenaWins, ArenaLosses = match.ArenaLosses,
@@ -4330,6 +4485,11 @@ public sealed partial class LocalProfile : IDisposable
                     // XmlSerializer otherwise ignores a repeated singleton after reading its first value.
                     if (e.ObjectBeingDeserialized is LocalProfileData && e.Element.LocalName == "LadderCalibration")
                         throw new InvalidOperationException("Duplicate ladder calibration.");
+                    if ((e.ObjectBeingDeserialized is LocalProfileData || e.ObjectBeingDeserialized is LocalMatchRecord)
+                        && (e.Element.LocalName == "NpcDifficulty" || e.Element.LocalName == "NeuralNpcDifficulty"))
+                        throw new InvalidOperationException("Duplicate NPC difficulty.");
+                    if (e.ObjectBeingDeserialized is LocalMatchRecord && e.Element.LocalName == "CasualAi")
+                        throw new InvalidOperationException("Duplicate Casual opponent.");
                 }
             });
     }

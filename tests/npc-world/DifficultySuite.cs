@@ -3,7 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 
 // NPC difficulty (owner 2026-11-15, NpcDifficulty.cs): Hard is today's matchmaker unchanged; Easy and Medium are the ladder
-// shifted down with a Core step below Bronze and a beginner boost that fades with rank; Extreme is locked.
+// shifted down with a Core step below Bronze and a beginner boost that fades with rank; Extreme is locked; Neural is Hard's
+// matchmaker, marked for the network.
 internal static class DifficultySuite
 {
     private static NpcWorld Real(bool casual = false)
@@ -20,6 +21,7 @@ internal static class DifficultySuite
     internal static void Run()
     {
         Levels();
+        NeuralPolicy();
         var world = Real();
         CoreDecks(world);
         var mm = new LadderMatchmaker(world);
@@ -34,6 +36,7 @@ internal static class DifficultySuite
         DisplayCap();
         RealResolver();
         Casual();
+        CasualOpponentSelection();
         Console.WriteLine("difficulty suite passed");
     }
 
@@ -41,7 +44,8 @@ internal static class DifficultySuite
     {
         Program.Require(NpcDifficulties.Find(null) == NpcDifficulties.Hard, "absent difficulty is Hard");
         Program.Require(NpcDifficulties.NewSaveDefault == NpcDifficulties.Medium, "new saves start at Medium");
-        Program.Require(NpcDifficulties.All.Select(l => l.Id).SequenceEqual(new[] { "easy", "medium", "hard", "extreme" }), "level order");
+        Program.Require(NpcDifficulties.All.Select(l => l.Id).SequenceEqual(new[] { "easy", "medium", "hard", "extreme", "neural" }), "level order");
+        Program.Require(NpcDifficulties.Neural.IsHard && NpcDifficulties.IsSelectable("neural"), "Neural keeps Hard deck shaping");
         Program.Require(NpcDifficulties.Extreme.Locked && !NpcDifficulties.IsSelectable("extreme") && NpcDifficulties.IsKnown("extreme"), "Extreme locked");
         Program.Require(NpcDifficulties.IsSelectable("easy") && NpcDifficulties.IsSelectable("hard") && !NpcDifficulties.IsKnown("nightmare"), "selectable levels");
         bool threw = false;
@@ -52,6 +56,65 @@ internal static class DifficultySuite
         Program.Require(NpcDifficulties.Easy.DisplayShift == 240 && NpcDifficulties.Hard.DisplayShift == 0, "display shift in rating points");
         Program.Require(NpcDifficulties.Easy.CoreChance(0) == 0 && NpcDifficulties.Easy.CoreChance(-15) == 0.5
             && NpcDifficulties.Easy.CoreChance(-60) == 1, "Core share rises below Bronze 10");
+    }
+
+    private static void CasualOpponentSelection()
+    {
+        var world = Real(casual: true);
+        var catalog = CasualDeckCatalog.Parse(Program.Data("casual-decks-v1.json"));
+        var matchmaker = new CasualMatchmaker(world, catalog);
+        var request = new CasualRequest(Profile, 0, 0, LadderRules.StartRating, null, NpcDifficulties.Easy);
+        var encounter = matchmaker.Next(request);
+        var loaner = LocalDecks.PlayerCoreStarterDecks.First();
+        var chosen = CasualOpponent.Entry(loaner.Id, loaner);
+        Program.Require(chosen.ExpandedCardIds().OrderBy(id => id).SequenceEqual(loaner.CardIds.OrderBy(id => id))
+            && CasualOpponent.FitsFormat(chosen, false, false) && !CasualOpponent.FitsFormat(chosen, true, false),
+            "chosen loaner copies the legal list and keeps its own format");
+        var slot = new OpponentDeckSlot();
+        Program.Require(slot.Restore("custom:71", _ => OpponentDeckSlot.RequirePlayable(loaner, false, false))
+            && slot.Name == loaner.Name, "the restored slot resolves the saved recipe");
+        Program.Require(!slot.Restore(slot.Key, _ => OpponentDeckSlot.RequirePlayable(loaner, false, true))
+            && slot.Key == null, "a format change clears a stale opponent");
+        Program.Require(!slot.Restore("custom:71", _ => OpponentDeckSlot.RequirePlayable(null, false, false))
+            && slot.Key == null, "a deleted deck cannot be restored");
+        var ordinary = NpcAiPolicy.Casual(NpcAiPolicy.VioletHold, NpcAiPolicy.Heuristic, 50);
+        var shaped = CasualOpponent.Shape(encounter, ordinary, chosen, CasualOpponent.ChosenReason, world.Catalogs.Skills);
+        var strong = NpcAiPolicy.Casual(NpcAiPolicy.VioletHold, NpcAiPolicy.Neural, 100);
+        var neural = CasualOpponent.Shape(encounter, strong, chosen, CasualOpponent.ChosenReason, world.Catalogs.Skills);
+        Program.Require(ReferenceEquals(neural.Deck, chosen) && neural.Rating == encounter.Rating
+            && ReferenceEquals(neural.Skill, CasualOpponent.Skill(world.Catalogs.Skills, 100)),
+            "a neural request keeps the requested deck and uses the dial for a fallback");
+        Program.Require(ReferenceEquals(shaped.Deck, chosen) && ReferenceEquals(shaped.Skill, encounter.Skill)
+            && shaped.Npc.Id == encounter.Npc.Id && shaped.Rating == encounter.Rating, "chosen deck preserves the heuristic NPC");
+        NpcWorldRuntime.Install(world, new LadderMatchmaker(world));
+        try
+        {
+            NpcWorldRuntime.Begin(shaped);
+            Program.Require(NpcWorldRuntime.DeckForId(chosen.Id)?.Build().Count == loaner.CardIds.Count
+                && NpcWorldRuntime.PlanForId(chosen.EffectivePlanId) != null, "chosen deck and plan are served for the active encounter");
+            NpcWorldRuntime.End();
+            Program.Require(NpcWorldRuntime.DeckForId(chosen.Id) == null, "chosen deck is no longer served after the match");
+        }
+        finally { NpcWorldRuntime.Uninstall(); }
+        Program.Require(ReferenceEquals(chosen, CasualOpponent.PreferredDeck(chosen, world.Catalogs.Decks, _ => false,
+            request, false, false, encounter.MatchSeed)), "the chosen deck takes precedence over the catalog filter");
+        var filtered = CasualOpponent.PreferredDeck(null, world.Catalogs.Decks, deck => deck.Admission == "casual",
+            request, false, false, encounter.MatchSeed);
+        Program.Require(filtered != null && filtered.Admission == "casual" && CasualOpponent.FitsFormat(filtered, false, false),
+            "filter serves a matching legal deck");
+        var filter = new OpponentDeckFilter(filtered.Class, filtered.Tags.Archetype);
+        var choices = CasualOpponent.FilterChoices(world.Catalogs.Decks, filter.Matches, false, false).ToArray();
+        Program.Require(filter.Active && filter.Matches(filtered) && choices.Length > 0
+            && choices.All(deck => deck.Class == filtered.Class && deck.Tags.Archetype == filtered.Tags.Archetype),
+            "picker class and archetype criteria both apply to the real Casual catalog");
+        Program.Require(OpponentDeckFilter.FormatOf(true, false, true, false, false), "a selected Wild deck sets the picker format");
+        Program.Require(OpponentDeckFilter.FormatOf(false, true, false, true, false), "a tray without a selection keeps the Wild opponent choice");
+        Program.Require(!OpponentDeckFilter.FormatOf(true, true, false, true, false), "a selected Standard deck changes the format");
+        Program.Require(OpponentDeckFilter.FormatOf(false, false, false, false, true), "the first frame without a selection uses the client's format");
+        var cleared = new OpponentDeckFilter();
+        Program.Require(!cleared.Active && cleared.Matches(filtered), "clearing the picker filter admits the catalog again");
+        Program.Require(CasualOpponent.PreferredDeck(null, world.Catalogs.Decks, _ => false, request, false, false, encounter.MatchSeed) == null,
+            "empty preference leaves the ordinary queue pick available");
     }
 
     private static void CoreDecks(NpcWorld world)
@@ -134,6 +197,34 @@ internal static class DifficultySuite
         }
     }
 
+    private static void NeuralPolicy()
+    {
+        Program.Require(NpcAiPolicy.Casual(NpcAiPolicy.Classic, NpcAiPolicy.DefaultMode, NpcAiPolicy.DefaultStrength).UseNeural == false,
+            "Casual defaults to heuristic");
+        var early = Enumerable.Repeat((Strength: 1, Result: "Lost"), 30);
+        var recent = Enumerable.Repeat((Strength: 100, Result: "Won"), NpcAiPolicy.SuggestionWindow);
+        Program.Require(NpcAiPolicy.Estimate(early.Concat(recent)) == 100
+            && NpcAiPolicy.Estimate(recent.Take(NpcAiPolicy.SuggestionMinimum - 1)) == null,
+            "the estimate uses the latest bounded sample and requires enough games");
+        foreach (string pool in new[] { NpcAiPolicy.Classic, NpcAiPolicy.VioletHold, NpcAiPolicy.Wild, NpcAiPolicy.Other })
+        {
+            bool supported = pool != NpcAiPolicy.Other;
+            var casual = NpcAiPolicy.Casual(pool, NpcAiPolicy.Neural, 17);
+            Program.Require(casual.UseNeural == supported && casual.Strength == 17, "Casual model gate is format-based");
+            Program.Require(NpcAiPolicy.Ranked(pool, NpcDifficultyIds.Hard) == null && NpcAiPolicy.Ranked(pool, NpcDifficultyIds.Extreme) == null,
+                "other Ranked difficulties have no neural request");
+            var ranked = NpcAiPolicy.Ranked(pool, NpcDifficultyIds.Neural);
+            Program.Require(ranked.UseNeural == supported && ranked.Strength == NpcAiPolicy.MaxStrength,
+                "Ranked Neural plays at full strength in the supported formats");
+            if (!supported) continue;
+            var tuning = Enumerable.Range(1, 100).Select(strength => NpcAiPolicy.Tune(pool, strength)).ToArray();
+            Program.Require(tuning.Zip(tuning.Skip(1), (a, b) => a.Lines <= b.Lines && a.SoftMilliseconds <= b.SoftMilliseconds
+                && a.WeakeningPercent >= b.WeakeningPercent).All(ordered => ordered), "dial changes search knobs monotonically");
+            Program.Require(tuning.First().WeakeningPercent == 99 && tuning.Last().WeakeningPercent == 0
+                && NpcAiPolicy.Weaken(17, 100) && !NpcAiPolicy.Weaken(17, 0), "weakening boundaries");
+        }
+    }
+
     private static void HardUnchanged(LadderMatchmaker mm)
     {
         var plain = Ladder(null).Select(r => mm.Choose(r)).ToList();
@@ -147,7 +238,20 @@ internal static class DifficultySuite
                     && a.MatchSeed == b.MatchSeed && a.Reason == b.Reason && plain[i].Target == other.Target && b.Difficulty == null,
                     "Hard is today's matchmaker at match " + i);
             }
+        int index = 0;
+        foreach (var request in Ladder(NpcDifficulties.Neural))
+        {
+            var neural = mm.Choose(request);
+            SameButMarked(plain[index].Encounter, neural.Encounter, request.StarIndex, "Ranked match " + index);
+            Program.Require(plain[index++].Target == neural.Target, "Neural keeps the target rating");
+        }
     }
+
+    private static void SameButMarked(NpcEncounter hard, NpcEncounter neural, int position, string match) =>
+        Program.Require(hard.Npc.Id == neural.Npc.Id && hard.Deck.Id == neural.Deck.Id && ReferenceEquals(hard.Skill, neural.Skill)
+            && hard.Rating == neural.Rating && hard.MatchSeed == neural.MatchSeed && hard.Reason == neural.Reason
+            && neural.Difficulty == NpcDifficultyIds.Neural && neural.DifficultyPosition == position,
+            "Neural meets Hard's opponent: " + match);
 
     private static void ShiftScalesWithRank(LadderMatchmaker mm, NpcWorld world)
     {
@@ -332,6 +436,7 @@ internal static class DifficultySuite
         {
             var plain = mm.Choose(new CasualRequest(Profile, i, 10, 1300, null));
             var hard = mm.Choose(new CasualRequest(Profile, i, 10, 1300, null, NpcDifficulties.Hard));
+            SameButMarked(plain.Encounter, mm.Choose(new CasualRequest(Profile, i, 10, 1300, null, NpcDifficulties.Neural, 40)).Encounter, 0, "Casual match " + i);
             Program.Require(plain.Encounter.Npc.Id == hard.Encounter.Npc.Id && plain.Encounter.Deck.Id == hard.Encounter.Deck.Id
                 && ReferenceEquals(plain.Encounter.Skill, hard.Encounter.Skill) && hard.Encounter.Difficulty == null, "Casual Hard unchanged");
             var easy = mm.Choose(new CasualRequest(Profile, i, 10, 1300, null, NpcDifficulties.Easy));

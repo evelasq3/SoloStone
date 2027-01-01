@@ -11,7 +11,7 @@ namespace SabberStoneCore.Loader
 {
 	// The per-meta card file (facts/README.md). Parsed once, in the Cards static constructor.
 	// A closed-schema reader: Unity's Mono lacks a usable JSON serializer, and a general parser costs more than the XML did.
-	internal static class CardFacts
+	internal static partial class CardFacts
 	{
 		internal const string Meta = "violet-hold-2026-09";
 		private const string Resource = "SabberStoneCore.Resources.Facts." + Meta + ".json";
@@ -25,6 +25,7 @@ namespace SabberStoneCore.Loader
 			public Dictionary<PlayReq, int> Requirements;
 			public string[] Entourage;
 			public Tag[] ReferencedTags;
+			public bool FromPatch;
 		}
 
 		internal sealed class Document
@@ -34,7 +35,8 @@ namespace SabberStoneCore.Loader
 			public ClientOverlay.Document Overlay;
 		}
 
-		internal static readonly Document Embedded = Read(typeof(CardFacts).Assembly.GetManifestResourceStream(Resource), Meta);
+		internal static readonly Document Embedded = WithPatches(
+			Read(typeof(CardFacts).Assembly.GetManifestResourceStream(Resource), Meta), CardVersions.Date);
 		internal static readonly Lazy<string> EmbeddedSha256 = new Lazy<string>(() => {
 			using (var stream = typeof(CardFacts).Assembly.GetManifestResourceStream(Resource))
 			using (var sha = SHA256.Create())
@@ -52,7 +54,7 @@ namespace SabberStoneCore.Loader
 			}
 		}
 
-		private sealed class Reader
+		private sealed partial class Reader
 		{
 			private readonly string _json;
 			private int _at;

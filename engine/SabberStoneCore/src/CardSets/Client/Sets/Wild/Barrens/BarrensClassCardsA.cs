@@ -410,9 +410,9 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild.Barrens
         private static Card[] DiscoverPackKodo(Game g, Controller c, IEntity s, TaskStack stack)
         {
             var filter = OfflinePoolFilter.Union(
-                OfflinePoolFilter.Discover(type: CardType.MINION, race: Race.BEAST, scope: PoolScope.Wild),
-                OfflinePoolFilter.Discover(type: CardType.SPELL, keyword: GameTag.SECRET, scope: PoolScope.Wild),
-                OfflinePoolFilter.Discover(type: CardType.WEAPON, scope: PoolScope.Wild));
+                OfflinePoolFilter.Discover(type: CardType.MINION, race: Race.BEAST, scope: Loader.DatedRules.MatchScope),
+                OfflinePoolFilter.Discover(type: CardType.SPELL, keyword: GameTag.SECRET, scope: Loader.DatedRules.MatchScope),
+                OfflinePoolFilter.Discover(type: CardType.WEAPON, scope: Loader.DatedRules.MatchScope));
             return BarrensShared.DiscoverPoolOffers(g, c, s, filter, 3, PoolDestination.Hand);
         }
 

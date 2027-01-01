@@ -268,7 +268,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
             // [MIS_700] Whack-A-Gnoll
             R(r, 105499, "MIS_700", card => Power(card, new DecisionSpellTask("wild/MIS_700/v1",
                 new DiscoverThenContinueTask((g, c, s, k) =>
-                    DistinctOffers(g, PastCards(g, x => x.Type == CardType.WEAPON && CardClassRules.IsAllowedInDeck(x, CardClass.PALADIN))), DiscoverRealRules.PrepareDiscover),
+                    DistinctOffers(g, PastCards(g, c, x => x.Type == CardType.WEAPON && CardClassRules.IsAllowedInDeck(x, CardClass.PALADIN))), DiscoverRealRules.PrepareDiscover),
                 new CustomTask((g, c, s, t, k) =>
                 {
                     var got = ClaimChosenToHand(c, k);

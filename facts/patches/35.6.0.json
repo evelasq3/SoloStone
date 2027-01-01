@@ -1,0 +1,8 @@
+{"schemaVersion": 1, "patch": "35.6.0", "source": "HearthstoneJSON https://api.hearthstonejson.com/v1/243002/enUS/cards.json", "cards": [
+{"id":"GIFT_10","dbf":103663,"refs":[[3630,1]],"tags":[[48,1],[183,1635],[199,2],[202,5],[203,3],[321,1],[415,1],[1342,1]],"name":"Malfurion's Gift","text":"<b>Discover</b> a <b>Temporary</b>\nFeral Rage, Wild Growth,\nor Swipe."},
+{"id":"GIFT_11","dbf":103664,"refs":[[3630,1]],"tags":[[48,1],[183,1635],[199,9],[202,5],[203,3],[321,1],[415,1],[1342,1]],"name":"Gul'dan's Gift","text":"[x]<b>Discover</b> a <b>Temporary</b>\nMortal Coil, Siphon Soul,\nor Twisting Nether."},
+{"id":"GIFT_12","dbf":103665,"refs":[[3630,1]],"tags":[[48,1],[183,1635],[199,6],[202,5],[203,3],[321,1],[415,1],[1342,1]],"name":"Anduin's Gift","text":"[x]<b>Discover</b> a <b>Temporary</b>\nPower Word: Shield,\nShadow Word: Pain,\nor Mind Control."},
+{"id":"JAIL_407","dbf":124150,"refs":[[218,1]],"tags":[[32,1],[45,4],[47,4],[48,6],[114,1],[183,1988],[199,12],[202,4],[203,5],[321,1],[1743,1],[2589,1],[4354,1]],"name":"Vanessa the Ringleader","text":"[x]<b>Prepare</b>\nAfter you play a card, get a\nrandom <b>Battlecry</b> minion.\nIt costs (2) less."},
+{"id":"JAIL_906","dbf":124073,"tags":[[45,5],[47,6],[48,10],[114,1],[183,1988],[199,9],[200,15],[202,4],[203,5],[217,1],[321,1],[1743,1],[1932,1],[4354,1]],"name":"Moragg","text":"[x]<b>Prepare</b>. <b>Deathrattle:</b> Summon\na random Demon from your\ndeck. Give it \"<b>Deathrattle:</b>\nSummon Moragg.\""},
+{"id":"TLC_819","dbf":117563,"refs":[[685,1]],"tags":[[45,7],[47,4],[48,6],[183,1952],[199,6],[200,92],[202,4],[203,4],[321,1],[685,1]],"name":"Gladesong Siren","text":"<b>Lifesteal</b>\nCosts (1) if you've\ncast a Holy and Shadow spell this turn."}
+]}

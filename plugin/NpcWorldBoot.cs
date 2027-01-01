@@ -68,6 +68,15 @@ internal static class NpcWorldBoot
         return installed;
     }
 
+#if ENGINE_SOURCE
+    internal static void WarmNeuralModels()
+    {
+        var profile = LocalLadder.Profile;
+        NetworkCatalog.Warm(profile != null && (NpcAiPolicy.WantsNeural(profile.NpcDifficulty, profile.CasualAiMode)
+            || NpcAiPolicy.ValidStrength(profile.SpectatorStrength)));
+    }
+#endif
+
     private static void InstallWild()
     {
         var library = NpcDeckLibrary.Parse(Read("SoloStone.Npc.wild-decks-v1.json"));

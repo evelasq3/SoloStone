@@ -119,6 +119,16 @@ internal static class CasualModeChecks
             Check(p.PrefersCasual && p.History.Count(m => m.Mode == CasualRules.Mode) == 5, "mode and preference survive reload");
             p.SetPreferredPlayMode(false);
             Check(!p.PrefersCasual, "preference switches back");
+            var save = p.BeginCasualOpponentDeck("custom:71");
+            p.FinishProfileWrite(save, save.Task.GetAwaiter().GetResult());
+            p.SetPreferredPlayMode(true);
+            Check(p.CasualOpponentDeckKey == "custom:71", "a compatible switch preserves the opponent");
+            p.SetPreferredPlayMode(false, LocalProfile.StandardFormat, clearOpponent: true);
+        }
+        using (var p = new LocalProfile(path))
+        {
+            Check(!p.PrefersCasual && p.CasualOpponentDeckKey == null,
+                "format switch and stale opponent removal persist together");
         }
 
         // Tamper rejection: a ladder receipt on a Casual row, a broken Casual chain, an unknown mode.

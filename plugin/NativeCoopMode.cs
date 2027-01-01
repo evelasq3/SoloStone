@@ -487,7 +487,7 @@ internal static class NativeCoopMode
         if (__result && InCoopMatch) __result = false;
     }
 
-    private static bool OwnsEndScreen => InCoopMatch && !ClientBridge.OwnsLocalPostMatch;
+    private static bool OwnsEndScreen => (InCoopMatch || ClientBridge.Watching) && !ClientBridge.OwnsLocalPostMatch;
 
     // The end screen shows its victory or defeat banner once net cache, achievements and rewards report ready; offline they
     // never do (it gives up after 5 s). A co-op match has none of them: they count as ready, and there is no rank, card back
@@ -545,9 +545,9 @@ internal static class NativeCoopMode
     // once the banner is up, as the client's own continue does (or after a while, should the banner never come).
     private static void EndScreenShown(EndGameScreen __instance)
     {
-        if (!InCoopMatch || __instance?.m_hitbox == null) return;
+        if (!OwnsEndScreen || __instance?.m_hitbox == null) return;
         resultScreen = __instance;
-        TrySettleCoopWin(__instance is VictoryScreen);
+        if (!ClientBridge.Watching) TrySettleCoopWin(__instance is VictoryScreen);
         float shownAt = UnityEngine.Time.realtimeSinceStartup;
         var bannerShown = AccessTools.Field(typeof(EndGameScreen), "m_haveShownTwoScoop");
         __instance.m_hitbox.AddEventListener(UIEventType.RELEASE, _ => {
@@ -562,6 +562,15 @@ internal static class NativeCoopMode
     private static bool EndScreenContinue(EndGameScreen __instance)
     {
         if (ReferenceEquals(departingScreen, __instance)) return false;
+        if (ClientBridge.Watching)
+        {
+            departingScreen = __instance;
+            resultScreen = null;
+            ClientBridge.LeaveSpectator();
+            return false;
+        }
+        // Left through the menu and the scene is changing: the client's continue would send the player to Adventures instead.
+        if (ClientBridge.CurrentMatch == null && NativeUIProbe.SceneChanging) return false;
         if (!InCoopMatch || !ReferenceEquals(resultScreen, __instance)) return true;
         departingScreen = __instance;
         TrySettleCoopWin(__instance is VictoryScreen);

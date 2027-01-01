@@ -97,7 +97,7 @@ class Suite:
             return 'its tests use unix paths and tools, so they do not run on Windows'
         if self.kind == 'mono' and os.name != 'nt' and not shutil.which('mono'):
             return 'needs mono on PATH (the client runs on Mono, and this suite patches under it)'
-        if self.name in ('classic-cards-client', 'classic-profile-client', 'classic-legacy-client') and not Path(os.environ.get('SOLOSTONE_CLASSIC_MATCH_CACHE', '')).is_file():
+        if self.name in ('classic-cards-client', 'classic-profile-client', 'classic-legacy-client', 'classic-ai-client') and not Path(os.environ.get('SOLOSTONE_CLASSIC_MATCH_CACHE', '')).is_file():
             return 'set SOLOSTONE_CLASSIC_MATCH_CACHE to the local Classic catalog (docs/TESTING.md)'
         if self.needs_client:
             missing = [name for name in CLIENT_FILES if not (GAME_REFERENCES / name).is_file()]
@@ -136,6 +136,8 @@ SUITES = [
     Suite('ai', 'dotnet', 'opponent AI fairness: it may not see hidden information', 'tests/ai/AiTests.csproj'),
     Suite('ai-audit', 'dotnet', 'the dated AI audit reproduction of 2026-10-31 that the fairness suite does not reach (C1; C4 runs there already)',
           'tests/ai/AiTests.csproj', args=['--audit', 'C1']),
+    Suite('standard-ai', 'dotnet', 'neural decisions and opening hands on matches with exchanged hidden cards',
+          'tests/standard-ai/StandardAiTests.csproj'),
     Suite('ai-golden', 'dotnet', 'opponent AI decisions on recorded positions (lethal, replies, planning, mulligan) and the three golden decks',
           'tests/ai-golden/GoldenTests.csproj'),
     Suite('ai-golden-audit', 'dotnet', 'the dated AI audit reproductions of 2026-10-31 for planning, replies, lethal and mulligan',
@@ -168,6 +170,13 @@ SUITES = [
           'installer/SoloStone.Launcher.Tests/SoloStone.Launcher.Tests.csproj', artifacts='launcher', needs_engine=True,
           release_launcher=True, prebuild=['installer/SoloStone.Linux/SoloStone.Linux.csproj']),
     Suite('run-tool', 'python', 'this runner: --client never loses the copy already in references/game', folder='tests/run-tool'),
+    Suite('card-versions', 'dotnet', 'cards as lists of versions: the lists are well formed and each date gets the version of its time',
+          'tests/card-versions/CardVersionTests.csproj'),
+    Suite('card-versions-next-patch', 'dotnet', 'a retail patch laid over today\'s game changes only the cards it names and keeps every older version',
+          'tests/card-versions/CardVersionTests.csproj', args=['--next-patch']),
+    Suite('era-checks', 'dotnet', 'legal decks and five seeded games per era', 'tests/era-checks/EraChecks.csproj'),
+    Suite('campaigns', 'dotnet', 'campaign and format loader, legal cards, pools, card versions, opponents, starters and negative validation checks',
+          'tests/campaigns/CampaignTests.csproj'),
     Suite('facts-drift', 'python', 'the card drift file (facts/drift/) is well formed and agrees with the card file', folder='tests/facts-drift'),
     Suite('installer-python', 'python', 'the installer build tools (stage and loader checks; not on Windows)', folder='installer',
           unix_only=True),
@@ -229,6 +238,8 @@ SUITES += [
           'tests/classic-cards/ClassicCards.csproj', needs_client=True),
     Suite('classic-legacy-client', 'dotnet', 'shared card proofs against installed Classic printings',
           'tests/engine-proof/EngineProof.csproj', args=['--classic-legacy-fixtures'], needs_client=True),
+    Suite('classic-ai-client', 'dotnet', 'decisions and opening hands of the Classic neural player with exchanged hidden cards',
+          'tests/standard-ai/StandardAiTests.csproj', args=['--classic'], needs_client=True),
     Suite('engine-proof-client', 'dotnet', 'engine proofs that compare the engine with your client (card definitions file, hero powers, '
           'independent pool derivation) and the native transport halves of engine proofs',
           'tests/engine-proof/EngineProof.csproj', props=['-p:ClientTransport=true'], artifacts='engine-proof-client', needs_client=True,
@@ -475,6 +486,10 @@ class Runner:
             Path(log).write_bytes(Path(log).read_bytes() + f'missing build output {program}\n'.encode())
             return False
         command = [self.dotnet, program, *suite.args]
+        if suite.name == 'era-checks':
+            results = [self.step(log, [*command, fmt, '--decks', '--games', '--count', '5'], fmt)
+                       for fmt in ('cataclysm-35.0.0', 'violet-hold-36.0.0')]
+            return all(results)
         if suite.name == 'transport-invariants' and os.name != 'nt':
             import fcntl
 

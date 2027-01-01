@@ -2,6 +2,9 @@ internal static class NpcDifficultyUiChecks
 {
     internal static void Run(Action<bool, string> check)
     {
+        check(NpcDifficultyIds.All.SequenceEqual(new[] { "easy", "medium", "hard", "extreme", "neural" })
+            && NpcDifficultyIds.IsLocked(NpcDifficultyIds.Extreme) && NpcDifficultyIds.IsSelectable(NpcDifficultyIds.Neural),
+            "five difficulty rows in order on the new save and Options pages");
         string selected = NpcDifficultyIds.NewSaveDefault;
         foreach (string id in NpcDifficultyIds.All)
         {
@@ -17,7 +20,10 @@ internal static class NpcDifficultyUiChecks
         {
             foreach (string id in NpcDifficultyIds.All)
             {
-                File.WriteAllText(path, "<LocalProfileData><NpcDifficulty>" + id + "</NpcDifficulty></LocalProfileData>");
+                string field = id == NpcDifficultyIds.Neural
+                    ? "<NeuralNpcDifficulty>true</NeuralNpcDifficulty><NpcDifficulty>hard</NpcDifficulty>"
+                    : "<NpcDifficulty>" + id + "</NpcDifficulty>";
+                File.WriteAllText(path, "<LocalProfileData>" + field + "</LocalProfileData>");
                 check(DifficultyReadHarness.ReadDifficulty(path) == id, "picker reads root difficulty: " + id);
             }
             File.WriteAllText(path, "<LocalProfileData><History><Match><NpcDifficulty>easy</NpcDifficulty></Match></History></LocalProfileData>");
@@ -35,6 +41,9 @@ internal static class NpcDifficultyUiChecks
             check(DifficultyReadHarness.ReadDifficulty(path) == "hard", "an old save stops at its first other root element, never read to the end");
             foreach (string xml in new[] {
                 "<LocalProfileData><NpcDifficulty>unknown</NpcDifficulty></LocalProfileData>",
+                "<LocalProfileData><NpcDifficulty>neural</NpcDifficulty></LocalProfileData>",
+                "<LocalProfileData><NpcDifficulty>easy</NpcDifficulty><NeuralNpcDifficulty>true</NeuralNpcDifficulty></LocalProfileData>",
+                "<LocalProfileData><NeuralNpcDifficulty>true</NeuralNpcDifficulty><NeuralNpcDifficulty>false</NeuralNpcDifficulty></LocalProfileData>",
                 "<!DOCTYPE LocalProfileData [<!ENTITY level 'easy'>]><LocalProfileData><NpcDifficulty>&level;</NpcDifficulty></LocalProfileData>",
                 "<LocalProfileData><NpcDifficulty>easy"
             })

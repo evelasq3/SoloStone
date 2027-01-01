@@ -142,6 +142,17 @@ public static class BotDriver
         return Array.AsReadOnly(keeps);
     }
 
+    // Controller.Options only covers the active player. An attack triggered by a Secret
+    // can leave its owner owing a choice in the middle of the other player's turn.
+    internal static List<PlayerTask> Options(SabberStoneCore.Model.Entities.Controller bot)
+    {
+        var choice = bot.Choice;
+        if (choice != null && bot != bot.Game.CurrentPlayer && bot.Game.State == State.RUNNING &&
+            (choice.ChoiceType == ChoiceType.GENERAL || choice.ChoiceType == ChoiceType.TARGET))
+            return choice.Choices.Select(id => (PlayerTask)ChooseTask.Pick(bot, id)).ToList();
+        return bot.Options();
+    }
+
     // NativeMatch uses the same forced paths before starting its legacy turn/search clocks.
     internal static PlayerTask Forced(EngineGame game, List<PlayerTask> tasks, out DriverTrace trace, DriverOptions options = null)
     {
@@ -158,6 +169,16 @@ public static class BotDriver
                 task = tasks.OfType<ChooseTask>().Single(t => t.Choices.Count == 1 && t.Choices[0] == selected);
             }
             trace = DriverTrace.Forced("rewind", task); return task;
+        }
+        if (tasks.Count > 0 && tasks[0] is ChooseTask pick && pick.Controller != pick.Game.CurrentPlayer
+            && pick.Controller.Choice?.ChoiceType != ChoiceType.MULLIGAN)
+        {
+            var answer = game.GetSelectorAnswer();
+            var task = answer?.ControllerId == pick.Controller.Id
+                ? tasks.OfType<ChooseTask>().FirstOrDefault(t => t.Choices.Contains(answer.SelectedOptionIds[0])) ?? pick
+                : pick;
+            trace = DriverTrace.Forced("off-turn choice", task);
+            return task;
         }
 #endif
         // An adventure boss's autocast Hero Power (AI_MUST_PLAY, e.g. Dungeon Run's Bink the Burglar: Coin) is used whenever it
@@ -287,6 +308,8 @@ internal sealed class BoundedFallbackJob : INodeJob
     // What this policy scored so far, for the decision log.
     internal IReadOnlyList<KeyValuePair<BotAction, double>> Compared => compared;
     internal BotAction Result { get; private set; }
+    internal bool SkippedAction { get; private set; }
+    internal bool ScoredAction { get; private set; }
     internal int Nodes { get; private set; }
     internal bool Truncated { get; }
     internal bool ValidationExhausted { get; private set; }
@@ -356,8 +379,8 @@ internal sealed class BoundedFallbackJob : INodeJob
             }
             ScoreAction(current, next);
         }
-        catch (Exception error) when (FairHistory.IsPrivate(error)) { }
-        catch (SimulationFailureException error) { state.ReportFault(error); }
+        catch (Exception error) when (FairHistory.IsPrivate(error)) { SkippedAction = true; }
+        catch (SimulationFailureException error) { SkippedAction = true; state.ReportFault(error); }
     }
     private void ScoreAction(BotAction action, FairBotState next)
     {
@@ -367,6 +390,7 @@ internal sealed class BoundedFallbackJob : INodeJob
             if (TurnManaSetup.IsSetup(card) && !TurnManaSetup.ImmediatePayoff(state.Facts, next.Facts, card)) return;
             double score = ScoreState(next);
             compared.Add(new KeyValuePair<BotAction, double>(action, score));
+            ScoredAction = true;
             if (action.Type == PlayerTaskType.ACTIVATE_LOCATION)
             {
                 var effectiveEval = (IStateEvaluator)evaluator ?? state.FallbackEvaluator;
@@ -396,7 +420,7 @@ internal sealed class BoundedFallbackJob : INodeJob
             }
             if (score > Math.Max(passValue, value)) { Result = action; value = score; }
         }
-        catch (Exception error) when (FairHistory.IsPrivate(error)) { }
-        catch (SimulationFailureException error) { state.ReportFault(error); }
+        catch (Exception error) when (FairHistory.IsPrivate(error)) { SkippedAction = true; }
+        catch (SimulationFailureException error) { SkippedAction = true; state.ReportFault(error); }
     }
 }

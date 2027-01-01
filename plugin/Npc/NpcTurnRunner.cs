@@ -139,6 +139,7 @@ public sealed class NpcTurnRunner
     private readonly Func<GoldenContext, IGoldenDecisionJob> begin;
     private readonly Func<string, GoldenDecision> fallback;
     private readonly Action<GoldenDecision> act;
+    private readonly Func<Exception, bool> beginAgain;
     private readonly Action<string> log;
     private readonly IMatchRecorder recorder;
     private readonly Func<int> publicEventIndex;
@@ -148,6 +149,7 @@ public sealed class NpcTurnRunner
     private int syncedOffloadOwnerNodes, syncedOffloadValidationNodes;
     private IGoldenDecisionJob job;
     private GoldenContext current;
+    private bool retryCurrent;
     private GoldenDecision decision;
     private double until, waitStarted, decisionSearch, decisionFreeze, decisionSlice, decisionLimit, sliceStart, thinkStarted, decisionWall;
     private int actions, pauseIndex, decisionNodes, decisionCap = -1;
@@ -237,8 +239,9 @@ public sealed class NpcTurnRunner
         Func<string, GoldenDecision> fallback, Action<GoldenDecision> act, Func<bool> idle,
         Action<string> log = null, IMatchRecorder recorder = null, Func<int> publicEventIndex = null, int? turnNodes = null,
         Func<BotAction, double> actedCardDwell = null, Func<string> busyReason = null, Func<double> turnDeadlineLeft = null,
-        Func<BotAction, double> actHold = null)
+        Func<BotAction, double> actHold = null, Func<Exception, bool> beginAgain = null)
     {
+        this.beginAgain = beginAgain;
         this.busyReason = busyReason; this.turnDeadlineLeft = turnDeadlineLeft; this.actHold = actHold;
         this.profile = profile ?? throw new ArgumentNullException(nameof(profile));
         this.turnNodes = turnNodes ?? profile.Budget.TurnNodes;
@@ -256,6 +259,7 @@ public sealed class NpcTurnRunner
         fallbackNodes = turnNodes >= 100 ? Math.Min(16, turnNodes / 20) : 0;
         scheduler = new NodeScheduler(turnNodes - fallbackNodes);
         actions = pauseIndex = 0;
+        retryCurrent = false;
         syncedOffloadOwnerNodes = syncedOffloadValidationNodes = 0;
         SearchMilliseconds = FreezeSearchMilliseconds = CoveredSearchMilliseconds = ArtificialDelayMilliseconds = MaxSliceMilliseconds = 0;
         ClockCut = IdleTimedOut = false; job = null; decision = null;
@@ -404,7 +408,7 @@ public sealed class NpcTurnRunner
             slice = Math.Max(1, slice);
             SearchFrames++; lastSlice = slice;
         }
-        bool selectingFallback = false;
+        bool selectingFallback = false, retry = false;
         int fallbackBefore = fallbackNodes;
         Func<string, GoldenDecision> chooseFallback = reason => { selectingFallback = true; return fallback(reason); };
         if (job is INpcOffloadSearch offloadGap && offloadBilledUntil >= 0)
@@ -420,7 +424,9 @@ public sealed class NpcTurnRunner
         {
             if (job == null)
             {
-                current = context(); decisionNodes = scheduler.Nodes; decisionFallbackStart = fallbackNodes;
+                if (!retryCurrent) current = context();
+                retryCurrent = false;
+                decisionNodes = scheduler.Nodes; decisionFallbackStart = fallbackNodes;
                 decisionSearch = decisionFreeze = decisionSlice = 0; lethal = "unavailable"; reuse = false; lethalNodes = lethalWorkers = 0; lethalScheduler = null;
                 syncedOffloadOwnerNodes = syncedOffloadValidationNodes = 0;
                 decisionLimit = Math.Max(LateDecisionMilliseconds, TurnSearchBudgetMilliseconds - SearchMilliseconds);
@@ -652,7 +658,22 @@ public sealed class NpcTurnRunner
             else if (job is INpcBackgroundSearch background && background.BackgroundClock) lethalNodes = background.BackgroundNodes + (lethalScheduler?.Nodes ?? 0);
             else if (lethalScheduler != null) lethalNodes = lethalScheduler.Nodes;
             var original = error is SimulationFailureException wrapped ? wrapped.InnerException : error;
-            decision = chooseFallback(original.GetType().Name + ":" + original.Message);
+            if (original is BoundedOffloadTimeout)
+            {
+                MarkClockCut();
+                decision = chooseFallback("clock-cut");
+            }
+            else if (beginAgain?.Invoke(original) == true)
+            {
+                int spent = Math.Max(0, scheduler.Nodes - decisionNodes) + validationReserveNodes;
+                TurnSearchNodes += spent + lethalNodes; ownerNodes += spent;
+                ChargeLatePool();
+                decisionExtended = false;
+                ThinkWallMilliseconds += Math.Max(0, clock() - thinkStarted);
+                Decisions--;
+                retry = true;
+            }
+            else decision = chooseFallback(original.GetType().Name + ":" + original.Message);
             // Do not revisit a failed continuation on the next decision.
             scheduler.DiscardJobs();
         }
@@ -660,6 +681,7 @@ public sealed class NpcTurnRunner
         {
             double now = clock();
             double elapsed = Charged(start, now);
+            if (retry) { job = null; retryCurrent = true; }
             SearchMilliseconds += elapsed; decisionSearch += elapsed;
             if (decision == null && job is INpcOffloadSearch runningOffload)
             {
@@ -692,7 +714,8 @@ public sealed class NpcTurnRunner
             decisionWall = Math.Max(0, clock() - thinkStarted); ThinkWallMilliseconds += decisionWall;
             matchSearch += decisionSearch; matchThinkWall += decisionWall;
             // Plan-dominated decisions only: reused continuations and tiny searches say nothing about the node rate.
-            if (decisionSearch >= 50 && searched >= 50)
+            // A neural line costs far more than a simulated play, so it must not size an ordinary plan after a handoff.
+            if (decisionSearch >= 50 && searched >= 50 && (job as BackgroundDecisionJob)?.IsBounded != true)
             {
                 double rate = searched / decisionSearch;
                 nodeRate = nodeRate > 0 ? (nodeRate + rate) / 2 : rate;

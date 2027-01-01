@@ -269,7 +269,17 @@ namespace SabberStoneCore.Model
 			}
 		}
 		public IEnumerable<CardPlayedFact> Plays(HistoryWindow? window=null) => Events<CardPlayedFact>(window);
+		public IEnumerable<CardPlayedFact> ForeignPlays(int controllerId) => Plays().Where(f => f.ControllerId == controllerId && f.OriginKnown && !f.StartedInDeck);
 		public IEnumerable<SpellCastFact> Casts(HistoryWindow? window=null) => Events<SpellCastFact>(window);
+		public HashSet<int> CounteredSecrets(int controllerId) => Casts().Where(f => f.ControllerId == controllerId && f.Outcome == HistoryCastOutcome.Countered && f.DefinitionKnown && Cards.FromAssetId(f.DbfId).IsSecret).Select(f => f.EntityId).ToHashSet();
+		public HashSet<int> FaceDownSecrets(Game game, int controllerId)
+		{
+			var unseen = CounteredSecrets(controllerId);
+			unseen.UnionWith(Casts().Where(f => f.ControllerId == controllerId && f.Outcome == HistoryCastOutcome.Completed && f.DefinitionKnown
+				&& Cards.FromAssetId(f.DbfId).IsSecret && game.IdEntityDic.TryGetValue(f.EntityId, out var secret)
+				&& !Actions.SecretRules.IsPublic(secret) && secret.Controller.Id == controllerId).Select(f => f.EntityId));
+			return unseen;
+		}
 		public IEnumerable<SpellCastFact> PlayerCastsThisTurn(int controllerId) => Casts(ThisTurn).Where(f =>
 			f.ControllerId == controllerId && f.CasterKind == HistoryCastKind.Player && f.Outcome == HistoryCastOutcome.Completed);
 		public IEnumerable<MinionSummonedFact> Summons(HistoryWindow? window=null) => Events<MinionSummonedFact>(window);
@@ -291,7 +301,7 @@ namespace SabberStoneCore.Model
 		public HandEnteredFact LatestHandEntry(int entityId)
 		{
 			var latest=entityId==0 ? null : HandEntries().LastOrDefault(f=>f.EntityId==entityId);
-			if(latest==null) _store.RequirePrivateIdentity();
+			if(latest==null && !_store.ResidencesGuessed) _store.RequirePrivateIdentity();
 			return latest;
 		}
 	}
@@ -467,7 +477,7 @@ namespace SabberStoneCore.Model
 			_board=new Dictionary<int,HistoryBoardIdentity>(_board),_futureTurnOperations=new List<long>(_futureTurnOperations),
 			_currentExtraTurnOperations=new List<long>(_currentExtraTurnOperations),_startedTurnOperation=_startedTurnOperation,
 			_initial=_initialFrozen?_initial:new Dictionary<int,int>(_initial),_consumers=_consumers,
-			_definitions=_definitions,_unavailableOrigins=_unavailableOrigins,_initialFrozen=_initialFrozen,_projected=_projected,_evidenceFailure=_evidenceFailure };
+			_definitions=_definitions,_unavailableOrigins=_unavailableOrigins,_initialFrozen=_initialFrozen,_projected=_projected,_residencesGuessed=_residencesGuessed,_evidenceFailure=_evidenceFailure };
         public string CanonicalText() => CanonicalText(includeDeathrattle: true);
 
         internal string CanonicalText(bool includeDeathrattle)
@@ -663,8 +673,9 @@ namespace SabberStoneCore.Model
 				.Concat(owner.Opponent.HandZone.Where(e=>!publicHand.Contains(e.Id)))
 				.Concat(owner.Opponent.SecretZone.Where(e=>!e.IsQuest && !e.IsAura && e[GameTag.REVEALED]==0))
 				.Concat(owner.Opponent.SetasideZone.Where(e=>e.Card.IsSecret && e[GameTag.REVEALED]==0)).Select(e=>e.Id));
+			hidden.UnionWith(Query.FaceDownSecrets(game, owner.Opponent.Id));
 			var visibleEntities = new[]{game.Player1,game.Player2}.SelectMany(p=>p.BoardZone.Slots
-				.Concat(p.GraveyardZone)
+				.Concat(p.GraveyardZone.Where(e=>p==owner || !hidden.Contains(e.Id)))
 				.Concat(new Entities.IPlayable[]{p.Hero,p.Hero.HeroPower,p.Hero.Weapon}.Where(e=>e!=null))
 				.Concat(p.SecretZone.Where(e=>p==owner || e.IsQuest || e.IsAura || e[GameTag.REVEALED]!=0))
 				.Concat(p.SetasideZone.Where(e=>e[GameTag.REVEALED]!=0)))

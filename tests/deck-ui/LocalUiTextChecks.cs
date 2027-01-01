@@ -81,7 +81,7 @@ internal static class LocalUiTextChecks
             check(LocalUiText.Get("save.choose", "") == "选择存档" && LocalUiText.Get("save.create", "") == "创建存档", "Chinese save headers");
             check(LocalUiText.Get("save.cosmetics", "") == "解锁全部外观" && LocalUiText.Get("save.cards", "") == "解锁当前环境全部卡牌"
                 && LocalUiText.Get("save.hint", "").Contains("无法更改"), "Chinese sandbox options and lock warning");
-            check(NpcDifficultyIds.All.Select(SaveMenuText.Level).SequenceEqual(new[] { "简单", "中等", "困难", "极限" })
+            check(NpcDifficultyIds.All.Select(SaveMenuText.Level).SequenceEqual(new[] { "简单", "中等", "困难", "极限", "神经网络" })
                 && SaveMenuText.Summary(NpcDifficultyIds.Extreme) == "敬请期待", "Chinese difficulty rows");
             check(SaveMenuText.PaceRow(0.75, 6, 2).Contains("0.75 倍职业经验") && SaveMenuText.PaceTip("relaxed-6x", "").Contains("6 倍"), "Chinese pace");
             const string name = "自定义 {0} Save";
@@ -103,6 +103,12 @@ internal static class LocalUiTextChecks
                 && SaveMenuText.Unavailable("options unreadable").Contains("无法读取设置文件"), "localized unavailable rows");
             check(SaveMenuText.Notice("save-missing", name, false, "", "").Contains("存档文件缺失")
                 && SaveMenuText.Notice("save-missing", name, true, "", "").Contains("移除"), "missing and removed saves are distinct");
+            var opponentKeys = english.Keys.Where(key => key.StartsWith("picker.opponent-", StringComparison.Ordinal)).ToArray();
+            check(opponentKeys.Length >= 25 && opponentKeys.All(key => LocalUiText.Get(key, "") != english[key]),
+                "Chinese Casual opponent settings, filter labels and refusals have translations");
+            check(LocalUiText.Get("picker.opponent-settings", "") == "对手设置"
+                && LocalUiText.Format("picker.opponent-filter-count", "", 3) == "对手套牌数：3"
+                && LocalUiText.Get("picker.opponent-invalid-deck", "").Contains("完整"), "Chinese opponent controls format values and deck refusals");
             check(LocalUiText.Get("options.solostone", "") == "SoloStone 设置" && LocalUiText.Get("options.tracker", "") == "记牌器设置"
                 && LocalUiText.Get("options.deck-inference", "").Contains("\n") && LocalUiText.Get("options.countdown", "").Contains("\n"),
                 "Chinese options titles and two-line labels");

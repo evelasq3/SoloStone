@@ -177,17 +177,20 @@ static partial class ProfileMenuRuntimeHarness
             check(Math.Abs(wrappers[0].transform.position.y - wrappers[1].transform.position.y - .45f) < .001f
                 && Math.Abs(group.Height - .9f) < .001f, "production stack adds no retail spacing between reserved row blocks");
 
-            // Production single-line difficulty placement, native checkbox and fallback, both target sizes.
-            foreach (int height in new[] { 720, 800 })
+            // Production single-line difficulty placement, native checkbox and fallback, at all three test sizes.
+            foreach (int height in new[] { 720, 800, 1080 })
             foreach (bool kit in new[] { true, false })
             {
                 float unit = height * ProfileMenuGeometry.UnitShare, width = unit * 7.24f;
                 var compactRows = new List<ProfilePaceGeometry.Element>();
-                for (int index = 0; index < 4; index++)
+                float bottom = -unit * .3f;
+                for (int index = NpcDifficultyIds.All.Count - 1; index >= 0; index--)
                 {
-                    float middle = unit * (3 - index) * .6f;
+                    string id = NpcDifficultyIds.All[index];
+                    float middle = bottom + unit * .3f;
                     var control = new CheckBox();
-                    var caption = new Component { GlyphWidth = 55, Text = "Hard — The full ladder: strong decks, sharp NPCs" };
+                    string label = NpcDifficultyIds.Name(id) + " — " + NpcDifficultyIds.Summary(id);
+                    var caption = new Component { GlyphWidth = Math.Max(55, label.Length), Text = label };
                     var glyph = kit ? null : new Component { GlyphWidth = .5f };
                     float cell = ArrangeDifficultyRow(control, glyph, caption, new Vector3(width / 2, middle, 0), unit, width, kit);
                     var captionBounds = ProfileFormKit.RenderedBounds(caption).Value;
@@ -199,10 +202,11 @@ static partial class ProfileMenuRuntimeHarness
                         $"{height}: difficulty control fits cell without touching next row, kit={kit}");
                     if (kit) check(cx1 < captionBounds.min.x, "compact difficulty checkbox stays left of its caption");
                     compactRows.Add(new ProfilePaceGeometry.Element("difficulty." + index,
-                        new DeckRect(0, middle - cell / 2, width, cell)));
+                        new DeckRect(0, bottom, width, cell)));
+                    bottom += unit * .6f;
                 }
-                check(ProfilePaceGeometry.Check(new DeckRect(0, -unit, width, unit * 4), compactRows).Count == 0,
-                    $"{height}: all four compact difficulty row cells are disjoint");
+                check(compactRows.Count == 5 && ProfilePaceGeometry.Check(new DeckRect(0, -unit, width, unit * 4), compactRows).Count == 0,
+                    $"{height}: all five compact difficulty row cells are disjoint");
             }
 
             paceSamples = 0; paceCheckFrame = Time.frameCount + 3;

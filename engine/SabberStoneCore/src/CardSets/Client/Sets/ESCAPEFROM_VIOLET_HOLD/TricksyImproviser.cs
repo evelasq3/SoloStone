@@ -21,11 +21,15 @@ namespace SabberStoneCore.CardSets.Client.Sets
             card.ExcludeFromLegacyRandomPools = true;
             card.ConsumesHistory = true;
             card.PoweredUpWhen(HasCastThisTurn);
-            card.Power = new Power { PowerTask = new CustomTask((g, c, s, t, stack) => {
+            card.Power = WithCount(2);
+        }
+
+        internal static Power WithCount(int count) =>
+            new Power { PowerTask = new CustomTask((g, c, s, t, stack) => {
                 if (!HasCastThisTurn((IPlayable)s)) return;
                 // Unpinned (owner ruling 2026-11-18, #179): never a Secret already active for this player, nor one this cast already picked.
                 var picked = new List<int>();
-                for (int i = 0; i < 2; i++)
+                for (int i = 0; i < count; i++)
                 {
                     var chosen = new EffectContext(g, c.Id, s.Id).PickRandomCard(EscapeFromVioletHoldPools.MageSecret(),
                         card => picked.Contains(card.Identity) || c.SecretZone.HasSameCard(card), DbfId);
@@ -35,7 +39,6 @@ namespace SabberStoneCore.CardSets.Client.Sets
                     new PlayTask(PlayType.SPELL, true).Process(g, c, s, null, new TaskStack { Playables = new[] { spell } });
                 }
             }) };
-        }
 
         private static bool HasCastThisTurn(IPlayable source)
         {

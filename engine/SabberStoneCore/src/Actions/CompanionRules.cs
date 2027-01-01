@@ -27,15 +27,8 @@ namespace SabberStoneCore.Actions
         {
             if (increase <= 0) throw new ArgumentOutOfRangeException(nameof(increase));
             int cost = (int)Math.Min(10L, (IsActive(controller) ? controller[Cost] : 3L) + increase);
-            var stack = new TaskStack { Number = cost };
-            var ctx = new EffectContext(controller.Game, controller.Id, source.Id, stack: stack);
-            var slots = new Card[3];
-            // shortcut: slots sample independently; revisit when retail duplicate-selection policy is traced.
-            for (int i = 0; i < slots.Length; i++)
-            {
-                slots[i] = ctx.PickRandomCard(BeastPool(), PoolCostBinding.StackNumber, recipeDbfId);
-                if (slots[i] == null) return false;
-            }
+            var slots = Pick(controller, source, cost, recipeDbfId);
+            if (slots == null) return false;
             if (controller.Game.History)
             {
                 var previous = Roster(controller);
@@ -44,9 +37,33 @@ namespace SabberStoneCore.Actions
                         Player = controller.PlayerId, PreviousDbfId = Cards.FromId(previous[i]).AssetId, CardId = slots[i].Id
                     });
             }
-            for (int i = 0; i < slots.Length; i++) controller[(GameTag)(FirstSlot + i)] = slots[i].AssetId;
+            Store(controller, slots);
             controller[Cost] = cost;
             return true;
+        }
+
+        public static void Guess(Controller controller)
+        {
+            const int tamePet = 123486;
+            if (IsActive(controller) && Pick(controller, controller.Hero, controller[Cost], tamePet) is Card[] slots) Store(controller, slots);
+        }
+
+        private static Card[] Pick(Controller controller, IEntity source, int cost, int? recipeDbfId)
+        {
+            var ctx = new EffectContext(controller.Game, controller.Id, source.Id, stack: new TaskStack { Number = cost });
+            var slots = new Card[3];
+            // shortcut: slots sample independently; revisit when retail duplicate-selection policy is traced.
+            for (int i = 0; i < slots.Length; i++)
+            {
+                slots[i] = ctx.PickRandomCard(BeastPool(), PoolCostBinding.StackNumber, recipeDbfId);
+                if (slots[i] == null) return null;
+            }
+            return slots;
+        }
+
+        private static void Store(Controller controller, Card[] slots)
+        {
+            for (int i = 0; i < slots.Length; i++) controller[(GameTag)(FirstSlot + i)] = slots[i].AssetId;
         }
 
         public static void SummonExtras(Controller controller, IEntity source)

@@ -166,6 +166,7 @@ internal static partial class NativeUIProbe
         NativeRematchUI.Initialize(logger);
         NativeDeckPickerGuide.Initialize(logger);
         NativeChestRewards.Initialize(logger);
+        NativeCasualOpponentUI.Initialize(logger);
         NativeGuideCards.Install(harmony, Reports);
         NativeDeckRecord.Initialize(logger);
         NativePackFlip.Initialize(logger);
@@ -301,6 +302,8 @@ internal static partial class NativeUIProbe
             prefix: new HarmonyMethod(typeof(NativeUIProbe), nameof(UnlockLocalDeckBoxSlots)));
         harmony.Patch(Required(typeof(CollectionDeckBoxVisual), "SetDeckID"),
             postfix: new HarmonyMethod(typeof(NativeUIProbe), nameof(LockLoanerBox)));
+        harmony.Patch(Required(typeof(CollectionDeckBoxVisual), "UpdateInvalidCardCountIndicator"),
+            postfix: new HarmonyMethod(typeof(NativeUIProbe), nameof(ShowRecipeCount)));
         harmony.Patch(Required(typeof(CollectionDeckBoxVisual), "OnOver"),
             prefix: new HarmonyMethod(typeof(NativeUIProbe), nameof(ShowLoanerTooltip)));
         Hook(harmony, typeof(CollectionDeckBoxVisual), "ShowDeleteButton", nameof(HideLoanerDeleteButton), new[] { typeof(bool) });
@@ -452,6 +455,7 @@ internal static partial class NativeUIProbe
             NativeDeckPickerGuide.Update(pickerTray);
             NativeChestRewards.Update(pickerTray);
             NativeDeckRecord.Update(pickerTray);
+            NativeCasualOpponentUI.Update(pickerTray);
             NativeRewardUI.Update();
             // Flip All only between the durable commit and the Done acknowledgement of that exact director.
             NativePackFlip.Update(replayRunning && !doneAcknowledged && receiptPacks == 1 ? revealDirector : null);
@@ -506,6 +510,8 @@ internal static partial class NativeUIProbe
     {
         if (!SceneMgr.IsInitialized()) return;
         // A run fight's, Duels match's, or co-op match's game scene belongs to its mode, which leaves it for its own screen.
+        // The mode owns its scene until it explicitly returns. A spectator never has a pending ladder match.
+        if (ClientBridge.Watching) return;
         bool stable = active && ready && !sceneWaiting && !SceneMgr.Get().IsTransitioning() && !NativeRewardUI.Active
             && !NativeRunModes.OwnsMatch && !NativeDuelsMode.OwnsMatch && !NativeCoopMode.OwnsMatch(ClientBridge.CurrentMatch);
         if (LocalRewardPresentation.ShouldRouteFinishedToPicker(stable, Profile?.HasPendingRewardPresentation == true,
@@ -1664,14 +1670,36 @@ internal static partial class NativeUIProbe
         && LocalLadder.Screen != "Starting" && LocalLadder.Screen != "Playing"
         && !NativeDeckPickerGuide.Open;
     // Play and the #28 REMATCH button: the same validated start; a rematch keeps the last match's NPC and deck.
-    internal static void StartPicked(bool rematch)
+    internal static void StartPicked(bool rematch, bool watch = false)
     {
         try
         {
-            if (!PickerCanStart) return;
+            if (!PickerCanStart || NativeCasualOpponentUI.ConsumesPlay) return;
             var tray = UnityEngine.Object.FindFirstObjectByType<DeckPickerTrayDisplay>();
             var native = tray?.GetSelectedCollectionDeck();
             selected = "";
+            if (watch)
+            {
+                if (!NativeUIProjection.CasualPlayMode || rematch || native == null || !NativeUIProjection.IsPlayerDeck(native.ID)) return;
+                try
+                {
+                    var deck = Profile.OpponentRecipe(DeckKeyOf(native));
+                    var preference = NativeCasualOpponentUI.Request(deck.IsClassic, deck.IsWild);
+                    if (preference != null && !NativeCasualOpponentUI.CheckChosen(out string error))
+                    {
+                        NativeCasualOpponentUI.Notice(error);
+                        return;
+                    }
+                    lastSelectedId = native.ID;
+                    LocalLadder.Spectate(deck, preference);
+                }
+                catch (Exception error)
+                {
+                    log.LogError("SPECTATE refused " + error);
+                    NativeCasualOpponentUI.Notice(LocalUiText.Get("picker.watch-error", "This match could not start. Choose another deck."));
+                }
+                return;
+            }
             var local = TryValidatePickerSelection(native, "play");
             if (local == null)
             {
@@ -1740,9 +1768,15 @@ internal static partial class NativeUIProbe
             lastSelectedId = native.ID;
             bool casual = NativeUIProjection.CasualPlayMode;
             bool wildQueue = !local.IsClassic && (local.IsWild || (!casual && selectedFormat == FormatType.FT_WILD));
+            CasualOpponentPreference opponent = casual && !rematch ? NativeCasualOpponentUI.Request(local.IsClassic, wildQueue) : null;
+            if (opponent != null && !NativeCasualOpponentUI.CheckChosen(out string refusal))
+            {
+                NativeCasualOpponentUI.Notice(refusal);
+                return;
+            }
             log.LogInfo((rematch ? "NATIVE_PICKER_REMATCH " : "NATIVE_PICKER_START ") + selected + (casual ? " mode=Casual" : wildQueue ? " mode=Wild" : ""));
             LocalLadder.StartSelected(LocalDeckRecord.KeyFor(custom != null, native.ID, local.Id), local, custom != null,
-                nativeMatchmaking: true, rematch: rematch, casual: casual, wild: wildQueue);
+                nativeMatchmaking: true, rematch: rematch, casual: casual, wild: wildQueue, casualOpponent: opponent);
         }
         catch (Exception error) { Fail(error); }
     }
@@ -2951,6 +2985,7 @@ internal static partial class NativeUIProbe
         return false;
     }
 
+    internal static bool SceneChanging => sceneWaiting;
     internal static bool SceneSettled => ready && !sceneWaiting && SceneMgr.IsInitialized()
         && SceneMgr.Get().IsSceneLoaded() && !SceneMgr.Get().IsTransitionNowOrPending() && SplashScreen.Get() == null;
 
@@ -3041,5 +3076,23 @@ internal static partial class NativeUIProbe
                     + " reason=" + error.Message);
             return null;
         }
+    }
+
+    internal static void CasualPickerFormat(DeckPickerTrayDisplay tray, bool known, ref bool classic, ref bool wild)
+    {
+        var selectedDeck = tray?.GetSelectedCollectionDeck();
+        LocalDeck local = null;
+        bool selected = selectedDeck != null && decks.TryGetValue(selectedDeck.ID, out local);
+        // The first tray tick after gameplay precedes the restored native selection. Ranked's
+        // format may be Standard even though the returning Casual decks are Wild or Classic.
+        if (!selected && !known)
+        {
+            selected = lastSelectedId != 0 && decks.TryGetValue(lastSelectedId, out local);
+            if (!selected)
+                selected = decks.TryGetValue(NativeUIProjection.PlayedDeckId(Profile?.CasualOpponentDeckKey), out local);
+        }
+        var format = Options.GetFormatType();
+        classic = OpponentDeckFilter.FormatOf(selected, known, local?.IsClassic == true, classic, format == FormatType.FT_CLASSIC);
+        wild = OpponentDeckFilter.FormatOf(selected, known, local?.IsWild == true, wild, format == FormatType.FT_WILD);
     }
 }

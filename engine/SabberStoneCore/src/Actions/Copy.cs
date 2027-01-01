@@ -69,6 +69,8 @@ namespace SabberStoneCore.Actions
                 // Copies made from elsewhere (fresh resurrection/summon) still start from the printed keyword.
                 if (sourceZone == Zone.PLAY && targetZone == Zone.PLAY)
                 {
+                    if (source.Card.Id == "EDR_271t" && Loader.DatedRules.TreantReturnsCastSpell)
+                        tags[GameTag.TAG_SCRIPT_DATA_NUM_1] = source[GameTag.TAG_SCRIPT_DATA_NUM_1];
                     if (source.Card[GameTag.SPELLBURST] != 0) tags[GameTag.SPELLBURST] = source[GameTag.SPELLBURST];
                     if (source.Card[FrenzyRules.FrenzyTag] != 0) tags[FrenzyRules.FrenzyTag] = source[FrenzyRules.FrenzyTag];
                 }

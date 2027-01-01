@@ -19,6 +19,7 @@ namespace SabberStoneCore.CardSets.Client
                 var card = cards[id];
                 if (card.AssetId != dbfId) throw new InvalidOperationException("Effect module identity mismatch: " + id);
                 configure?.Invoke(card);
+                Loader.CardVersions.ApplyTo(card);
                 if (card.Dormant != null) Actions.DormantRules.Validate(card, cards);
                 Modules.Add(dbfId, id);
             }

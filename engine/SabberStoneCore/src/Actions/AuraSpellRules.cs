@@ -59,6 +59,12 @@ namespace SabberStoneCore.Actions
                 });
         }
 
+        internal static void CopyRecipe(Card original, Card reprint)
+        {
+            if (Definitions.TryGetValue(original.AssetId, out var definition))
+                Definitions.Add(reprint.AssetId, definition);
+        }
+
         public static bool IsActive(IPlayable spell) => spell is Spell && spell.Zone == spell.Controller.SecretZone
             && spell.Controller.SecretZone.Auras.Contains(spell);
         public static bool HasActive(Controller owner) => owner.SecretZone.Auras.Count != 0;

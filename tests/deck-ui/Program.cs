@@ -16,6 +16,7 @@ DeckLayoutRuntimeHarness.Run(Check);
 ProfileMenuRuntimeHarness.Run(Check);
 LocalUiTextChecks.Run(Check);
 NpcDifficultyUiChecks.Run(Check);
+CasualOpponentUiChecks.Run(Check);
 // Save picker paging after a delete (six a page): the page falls back to the last one that still has rows; Next only with rows beyond.
 Check(new[] { (0, 0, 0), (0, 5, 0), (1, 6, 0), (1, 7, 1), (2, 13, 2), (3, 13, 2), (3, 12, 1), (4, 20, 3), (9, 1, 0), (-1, 4, 0) }
     .All(row => ProfileMenuGeometry.ClampPage(row.Item1, row.Item2) == row.Item3), "page clamps to the last page that has rows");
@@ -268,6 +269,9 @@ foreach (var (label, scale) in new[] { ("1280x720", 1f), ("1280x800", 800f / 720
         }
         Check(step == (obstacles.Contains(rematch) ? 2 : 1) || step == (obstacles.Contains(rematch) ? 3 : 2), "the Guide button stays near Back " + name + " " + label + " step=" + step);
     }
+    var dial = CasualPickerLayout.Dial(play, 720 * scale);
+    Check(DeckGuideLayout.Place(back, frame, play, new[] { collection, dial, CasualPickerLayout.Watch(play, 720 * scale) }, out int casualStep).HasValue && casualStep == 1,
+        "in Casual the Guide button fits between Back, the dial and Spectate " + label);
     // A taller Play collider than the screenshot's pushes the button up, never onto Play; a Play that covers everything means no button.
     var tall = new DeckRect(play.X, play.Y, play.Width, play.Height * 1.4f);
     var tallPlate = DeckGuideLayout.Place(back, frame, tall, new[] { collection }, out int tallStep);

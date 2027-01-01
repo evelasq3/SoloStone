@@ -30,7 +30,7 @@ namespace SabberStoneCore.Loader
 		public Card[] Load()
 		{
 			// Get definitions from the embedded per-meta card file
-			var cards = CardFacts.Embedded.Cards.Select(e => Build(e, overlay: false)).ToArray();
+			var cards = CardFacts.Embedded.Cards.Select(e => Build(e, overlay: e.FromPatch)).ToArray();
             var embedded = ClientOverlay.AddTo(cards, ClientOverlay.Data);
             // The release facts predate these art IDs. The alternate tokens use the original body's definition.
             var magmawBody = CardFacts.Embedded.Cards.FirstOrDefault(e => e.Id == "CATA_550t")
@@ -112,7 +112,7 @@ namespace SabberStoneCore.Loader
 			//    continue;
 			var tags = entity.Tags.ToList();
             // #698: The pinned 37.0 export retains Hellraiser's old Taunt after the card text lost it.
-            if (entity.Id == "JAIL_734") tags.RemoveAll(t => t.GameTag == GameTag.TAUNT);
+            if (entity.Id == "JAIL_734" && CardVersions.Date >= CardVersions.MainFile) tags.RemoveAll(t => t.GameTag == GameTag.TAUNT);
             if (overlay && tags.Any(t => t.GameTag == GameTag.CARDTYPE && (int)t.TagValue == (int)CardType.WEAPON)
                 && !tags.Any(t => t.GameTag == GameTag.DURABILITY))
                 tags.Add(new Tag(GameTag.DURABILITY, (TagValue)(int)tags.FirstOrDefault(t => t.GameTag == GameTag.HEALTH).TagValue));

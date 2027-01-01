@@ -528,7 +528,10 @@ internal static class PluginSourcePins
             failures.Add("Dungeon Run: preserve native click handling and acknowledge the batch after dismissal.");
         // A run fight marker whose rollback the save refused refuses every match start until a relaunch: each start and each
         // scene change rolls it back first, and a refused run write is a failed save, not a blocked UI.
-        if (!Body(ladder, "bool casual = false, bool arena = false, bool wild = false)").Contains("NativeRunModes.FlushFailedStart();", StringComparison.Ordinal)
+        const string startSelected = "internal static void StartSelected(string selected, LocalDeck resolved, bool personal, bool nativeMatchmaking = false,\n"
+            + "        bool rematch = false, bool casual = false, bool arena = false, bool wild = false,\n"
+            + "        CasualOpponentPreference casualOpponent = null)";
+        if (!Body(ladder.ReplaceLineEndings("\n"), startSelected).Contains("NativeRunModes.FlushFailedStart();", StringComparison.Ordinal)
             || !Body(probe, "public static void Navigate(").Contains("NativeRunModes.FlushFailedStart();", StringComparison.Ordinal)
             || !Body(probe, "private static bool SavePreferences(").Contains("NativeRunModes.TryWrite(request)", StringComparison.Ordinal))
             failures.Add("Dungeon Run: every match start and every scene change must roll back a refused run fight marker first (FlushFailedStart), and a refused run write is answered as a failed save (TryWrite)");
@@ -566,6 +569,11 @@ internal static class PluginSourcePins
             || !Body(cosmeticsFile, "public static void RefreshCosmetics(bool notifyPetXp)").Contains("RefreshPets(notifyPetXp);", StringComparison.Ordinal)
             || !runs.Contains("NativePetMoment.PresentRunFight", StringComparison.Ordinal))
             failures.Add("Run victory must refresh cosmetics with notifyPetXp:false forwarded to RefreshPets; the end-of-fight pet moment fires the XP event itself");
+
+        string left = Body(File.ReadAllText(Path.Combine(root, "plugin/NativeCoopMode.cs")), "private static bool EndScreenContinue(");
+        int leaving = left.IndexOf("if (ClientBridge.CurrentMatch == null && NativeUIProbe.SceneChanging) return false;", StringComparison.Ordinal);
+        if (leaving < 0 || leaving > left.IndexOf("return true;", StringComparison.Ordinal))
+            failures.Add("Spectator and co-op: after leaving through the menu, a click on the end screen must not start the client's own way back");
 
         string heroXp = Body(probe, "internal static bool PublishHeroXp(");
         if (!Body(probe, "internal static bool PublishResultsHeroLevels(").Contains("return PublishHeroXp(", StringComparison.Ordinal)

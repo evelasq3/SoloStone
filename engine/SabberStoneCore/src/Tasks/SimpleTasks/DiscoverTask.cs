@@ -227,6 +227,7 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 
 			if (_keepAllCondition?.Invoke(result) ?? false)
 			{
+				int completions = DiscoverRealRules.KeptCompletionCount(result.Length);
 				if (IsDiscover) DiscoverRealRules.CompletedAll(controller, source, result);
                 int i = 0;
 				for (; i < result.Length && !controller.HandZone.IsFull; i++)
@@ -235,11 +236,11 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 					if (_discoverType == DiscoverType.OP_DECK || _discoverType == DiscoverType.OP_DECK_MINION)
 						PayloadRules.MarkCopy(controller.Opponent, entity);
 					entity[GameTag.DISPLAYED_CREATOR] = source.Id;
-                    if (IsDiscover) DiscoverRealRules.Completed(controller, entity);
+                    if (IsDiscover && i < completions) DiscoverRealRules.Completed(controller, entity);
 					Generic.AddHandPhase.Invoke(controller, entity);
 				}
                 // Keep-all selections still count when delivery runs out of hand space.
-                if (IsDiscover) for (; i < result.Length; i++) AutoPlayRules.AdvanceDiscoverQuest(controller);
+                if (IsDiscover) for (; i < completions; i++) AutoPlayRules.AdvanceDiscoverQuest(controller);
 
 				return TaskState.COMPLETE;
 			}

@@ -606,6 +606,10 @@ public sealed class FairBotState
     internal double FallbackValue(bool zeroDoomed = false) => fallbackEvaluator != null ? fallbackEvaluator.Evaluate(Facts) : Evaluate(zeroDoomed);
     private readonly EngineGame game;
     internal EngineGame FingerprintGame => game;
+#if ENGINE_SOURCE
+    internal SeatMemory Memory;
+    internal BotAction[] NeuralActions;
+#endif
     private readonly int owner;
     private readonly DeckStyle style;
     private readonly int opponentSecretCount;
@@ -668,6 +672,12 @@ public sealed class FairBotState
         var opponent = chooser == source.Player1 ? source.Player2 : source.Player1;
         int secretCount = opponent.SecretZone.Count(card => card.IsSecret);
 #if ENGINE_SOURCE
+        // Sphere of Sapience's answered offers lie in the graveyard. Name them before its own card can be masked,
+        // because Doomerang can return the weapon to the hand.
+        var spentOffers = new HashSet<int>(opponent.GraveyardZone.Where(c =>
+            c[SabberStoneCore.Actions.Generic.PrivateDecisionOfferTag] == opponent.PlayerId
+            && source.IdEntityDic.TryGetValue(c[GameTag.CREATOR], out var weapon)
+            && weapon.Card.Id == "SCH_259").Select(c => c.Id));
         if (!exact && options != null && (options.TrackOwnDeck || options.MaterializeOwnDeckTriggers))
         {
             options.Observations = OwnDeckLedger.Observe(source, chooser, options.Observations);
@@ -834,6 +844,7 @@ public sealed class FairBotState
             .Remaining(copyChooser, SabberStoneCore.Actions.DeckbuildingRules.EtcBandManager)
             .Concat(SabberStoneCore.Actions.DeckbuildingRules.Remaining(copyChooser, SabberStoneCore.Actions.DeckbuildingRules.Underbelly))
             .Select(c => c.Id));
+        var playedDefinition = new HashSet<int>(SabberStoneCore.Actions.PayloadRules.PlayedDefinition(copyChooser).Select(c => c.Id));
         bool IsPublicAnachronosPayload(EngineGame game, IPlayable entity)
         {
             if (!SabberStoneCore.Actions.PayloadRules.IsStored(entity)
@@ -875,7 +886,7 @@ public sealed class FairBotState
             }
             else if (!exact && !offered.Contains(actor.Id) && !knownCrew.Contains(actor.Id)
                 && !displayedPayloads.Contains(actor.Id) && !knownSouls.Contains(actor.Id)
-                && !knownSideboard.Contains(actor.Id)
+                && !knownSideboard.Contains(actor.Id) && !playedDefinition.Contains(actor.Id)
                 && !publicAnachronos && !knownStarshipPiece
                 && !SabberStoneCore.Actions.WeaponBorrowRules.IsPublicBorrowedWeapon(actor)
                 && (stored || !visibleOffboard.Contains(actor.Id))) privateActors.Add(actor.Id);
@@ -950,6 +961,19 @@ public sealed class FairBotState
 #endif
             if (player.PlayerId != owner)
             {
+#if ENGINE_SOURCE
+                var unseen = sourceHistory.FaceDownSecrets(copy, player.Id);
+                for (int i = 0; i < player.PlayHistory.Count; i++)
+                {
+                    var play = player.PlayHistory[i];
+                    if (play.SourceCard.IsSecret && (unseen.Contains(play.SourceId)
+                        || player.SecretZone.Any(c => c.Id == play.SourceId && c[GameTag.REVEALED] == 0)))
+                        player.ReplacePlayForFairView(i, play.HideSecret());
+                }
+                foreach (var actor in copy.IdEntityDic.Values)
+                    if (actor is Enchantment kept && kept.Controller == player && kept.CapturedCard?.IsSecret == true)
+                        kept.CapturedCard = null;
+#endif
                 if (options?.RemoveOpponentSecrets == true)
                     foreach (var secret in player.SecretZone.Where(card => card.IsSecret).ToArray())
                     {
@@ -964,6 +988,13 @@ public sealed class FairBotState
 #endif
                 foreach (var card in player.HandZone.ToArray()) if (!offered.Contains(card.Id)) Mask(copy, player, card);
 #if ENGINE_SOURCE
+                // A countered Secret never turned face-up.
+                foreach (int id in unseen)
+                    if (copy.IdEntityDic.TryGetValue(id, out var stopped) && stopped.Zone == player.GraveyardZone)
+                        Mask(copy, player, stopped);
+                // Neither the top card that Sphere of Sapience offered nor the answer is public.
+                foreach (int id in spentOffers)
+                    if (copy.IdEntityDic.TryGetValue(id, out var offer)) Mask(copy, player, offer);
                 foreach (var card in copy.IdEntityDic.Values.Where(c => c.Controller == player && !(c is Enchantment)
                     && (c.Zone?.Type == EngineZone.SETASIDE || c[GameTag.ZONE] == (int)EngineZone.REMOVEDFROMGAME)
                     && !IsPublicAnachronosPayload(copy, c)
@@ -1356,7 +1387,7 @@ public sealed class FairBotState
     // A public aura can still refresh onto a neighbour while that neighbour is masked (the hidden card's id is reused),
     // leaving an enchantment whose Target is Unknown: its presence and counters describe a hidden card. Retire every
     // such enchantment the same way Mask retires attachments (structural Unknown, references redacted).
-    private static readonly Dictionary<CardClass, string[]> secretPools = new Dictionary<CardClass, string[]>();
+    private static readonly Dictionary<(bool Wild, CardClass Class), string[]> secretPools = new Dictionary<(bool, CardClass), string[]>();
     private static bool IsClassicSecret(EngineCard card) => Cards.IsFormatLegal(card, FormatType.FT_CLASSIC);
 
     // Overlay candidates come only from the public hero and match format, never the boss's live deck.
@@ -1382,15 +1413,16 @@ public sealed class FairBotState
     {
         if (format == SabberStoneCore.Config.GenerationFormat.Classic)
             return ClassicSecrets.Value.Where(card => card.Class == cardClass).Select(card => card.Id).ToArray();
+        var members = OfflinePoolManifest.Active;
+        bool wild = format == SabberStoneCore.Config.GenerationFormat.Wild && members.Wild != null;
         lock (secretPools)
         {
             string[] pool;
-            if (secretPools.TryGetValue(cardClass, out pool)) return pool;
-            var policy = OfflinePoolPolicy.Load();
-            pool = SabberStoneCore.CardSets.Client.StandardSets.CollectibleIds.Select(Cards.FromId)
-                .Where(card => card != null && card.Implemented && card.IsSecret && card.Class == cardClass && policy.AllowsCard(card))
-                .Select(card => card.Id).Distinct(StringComparer.Ordinal).OrderBy(id => id, StringComparer.Ordinal).ToArray();
-            secretPools.Add(cardClass, pool);
+            if (secretPools.TryGetValue((wild, cardClass), out pool)) return pool;
+            pool = (wild ? members.Wild : members.Standard).Select(member => Cards.FromId(member.CardId))
+                .Where(card => card.IsSecret && card.Class == cardClass)
+                .Select(card => card.Id).OrderBy(id => id, StringComparer.Ordinal).ToArray();
+            secretPools.Add((wild, cardClass), pool);
             return pool;
         }
     }
@@ -2311,7 +2343,7 @@ public sealed class FairBotState
             }
         // Keep only public memberships; private parents' option topology and retired attachments disappear.
         var slots = hidden.Where(c => c.Zone == c.Controller.HandZone || c.Zone == c.Controller.DeckZone
-            || kept.Contains(c.Id) || SabberStoneCore.Actions.PayloadRules.IsStored(c)
+            || c.Zone == c.Controller.GraveyardZone || kept.Contains(c.Id) || SabberStoneCore.Actions.PayloadRules.IsStored(c)
             || c[SabberStoneCore.Actions.Generic.RetainedSupplier] != 0)
             .OrderBy(c => c.Controller.PlayerId).ThenBy(c => (int)c.Zone.Type).ThenBy(c => c.ZonePosition).ThenBy(c => c.Id).ToArray();
         kept.UnionWith(slots.Select(c => c.Id));
@@ -2597,8 +2629,30 @@ public sealed class FairBotState
         internal PrivacyDeck(EngineController player, IEnumerable<IPlayable> roots) : base(player)
         { _entities = roots.ToArray(); _count = _entities.Length; }
     }
+
+    internal void InstallGuess(EngineGame copy, int seat, string[] hand, string[] deck, string[] secrets)
+    {
+        var enemy = seat == 0 ? copy.Player2 : copy.Player1;
+        if (enemy.HandZone.Count != hand.Length || enemy.DeckZone.Count != deck.Length ||
+            secrets.Length != opponentSecretSlots.Length) throw new InvalidOperationException("Guess size mismatch");
+        copy.HistoryFacts.AssumeResidences();
+        for (int i = 0; i < hand.Length; i++)
+            if (enemy.HandZone[i] is EngineUnknown || enemy.HandZone[i].Card.Id != hand[i])
+                ReplaceUnknown(copy, enemy, enemy.HandZone[i], hand[i]);
+        for (int i = 0; i < deck.Length; i++)
+            ReplaceUnknown(copy, enemy, enemy.DeckZone[i], deck[i]);
+        for (int i = 0; i < secrets.Length; i++)
+        {
+            var actor = EngineEntity.FromCard(enemy, Cards.FromId(secrets[i]), zone: enemy.SecretZone, id: opponentSecretSlots[i]);
+            actor.Card.Power?.Trigger?.Activate(actor);
+        }
+        SabberStoneCore.Actions.CompanionRules.Guess(enemy);
+        copy.Player1.DeckZone.Shuffle();
+        copy.Player2.DeckZone.Shuffle();
+    }
 #endif
-    private static void ReplaceUnknown(EngineGame game, EngineController player, IPlayable old, string cardId, HashSet<int> sampledBranches = null)
+
+    internal static void ReplaceUnknown(EngineGame game, EngineController player, IPlayable old, string cardId, HashSet<int> sampledBranches = null)
     {
         var card = Cards.FromId(cardId);
         if (card == null || card.Type == CardType.INVALID) throw new ArgumentException("Unknown sampled card: " + cardId);
@@ -3028,6 +3082,9 @@ public sealed class FairBotState
         if (old.Zone == player.DeckZone) player.DeckZone.ChangeEntity(old, hidden);
         else if (old.Zone == player.HandZone) player.HandZone.ChangeEntity(old, hidden);
         else if (player.SetasideZone.Contains(old)) player.SetasideZone.ChangeEntity(old, hidden);
+#if ENGINE_SOURCE
+        else if (old.Zone == player.GraveyardZone) player.GraveyardZone.ChangeEntity(old, hidden);
+#endif
         else hidden.Zone = old.Zone;
         game.IdEntityDic[old.Id] = hidden;
 #if ENGINE_SOURCE

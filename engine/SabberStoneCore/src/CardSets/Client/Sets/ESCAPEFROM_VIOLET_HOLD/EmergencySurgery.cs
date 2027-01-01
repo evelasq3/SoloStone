@@ -20,11 +20,15 @@ namespace SabberStoneCore.CardSets.Client.Sets
                 { PlayReq.REQ_TARGET_TO_PLAY, 0 }, { PlayReq.REQ_MINION_TARGET, 0 },
                 { PlayReq.REQ_ENEMY_TARGET, 0 }, { PlayReq.REQ_NUM_MINION_SLOTS, 1 }
             });
-            card.Power = new Power { PowerTask = new CustomTask((g, c, s, t, stack) => {
+            card.Power = WithCount(4);
+        }
+
+        internal static Power WithCount(int count) =>
+            new Power { PowerTask = new CustomTask((g, c, s, t, stack) => {
                 if (!(t is Minion target) || target.Zone != c.Opponent.BoardZone || target.ToBeDestroyed) return;
                 var ctx = new EffectContext(g, c.Id, s.Id, t.Id, stack);
                 var nurses = new List<int>();
-                for (int i = 0; i < 4; i++)
+                for (int i = 0; i < count; i++)
                 {
                     int nurse = ctx.Summon("JAIL_454t");
                     if (nurse != 0) nurses.Add(nurse);
@@ -38,6 +42,5 @@ namespace SabberStoneCore.CardSets.Client.Sets
                     new AttackTask(EntityType.SOURCE, EntityType.TARGET).Process(g, c, nurse, target);
                 }
             }) };
-        }
     }
 }
