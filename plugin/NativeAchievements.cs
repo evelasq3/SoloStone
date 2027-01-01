@@ -16,16 +16,17 @@ using UnityEngine;
 // DBF tables plus server PlayerAchievementState) are replaced by models projected from LocalAchievementFeats; a small
 // set of prefixes keeps native code from rebuilding them from DBF or reading server state for our synthetic ids.
 // Network: Journal events that reach the server (telemetry, mercenary collection load, season pass, apprentice skip,
-// achievement claim) are swallowed while Feats is open, and other Journal tabs cannot be selected.
-// Entry point: the native drawer Journal button (relabelled "Feats", NativeHomeUI) opens Feats instead of the retail Journal.
+// achievement claim) are swallowed while the local Journal is open.
+// Entry point: the drawer Journal button opens the local Journal on its Feats tab.
 internal static class NativeAchievements
 {
     internal const string HomeId = "home.feats";
-    internal static string ButtonLabel => NativeStrings.Get("GLUE_PROGRESSION_ACHIEVEMENTS_TITLE", "Feats");
-    internal const string TooltipBody = "Your achievements, points and rewards.";
+    internal static string ButtonLabel => NativeStrings.Get("GLUE_BOX_JOURNAL", "Journal");
+    internal const string TooltipBody = "Your quests, rewards and feats.";
     // JournalButton.popupAssetReference of the pinned client.
     internal const string JournalPrefab = "JournalPopup.prefab:b61d6e9bd58789647a62494cf92fb93e";
-    private const int FeatsTab = (int)JournalTrayDisplay.JournalTab.Achievment;
+    private const int FeatsTab = (int)JournalTrayDisplay.JournalTab.Achievment, RewardTab = (int)JournalTrayDisplay.JournalTab.Reward,
+        QuestTab = (int)JournalTrayDisplay.JournalTab.Quest;
     private static readonly FieldInfo Categories = Field("m_categories"), CategoryMap = Field("m_categoryMap"),
         SectionMap = Field("m_sectionMap"), SubcategoryMap = Field("m_subcategoryMap"),
         AchievementToSubcategory = Field("m_achievementToSubcategoryMap"), SubcategoryToCategory = Field("m_subcategoryToCategoryMap"),
@@ -62,6 +63,7 @@ internal static class NativeAchievements
     private static int generation;
 
     internal static bool Active => active;
+    internal static int Generation => generation;
     // The drawer Journal slot shows as Feats unless a native failure retired it for the session.
     internal static bool HomeJournalReady => !disabled;
     internal static LocalAchievementFeats Snapshot => feats;
@@ -174,7 +176,7 @@ internal static class NativeAchievements
     {
         if (!Owns(__instance)) return true;
         var cell = __instance.GetComponent<WidgetTemplate>();
-        if (!shown || reveal != null || !ReferenceEquals(ownerProfile, NativeUIProbe.RewardProfile))
+        if (!shown || reveal != null || NativeJournal.Busy || !ReferenceEquals(ownerProfile, NativeUIProbe.RewardProfile))
         {
             ReleaseCell(cell);
             return false;
@@ -191,6 +193,12 @@ internal static class NativeAchievements
             if (feat?.Unclaimed != true)
             {
                 ReleaseCell(cell);
+                return false;
+            }
+            if (ownerProfile.PackRevealPending)
+            {
+                ReleaseCell(cell);
+                NativeJournal.FinishPackFirst();
                 return false;
             }
             reveal = new FeatReveal(feat, cell, model);
@@ -329,15 +337,23 @@ internal static class NativeAchievements
             {
                 if (!active || !ReferenceEquals(ownerProfile, NativeUIProbe.RewardProfile)
                     || FatalErrorMgr.IsInitialized() && FatalErrorMgr.Get().HasError()) return;
-                if (!ownerProfile.ClaimFeat(Feat.Id)) return;
+                NativeJournal.Save(ownerProfile.BeginClaimFeat(Feat.Id), ShowClaim, RefreshCell);
+            }
+            catch (Exception error) { log?.LogWarning("NATIVE_FEATS claim failed: " + error.Message); RefreshCell(); }
+        }
+
+        private void ShowClaim()
+        {
+            try
+            {
                 feats.MarkClaimed(Feat);
+                NativeJournal.ShowBalances();
                 model.Name = Feat.Name;
                 model.Status = AchievementManager.AchievementStatus.REWARD_ACKED;
                 foreach (var pair in boundStats) pair.Value.Unclaimed = pair.Key.Unclaimed;
                 nextDrawerCheck = 0;
                 log?.LogInfo("NATIVE_FEATS claimed " + Feat.Id);
             }
-            catch (Exception error) { log?.LogWarning("NATIVE_FEATS claim failed: " + error.Message); }
             finally { RefreshCell(); }
         }
 
@@ -536,6 +552,8 @@ internal static class NativeAchievements
 
     // ---- Popup lifecycle ----
 
+    private static JournalMetaDataModel journal;
+
     internal static bool Open()
     {
         LocalProfile profile = NativeUIProbe.RewardProfile;
@@ -545,9 +563,11 @@ internal static class NativeAchievements
             var manager = AchievementManager.Get() ?? throw new InvalidOperationException("AchievementManager unavailable");
             var snapshot = LocalAchievementFeats.Create(profile.Achievements, profile.FeatsSnapshot());
             Install(manager, snapshot);
+            bool track = NativeRewardTrack.Refresh(journal: true);
             JournalTrayDisplay.SetActiveTabForTrackType(Global.RewardTrackType.GLOBAL, JournalTrayDisplay.JournalTab.Achievment);
-            var meta = new JournalMetaDataModel { TabIndex = FeatsTab, DoneChangingTabs = false, HidingAllBadges = false,
-                HasSeenWelcomeApprentice = true, HasPassedTavernGuideButtonIntro = true };
+            var meta = journal = new JournalMetaDataModel { TabIndex = FeatsTab, DoneChangingTabs = false, HidingAllBadges = false,
+                HasSeenWelcomeApprentice = true, HasPassedTavernGuideButtonIntro = true,
+                RewardTrackHasUnclaimed = track && NativeRewardTrack.Unclaimed > 0, RewardTrackSeasonName = NativeRewardTrack.Name, RewardTrackPaidUnlocked = track };
             var created = WidgetInstance.Create(JournalPrefab) ?? throw new InvalidOperationException("Journal widget missing");
             widget = created; popup = null; ownerProfile = profile; active = true; shown = false;
             readyWait = 0f;
@@ -573,6 +593,8 @@ internal static class NativeAchievements
         {
             popup = expected.GetComponentInChildren<JournalPopup>(true) ?? throw new InvalidOperationException("JournalPopup component missing");
             popup.Show();
+            // The client changes tabs only once this is set, and sets it from journal data that stays unbound offline.
+            expected.RegisterDoneChangingStatesListener(_ => { if (token == generation && journal != null) journal.DoneChangingTabs = true; }, null, true, true);
             shown = true;
             Diagnose(expected);
         }
@@ -581,6 +603,7 @@ internal static class NativeAchievements
 
     internal static void Update()
     {
+        NativeJournal.Update();
         SyncDrawerButton();
         if (!active) return;
         try
@@ -589,7 +612,11 @@ internal static class NativeAchievements
             if (!shown && Application.isFocused && Time.timeScale > 0f)
                 readyWait += Math.Min(Time.unscaledDeltaTime, MaxCountedFrameSeconds);
             if (!shown && readyWait > ReadyTimeoutSeconds) { TimeOut(); return; }
-            if (shown) HideUnsupportedTabs();
+            if (shown)
+            {
+                HideUnsupportedTabs();
+                if (journal != null && NativeRewardTrack.Ready) journal.RewardTrackHasUnclaimed = NativeRewardTrack.Unclaimed > 0;
+            }
             if (!ReferenceEquals(ownerProfile, NativeUIProbe.RewardProfile)) Close("profile-changed");
             else reveal?.Tick();
         }
@@ -602,8 +629,9 @@ internal static class NativeAchievements
         if (!active) return false;
         try
         {
+            if (NativeJournal.Busy) return true;
             if (reveal != null) reveal.Dismiss();
-            else Close("escape");
+            else if (!NativeRewardTrack.DismissScroll()) Close("escape");
         }
         catch (Exception error) { Fail(error); }
         return true;
@@ -621,7 +649,6 @@ internal static class NativeAchievements
     private static Transform cachedButtonManager;
 
     // Live: the left tab column is JournalPopup/Root/ButtonManager/{QuestButton, RewardButton, AchievementButton, ProfileButton}.
-    // Only Feats is supported offline; the others are hidden (and TabSelected refuses them anyway).
     private static void HideUnsupportedTabs()
     {
         if (popup == null) return;
@@ -633,12 +660,15 @@ internal static class NativeAchievements
         Transform tabs = cachedButtonManager;
         if (tabs == null) return;
         foreach (Transform tab in tabs)
-            if (tab.gameObject.activeSelf && tab.name.IndexOf("Achievement", StringComparison.OrdinalIgnoreCase) < 0)
+            if (tab.gameObject.activeSelf && !(Named(tab, "Achievement") || NativeRewardTrack.Ready && Named(tab, "Reward")
+                || NativeQuestPage.Ready && Named(tab, "Quest")))
             {
                 tab.gameObject.SetActive(false);
                 if (loggedEvents.Add("hide:" + tab.name)) log?.LogInfo("NATIVE_FEATS hid journal tab " + tab.name);
             }
     }
+
+    private static bool Named(Transform tab, string page) => tab.name.IndexOf(page, StringComparison.OrdinalIgnoreCase) >= 0;
 
     private static Transform FindChild(Transform root, string name)
     {
@@ -659,7 +689,7 @@ internal static class NativeAchievements
     private static void Retire(string reason)
     {
         if (active) log?.LogInfo("NATIVE_FEATS closed reason=" + reason);
-        active = shown = false; generation++; widget = null; popup = null; ownerProfile = null;
+        active = shown = false; generation++; widget = null; popup = null; ownerProfile = null; journal = null;
         cachedTabsPopup = null; cachedButtonManager = null;
         // Drop the snapshot: the points override and synthetic-id lookups fall back to retail until the next Open.
         reveal?.Cancel();
@@ -692,17 +722,23 @@ internal static class NativeAchievements
     // before Ready: JournalPopup.Awake registers this handler while the widget is still loading.
     private static bool PopupEvent(JournalPopup __instance, string eventName)
     {
-        if (!Owns(__instance) || eventName == "CODE_CLOSE") return true;
+        if (!Owns(__instance)) return true;
+        if (eventName == "CODE_CLOSE") return !NativeJournal.Busy;
         if (loggedEvents.Add("popup:" + eventName)) log?.LogInfo("NATIVE_FEATS swallowed journal event " + eventName);
         return false;
     }
 
-    // Feats is the only supported tab; selecting another tab does nothing.
     private static bool TabSelected(JournalTrayDisplay __instance)
     {
         if (!Owns(__instance)) return true;
+        if (NativeJournal.Busy) return false;
         object payload = __instance.GetComponent<WidgetTemplate>()?.GetDataModel<EventDataModel>()?.Payload;
-        if (!(payload is IConvertible) || Convert.ToInt32(payload) == FeatsTab) return true;
+        if (!(payload is IConvertible) || Convert.ToInt32(payload) == FeatsTab
+            || Convert.ToInt32(payload) == RewardTab && NativeRewardTrack.Ready
+            || Convert.ToInt32(payload) == QuestTab && NativeQuestPage.Ready)
+        {
+            return true;
+        }
         if (loggedEvents.Add("tab:" + payload)) log?.LogInfo("NATIVE_FEATS blocked journal tab " + payload);
         return false;
     }
@@ -810,8 +846,16 @@ internal static class NativeAchievements
         if (list.Stats == null) list.Stats = new AchievementStatsDataModel();
         list.Stats.Unclaimed = NativeUIProbe.RewardProfile?.UnclaimedFeatCount ?? 0;
         var meta = template.GetDataModel<JournalMetaDataModel>();
-        if (meta == null) template.BindDataModel(new JournalMetaDataModel { HidingAllBadges = false });
-        else meta.HidingAllBadges = false;
+        bool rewards = NativeUIProbe.RewardProfile?.HasUnclaimedTrackRewards == true;
+        if (meta == null) template.BindDataModel(new JournalMetaDataModel {
+            HidingAllBadges = false, RewardTrackHasUnclaimed = rewards, RewardTrackPaidUnlocked = true
+        });
+        else
+        {
+            meta.HidingAllBadges = false;
+            meta.RewardTrackHasUnclaimed = rewards;
+            meta.RewardTrackPaidUnlocked = true;
+        }
     }
 
     private static void HideDrawerTooltip(Widget widget)

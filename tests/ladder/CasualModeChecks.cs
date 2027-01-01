@@ -50,9 +50,8 @@ internal static class CasualModeChecks
             Check(win.Mode == CasualRules.Mode && win.Ladder == null && win.TierRewards == null && win.Casual != null,
                 "Casual win carries a Casual receipt and no ladder or tier receipt");
             Check(SameLadder(p.Ladder, ladder) && p.Stars == stars, "Casual win moves no stars, hidden rating or placement");
-            var roll = LocalEconomy.RewardV6("Won", 10, false, LocalEconomy.RewardRollSeed(win.Id, win.Seed));
-            Check(win.Gold == p.GrindTier.Gold(roll.Gold) && win.DustReward == p.GrindTier.Dust(roll.Dust) && p.Gold == gold + win.Gold && p.DustBalance == dust + win.DustReward,
-                "Casual win pays the Ranked reward roll");
+            Check(win.Track.XpGained - win.Track.QuestXp == RewardTrackRules.Current.FullMatchXp("Won") && win.Gold == 0 && win.DustReward == 0 && p.Gold == gold && p.DustBalance == dust,
+                "Casual win pays the Ranked XP");
             Check(win.ClassXpAfter - win.ClassXpBefore == p.GrindTier.ClassXp(LocalCoreProgression.Xp("Won", false)) && p.ClassXp["HERO_08"] == xp + p.GrindTier.ClassXp(LocalCoreProgression.Xp("Won", false)),
                 "Casual win pays class XP");
             Check(win.Casual.RatingBefore == CasualRules.Seed(ladder.Rating) && win.Casual.OpponentRating == 1450
@@ -69,9 +68,7 @@ internal static class CasualModeChecks
             {
                 double before = p.CasualRating;
                 var row = Play(p, result, 3, casual: true, conceded: conceded);
-                var reward = LocalEconomy.RewardV7(result, 10, conceded, row.RewardFacts,
-                    LocalEconomy.RewardRollSeed(row.Id, row.Seed), p.GrindTier);
-                Check(row.Ladder == null && SameLadder(p.Ladder, ladder) && row.Gold == reward.Gold && row.DustReward == reward.Dust
+                Check(row.Ladder == null && SameLadder(p.Ladder, ladder) && row.Track.XpGained - row.Track.QuestXp == RewardTrackRules.Current.MatchXp(result, 10, conceded, row.RewardFacts)
                     && p.CasualRating == CasualRules.Apply(before, result, 1450), "Casual " + result + (conceded ? " (concede)" : "") + " moves no rank");
             }
 

@@ -796,8 +796,6 @@ internal sealed class NativeProfileMenu : ButtonListMenu
         foreach (var item in content) item.transform.position += right * (center - (left + edge) / 2);
     }
 
-    private static string PaceHours(double hours) => hours.ToString(hours < 10 ? "0.0" : "0", System.Globalization.CultureInfo.InvariantCulture);
-
     // Both screens use the action pair's width, in menu units before Show resets its scale.
     private float FormWidth => (ProfileFormKit.Span(unitPlank.gameObject, right, out float x0, out float x1)
         ? (x1 - x0) / unitScale : unitWorld * 4) * PairScale * 2 + unitWorld * .2f;
@@ -805,7 +803,7 @@ internal sealed class NativeProfileMenu : ButtonListMenu
     private GameObject PaceRow(bool kit, GrindTier tier, string semanticId, Func<bool> read, Action select)
     {
         var row = ChoiceRow(kit, tier.Id, semanticId, LocalUiText.Get("pace.name." + tier.Id, tier.Name),
-            SaveMenuText.Estimate(PaceHours(tier.HoursPerMetaDeck), tier.HoursToHalfCollection.ToString()), read, select, false);
+            SaveMenuText.PaceRow(tier.ClassXpScale, tier.RewardScale, RewardTrackRules.Current.PaceScale(tier.Id)), read, select, false);
         ConfigurePaceTooltip(row.GetComponentInChildren<PegUIElement>(), tier);
         return row;
     }

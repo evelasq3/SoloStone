@@ -752,6 +752,8 @@ public sealed class LocalAchievementUnlock
     // Absent on older saves. Only new unlocks need a reward reveal.
     public bool Unclaimed;
     public bool ShouldSerializeUnclaimed() => Unclaimed;
+    public bool Unpaid;
+    public bool ShouldSerializeUnpaid() => Unpaid;
     public string MatchId;
     public string Provenance;
     public bool ToastShown;
@@ -893,6 +895,7 @@ internal static class LocalAchievementContextBinding
 
 public sealed class LocalAchievementMatchEvidence
 {
+    internal bool QuestOnly { get; private set; }
     internal string ContextBinding { get; }
     internal string MatchId { get; }
     internal string Result { get; }
@@ -959,14 +962,14 @@ public sealed class LocalAchievementMatchEvidence
 #endif
     }
 
-    internal LocalAchievementMatchEvidence WithConcessions(bool playerConceded, bool opponentConceded) =>
+    internal LocalAchievementMatchEvidence WithConcessions(bool playerConceded, bool opponentConceded, bool questOnly = false) =>
         new LocalAchievementMatchEvidence(MatchId, Result, StartingHero, OpponentNpcId, OpponentBand,
             playerConceded, opponentConceded, NaturalDraw, ContextBinding, SourceFingerprint, Available, HumanControllerId, OpponentControllerId,
             HumanHeroId, OpponentHeroId
 #if ENGINE_SOURCE
             , Facts
 #endif
-            ) { InvalidReason = InvalidReason };
+            ) { InvalidReason = InvalidReason, QuestOnly = QuestOnly || questOnly };
 
     internal LocalAchievementMatchEvidence Invalidated(string reason)
     {

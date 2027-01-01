@@ -3,6 +3,7 @@
   <ItemGroup>
     <EmbeddedResource Include="../../data/ui-strings/*.json" LogicalName="SoloStone.Ui.%(Filename)%(Extension)" />
     <Compile Include="../shared/MiniJSON.cs" Link="MiniJSON.cs" />
+    <Compile Include="../../plugin/RewardGlowMask.cs" Link="RewardGlowMask.cs" />
     <Compile Include="../../plugin/LocalUiText.cs" Link="LocalUiText.cs" />
     <Compile Include="../../plugin/ProfileMenuRules.cs" Link="ProfileMenuRules.cs" />
     <Compile Include="../../plugin/SaveMenuText.cs" Link="SaveMenuText.cs" />

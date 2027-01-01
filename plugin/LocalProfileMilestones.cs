@@ -78,10 +78,12 @@ public sealed partial class LocalProfile
         profile.ClassicLadderState?.LegendReached == true
         || profile.ClassicLadderState?.FloorsRewarded?.Contains(ClassicLegendMilestone) == true;
 
+    internal static bool ClassicLegendBackAvailable(LocalProfileData profile) =>
+        profile.OwnedCardBacks != null && !profile.OwnedCardBacks.Contains(LegendCardBack);
+
     private static bool RestoreClassicLegendCardBack(LocalProfileData profile)
     {
-        if (!EarnedClassicLegend(profile) || profile.OwnedCardBacks == null
-            || profile.OwnedCardBacks.Contains(LegendCardBack)) return false;
+        if (!EarnedClassicLegend(profile) || !ClassicLegendBackAvailable(profile)) return false;
         profile.OwnedCardBacks.Add(LegendCardBack);
         return true;
     }
@@ -101,11 +103,13 @@ public sealed partial class LocalProfile
                 string id = prefix + floor;
                 if (state.FloorsRewarded.Contains(id)) continue;
                 state.FloorsRewarded.Add(id);
-                AddPacks(next, packType, 1);
-                next.GoldBalance = checked(next.GoldBalance + ClassicMilestoneGold);
                 var receipt = new LocalTierReward { MilestoneId = id, FirstTime = true };
-                receipt.Grants.Add(new LocalTierGrant { Kind = LocalTierGrantKind.Gold, Ref = "gold", Count = ClassicMilestoneGold });
-                receipt.Grants.Add(new LocalTierGrant { Kind = LocalTierGrantKind.Pack, Ref = packType, Count = 1 });
+                if (match.RewardVersion != LocalEconomy.TrackRewardVersion) {
+                    AddPacks(next, packType, 1);
+                    next.GoldBalance = checked(next.GoldBalance + ClassicMilestoneGold);
+                    receipt.Grants.Add(new LocalTierGrant { Kind = LocalTierGrantKind.Gold, Ref = "gold", Count = ClassicMilestoneGold });
+                    receipt.Grants.Add(new LocalTierGrant { Kind = LocalTierGrantKind.Pack, Ref = packType, Count = 1 });
+                }
                 if (floor == "legend") {
                     var legendDeck = context.DeckSnapshot ?? new LocalLegendDeck { Legacy = true };
                     if (wild) next.WildLegendDeck = legendDeck;
@@ -123,7 +127,7 @@ public sealed partial class LocalProfile
             return paid;
         }
         var rewards = LocalLadderMilestones.Evaluate(match.Ladder.StarsBefore, match.Ladder.StarsAfter,
-            match.Result == "Abandoned" ? null : match.Ladder.LegendNumberAfter, next.LadderState.FloorsRewarded, MilestoneCatalog.V1, context);
+            match.Result == "Abandoned" ? null : match.Ladder.LegendNumberAfter, next.LadderState.FloorsRewarded, MilestoneCatalog.For(match.RewardVersion), context);
         if (match.Ladder.LadderRuleVersion >= 2) {
             // Ladder receipts store floor indices, omit Legend, and report only new best floors.
             var expected = match.Ladder.FloorsReached.Select(floor => MilestoneCatalog.V1.Milestones.Single(m =>
@@ -160,11 +164,14 @@ public sealed partial class LocalProfile
                 throw new InvalidOperationException((wild ? "Wild" : "Classic") + " milestone receipt disagrees with the rank change.");
             foreach (var tier in match.TierRewards) {
                 bool legend = tier.MilestoneId == prefix + "legend";
+                bool directPay = match.RewardVersion != LocalEconomy.TrackRewardVersion;
                 bool classicLegendBack = !wild && legend && tier.Grants.Any(g => g.Kind == LocalTierGrantKind.CardBack
                     && g.Ref == LegendCardBack.ToString(CultureInfo.InvariantCulture) && g.Count == 1);
-                if (!tier.FirstTime || tier.Grants.Count != (legend ? 3 : 2) + (classicLegendBack ? 1 : 0) ||
-                    !tier.Grants.Any(g => g.Kind == LocalTierGrantKind.Gold && g.Ref == "gold" && g.Count == ClassicMilestoneGold) ||
-                    !tier.Grants.Any(g => g.Kind == LocalTierGrantKind.Pack && g.Ref == packType && g.Count == 1) ||
+                bool questPacks = !directPay && TrackQuestRules.Current.ForMilestone(tier.MilestoneId) != null;
+                if (!tier.FirstTime || tier.Grants.Count != (legend ? 1 : 0) + (directPay ? 2 : questPacks ? 1 : 0) + (classicLegendBack ? 1 : 0) ||
+                    questPacks && !tier.Grants.Any(g => g.Kind == LocalTierGrantKind.Pack && g.Ref == FairPackRules.Standard && g.Count > 0) ||
+                    directPay && !tier.Grants.Any(g => g.Kind == LocalTierGrantKind.Gold && g.Ref == "gold" && g.Count == ClassicMilestoneGold) ||
+                    directPay && !tier.Grants.Any(g => g.Kind == LocalTierGrantKind.Pack && g.Ref == packType && g.Count == 1) ||
                     legend && !tier.Grants.Any(g => g.Kind == LocalTierGrantKind.LegendDeck && g.Ref == prefix + "legend" && g.Count == 1))
                     throw new InvalidOperationException("Invalid " + (wild ? "Wild" : "Classic") + " milestone grant.");
                 if (legend) legendMatch = match.Id;
