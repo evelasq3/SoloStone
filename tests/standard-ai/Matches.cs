@@ -20,8 +20,8 @@ internal static class Matches
         List<Card> List(NpcDeckEntry d) => d.ExpandedCardIds().Select(Cards.FromId).ToList();
         var game = new Game(new GameConfig
         {
-            FormatType = FormatType.FT_STANDARD,
-            PoolFormat = pool, EnableCorpses = true,
+            FormatType = pool == GenerationFormat.Classic ? FormatType.FT_CLASSIC : pool == GenerationFormat.Wild ? FormatType.FT_WILD : FormatType.FT_STANDARD,
+            PoolFormat = pool, EnableCorpses = pool != GenerationFormat.Classic,
             Player1HeroClass = LocalDecks.HeroClass(a.Hero), Player2HeroClass = LocalDecks.HeroClass(b.Hero),
             Player1Deck = List(a), Player2Deck = List(b), Player1Sideboards = Beside(a), Player2Sideboards = Beside(b),
             StartPlayer = first, Shuffle = true, RandomSeed = seed, SkipMulligan = false, History = true, Logging = false,

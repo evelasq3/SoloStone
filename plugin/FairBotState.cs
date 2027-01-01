@@ -672,6 +672,12 @@ public sealed class FairBotState
         var opponent = chooser == source.Player1 ? source.Player2 : source.Player1;
         int secretCount = opponent.SecretZone.Count(card => card.IsSecret);
 #if ENGINE_SOURCE
+        // Sphere of Sapience's answered offers lie in the graveyard. Name them before its own card can be masked,
+        // because Doomerang can return the weapon to the hand.
+        var spentOffers = new HashSet<int>(opponent.GraveyardZone.Where(c =>
+            c[SabberStoneCore.Actions.Generic.PrivateDecisionOfferTag] == opponent.PlayerId
+            && source.IdEntityDic.TryGetValue(c[GameTag.CREATOR], out var weapon)
+            && weapon.Card.Id == "SCH_259").Select(c => c.Id));
         if (!exact && options != null && (options.TrackOwnDeck || options.MaterializeOwnDeckTriggers))
         {
             options.Observations = OwnDeckLedger.Observe(source, chooser, options.Observations);
@@ -986,6 +992,9 @@ public sealed class FairBotState
                 foreach (int id in unseen)
                     if (copy.IdEntityDic.TryGetValue(id, out var stopped) && stopped.Zone == player.GraveyardZone)
                         Mask(copy, player, stopped);
+                // Neither the top card that Sphere of Sapience offered nor the answer is public.
+                foreach (int id in spentOffers)
+                    if (copy.IdEntityDic.TryGetValue(id, out var offer)) Mask(copy, player, offer);
                 foreach (var card in copy.IdEntityDic.Values.Where(c => c.Controller == player && !(c is Enchantment)
                     && (c.Zone?.Type == EngineZone.SETASIDE || c[GameTag.ZONE] == (int)EngineZone.REMOVEDFROMGAME)
                     && !IsPublicAnachronosPayload(copy, c)

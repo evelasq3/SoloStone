@@ -17,6 +17,7 @@ $env:SOLOSTONE_CLASSIC_MATCH_CACHE = (Resolve-Path (python tools/classic_match_c
 dotnet run -c Release --project tests/classic-cards/ClassicCards.csproj -- --coverage private/classic-coverage.tsv
 dotnet run -c Release --project tests/native-match/NativeMatchTests.csproj -- --classic-match-only
 python tests/run.py --suite classic-profile-client
+python tests/run.py --suite classic-ai-client
 ```
 
 The cache contains all 503 installed Classic definitions and stays under the ignored `private/` directory. The `classic-cards-client` suite plays each of the 382 collectibles and runs targeted scenarios for the historical rules. The `classic-legacy-client` suite also runs the shared card proofs against the installed Classic printings. The `classic-cards` CI suite uses synthetic definitions to check Classic identity, pool isolation and inherited powered-up conditions.
@@ -186,7 +187,7 @@ compiled hooks against your client. That needs `references/bepinex/BepInEx.dll` 
 | `ai` | Opponent AI fairness: it may not see hidden information |
 | `npc-world-distribution` | The mistake distribution of the opponent skill tiers: 200 seeded trials per tier on six fixtures stay inside their priced bounds (the `--passivity-distribution` run of the `npc-world` program, about a minute; the default `npc-world` run leaves it out) |
 | `ai-audit` | The dated AI audit reproduction of 2026-10-31 that `ai` does not reach (`--audit C1`; the second audit case runs in `ai`) |
-| `standard-ai` | [Neural player](NEURAL-PLAYER.md) network integrity and hidden-information checks on paired games, including planted leaks |
+| `standard-ai` | [Neural player](NEURAL-PLAYER.md) network integrity and hidden-information checks on paired Standard and Wild games, including planted leaks. `classic-ai-client` does the same for Classic |
 | `ai-golden` | Opponent AI decisions on recorded positions (lethal, replies, planning, mulligan) and the three golden decks |
 | `ai-golden-audit` | The dated AI audit reproductions of 2026-10-31 for planning, replies, lethal and mulligan (the `ai-golden` program under `--audit`) |
 | `parallel-groups` | The card lists behind each offline card pool, and the group proof checks |

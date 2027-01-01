@@ -85,15 +85,21 @@ namespace SoloStone.NeuralAi
 
         private static int RaceBit(int race) => race switch { 43 => 28, 92 => 29, 38 => 30, _ => race };
 
-        internal static Game Blank(GenerationFormat mode)
+        internal static Game Blank(GenerationFormat mode, NpcDeckEntry deck)
         {
+            bool classic = mode == GenerationFormat.Classic;
+            var hero = classic ? (CardClass)Enum.Parse(typeof(CardClass), deck.Class.Replace("_", ""), true) : CardClass.MAGE;
+            List<Card> List() => classic ? deck.ExpandedCardIds().Select(Cards.FromId).ToList() : null;
             var g = new Game(new GameConfig
             {
-                FormatType = FormatType.FT_STANDARD,
+                FormatType = mode == GenerationFormat.Wild ? FormatType.FT_WILD
+                    : classic ? FormatType.FT_CLASSIC : FormatType.FT_STANDARD,
                 PoolFormat = mode,
-                Player1HeroClass = CardClass.MAGE,
-                Player2HeroClass = CardClass.MAGE,
-                FillDecks = true,
+                Player1HeroClass = hero,
+                Player2HeroClass = hero,
+                Player1Deck = List(),
+                Player2Deck = List(),
+                FillDecks = !classic,
                 History = false,
                 SkipMulligan = true,
                 Logging = false

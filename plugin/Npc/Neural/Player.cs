@@ -17,6 +17,14 @@ namespace SoloStone.NeuralAi
 
         private static string[] Lines(string text) => text.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
 
+        internal static NeuralModel LoadClassic(TextReader text, TextReader openings, IReadOnlyList<NpcDeckEntry> decks)
+        {
+            var net = new ClassicNet(text);
+            var mulligan = new ClassicMulligan(openings);
+            var meta = new Meta(decks, GenerationFormat.Classic, new string[0]);
+            return new NeuralModel(() => new ClassicEvaluator(net, mulligan), meta);
+        }
+
         internal static NeuralModel Load(TextReader text, string words, string counters,
             IReadOnlyList<NpcDeckEntry> decks, GenerationFormat mode)
         {

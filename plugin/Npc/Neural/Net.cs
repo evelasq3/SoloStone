@@ -12,7 +12,7 @@ namespace SoloStone.NeuralAi
     {
         internal const int P = 64;
         private readonly int K, H1, H2, E, D, GW, Ctx, In, Wide, T;
-        private const int R = View.N, PlainCounters = 96;
+        private const int R = View.N, StandardCounters = 96, WildCounters = 160;
         private readonly int[] counters;
         private readonly float[] tower, bTower, wUse;
         private readonly List<(float[] table, int first, int width)> uses = new List<(float[], int, int)>();
@@ -35,8 +35,12 @@ namespace SoloStone.NeuralAi
             Ctx = r.Size();
             int featureCount = r.Size();
             const int minX = View.MinX, handX = View.HandX, actX = View.ActX;
-            const int globX = View.CountAt + 2 * 8 * PlainCounters;
-            if (featureCount != words.Count)
+            // Wild's file scales the cards that it learned later apart: a zero, then the count of the first part.
+            bool wild = featureCount == 0;
+            int prefix = wild ? r.Size() : featureCount;
+            if (wild) featureCount = r.Size();
+            int globX = View.CountAt + 2 * 8 * (wild ? WildCounters : StandardCounters);
+            if (featureCount != words.Count || prefix <= 0 || prefix > featureCount)
                 throw new InvalidDataException("The network was trained with other card features.");
             counters = View.Places(counterNames);
             this.pool = pool;
@@ -76,7 +80,9 @@ namespace SoloStone.NeuralAi
                 var own = Table((to.Length / width - rows) * width);
                 Array.Copy(own, 0, to, rows * width, own.Length);
             }
-            tower = Table(words.Count * K);
+            tower = new float[words.Count * K];
+            Table(prefix * K).CopyTo(tower, 0);
+            if (wild) Table((words.Count - prefix) * K).CopyTo(tower, prefix * K);
             bTower = Table(K);
             wUse = Table(K * T);
             Rest(eMin, R, E);

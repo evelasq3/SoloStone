@@ -25,7 +25,8 @@ internal static class EngineFairPlay
         var legal = new HashSet<string>(Enumerable.Range(1, 14).SelectMany(c => OfflineCardPools.Candidates(g, (CardClass)c, new OfflinePoolFilter(), 0,
             PoolDestination.Hand)).Select(c => c.Id).Concat(lists.SelectMany(d => d.ExpandedCardIds())));
         Twin.InFormat = c => legal.Contains(c.Id);
-        return OpeningTwins() && NewCard() && StoppedSecret() && Play(games) && GeneratedEnchantments();
+        return OpeningTwins() && NewCard() && StoppedSecret() && Play(games)
+            && (model.Kind != "standard" || GeneratedEnchantments()) && (model.Kind != "wild" || WildOffers());
     }
     private static Game New(NpcDeckEntry a, NpcDeckEntry b, int seed, int first) => Matches.New(a, b, seed, first, pool: mode);
     private static NeuralPlayer Player() => model.Player(Lines);
@@ -193,6 +194,41 @@ internal static class EngineFairPlay
         return true;
     }
 
+    private static bool WildOffers()
+    {
+        var game = New(lists[0], lists[0], 613, 1);
+        foreach (var seat in new[] { game.Player1, game.Player2 })
+            if (seat.Choice != null) game.Process(ChooseTask.Mulligan(seat, new List<int>()));
+        if (game.Step == Step.BEGIN_MULLIGAN) game.MainBegin();
+        var me = game.CurrentPlayer;
+        me.BaseMana = 10;
+        if (!game.Process(PlayCardTask.Any(me, SabberStoneCore.Actions.Generic.DrawCard(me, Cards.FromId("SCH_259"))))
+            || !game.Process(EndTurnTask.Any(me)) || !game.Process(EndTurnTask.Any(game.CurrentPlayer)) || me.Choice?.Choices.Count != 2)
+            throw new InvalidOperationException("Sphere of Sapience offers nothing");
+        var offers = me.Choice.Choices.ToArray();
+        if (!Matches.Submit(game, me.Options().OfType<ChooseTask>().First(o => game.IdEntityDic[o.Choices.Single()].Card.Id == "SCH_259t")))
+            throw new InvalidOperationException("Sphere of Sapience refuses an answer");
+        var view = Matches.View(game, me.Opponent, 9).FingerprintGame;
+        var seen = (game.Player1 == me ? view.Player1 : view.Player2).GraveyardZone.ToArray();
+        var places = me.GraveyardZone.ToArray().Select((c, i) => (c, i)).Where(x => offers.Contains(x.c.Id)).Select(x => x.i).ToArray();
+        if (places.Length != 2 || places.Any(i => !(seen[i] is Unknown)))
+            throw new InvalidOperationException("the opponent sees what Sphere of Sapience offered");
+        Console.WriteLine("PASS the offers of Sphere of Sapience stay hidden");
+
+        me.Opponent.BaseMana = 10;
+        while (game.CurrentPlayer != me.Opponent) game.Process(EndTurnTask.Any(game.CurrentPlayer));
+        me = game.CurrentPlayer;
+        if (!game.Process(PlayCardTask.Any(me, Entity.FromCard(me, Cards.FromId("DAL_736"), zone: me.HandZone)))) throw new InvalidOperationException("Archivist Elysiana rejected");
+        for (int i = 0; i < 5; i++)
+        {
+            if (Matches.View(game, me, 31).FingerprintGame.CurrentPlayer.Choice?.Choices.Count != me.Choice?.Choices.Count || !Matches.Submit(game, me.Options()[0]))
+                throw new InvalidOperationException("offer " + i + " of Archivist Elysiana");
+        }
+        if (me.Choice != null || me.DeckZone.Count != 10) throw new InvalidOperationException("Archivist Elysiana did not finish");
+        Console.WriteLine("PASS a fair view at all five offers of Archivist Elysiana");
+        return true;
+    }
+
     private sealed class Seat
     {
         internal readonly NeuralPlayer Player = Player();
@@ -291,7 +327,7 @@ internal static class EngineFairPlay
         foreach (string note in count.Notes.Take(12)) Console.WriteLine("      LEAK " + note);
         bool sees = true;
         for (int i = 0; i < count.Planted.Length; i++) sees &= count.Planted[i] > 0 && count.Caught[i] * 10 >= count.Planted[i] * 8;
-        bool enough = count.Positions >= 40 * games && count.Secret > games && (count.Questions > games) && count.Changed.All(n => n > 0);
+        bool enough = count.Positions >= 40 * games && count.Secret > games && (count.Questions > games || model.Kind == "classic") && count.Changed.All(n => n > 0);
         if (!enough) Console.WriteLine("      too little was tested");
         if (!sees) Console.WriteLine("      a planted leak goes unnoticed");
         Console.WriteLine("      " + count.Broken + " of " + count.Lines + " lines broke");
@@ -323,7 +359,7 @@ internal static class EngineFairPlay
         if (secrets.Length == 0) return lists[random.Next(lists.Length)];
         var from = lists.Where(d => d.Sideboards.Count == 0 && secrets.Any(c => c.Class.ToString() == d.Class)).ToArray();
         var deck = from[random.Next(from.Length)];
-        var own = secrets.Where(c => c.Class.ToString() == deck.Class).SelectMany(c => new[] { c.Id, c.Id }).Take(10).ToList();
+        var own = secrets.Where(c => c.Class.ToString() == deck.Class).SelectMany(c => new[] { c.Id, c.Id }).Take(mode == SabberStoneCore.Config.GenerationFormat.Classic ? 6 : 10).ToList();
         var cards = own.Concat(deck.ExpandedCardIds().Where(id => !own.Contains(id))).Take(30);
         return new NpcDeckEntry(deck.Id, 1, deck.Name, deck.Class, deck.Hero, deck.Origin, deck.Admission, deck.PlanId, deck.Tags,
             deck.Source, cards.GroupBy(c => c).Select(g => new NpcDeckCard(g.Key, g.Count())), deck.Sideboards);

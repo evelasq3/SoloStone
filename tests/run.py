@@ -97,7 +97,7 @@ class Suite:
             return 'its tests use unix paths and tools, so they do not run on Windows'
         if self.kind == 'mono' and os.name != 'nt' and not shutil.which('mono'):
             return 'needs mono on PATH (the client runs on Mono, and this suite patches under it)'
-        if self.name in ('classic-cards-client', 'classic-profile-client', 'classic-legacy-client') and not Path(os.environ.get('SOLOSTONE_CLASSIC_MATCH_CACHE', '')).is_file():
+        if self.name in ('classic-cards-client', 'classic-profile-client', 'classic-legacy-client', 'classic-ai-client') and not Path(os.environ.get('SOLOSTONE_CLASSIC_MATCH_CACHE', '')).is_file():
             return 'set SOLOSTONE_CLASSIC_MATCH_CACHE to the local Classic catalog (docs/TESTING.md)'
         if self.needs_client:
             missing = [name for name in CLIENT_FILES if not (GAME_REFERENCES / name).is_file()]
@@ -231,6 +231,8 @@ SUITES += [
           'tests/classic-cards/ClassicCards.csproj', needs_client=True),
     Suite('classic-legacy-client', 'dotnet', 'shared card proofs against installed Classic printings',
           'tests/engine-proof/EngineProof.csproj', args=['--classic-legacy-fixtures'], needs_client=True),
+    Suite('classic-ai-client', 'dotnet', 'decisions and opening hands of the Classic neural player with exchanged hidden cards',
+          'tests/standard-ai/StandardAiTests.csproj', args=['--classic'], needs_client=True),
     Suite('engine-proof-client', 'dotnet', 'engine proofs that compare the engine with your client (card definitions file, hero powers, '
           'independent pool derivation) and the native transport halves of engine proofs',
           'tests/engine-proof/EngineProof.csproj', props=['-p:ClientTransport=true'], artifacts='engine-proof-client', needs_client=True,

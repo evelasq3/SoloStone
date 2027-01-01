@@ -18,7 +18,7 @@ namespace SoloStone.NeuralAi
 
         internal Meta(IReadOnlyList<NpcDeckEntry> decks, GenerationFormat mode, IEnumerable<string> words)
         {
-            var blank = Catalog.Blank(mode);
+            var blank = Catalog.Blank(mode, decks.FirstOrDefault(d => d.Admitted));
             IEnumerable<Card> Find(IEnumerable<string> ids) => ids.Select(id => Cards.TryFromId(id, out var c) ? c : null).Where(c => c != null);
             var candidates = Enumerable.Range(1, 14).SelectMany(c =>
                 OfflineCardPools.Candidates(blank, (CardClass)c, new OfflinePoolFilter(), 0, PoolDestination.Hand)).Where(c => c.Implemented);

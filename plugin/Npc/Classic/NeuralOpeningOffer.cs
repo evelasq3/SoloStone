@@ -26,7 +26,7 @@ namespace SoloStone.ClassicAi
 
         internal NeuralOpeningOffer(IEnumerable<MulliganCard> offered, bool coin, IEnumerable<string> wholeDeck,
             CardClass opponentClass, int remainingCount, int ownHealth, int opponentHealth,
-            int opponentRemainingCount, int opponentHandCount)
+            int opponentRemainingCount, int opponentHandCount, bool wild = false)
         {
             Offered = Array.AsReadOnly(offered.Select(c => new GoldenMulliganCard(c.EntityId, c.CardId, c.Cost)).ToArray());
             HasCoin = coin;
@@ -40,7 +40,14 @@ namespace SoloStone.ClassicAi
             var draws = Offered.Where(c => c.CardId != "GAME_005").ToArray();
             var remaining = OwnDeckIds.ToList();
             foreach (var draw in draws)
-                if (!remaining.Remove(draw.CardId)) return;
+            {
+                if (remaining.Remove(draw.CardId)) continue;
+                if (!wild) return;
+                int item = remaining.FindIndex(id => (id == "LOOT_278" || id == "LOOT_285" || id == "LOOT_286" || id == "DAL_366")
+                    && Array.IndexOf(Cards.FromId(id).Entourage, draw.CardId) >= 0);
+                if (item < 0) return;
+                remaining.RemoveAt(item);
+            }
             if (remaining.Count == remainingCount)
                 RemainingDeckIds = remaining.AsReadOnly();
         }
@@ -61,7 +68,8 @@ namespace SoloStone.ClassicAi
                 && openingCoin.Zone == opponent.HandZone;
             return new NeuralOpeningOffer(cards, coin, whole, opponent.Hero.Card.Class, seat.DeckZone.Count,
                 seat.Hero.Health, opponent.Hero.Health, opponent.DeckZone.Count,
-                opponent.HandZone.Count - (otherCoin ? 1 : 0))
+                opponent.HandZone.Count - (otherCoin ? 1 : 0),
+                game.PoolFormat == SabberStoneCore.Config.GenerationFormat.Wild)
                 { OpponentPower = opponent.Hero.HeroPower.Card.Id, CheapPower = opponent.Hero.HeroPower.Cost == 1 };
         }
 

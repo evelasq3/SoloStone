@@ -1192,10 +1192,10 @@ public sealed class NativeMatch
     {
         if (!NeuralOpponent || npcPilot == null || hotSeat || BossDeck || activeEncounter != null || DebugScenario != null
             || playerDeck?.Drafted == true || opponentDeck?.Drafted == true) return;
-        if (IsClassic || WildMatch || opponentDeck?.IsWild == true || Game.OfflinePools?.IsInstalled != true) return;
+        if (!WildMatch && opponentDeck?.IsWild == true || !IsClassic && Game.OfflinePools?.IsInstalled != true) return;
         var model = NetworkCatalog.For(Game.PoolFormat);
         if (model == null) { BotTrace?.Invoke("neural=unavailable"); return; }
-        neuralPilot = new ClassicAiPilot(model.Player, NetworkCatalog.Lines, NetworkCatalog.SoftMilliseconds, NetworkCatalog.TurnMilliseconds);
+        neuralPilot = new ClassicAiPilot(model.Player, model.Lines, NetworkCatalog.SoftMilliseconds, NetworkCatalog.TurnMilliseconds);
         BotTrace?.Invoke("neural=" + model.Name);
         if (Game.Player2.Choice?.ChoiceType == ChoiceType.MULLIGAN)
             neuralOpening = new NeuralOpeningJob(NpcNeuralOpening(Game.Player2.Choice), Game.Player2.HeroClass, model.Player);

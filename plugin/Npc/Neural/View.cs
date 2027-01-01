@@ -89,7 +89,7 @@ namespace SoloStone.NeuralAi
         internal static int[] Places(IReadOnlyList<string> names)
         {
             var slots = CounterNames.Concat(MoreCounters.Names).Select(name => names.ToList().IndexOf(name)).ToArray();
-            if (slots.Any(slot => slot < 0)) throw new InvalidOperationException("The network has no place for a counter.");
+            if (slots.Take(C_Count).Any(slot => slot < 0)) throw new InvalidOperationException("The network has no place for a counter.");
             return slots;
         }
 
@@ -718,7 +718,7 @@ namespace SoloStone.NeuralAi
             G((myHero.BaseHealth - 20) / 5, 8);
             G((opHero.BaseHealth - 20) / 5, 8);
             G(me.CurrentSpellPower, 6);
-            moreCounters.Read(g, me, op);
+            moreCounters.Read(g, me, op, slots, C_Count);
             G((mem?.OwnBeasts.Count ?? 0) + moreCounters.Kept[0], 8);
             G(moreCounters.Kept[1], 8);
             G(hasChoice && mine ? 1 : 0, 6);
@@ -782,7 +782,7 @@ namespace SoloStone.NeuralAi
                 }
                 for (int i = C_Count; i < slots.Length && ng < GlobMax; i++)
                 {
-                    int z = Step(moreCounters.k[side][i - C_Count]);
+                    int z = slots[i] < 0 ? -1 : Step(moreCounters.k[side][i - C_Count]);
                     if (z >= 0) glob[ng++] = (short)(2 * N + CountAt + (2 * slots[i] + side) * 8 + z);
                 }
             }

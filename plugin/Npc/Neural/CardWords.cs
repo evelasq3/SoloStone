@@ -45,6 +45,7 @@ namespace SoloStone.NeuralAi
         internal static int[] FeaturesOf(CardInfo d, Dictionary<string, int> place, bool pool)
         {
             var told = d == null || d.Row == 0 ? new[] { "hidden" }
+                : !pool && place.ContainsKey("wild:" + d.Id) ? new[] { "hidden", "wild:" + d.Id }
                 : !pool && !place.ContainsKey("card:" + d.Id) && !(d.Card.AssetId > Newest(place))
                     ? new[] { "hidden" } : Describe(d);
             return told.Distinct().Where(place.ContainsKey).Select(w => place[w]).OrderBy(i => i).ToArray();

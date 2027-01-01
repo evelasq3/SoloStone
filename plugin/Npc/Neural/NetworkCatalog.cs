@@ -8,8 +8,7 @@ using SoloStone.ClassicAi;
 
 internal static class NetworkCatalog
 {
-    internal const string VioletHold = "violet-hold";
-    internal const int Lines = 2000;
+    internal const string VioletHold = "violet-hold", Wild = "wild", Classic = "classic";
     internal const double SoftMilliseconds = 2000, TurnMilliseconds = 12000;
 
     internal sealed class Model
@@ -24,6 +23,8 @@ internal static class NetworkCatalog
             this.files = files;
         }
 
+        internal int Lines => Kind == Classic ? 4000 : 2000;
+
         private Stream Open(string file) => new MemoryStream(files[file], false);
         private string Text(string file)
         {
@@ -37,9 +38,11 @@ internal static class NetworkCatalog
             {
                 if (engine != null) return engine;
                 var decks = NpcDeckLibrary.Parse(Text("decks.json")).Decks;
+                if (Kind == Classic) return engine = SoloStone.NeuralAi.NeuralModel.LoadClassic(
+                    new StringReader(Text("net.txt")), new StringReader(Text("mulligan.txt")), decks);
                 return engine = SoloStone.NeuralAi.NeuralModel.Load(
                     new StringReader(Text("net-1.txt") + Text("net-2.txt")), Text("words.txt"),
-                    Text("counters.txt"), decks, GenerationFormat.Standard);
+                    Text("counters.txt"), decks, Kind == Wild ? GenerationFormat.Wild : GenerationFormat.Standard);
             }
         }
 
@@ -50,8 +53,8 @@ internal static class NetworkCatalog
         }
         internal SoloStone.NeuralAi.NeuralPlayer Player(int lines) => new SoloStone.NeuralAi.NeuralPlayer(Engine(), lines, Certainty);
 
-        /// Measured in games against the same network at 1: .25 wins about 60 of 100.
-        private const float Certainty = .25f;
+        /// Measured in games against the same network at 1: .25 wins about 60 of 100, but 43 in Classic.
+        private float Certainty => Kind == Classic ? 1 : .25f;
     }
 
     private static int warming;
@@ -59,13 +62,18 @@ internal static class NetworkCatalog
     {
         if (System.Threading.Interlocked.Exchange(ref warming, 1) != 0) return;
         _ = System.Threading.Tasks.Task.Run(() => {
-            try { For(VioletHold)?.Engine(); }
+            try
+            {
+                For(VioletHold)?.Engine();
+                if (LocalDecks.WildEnabled) For(Wild)?.Engine();
+                if (ClassicCompatibility.Enabled) For(Classic)?.Engine();
+            }
             catch (Exception error) when (!(error is OutOfMemoryException)) { System.Diagnostics.Trace.WriteLine(error.Message); }
         });
     }
 
-    internal static Model For(GenerationFormat format) =>
-        format == GenerationFormat.Standard && OfflinePoolPolicy.Load().ActiveMetaId == VioletHold ? For(VioletHold) : null;
+    internal static Model For(GenerationFormat format) => format == GenerationFormat.Classic ? For(Classic)
+        : OfflinePoolPolicy.Load().ActiveMetaId != VioletHold ? null : For(format == GenerationFormat.Wild ? Wild : VioletHold);
 
     private static readonly Lazy<Dictionary<string, Model>> selected = new Lazy<Dictionary<string, Model>>(() => Load(Resource));
     internal static Model For(string pool) => selected.Value.TryGetValue(pool ?? "", out var model) ? model : null;
@@ -84,13 +92,14 @@ internal static class NetworkCatalog
             {
                 if (line.StartsWith("#") || line.Length == 0) continue;
                 var parts = line.Split('\t');
-                if (parts.Length != 3 || parts[0] != "standard") continue;
-                string kind = parts[0], name = parts[1], pool = VioletHold;
+                if (parts.Length != 3 || (parts[0] != "standard" && parts[0] != Wild && parts[0] != Classic)) continue;
+                string kind = parts[0], name = parts[1], pool = kind == "standard" ? VioletHold : kind;
                 if (!seen.Add(pool)) { models.Remove(pool); continue; }
                 try
                 {
                     var files = new Dictionary<string, byte[]>();
-                    var names = new[] { "net-1.txt", "net-2.txt", "words.txt", "counters.txt", "decks.json" };
+                    var names = kind == Classic ? new[] { "net.txt", "mulligan.txt", "decks.json" }
+                        : new[] { "net-1.txt", "net-2.txt", "words.txt", "counters.txt", "decks.json" };
                     using (var hash = SHA256.Create())
                     {
                         var sums = new List<string>();
