@@ -122,6 +122,9 @@ public sealed class ReplyJob : INodeJob
             catch (Exception error) when (FairHistory.IsPrivate(error)) {
                 Finish(); return;
             }
+            catch (SimulationFailureException error) {
+                leaf.ReportFault(error); Finish(); return;
+            }
             Value = GoldenAblation.LegacyEval ? ended.Evaluate() : ended.Evaluate(evaluator);
             if (Math.Abs(Value) >= 999000 || ended.Facts.CurrentPlayerId == facts.Own.PlayerId) { Finish(); return; }
             return;

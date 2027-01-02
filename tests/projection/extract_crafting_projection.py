@@ -69,7 +69,14 @@ parts.append(expression(source, 'CoreLockText'))
 crafting = (root / 'plugin/NativeCrafting.cs').read_text()
 synchronize = block(crafting, r'    private static void Synchronize\(')
 rematch = (root / 'plugin/LocalRematch.cs').read_text()
-profile = rematch[rematch.index('public sealed partial class LocalProfile'):]
+profile_source = rematch[rematch.index('public sealed partial class LocalProfile'):]
+profile_methods = [
+    block(profile_source, r'    (?:internal|private)(?: static)? [^\n]+ ' + name + r'\(')
+    for name in ('PlayedDeckChange', 'SameCards')
+]
+if any(method is None for method in profile_methods):
+    raise ValueError('Missing LocalProfile projection method')
+profile = 'public sealed partial class LocalProfile {\n' + '\n'.join(profile_methods) + '\n}\n'
 Path(sys.argv[1]).write_text('using System;\nusing System.Collections.Generic;\nusing System.Linq;\ninternal static partial class NativeUIProbe {\n' + '\n'.join(parts) + '\n}\ninternal static partial class NativeCrafting {\n' + synchronize + '\n}\n' + profile)
 
 cosmetics = (root / 'plugin/NativeCosmetics.cs').read_text()

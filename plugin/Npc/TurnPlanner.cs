@@ -91,9 +91,13 @@ internal sealed class TurnLine
         get {
             if (attacksKey != null) return attacksKey;
             var f = State.Facts;
-            var own = f.Own.Board.Concat(new[] { f.Own.Hero }).ToDictionary(c => c.EntityId);
+            var own = new Dictionary<int, FairCard>(f.Own.Board.Count + 1);
+            for (int i = 0; i < f.Own.Board.Count; i++) own[f.Own.Board[i].EntityId] = f.Own.Board[i];
+            if (f.Own.Hero != null) own[f.Own.Hero.EntityId] = f.Own.Hero;
             return attacksKey = string.Join(",", State.Actions.Where(IsAttack).Select(a => a.Source).Distinct().OrderBy(id => id)
-                .Select(id => id + ":" + own[id].Attack + ":" + (own[id].AttackLimit - own[id].AttacksThisTurn)));
+                .Select(id => own.TryGetValue(id, out var c)
+                    ? id + ":" + c.Attack + ":" + (c.AttackLimit - c.AttacksThisTurn)
+                    : id + ":0:0"));
         }
     }
     // Protect distinct kills and intercepting blockers; ordinary body changes use the normal reply slots.

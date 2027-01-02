@@ -111,12 +111,45 @@ public sealed class FairCard
             }
             var effects = card.AppliedEnchantments;
             if (effects != null)
+            {
+                List<string> boardHeld = null;
                 for (int i = 0; i < effects.Count; i++)
-                    if (effects[i].Power?.DeathrattleTask != null) {
+                {
+#if ENGINE_SOURCE
+                    // Carnivorous Cube (LOOT_161e) stores the publicly destroyed board minion's entity ID in TAG_SCRIPT_DATA_NUM_1.
+                    // Summons TWO full-health printed copies on death; populate both legacy DeathValue and measured Death
+                    // (which respects available board slots via DeckPlanEvaluator.MeasuredDeath).
+                    if (!minion.IsSilenced && effects[i].Card.Id == "LOOT_161e")
+                    {
+                        int swallowedId = effects[i][GameTag.TAG_SCRIPT_DATA_NUM_1];
+                        if (swallowedId > 0 && card.Game != null && card.Game.IdEntityDic.TryGetValue(swallowedId, out var swallowed)
+                            && !(swallowed is EngineUnknown) && swallowed.Card.Type == CardType.MINION)
+                        {
+                            var copyBody = FairDeathValue.Body(swallowed.Card);
+                            DeathValue = DeathValue.Plus(copyBody).Plus(copyBody);
+                            var copyVec = DeathVector.Body(swallowed.Card);
+                            var cubeNow = copyVec.Plus(copyVec);
+                            var swallowedDr = swallowed.Card.Power?.DeathrattleTask != null
+                                ? DeathMeasures.For(swallowed.Card, swallowed.Card) : null;
+                            var cubeLater = swallowedDr != null
+                                ? default(DeathVector).Plus(swallowedDr.Now, 1.3) : default(DeathVector);
+                            var cubeMeasure = new FairDeathMeasure(cubeNow, cubeLater);
+                            Death = Death == null ? cubeMeasure : Death.Plus(cubeMeasure);
+                            if (boardHeld == null) boardHeld = new List<string>();
+                            boardHeld.Add(swallowed.Card.Id);
+                            continue;
+                        }
+                    }
+#endif
+                    if (effects[i].Power?.DeathrattleTask != null)
+                    {
                         DeathValue = DeathValue.Plus(FairDeathValue.For(effects[i].Card, card.Card));
                         var granted = DeathMeasures.For(effects[i].Card, card.Card);
                         Death = Death == null ? granted : Death.Plus(granted);
                     }
+                }
+                if (boardHeld != null && boardHeld.Count > 0) Held = boardHeld.ToArray();
+            }
             if (card[GameTag.REBORN] != 0 && card[GameTag.HAS_BEEN_REBORN] == 0) {
                 RebornValue = FairDeathValue.Body(card.Card, 1);
                 if (card.Card.Power?.DeathrattleTask != null) {
@@ -233,6 +266,7 @@ public sealed class FairPlayer
 {
     public readonly int PlayerId, Mana, BaseMana, MaxMana, ImbueCount, DeckCount;
     public readonly bool HeroDamageCappedToOne;
+    public readonly bool HeroImmuneUntilNextTurn;
     public readonly CardClass Class;
     public readonly PlayState PlayState;
     public readonly FairCard Hero, HeroPower, Weapon;
@@ -268,6 +302,7 @@ public sealed class FairPlayer
         MaxMana = player[GameTag.MAXRESOURCES] > 0 ? Math.Min(99, player[GameTag.MAXRESOURCES]) : 10;
         ImbueCount = player[GameTag.IMBUE];
         HeroDamageCappedToOne = player.Hero.AppliedEnchantments != null && player.Hero.AppliedEnchantments.Any(e => e.Card.Id == "REV_504e");
+        HeroImmuneUntilNextTurn = player.Hero.AppliedEnchantments != null && player.Hero.AppliedEnchantments.Any(e => e.Card.Id == "TRL_302e");
 #else
         MaxMana = 10;
 #endif
@@ -1528,12 +1563,16 @@ public sealed class FairBotState
         var bot = game.Player1.PlayerId == botId ? game.Player1 : game.Player2;
         var own = bot.SecretZone.Where(card => card.IsSecret).OrderBy(card => card.Id).ToArray();
         if (own.Length == 0) return;
-        var pool = SecretPool(game.PoolFormat, bot.BaseClass).ToList();
-        var random = new Random(seed);
+        // Remove all private Secrets first so later real slots never bias earlier slots' sampling pools.
         foreach (var old in own)
         {
             old.ActivatedTrigger?.Remove(); old.OngoingEffect?.Remove();
             bot.SecretZone.Remove(old);
+        }
+        var pool = SecretPool(game.PoolFormat, bot.BaseClass).ToList();
+        var random = new Random(seed);
+        foreach (var old in own)
+        {
             var free = pool.Where(id => !bot.SecretZone.Any(c => c.Card.Id == id)).ToList();
             if (free.Count == 0) { bot.SetasideZone.Add(old); Mask(game, bot, old); continue; }
             var fresh = EngineEntity.FromCard(bot, Cards.FromId(free[random.Next(free.Count)]), zone: bot.SecretZone, id: old.Id);

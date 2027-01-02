@@ -83,6 +83,7 @@ internal static class OwnSecretFairnessTests
         DriverTests.Check(flareGame.Process(PlayCardTask.Spell(flareGame.CurrentPlayer, flare)) && victim.Zone.Type == Zone.GRAVEYARD
             && victim[GameTag.REVEALED] == 0, "Flare removes the hidden slot without a public Secret reveal");
         Sabotage();
+        JointMultiSecretSamplingInvariance();
         AuditReproTests.Audit20261031_C4_ReplyPreservesKnownSecretOutcome();
         foreach (var id in new[] { IceBarrier, Counterspell, HumanSecret, OtherHumanSecret })
             DriverTests.Check(Cards.FromId(id).IsSecret, "secret fixture " + id);
@@ -233,6 +234,45 @@ internal static class OwnSecretFairnessTests
             human.DeckZone.ChangeEntity(old, Entity.FromCard(human, Cards.FromId("EX1_414"), id: old.Id));
         copy.SetRandomSeed(424242); bot.DeckZone.Shuffle(); human.DeckZone.Shuffle();
         return copy;
+    }
+
+    // Joint multi-secret sampling privacy fix: changing the second real own Secret must NEVER alter the replier
+    // policy's sampled Secret belief for any slot (removing all real secrets before resampling prevents slot-k from
+    // excluding slot-(k+1)'s real identity).
+    private static void JointMultiSecretSamplingInvariance()
+    {
+        FairBotState BuildTwoSecretEnd(string sec1, string sec2)
+        {
+            var game = DriverTests.Fixture(2);
+            var opp = game.CurrentPlayer;
+            var own = opp.Opponent;
+            Entity.FromCard(opp, Cards.FromId("CS2_182"), zone: opp.HandZone);
+            DriverTests.Check(game.Process(EndTurnTask.Any(opp)) && game.CurrentPlayer == own, "advance to own turn");
+            foreach (var c in own.HandZone.ToArray()) { own.HandZone.Remove(c); own.SetasideZone.Add(c); }
+            own.BaseMana = 10; own.UsedMana = 0;
+            var s1 = Entity.FromCard(own, Cards.FromId(sec1), zone: own.HandZone);
+            DriverTests.Check(game.Process(PlayCardTask.Spell(own, s1)), "play first own secret: " + sec1);
+            var s2 = Entity.FromCard(own, Cards.FromId(sec2), zone: own.HandZone);
+            DriverTests.Check(game.Process(PlayCardTask.Spell(own, s2)), "play second own secret: " + sec2);
+            var view = FairBotState.Create(game, 1, 412, DeckStyle.Combo, Golden());
+            return view.ForReplyEndTurn();
+        }
+
+        var endA = BuildTwoSecretEnd("EX1_295", "EX1_289"); // Ice Block + Ice Barrier
+        var endB = BuildTwoSecretEnd("EX1_295", "EX1_287"); // Ice Block + Counterspell
+        int oppUnknown = endA.Facts.Opponent.Hand.Count(c => c.Unknown);
+        var sample = new HandSample(Enumerable.Repeat("CS2_182", oppUnknown).ToArray(), 1.0);
+        for (int s = 1; s <= 8; s++)
+        {
+            var polA = ReplyModel.SampleRoots(endA, sample, 900 + s * 37, keepDeckOrder: true, searchPolicy: true).Policy;
+            var polB = ReplyModel.SampleRoots(endB, sample, 900 + s * 37, keepDeckOrder: true, searchPolicy: true).Policy;
+            DriverTests.Check(polA != null && polB != null, "policy root must exist when owner has Secrets");
+            var idsA = FairViewTests.Copy(polA).Player1.SecretZone.Where(c => c.IsSecret).Select(c => c.Card.Id).OrderBy(x => x, StringComparer.Ordinal).ToArray();
+            var idsB = FairViewTests.Copy(polB).Player1.SecretZone.Where(c => c.IsSecret).Select(c => c.Card.Id).OrderBy(x => x, StringComparer.Ordinal).ToArray();
+            DriverTests.Check(idsA.Length == 2 && idsA.SequenceEqual(idsB),
+                "Joint multi-secret sampling leaked real second secret into policy belief: " + string.Join(",", idsA) + " vs " + string.Join(",", idsB));
+        }
+        Console.WriteLine("PASS joint multi-secret sampling invariance: second real own Secret never biases sampled policy beliefs");
     }
 
     // Engine snapshots refuse this hand-built fixture (non-quiescent legacy work); compare every actor's state instead.

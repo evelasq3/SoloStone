@@ -503,7 +503,7 @@ public sealed partial class DeckPlanEvaluator : IStateEvaluator
     private readonly Dictionary<string, double> incomingAllowance = new Dictionary<string, double>(StringComparer.Ordinal);
     internal double PublicIncomingDamage(FairFacts f)
     {
-        if (f.Own.Hero.Immune && BossTurnRules.BlocksFaceAttacks(f.Own)) return 0;
+        if (f.Own.Hero.Immune && (BossTurnRules.BlocksFaceAttacks(f.Own) || f.Own.HeroImmuneUntilNextTurn)) return 0;
         var enemy = f.Opponent;
         bool active = enemy.PlayerId == f.CurrentPlayerId;
         // Projected turns can transiently expose more spent mana than available crystals.
@@ -561,7 +561,7 @@ public sealed partial class DeckPlanEvaluator : IStateEvaluator
     [ThreadStatic] private static ThreatSearch threatSearch;
     internal static long PublicFaceDamage(FairPlayer own, FairPlayer enemy, int currentPlayer, long lifeThreshold = 0)
     {
-        if (BossTurnRules.BlocksFaceAttacks(own)) return 0;
+        if (BossTurnRules.BlocksFaceAttacks(own) || (own.Hero.Immune && own.HeroImmuneUntilNextTurn)) return 0;
         bool active = enemy.PlayerId == currentPlayer;
         long face = 0; int count = 0;
         for (int i = 0; i < enemy.Board.Count; i++) {
@@ -738,7 +738,7 @@ public static class GoldenPublicKey
         b.Append(f.Turn).Append('|').Append(f.CurrentPlayerId).Append('|').Append(f.DistinctFriendlyCharactersDamagedThisTurn)
             .Append('|').Append(f.OpponentSecretCount);
         foreach (var p in new[] { f.Own, f.Opponent }) {
-            b.Append('|').Append(p.PlayerId).Append(':').Append(p.Mana).Append(':').Append(p.BaseMana).Append(':').Append(p.MaxMana).Append(':').Append(p.ImbueCount).Append(':').Append(p.HeroDamageCappedToOne ? 1 : 0).Append(':').Append(p.DeckCount).Append(':').Append((int)p.PlayState)
+            b.Append('|').Append(p.PlayerId).Append(':').Append(p.Mana).Append(':').Append(p.BaseMana).Append(':').Append(p.MaxMana).Append(':').Append(p.ImbueCount).Append(':').Append(p.HeroDamageCappedToOne ? 1 : 0).Append(':').Append(p.HeroImmuneUntilNextTurn ? 1 : 0).Append(':').Append(p.DeckCount).Append(':').Append((int)p.PlayState)
                 .Append(':').Append(p.OverloadOwed).Append(':').Append(p.OverloadLocked)
                 .Append(':').Append(string.Join(",", p.SecretEntityIds));
             if (p.PendingQuestRewards.Count > 0) b.Append(":quest-rewards:").Append(string.Join(",", p.PendingQuestRewards));
