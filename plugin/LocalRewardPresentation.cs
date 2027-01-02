@@ -30,8 +30,11 @@ internal sealed class LocalRewardSummary
     public string Body { get; }
     public IReadOnlyList<LocalRewardItem> Items { get; }
 
-    public LocalRewardSummary(string header, string body, IReadOnlyList<LocalRewardItem> items)
+    internal int TotalXp { get; }
+
+    public LocalRewardSummary(string header, string body, IReadOnlyList<LocalRewardItem> items, int totalXp = 0)
     {
+        TotalXp = totalXp;
         Header = header;
         Body = body;
         Items = items;
@@ -285,6 +288,7 @@ internal static class LocalRewardPresentation
     // The compact no-items card shows only why nothing was earned; the full breakdown waits behind DETAILED RESULTS.
     internal static string NoItemsText(LocalRewardSummary summary)
     {
+        if (summary?.TotalXp > 0) return "Total earned: " + summary.TotalXp + " XP";
         string body = summary?.Body ?? "";
         int end = body.IndexOf('\n');
         return end < 0 ? body : body.Substring(0, end);
@@ -301,7 +305,7 @@ internal static class LocalRewardPresentation
         string header = match.Result == "Won" ? "VICTORY" : match.Result == "Tied" ? "DRAW" : "DEFEAT";
         string progression = profile?.ProgressionSummary(match) ?? "";
         if (ArenaRules.IsArena(match.Mode) && !(match.AchievementGrants?.Count > 0))
-            return new LocalRewardSummary(header, "Arena rewards are paid when the run ends." + progression, Array.Empty<LocalRewardItem>());
+            return new LocalRewardSummary(header, (match.Track?.XpGained > 0 ? "Match reward: " + (match.Track.XpGained - match.Track.QuestXp) + " XP\n" : "") + "Arena rewards are paid when the run ends." + LocalProfile.LevelText(match.Track) + (match.Track == null ? "" : LocalProfile.QuestText(match.Track)) + progression, Array.Empty<LocalRewardItem>(), match.Track?.XpGained ?? 0);
         if (LocalEconomy.IsRolled(match.RewardVersion)) return CurrentSummary(match, header, progression);
         var items = new List<LocalRewardItem>();
         if (match.Gold > 0) items.Add(new LocalRewardItem(LocalRewardKind.Gold, match.Gold));
@@ -333,9 +337,10 @@ internal static class LocalRewardPresentation
     {
         var achievements = LocalAchievementPresentation.Build(match.AchievementGrants);
         var items = new List<LocalRewardItem>();
-        int gold = checked(match.Gold + match.RivalGold + achievements.Gold), dust = checked(match.DustReward + achievements.Dust);
+        bool paidOnClaim = match.RewardVersion == LocalEconomy.TrackRewardVersion;
+        int gold = checked(match.Gold + match.RivalGold + (paidOnClaim ? 0 : achievements.Gold)), dust = checked(match.DustReward + (paidOnClaim ? 0 : achievements.Dust));
         if (gold > 0) items.Add(new LocalRewardItem(LocalRewardKind.Gold, gold));
-        int standardPacks = achievements.StandardPacks;
+        int standardPacks = paidOnClaim ? 0 : achievements.StandardPacks;
         if (match.PackReward)
         {
             string type = match.Packs?.FirstOrDefault()?.PackType;
@@ -352,14 +357,15 @@ internal static class LocalRewardPresentation
         var baseRewards = new List<string>();
         if (match.Gold > 0) baseRewards.Add(match.Gold + " gold");
         if (match.DustReward > 0) baseRewards.Add(match.DustReward + " dust");
+        if (match.Track?.XpGained > 0) baseRewards.Add(match.Track.XpGained - match.Track.QuestXp + " XP");
         if (match.PackReward)
         {
             string type = match.Packs?.FirstOrDefault()?.PackType;
             baseRewards.Add("1 " + (string.IsNullOrEmpty(type) ? "" : type + " ") + "pack");
         }
-        bool participationLoss = match.RewardVersion == LocalEconomy.ParticipationRewardVersion && match.Result == "Lost";
+        bool participationLoss = LocalEconomy.RewardsParticipation(match.RewardVersion) && match.Result == "Lost";
         string reason = baseRewards.Count > 0 ? "Match reward: " + string.Join(", ", baseRewards)
-                + (match.RewardVersion >= 5 && !participationLoss && (match.Result == "Lost" || match.Result == "Tied")
+                + (match.RewardVersion >= 5 && match.Track == null && !participationLoss && (match.Result == "Lost" || match.Result == "Tied")
                     ? "\n" + (match.Result == "Tied" ? "Draw" : "Loss") + " reward: 1/3 of a victory roll (then pace scaled)." : "")
             : achievements.Count > 0 ? "Achievement reward" + (achievements.Count == 1 ? "" : "s")
                 + " saved. Open Details. No ordinary victory reward."
@@ -371,13 +377,15 @@ internal static class LocalRewardPresentation
             : "No match rewards earned.";
         if (participationLoss && (baseRewards.Count > 0 || achievements.Count > 0))
             reason += "\n" + LocalEconomy.LossRewardDetails(match.RewardFacts);
+        reason += LocalProfile.LevelText(match.Track);
+        if (match.Track != null) reason += LocalProfile.QuestText(match.Track);
         if (match.RivalGold > 0) reason += "\n" + RivalryText(match);
         if (bonus != null) reason += "\nBonus drop: " + bonus;
         string achievementText = achievements.Count == 0 ? "" : "\n\nAchievements:\n"
             + (achievements.Count <= InlineAchievementDetailLimit ? achievements.Details
                 : achievements.Count + " achievement rewards saved.\n"
-                    + "Open Feats from the home screen to inspect every condition and exact reward.");
-        return new LocalRewardSummary(header, reason + achievementText + progression, items);
+                    + "Open Journal and select Feats to inspect every condition and exact reward.");
+        return new LocalRewardSummary(header, reason + achievementText + progression, items, match.Track?.XpGained ?? 0);
     }
 
     // Rivals-lite: the one-time gold for settling a rivalry; an NPC the world cannot name is "your rival".
@@ -452,7 +460,7 @@ internal static class LocalRewardPresentation
             var lines = new List<string> { opponent == null ? milestone + " reached" : "You beat " + opponent + " to reach " + milestone };
             foreach (var grant in reward.Grants.Where(g => g.Kind != LocalTierGrantKind.Challengers))
             {
-                if (grant.Kind == LocalTierGrantKind.Pack) lines.Add(grant.Count + " pack(s)");
+                if (grant.Kind == LocalTierGrantKind.Pack) lines.Add(grant.Count + (grant.Ref == FairPackRules.Standard && grant.Count > 1 ? " Standard packs" : " pack(s)"));
                 else if (grant.Kind == LocalTierGrantKind.Recipe)
                 {
                     var recipe = LocalShop.Default.Recipes.FirstOrDefault(r => r.Id == grant.Ref);

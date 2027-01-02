@@ -92,13 +92,22 @@ internal static class NpcMilestoneChecks
     {
         string path = Path.Combine(root, "npc-legend-numbers.xml");
         SeedBelow(path, LadderRules.LegendIndex);
+        using (var owned = new LocalProfile(path, new ProfileOptions { AllCosmetics = true }))
+        {
+            var legend = owned.LadderQuests().Single(q => q.Id == TrackQuestRules.Current.Find("ladder-legend").Number);
+            Check(owned.OwnsCardBack(LocalProfile.LegendCardBack) && legend.Text.EndsWith("100 Standard packs."),
+                "an already owned Legend card back is not promised in Ranked");
+        }
         var calls = new List<(double Rating, int Index)>();
         int number = 42;
         LocalProfile.NpcLegendNumber = (rating, index) => { calls.Add((rating, index)); return number; };
         using (var p = new LocalProfile(path)) {
+            string LegendText() => p.LadderQuests().Single(q => q.Id == TrackQuestRules.Current.Find("ladder-legend").Number).Text;
+            Check(LegendText().EndsWith(" and a card back."), "the Legend quest promises an unowned card back");
             // Below Legend the field is never consulted.
             var below = Play(p, "Lost", "npc.n.a", 1500);
             Check(below.Ladder.StarsAfter < 150 && calls.Count == 0, "no Legend number below Legend");
+            int packs = p.UnopenedPacks;
             LocalMatchRecord legend;
             do legend = Play(p, "Won", "npc.n.a", 1500); while (legend.Ladder.StarsAfter < 150);
             Check(calls.Count == 1 && calls[0].Rating == legend.Ladder.RatingAfter && calls[0].Index == p.History.Count,
@@ -106,18 +115,21 @@ internal static class NpcMilestoneChecks
             Check(legend.TierRewards.Select(r => r.MilestoneId).SequenceEqual(new[] { "legend", "legend:top-100" }),
                 "reaching Legend inside the field's top 100 pays legend and legend:top-100");
             var top = legend.TierRewards.Single(r => r.MilestoneId == "legend:top-100");
-            Check(top.Grants.Single().Kind == LocalTierGrantKind.CardBack
-                && top.Grants.Single().Ref == LocalShop.LadderExclusiveCardBacks["Elite"].ToString(), "top-100 elite card back");
+            Check(top.Grants.Single(g => g.Kind == LocalTierGrantKind.CardBack).Ref == LocalShop.LadderExclusiveCardBacks["Elite"].ToString(), "top-100 elite card back");
+            Check(legend.TierRewards.All(t => t.Grants.Single(g => g.Kind == LocalTierGrantKind.Pack && g.Ref == FairPackRules.Standard).Count == 100)
+                && p.UnopenedPacks == packs + 200, "Legend and top 100 each pay 100 Standard packs on the same win");
             Check(Read(path).OwnedCardBacks.Contains(LocalShop.LadderExclusiveCardBacks["Elite"])
                 && Read(path).LadderState.FloorsRewarded.SequenceEqual(new[] { "floor:bronze-5", "floor:silver-10", "floor:silver-5",
                     "floor:gold-10", "floor:gold-5", "floor:platinum-10", "floor:platinum-5", "floor:diamond-10", "floor:diamond-5",
                     "legend", "legend:top-100" }), "elite back owned and top-100 earned once");
             // Paid once; a later loss that leaves the player at #1 of the field still pays legend:1.
             var again = Play(p, "Won", "npc.n.a", 1700);
-            Check(again.TierRewards.Count == 0, "top-100 is not paid twice");
+            Check(again.TierRewards.Count == 0 && p.UnopenedPacks == packs + 200, "top-100 is not paid twice");
             number = 1;
             var first = Play(p, "Lost", "npc.n.a", 1700);
             Check(first.TierRewards.Select(r => r.MilestoneId).SequenceEqual(new[] { "legend:1" })
+                && first.TierRewards[0].Grants.Single(g => g.Kind == LocalTierGrantKind.Pack && g.Ref == FairPackRules.Standard).Count == 100
+                && p.UnopenedPacks == packs + 300
                 && first.TierRewards[0].Grants.Any(g => g.Kind == LocalTierGrantKind.Trophy && g.Ref == "trophy:legend-1"),
                 "Legend #1 follows the field on any outcome");
         }

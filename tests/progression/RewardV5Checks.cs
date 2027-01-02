@@ -17,9 +17,9 @@ internal static class RewardV5Checks
 
     internal static void Run(string root)
     {
-        Check(LocalEconomy.RollRewardVersion == 7 && LocalEconomy.IsRolled(4) && LocalEconomy.IsRolled(5)
-            && LocalEconomy.IsRolled(6) && LocalEconomy.IsRolled(7) && !LocalEconomy.IsRolled(3) && !LocalEconomy.IsRolled(8),
-            "rolled versions are exactly V4 through V7");
+        Check(LocalEconomy.RollRewardVersion == 8 && LocalEconomy.IsRolled(4) && LocalEconomy.IsRolled(5)
+            && LocalEconomy.IsRolled(6) && LocalEconomy.IsRolled(7) && !LocalEconomy.IsRolled(3) && LocalEconomy.IsRolled(8) && !LocalEconomy.IsRolled(9),
+            "rolled versions are exactly V4 through V8");
         var kinds = new HashSet<int>();
         for (int seed = 0; seed < 1024; seed++)
         {

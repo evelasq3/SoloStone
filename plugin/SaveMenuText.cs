@@ -7,8 +7,8 @@ internal static class SaveMenuText
     internal static string Summary(string id) =>
         LocalUiText.Get("difficulty.summary." + id, NpcDifficultyIds.Summary(id));
 
-    internal static string Estimate(string deck, string half) =>
-        LocalUiText.Format("pace.estimate", "one meta deck ~{0} h · half collection ~{1} h", deck, half);
+    internal static string PaceRow(double classXp, double rewards, double track) =>
+        LocalUiText.Format("pace.row", "{2}x Rewards Track XP · {0}x class XP · {1}x Arena and adventures", classXp, rewards, track);
 
     internal static string PaceTip(string id, string summary) =>
         LocalUiText.Format("pace.tip", "{0}", LocalUiText.Get("pace.summary." + id, summary));

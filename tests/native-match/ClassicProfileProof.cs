@@ -12,10 +12,83 @@ internal static partial class Program
     {
         var temp = Directory.CreateTempSubdirectory("classic-profile-");
         try {
+            VerifyClassicTrackResume(Path.Combine(temp.FullName, "track-resume.xml"));
             VerifyClassicProfile(Path.Combine(temp.FullName, "save.xml"));
             ClassicMirroredOwnership(Path.Combine(temp.FullName, "mirrored.xml"));
         }
         finally { temp.Delete(true); }
+    }
+
+    private static void VerifyClassicTrackResume(string path)
+    {
+        using (var profile = new LocalProfile(path))
+        {
+            var starter = LocalDecks.ClassicStarters.First();
+            var pending = profile.Begin(starter.Id, starter.Id, 17, null, null, null, CasualRules.ClassicMode);
+            var settled = profile.Settle(pending.Id, "Lost", 12, true,
+                new LocalRewardFacts { ActiveTurns = 5, PlayMilliseconds = 9 * 60 * 1000 });
+            Check(settled.Track?.XpGained > 0 && LocalProfile.CanResumeTrackXpWithoutFormat(settled),
+                "Classic Casual settles a real XP-only V8 result");
+        }
+        var command = new System.Diagnostics.ProcessStartInfo("dotnet") { UseShellExecute = false };
+        foreach (string arg in new[] { typeof(Program).Assembly.Location, "--classic-fallback", path, "track-xp" })
+            command.ArgumentList.Add(arg);
+        command.Environment.Remove("SOLOSTONE_CLASSIC_MATCH_CACHE");
+        using var child = System.Diagnostics.Process.Start(command);
+        if (!child.WaitForExit(120000))
+        {
+            if (!child.HasExited) child.Kill(entireProcessTree: true);
+            child.WaitForExit(10000);
+            throw new TimeoutException("Classic XP-only fallback child did not exit after two minutes.");
+        }
+        Check(child.ExitCode == 0, "Classic XP-only results resume in a fresh process without the catalog");
+        using var reopened = new LocalProfile(path);
+        Check(reopened.PendingRewardPresentation == null && reopened.ClassicCasualHistory.Single().Track.XpGained > 0,
+            "continuing cleared only the pending Classic result");
+    }
+
+    private static void ClassicRankedTrackProof()
+    {
+        using var temp = new TemporaryClassicDirectory();
+        var deck = LocalDecks.ClassicStarters[0];
+        foreach (bool legacy in new[] { true, false })
+        {
+            using var profile = new LocalProfile(Path.Combine(temp.Path, legacy ? "v7.xml" : "v8.xml"));
+            LocalMatchRecord floor = null;
+            for (int seed = 0; seed < 165 && floor == null; seed++)
+            {
+                var match = profile.Begin(deck.Id, deck.Id, seed, null, null, null, CasualRules.ClassicRanked);
+                if (legacy) profile.PaysGold(match);
+                var receipt = profile.Settle(match.Id, "Won", 12, false);
+                Check(profile.AcknowledgeRewardPresentation(match.Id), "Classic floor proof acknowledges each match");
+                if (receipt.TierRewards.Count > 0) floor = receipt;
+            }
+            Check(floor != null, "Classic ranked floor reached");
+            if (legacy)
+                Check(floor.RewardVersion == LocalEconomy.ParticipationRewardVersion && floor.Track == null
+                    && floor.TierRewards.All(tier => tier.FirstTime
+                        && tier.Grants.Single(grant => grant.Kind == LocalTierGrantKind.Gold).Count == 50
+                        && tier.Grants.Single(grant => grant.Kind == LocalTierGrantKind.Pack && grant.Ref == FairPackRules.Classic).Count == 1),
+                    "V7 Classic floors pay direct gold and a Classic pack");
+            else
+                CheckClassicTrackFloor(floor);
+        }
+        Console.WriteLine("PASS Classic ranked V7 direct floor rewards and V8 Standard pack quests");
+    }
+
+    private static void CheckClassicTrackFloor(LocalMatchRecord match)
+    {
+        Check(match.RewardVersion == LocalEconomy.TrackRewardVersion && match.Track != null && match.Track.XpGained >= match.Track.QuestXp,
+            "V8 Classic ranked match records track XP");
+        var awards = match.Track.Quests.Zip(match.Track.QuestXpAmounts, (id, xp) => (Id: id, Xp: xp)).ToArray();
+        foreach (var tier in match.TierRewards)
+        {
+            var rule = TrackQuestRules.Current.ForMilestone(tier.MilestoneId);
+            Check(tier.FirstTime && rule != null && tier.Grants.All(grant => grant.Kind != LocalTierGrantKind.Gold)
+                && tier.Grants.Single(g => g.Kind == LocalTierGrantKind.Pack && g.Ref == FairPackRules.Standard).Count == rule.StandardPacks
+                && awards.Count(award => award.Id == rule.Id && award.Xp == 0) == 1,
+                "V8 Classic rank records exactly one Standard pack payout without floor XP or gold");
+        }
     }
 
     private static void Dec20ClassicProfile()
@@ -582,6 +655,7 @@ internal static partial class Program
         int standardStars, classicStars;
         string unseenClassic;
         long draftId;
+        string v18Path = Path.Combine(Path.GetDirectoryName(path), "v18.xml");
         using (var p = new LocalProfile(path, options)) {
             Check((p.CustomDecks.Single().Format ?? LocalProfile.StandardFormat) == LocalProfile.StandardFormat, "old Standard save loads");
             p.DeleteDraft(p.CustomDecks.Single().Id);
@@ -607,6 +681,7 @@ internal static partial class Program
             Refuses(() => p.SaveDraft(draft.Id, draft.Name, draft.Hero, Enumerable.Repeat(starter.CardIds[0], 3), 1));
             Refuses(() => p.SaveDraft(draft.Id, draft.Name, draft.Hero, new[] { "VAN_EX1_572", "VAN_EX1_572" }, 1));
             Refuses(() => p.SaveDraft(draft.Id, draft.Name, draft.Hero, starter.CardIds, 1, new[] { new LocalSideboard { Source = starter.CardIds[0] } }));
+            File.Copy(path, v18Path);
             var standard = p.Begin("mage", "priest", 0);
             p.Settle(standard.Id, "Won", 12, false);
             p.AcknowledgeRewardPresentation(standard.Id);
@@ -635,8 +710,8 @@ internal static partial class Program
             }
             Check(checkedFloor && p.ClassicLadder.LegendReached && p.Ladder.StarIndex == standardStars && p.RankedHistory.Count == 1, "Classic Legend isolation");
             var tiers = p.ClassicRankedHistory.SelectMany(m => m.TierRewards).ToList();
-            Check(tiers.Count > 1 && tiers.Count == tiers.Select(t => t.MilestoneId).Distinct().Count() &&
-                tiers.All(t => t.Grants.Any(g => g.Ref == FairPackRules.Classic)), "Classic tier grants");
+            Check(tiers.Count > 1 && tiers.Count == tiers.Select(t => t.MilestoneId).Distinct().Count(), "Classic tier awards are one-time");
+            foreach (var match in p.ClassicRankedHistory) CheckClassicTrackFloor(match);
             int legendBack = LocalShop.LadderExclusiveCardBacks["Legend"];
             Check(p.OwnsCardBack(legendBack) && tiers.Single(t => t.MilestoneId == "classic-legend").Grants
                 .Any(g => g.Kind == LocalTierGrantKind.CardBack && g.Ref == legendBack.ToString()),
@@ -656,6 +731,7 @@ internal static partial class Program
             finally { LocalProfile.NpcLegendNumber = null; }
             var pool = FairPackRules.Eligible(FairPackRules.Classic, FairPackRules.RuleVersion);
             Check(pool.Count == 249 && pool.All(c => LocalDecks.IsLegalClassicCard(c.Id) && c.Rarity != Rarity.FREE), "Classic pack pool");
+            p.CommitChange(next => { next.GoldBalance = 500; return true; });
             int gold = p.Gold;
             Check(p.PackCounters.All(row => row.PackType != FairPackRules.Classic), "old save needs no Classic counters until first opening");
             var request = Guid.NewGuid().ToString();
@@ -733,15 +809,29 @@ internal static partial class Program
                 p.IsDeckComplete(draftId) && p.ClassicLadder.StarIndex == classicStars && p.Ladder.StarIndex == standardStars &&
                 p.FeatsSnapshot().ClassicLegendDeck.Cards.SequenceEqual(starter.CardIds), "persisted Classic profile");
         }
-        string v18Path = Path.Combine(Path.GetDirectoryName(path), "v18.xml");
-        var v18 = XDocument.Load(path);
+        string legacyMatchId;
+        using (var legacy = new LocalProfile(v18Path, options))
+        {
+            legacy.SetPreferredPlayMode(false, true);
+            var pending = legacy.PaysGold(legacy.Begin(starter.Id, starters[0].Id, 17, null, null, null, CasualRules.ClassicRanked));
+            legacyMatchId = legacy.Settle(pending.Id, "Won", 12, false).Id;
+            legacy.AcknowledgeRewardPresentation(legacyMatchId);
+        }
+        var v18 = XDocument.Load(v18Path);
+        Check(v18.Root.Element("RewardTrack") == null && !v18.Descendants("Track").Any(),
+            "the V18 fixture predates the rewards track");
         v18.Root.Element("Version").Value = "18";
         v18.Save(v18Path);
         var v18Bytes = File.ReadAllBytes(v18Path);
         using (var upgraded = new LocalProfile(v18Path, options))
+        {
             Check(upgraded.IsClassicPreferred && upgraded.GetDraft(draftId).Format == LocalProfile.ClassicFormat &&
                 XDocument.Load(v18Path).Root.Element("Version").Value == LocalProfile.SaveVersion.ToString(),
                 "V18 upgrades with Classic preference and decks intact");
+            var match = upgraded.ClassicRankedHistory.Single();
+            Check(match.Id == legacyMatchId && match.RewardVersion == LocalEconomy.ParticipationRewardVersion && match.Track == null
+                && upgraded.ClassicLadder.StarIndex > 0, "V18 upgrades with its pre-track Classic match and rank intact");
+        }
         Check(File.ReadAllBytes(v18Path + ".v18.bak").SequenceEqual(v18Bytes), "V18 migration saves a byte-exact backup");
 
         foreach (var cause in new[] { "catalog", "ui", "arena" }) {
@@ -825,6 +915,15 @@ internal static partial class Program
         Check(!ClassicCompatibility.Enabled && LocalDecks.ClassicStarters.Count == 0 && !FairPackRules.IsKnown(FairPackRules.Classic),
             "Classic is unavailable before engine and profile initialization");
         using var p = new LocalProfile(path, new ProfileOptions { InfiniteDust = true });
+        if (cause == "track-xp")
+        {
+            var result = p.PendingRewardPresentation;
+            Check(result?.Track.XpGained > 0 && result.Id == p.ClassicCasualHistory.Single().Id,
+                "reopen preserves Classic XP until the player continues");
+            Check(p.AcknowledgeRewardPresentation(result.Id) && p.PendingRewardPresentation == null,
+                "acknowledging the resumed Classic result consumes the presentation");
+            return;
+        }
         p.RecoverInterrupted();
         if (cause == "arena")
             Check(!p.HasPendingRewardPresentation && p.ArenaModeOnStartup == ArenaMode.Regular

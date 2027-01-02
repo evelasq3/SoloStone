@@ -488,7 +488,19 @@ internal static class AdventureFeatChecks
                 && reloaded.PackInventory.Where(p => p.PackType == "LOOTAPALOOZA").Sum(p => p.Count) == 2
                 && reloaded.PackInventory.Where(p => p.PackType == "GILNEAS").Sum(p => p.Count) == 4
                 && reloaded.PackInventory.Where(p => p.PackType == "WILD").Sum(p => p.Count) == 2,
-                "Reloading upgraded V31 save does not double-grant legacy consumables");
+                "Reloading upgraded save does not double-grant legacy consumables");
+        }
+        foreach (int version in new[] { 31, 32, 33, 34, 35, 36 })
+        {
+            string path = Path.Combine(root, "adventure-v" + version + ".xml");
+            legacy.Version = version;
+            Write(path, legacy);
+            for (int opening = 1; opening <= 2; opening++)
+            {
+                using var upgraded = new LocalProfile(path);
+                Check(upgraded.StoredGoldBalance == 0 && upgraded.DustBalance == 0 && upgraded.UnopenedPacks == 0,
+                    "V" + version + " legacy feat consumables stay spent on opening " + opening);
+            }
         }
 
         // 3) V30 Tombs mixed-class save: 3 clean Elise clears + 1 debug Reno clear preserve Elise progress and block Reno.

@@ -72,6 +72,8 @@ public static class FairPackRules
     internal static IEnumerable<string> StoredPackTypes => Catalogue.Value.PackTypes.Union(new[] { Classic, Wild }).Union(Catalogue.Value.WildExpansionPackTypes);
     internal static bool KnownStoredType(string type) => type == Classic || IsWildPackType(type) || IsKnown(type);
     public static string NewestSet => Catalogue.Value.NewestSet;
+    // The newest expansion need not have a named CardSet value, so one of its pack cards tells the set.
+    internal static CardSet NewestCardSet => Eligible(NewestSet, RuleVersion)[0].Set;
     public static bool IsKnown(string packType) => (packType != Classic || ClassicCompatibility.Enabled) && Catalogue.Value.IsKnown(packType);
     public static int CurrentWildPoolVersion => Catalogue.Value.CurrentWildPoolVersion;
     public static IReadOnlyList<string> WildExpansionPackTypes => Catalogue.Value.WildExpansionPackTypes;
@@ -452,6 +454,9 @@ public static class FairPackRules
         return new PackCatalogue(types, newestSet, Hash(Encoding.UTF8.GetBytes(canonicalMeta)), pools, boosters, wildPools, currentWildPoolVersion,
             Array.AsReadOnly(wildExpansionPackTypes.ToArray()), wildExpansionPools);
     }
+
+    internal static int Roll(ulong seed, long sequence, string salt, int bound) =>
+        new PackRandom(seed, sequence, salt).Below(bound);
 
     private struct PackRandom
     {

@@ -12,7 +12,7 @@ internal static class V10ReservationTests
         string path = Path.Combine(root, "reservations.xml");
         using (var p = new LocalProfile(path)) {
             while (p.Stars < 60) {
-                var match = p.Begin("mage", "priest", p.History.Count);
+                var match = p.PaysGold(p.Begin("mage", "priest", p.History.Count));
                 p.Settle(match.Id, "Won", 10, false);
                 p.AcknowledgeRewardPresentation(match.Id);
             }
@@ -119,7 +119,7 @@ internal static class V10ReservationTests
         }
         string matchPath = Path.Combine(root, "receipt.xml"); string matchId;
         using (var p = new LocalProfile(matchPath)) {
-            matchId = p.Begin("mage", "priest", 1).Id;
+            matchId = p.PaysGold(p.Begin("mage", "priest", 1)).Id;
             foreach (string stage in new[] { "write", "flush", "replace" }) {
                 var bytes = File.ReadAllBytes(matchPath); p.CommitFailure = point => { if (point == stage) throw new IOException("injected"); };
                 Reject(() => p.Settle(matchId, "Won", 10, false));
@@ -128,7 +128,7 @@ internal static class V10ReservationTests
             var r = p.Settle(matchId, "Won", 10, false);
             int firstWin = LadderRules.Fresh().Multiplier; // ladder rules: the first win pays the placement multiplier
             int rolledDust = GrindTiers.Find(r.GrindTier).Dust(LocalEconomy.RewardV6("Won", 10, false, LocalEconomy.RewardRollSeed(matchId, 1)).Dust);
-            Check(r.RewardVersion == LocalEconomy.RollRewardVersion && r.DustReward == rolledDust && p.DustBalance == rolledDust && r.Ladder.StarsBefore == 0 && r.Ladder.StarsAfter == firstWin && r.Ladder.StarsGained == firstWin
+            Check(r.RewardVersion == LocalEconomy.ParticipationRewardVersion && r.DustReward == rolledDust && p.DustBalance == rolledDust && r.Ladder.StarsBefore == 0 && r.Ladder.StarsAfter == firstWin && r.Ladder.StarsGained == firstWin
                 && r.Ladder.MultiplierBefore == firstWin && r.Ladder.StreakBefore == 0 && r.Ladder.StreakAfter == 1
                 && r.Ladder.RatingBefore == LadderRules.StartRating && r.Ladder.RatingAfter > LadderRules.StartRating && !r.Ladder.LegendReached
                 && r.Ladder.FloorsReached.Count == 0 && r.Ladder.LadderRuleVersion == LadderRules.RuleVersion

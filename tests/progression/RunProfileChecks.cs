@@ -368,11 +368,11 @@ internal static class RunProfileChecks
                 counterDeltas: new Dictionary<string, long> { ["damage"] = 65 });
             profile.BeginRunFight(heroicEngine);
         }
-        foreach (int version in new[] { 27, 28, 29, 30 })
+        foreach (int version in new[] { 27, 28, 29, 30, 31, 32 })
         {
             string prior = Path.Combine(dir, "typed-layout-v" + version + ".xml");
-            // V27-V30 share this layout. No V28 expansion packs, V29 Monster Hunt skins, V30 Arena packages,
-            // or V31 adventure/co-op feats and skins are in this save.
+            // V27-V32 share this layout. No V28 expansion packs, V29 Monster Hunt skins, V30 Arena packages,
+            // V31 adventure/co-op feats and skins, V32 Darkmoon packs, or V37 Rewards Track state are in this save.
             var xml = XDocument.Load(path);
             xml.Root.Element("Version").Value = version.ToString();
             xml.Save(prior);
@@ -1400,7 +1400,7 @@ internal static class RunProfileChecks
         string path = Path.Combine(dir, "fight-xp.xml");
         LocalMatchRecord Practice(LocalProfile profile, int seed, int ticks)
         {
-            var match = profile.Begin("warrior", "priest", seed);
+            var match = profile.PaysGold(profile.Begin("warrior", "priest", seed));
             var receipt = profile.Settle(match.Id, "Lost", 8, false, petXp: new LocalPetXpCounts { Medium = ticks });
             profile.AcknowledgeRewardPresentation(match.Id);
             return receipt;
@@ -1498,6 +1498,10 @@ internal static class RunProfileChecks
         Check(LocalProfile.SaveVersion >= 18 && currentXml.Contains(currentVersion), "Dungeon Run XP writes a schema newer than V17");
         var legacy = System.Xml.Linq.XDocument.Parse(currentXml);
         UseLegacyRunLayout(legacy, 17);
+        Check(legacy.Root.Element("RewardTrack") == null && !legacy.Descendants("Track").Any()
+            && legacy.Root.Element("Matches").Elements().All(match =>
+                (int)match.Element("RewardVersion") == LocalEconomy.ParticipationRewardVersion),
+            "the V17 fixture contains only pre-track match receipts");
         legacy.Save(path);
         byte[] v17 = File.ReadAllBytes(path);
         using (var profile = new LocalProfile(path))
@@ -1644,10 +1648,10 @@ internal static class RunProfileChecks
             upgraded.GrantGoldForTest(10);
         }
         var v34Xml = XDocument.Load(v33Path);
-        Check(LocalProfile.SaveVersion == 36 && v34Xml.Root.Element("Version").Value == "36" && goldBeforeUpgrade == 123,
-            "V33 profile upgrades cleanly to V36 without losing gold");
+        Check(LocalProfile.SaveVersion == 37 && v34Xml.Root.Element("Version").Value == "37" && goldBeforeUpgrade == 123,
+            "V33 profile upgrades cleanly to V37 without losing gold");
 
-        // 1b. V34 -> V36 upgrade creates .v34.bak and preserves gold.
+        // 1b. V34 -> V37 upgrade creates .v34.bak and preserves gold.
         string v34Path = Path.Combine(dir, "upgrade-v34.xml");
         using (var seeded = new LocalProfile(v34Path)) seeded.GrantGoldForTest(77);
         var seed34 = XDocument.Load(v34Path);
@@ -1660,8 +1664,8 @@ internal static class RunProfileChecks
             upgraded.GrantGoldForTest(5);
         }
         var v35Xml = XDocument.Load(v34Path);
-        Check(v35Xml.Root.Element("Version").Value == "36" && goldFromV34 == 77 && File.Exists(v34Path + ".v34.bak"),
-            "V34 profile upgrades cleanly to V36 with .v34.bak backup");
+        Check(v35Xml.Root.Element("Version").Value == "37" && goldFromV34 == 77 && File.Exists(v34Path + ".v34.bak"),
+            "V34 profile upgrades cleanly to V37 with .v34.bak backup");
 
         // 2. 12-boss unclipped payout & XP, plus Heroic Duels RecoverInterrupted() loss settlement and 3-loss payout.
         const string duelsJson = @"{

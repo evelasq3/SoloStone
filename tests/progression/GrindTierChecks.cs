@@ -124,7 +124,7 @@ internal static class GrindTierChecks
             profile.SetGrindTier(GrindTiers.Relaxed6xId);
             var casual = Win(profile, GrindTiers.Relaxed6x, 73, true);
             Check(casual.Ladder == null && casual.Casual != null, "casual scales income without ladder");
-            var pending = profile.Begin("player-core-mage", "priest", 74);
+            var pending = profile.PaysGold(profile.Begin("player-core-mage", "priest", 74));
             profile.SetGrindTier(GrindTiers.GrinderId);
             byte[] beforeFailure = File.ReadAllBytes(path);
             int count = profile.History.Count;
@@ -225,7 +225,7 @@ internal static class GrindTierChecks
         using (var profile = new LocalProfile(pendingPath))
         {
             profile.SetGrindTier(GrindTiers.RelaxedId);
-            profile.Begin("player-core-mage", "priest", 179);
+            profile.PaysGold(profile.Begin("player-core-mage", "priest", 179));
         }
         using (var profile = new LocalProfile(pendingPath))
         {
@@ -245,7 +245,7 @@ internal static class GrindTierChecks
 
     private static LocalMatchRecord Win(LocalProfile profile, GrindTier tier, int seed, bool casual = false)
     {
-        var pending = profile.Begin("player-core-mage", "priest", seed, null, null, null, casual ? CasualRules.Mode : null);
+        var pending = profile.PaysGold(profile.Begin("player-core-mage", "priest", seed, null, null, null, casual ? CasualRules.Mode : null));
         Check(pending.GrindTier == tier.Id, "Begin stamps current pace");
         var settled = profile.Settle(pending.Id, "Won", 8, false);
         CheckPaid(settled, tier);

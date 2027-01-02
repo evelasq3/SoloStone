@@ -93,7 +93,7 @@ internal static class LocalLadder
             terminalTurns = outcome.Turns;
             conceded = outcome.Conceded;
             var facts = match.RewardFacts;
-            if (active.RewardVersion != LocalEconomy.ParticipationRewardVersion)
+            if (!LocalEconomy.RewardsParticipation(active.RewardVersion))
             {
                 facts.ActiveTurns = 0;
                 facts.PlayMilliseconds = 0;
@@ -121,9 +121,9 @@ internal static class LocalLadder
                 // World encounters settle against the NPC's drifted rating stored on the pending record (null for legacy
                 // opponents: the player's own rating). An NPC concession is recorded only on a win the player did not concede.
                 bool? npcConceded = terminalOutcome == "Won" && !conceded && match.OpponentConceded ? true : (bool?)null;
-                if (active.AchievementContext != null && terminalAchievementEvidence == null)
+                if (terminalAchievementEvidence == null)
                 {
-                    terminalAchievementEvidence = match.AchievementEvidence(active.AchievementContext);
+                    terminalAchievementEvidence = match.SettlementEvidence(active);
                     if (terminalAchievementEvidence?.EvidenceInvalid == true)
                         try { diagnostic?.Invoke("WARNING LOCAL_ACHIEVEMENT_EVIDENCE_INVALID match=" + active.Id
                             + " (no achievements this match): " + terminalAchievementEvidence.InvalidReason); } catch { }

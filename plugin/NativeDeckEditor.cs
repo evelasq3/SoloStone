@@ -58,10 +58,10 @@ internal static partial class NativeUIProbe
         return true;
     }
 
-    internal static void RefreshCoreProgression(string bonusCardId = null)
+    internal static void RefreshCoreProgression(IReadOnlyList<string> rewardCardIds = null)
     {
         var manager = CollectionManager.Get() ?? throw new InvalidOperationException("Native collection unavailable for Core unlocks.");
-        var grants = NativeUIProjection.MatchGrantCounts(Profile.Collection, id => manager.GetOwnedCount(id, TAG_PREMIUM.NORMAL), bonusCardId);
+        var grants = NativeUIProjection.MatchGrantCounts(Profile.Collection, id => manager.GetOwnedCount(id, TAG_PREMIUM.NORMAL), rewardCardIds);
         AddNativeGrants(grants);
         AddNativePremiumGrants();
         RefreshCosmetics();

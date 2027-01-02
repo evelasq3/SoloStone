@@ -124,7 +124,7 @@ internal static class ArenaChecks
             Check(profile.FeatsSnapshot().ArenaReceipts.Count == 20 && !profile.FeatsSnapshot().ArenaReceipts.Any(row => row.RunId == runId), "audit receipts bounded");
             Unchanged(profile, path, () => service.Begin("entry-1"), "pruned entry id stays spent");
         }
-        RetireAfterPackage(root); PackageTamper(root);
+        RetireAfterPackage(root); PackageTamper(root); V30PackageMigration(root);
         Gates(root); Settlement(root); Compatibility(root); SaveVersion(root); PreBumpFixture(root); V3SaveVersion(root); LegacyDraft(root); PackageResume(root); Registry(root); Bot();
         StoredHistory(root); Premiums(root); V19Migration(root); ModeSlots(root);
         ArenaMatchChecks.Run(root);
@@ -858,6 +858,58 @@ internal static class ArenaChecks
         Check(Read(v20Path).Version == LocalProfile.SaveVersion && LocalProfile.SaveVersion >= 21,
             "opening a V20 Arena profile writes the current schema version above V20");
         Check(v20.SequenceEqual(File.ReadAllBytes(v20Path + ".v20.bak")), "V20 Arena upgrade keeps a byte-exact rollback backup");
+    }
+
+    private static void V30PackageMigration(string root)
+    {
+        const string request = "v30-package";
+        const string hero = "HERO_02";
+        const string legendary = "CATA_570";
+        var companions = new[] { "CORE_GIL_531", "JAIL_802", "JAIL_806" };
+        var rules = DraftRules.For(ArenaMode.Regular);
+        int seed = Enumerable.Range(1, 1000).First(value => rules.HeroOffers(value).Contains(hero)
+            && rules.Offers(value, 1, hero, Array.Empty<string>()).Contains(legendary));
+        string path = Path.Combine(root, "arena-v30-package.xml");
+        using (var profile = new LocalProfile(path)) {
+            profile.CommitChange(next => {
+                next.ArenaRun = new ArenaRun {
+                    RunId = Guid.NewGuid().ToString("D"), Mode = ArenaMode.Regular, Seed = seed, RulesVersion = rules.Version,
+                    Phase = ArenaPhase.ChoosingHero, HeroOffers = rules.HeroOffers(seed).ToList(),
+                    EntryGold = rules.EntryGold, EntryRequestId = request, GrindTier = next.GrindTier
+                };
+                next.GoldBalance = 1000 - rules.EntryGold;
+                next.ArenaEntryRequestIds.Add(request);
+                return true;
+            });
+            var service = new ArenaService(profile, () => true);
+            var firstPick = service.Choose(0, profile.ArenaRun.HeroOffers.IndexOf(hero));
+            Ok(firstPick);
+            Ok(service.Choose(1, firstPick.Offers.IndexOf(legendary)));
+            Check(profile.ArenaRun.Picks.Single().PackageCards.SequenceEqual(companions),
+                "the V30 fixture uses the updated upstream Arena companions");
+        }
+        var legacy = Read(path);
+        legacy.Version = 30;
+        Write(path, legacy);
+        byte[] original = File.ReadAllBytes(path);
+        var before = System.Xml.Linq.XDocument.Load(path);
+        Check(before.Root.Element("RewardTrack") == null && !before.Descendants("Track").Any()
+            && !before.Descendants("Unpaid").Any(), "the V30 Arena fixture contains only pre-track state");
+        using (var profile = new LocalProfile(path)) {
+            var migrated = System.Xml.Linq.XDocument.Load(path);
+            Check((int)migrated.Root.Element("Version") == LocalProfile.SaveVersion
+                && System.Xml.Linq.XNode.DeepEquals(before.Root.Element("ArenaRun"), migrated.Root.Element("ArenaRun"))
+                && profile.ArenaRun.Deck.SequenceEqual(new[] { legendary }.Concat(companions))
+                && profile.RewardTrackView().Xp == 0,
+                "V30 Arena upgrade keeps the live draft and starts the Rewards Track at zero XP");
+            Check(original.SequenceEqual(File.ReadAllBytes(path + ".v30.bak")),
+                "V30 Arena upgrade preserves the exact rollback backup");
+            var service = new ArenaService(profile, () => true);
+            Ok(service.Choose(2, 0));
+        }
+        using var reopened = new LocalProfile(path);
+        Check(reopened.ArenaRun.Picks.Count == 2 && reopened.ArenaRun.Picks[0].PackageCards.SequenceEqual(companions),
+            "the upgraded draft advances and reopens with its V30 Arena package intact");
     }
 
     private static void V3SaveVersion(string root)

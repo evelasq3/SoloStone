@@ -118,6 +118,14 @@ internal static class NativeClientApi
             Currency = new PriceDataModel { Currency = RewardUtils.RewardItemTypeToCurrencyType(type), Amount = quantity,
                 DisplayText = quantity.ToString() } };
 
+    internal static RewardItemDataModel BoosterReward(int boosterId, int quantity)
+    {
+        var item = new RewardItemDataModel { ItemType = RewardItemType.BOOSTER, Quantity = quantity, ItemId = boosterId };
+        if (!InitializeReward(item, TAG_RARITY.INVALID, TAG_PREMIUM.NORMAL, out string reason))
+            throw new InvalidOperationException("Booster reward: " + reason);
+        return item;
+    }
+
     internal static bool InitializeReward(RewardItemDataModel item, TAG_RARITY rarity, TAG_PREMIUM premium, out string reason) =>
         RewardUtils.InitializeRewardItemDataModel(item, rarity, premium, 0, out reason);
 

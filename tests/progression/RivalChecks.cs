@@ -61,7 +61,7 @@ internal static class RivalChecks
 
     static LocalMatchRecord Play(LocalProfile p, string npc, string result, int seed, bool conceded = false)
     {
-        var m = p.Begin("mage", "npc-dragon-warrior", seed, npc, "npc-dragon-warrior", 1500);
+        var m = p.PaysGold(p.Begin("mage", "npc-dragon-warrior", seed, npc, "npc-dragon-warrior", 1500));
         var settled = p.Settle(m.Id, result, 10, conceded);
         p.AcknowledgeRewardPresentation(m.Id);
         return settled;
@@ -100,7 +100,7 @@ internal static class RivalChecks
             Check(p.NpcRecord("npc.n.r").IsRival, "0-2 is a rivalry");
             Check(Play(p, "npc.n.r", "Won", 3).RivalGold == 0 && p.NpcRecord("npc.n.r").IsRival, "1-2 still a rivalry, no gold");
             int before = p.StoredGoldBalance;
-            var m = p.Begin("mage", "npc-dragon-warrior", 4, "npc.n.r", "npc-dragon-warrior", 1500);
+            var m = p.PaysGold(p.Begin("mage", "npc-dragon-warrior", 4, "npc.n.r", "npc-dragon-warrior", 1500));
             var settled = p.Settle(m.Id, "Won", 10, false);
             settleId = m.Id;
             Check(settled.RivalGold == 50 && p.StoredGoldBalance == before + settled.Gold + 50, "settling pays 50 gold once in the receipt");
@@ -153,7 +153,7 @@ internal static class RivalChecks
         string path = Path.Combine(root, "rival-fault.xml");
         using var p = new LocalProfile(path);
         Play(p, "npc.n.f", "Lost", 1); Play(p, "npc.n.f", "Lost", 2); Play(p, "npc.n.f", "Won", 3);
-        var m = p.Begin("mage", "npc-dragon-warrior", 4, "npc.n.f", "npc-dragon-warrior", 1500);
+        var m = p.PaysGold(p.Begin("mage", "npc-dragon-warrior", 4, "npc.n.f", "npc-dragon-warrior", 1500));
         byte[] before = File.ReadAllBytes(path);
         int gold = p.StoredGoldBalance;
         LocalProfile.CommitFaultHook = phase => { if (phase == "replace") throw new IOException("rival fault"); };

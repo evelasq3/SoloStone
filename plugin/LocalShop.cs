@@ -357,6 +357,10 @@ public sealed class LocalShop
         && (product.Kind == "CardBack" && HistoricalBonusBacks.Contains(product.CardBack.Value)
             || product.Kind == "HeroSkin" && HistoricalBonusSkins.Contains(product.HeroSkin)));
 
+    internal IReadOnlyList<string> TrackSkins { get; }
+    internal IReadOnlyList<int> TrackBacks { get; }
+    internal IReadOnlyList<int> TrackCoins { get; }
+
     internal IEnumerable<string> HeroSkinIds => heroSkinClasses.Keys;
     internal string HeroSkinClass(string cardId) => cardId != null && (heroSkinClasses.TryGetValue(cardId, out string found)
         || catalog.ClientHeroSkins.TryGetValue(cardId, out found)) ? found : null;
@@ -385,6 +389,11 @@ public sealed class LocalShop
         productsById = catalog.Products.ToDictionary(p => p.Id, StringComparer.Ordinal);
         recipeProducts = catalog.Products.Where(p => p.Kind == "Recipe").ToDictionary(p => p.RecipeId, StringComparer.Ordinal);
         heroSkinClasses = catalog.Products.Where(p => p.Kind == "HeroSkin").ToDictionary(p => p.HeroSkin, p => p.Class, StringComparer.Ordinal);
+        var bonus = BonusCosmetics.OrderBy(product => product.Id, StringComparer.Ordinal).ToList();
+        TrackSkins = bonus.Where(product => product.Kind == "HeroSkin").Select(product => product.HeroSkin).ToArray();
+        TrackBacks = bonus.Where(product => product.Kind == "CardBack").Select(product => product.CardBack.Value).ToArray();
+        TrackCoins = catalog.Products.Where(product => product.Kind == "Coin" && !product.verify)
+            .Select(product => product.Coin.Value).OrderBy(id => id).ToArray();
         // Earned portraits remain valid skins for their class (selection, favourites, cosmetic pool).
         foreach (var portrait in LocalClassRewards.Portraits) heroSkinClasses[portrait.Honored] = portrait.Hero;
         foreach (var portrait in AchievementExclusiveCosmetics.All.Where(row => row.Kind == "HeroSkin"))
@@ -1828,6 +1837,12 @@ public sealed partial class LocalProfile
         foreach (var receipt in p.SeasonCashIns)
             if (receipt?.CardBackId > 0 && (!LocalShop.HistoricalBonusBacks.Contains(receipt.CardBackId) || !backs.Add(receipt.CardBackId)))
                 throw new InvalidOperationException("Invalid season card back provenance.");
+        foreach (var grant in p.RewardTrack?.Cosmetics ?? Enumerable.Empty<LocalTrackCosmetic>())
+        {
+            if (grant.HeroSkin != null) skins.Add(grant.HeroSkin);
+            if (grant.CardBack > 0) backs.Add(grant.CardBack);
+            if (grant.Coin > 0) coins.Add(grant.Coin);
+        }
         if (!recipes.SetEquals(p.OwnedRecipes) || !backs.SetEquals(p.OwnedCardBacks) || !coins.SetEquals(p.OwnedCoins) || !skins.SetEquals(p.OwnedHeroSkins)
             || !themes.SetEquals(p.OwnedHubThemes) || !boards.SetEquals(p.OwnedBoards) || !pets.SetEquals(p.OwnedPets))
             throw new InvalidOperationException("Ownership differs from purchase receipts.");

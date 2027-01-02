@@ -7,7 +7,7 @@ internal static class MilestoneLedgerChecks
     static void Write(string path, LocalProfileData p) { using var s = File.Create(path); new XmlSerializer(typeof(LocalProfileData)).Serialize(s, p); }
     static LocalMatchRecord Play(LocalProfile p, string result, int seed, string deck = "mage", string opponent = "priest")
     {
-        var m = p.Begin(deck, opponent, seed);
+        var m = p.PaysGold(p.Begin(deck, opponent, seed));
         return p.Settle(m.Id, result, 10, false);
     }
 
@@ -151,7 +151,7 @@ internal static class MilestoneLedgerChecks
         path = Branch(root, firstFloor, "atomic");
         using (var p = new LocalProfile(path)) {
             int packs = p.UnopenedPacks;
-            var match = p.Begin("mage", "priest", p.History.Count);
+            var match = p.PaysGold(p.Begin("mage", "priest", p.History.Count));
             foreach (string stage in new[] { "write", "flush", "replace" }) {
                 byte[] bytes = File.ReadAllBytes(path); string memory = Memory(p);
                 p.CommitFailure = point => { if (point == stage) throw new IOException("injected " + stage); };
@@ -173,7 +173,7 @@ internal static class MilestoneLedgerChecks
             using (var p = new LocalProfile(path)) {
                 packs = p.UnopenedPacks;
                 p.SaveDeck("First Mage", "HERO_08", StandardDeckFixture.Deck(p, "HERO_08"));
-                matchId = p.Begin("custom", "priest", 100).Id;
+                matchId = p.PaysGold(p.Begin("custom", "priest", 100)).Id;
                 // Begin requires one complete deck; the library can grow while that match is pending.
                 p.CreateDraft("Second Mage", "HERO_08");
             }
@@ -208,7 +208,7 @@ internal static class MilestoneLedgerChecks
             string matchId;
             using (var p = new LocalProfile(path)) {
                 p.SaveDeck("First Mage", "HERO_08", StandardDeckFixture.Deck(p, "HERO_08"));
-                matchId = p.Begin(deck, "priest", 100).Id;
+                matchId = p.PaysGold(p.Begin(deck, "priest", 100)).Id;
                 p.CreateDraft("Second Mage", "HERO_08");
                 var receipt = p.Settle(matchId, "Won", 10, false);
                 var reward = receipt.TierRewards.Single();

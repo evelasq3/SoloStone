@@ -54,6 +54,8 @@ self-contained USB drive / LocalSend package — see [STEAMDECK.md](docs/STEAMDE
   to the copy and blocks the copy from the internet. Your normal Hearthstone folder is only read.
 - **A local game with computer opponents.** Opponents have their own decks, skill levels and personalities. You climb
   a local ladder, build decks, open packs and earn rewards by playing.
+- **Rewards Track.** Matches and quests earn progress toward packs, gold, dust, and cosmetics. Open **Journal** from
+  Home to see your quests, claim track rewards, or claim completed feats. Arena and adventures keep their run rewards.
 - **Dungeon Run.** The Kobolds & Catacombs roguelike, under **Modes**: pick a class, beat eight bosses, take loot and
   treasures between fights, one loss ends the run. Bosses, loot and treasures follow the
   [Hearthstone Wiki](https://hearthstone.wiki.gg/wiki/Dungeon_Run). Zephrys the Great can appear in the Mage, Priest and

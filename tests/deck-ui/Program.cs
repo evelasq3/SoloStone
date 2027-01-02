@@ -1,5 +1,17 @@
 int checks = 0;
 void Check(bool value, string label) { checks++; if (!value) throw new Exception(label); }
+{
+    Check(RewardGlowMask.IsCardShadow("RewardItem_ShadowCard")
+        && RewardGlowMask.IsCardShadow("RewardItem_ShadowCard (Instance)"), "remove the rectangular claimed fallback");
+    foreach (string kept in new[] { "RewardItem_ShadowGold", "RewardItem_ShadowBooster", "RewardItem_BlueGlowCard",
+        "StoreShadow_Circle_HeroPower", "AdvCheckmark", null })
+        Check(!RewardGlowMask.IsCardShadow(kept), "keep shaped shadows, unclaimed outlines and checks");
+    const int side = RewardGlowMask.Size;
+    byte Light(byte[] rgba, float x, float y) => rgba[4 * ((int)((1-y)*side)*side + (int)(x*side))];
+    var jar = RewardGlowMask.Draw();
+    Check(jar.Length == side * side * 4 && Light(jar, .36f, .94f) > 90 && Light(jar, .5f, .5f) == 0,
+        "the rim of the dust jar glows without covering its center");
+}
 DeckLayoutRuntimeHarness.Run(Check);
 ProfileMenuRuntimeHarness.Run(Check);
 LocalUiTextChecks.Run(Check);
