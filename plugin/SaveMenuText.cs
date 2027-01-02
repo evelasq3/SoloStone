@@ -1,11 +1,17 @@
 // Presentation only. Save names, internal reasons, diagnostics and control ids keep their original values.
 internal static class SaveMenuText
 {
-    internal static string Level(string id) =>
-        LocalUiText.Get("difficulty.name." + id, NpcDifficultyIds.Name(id));
+    internal static string Level(string id)
+    {
+        string key = NpcDifficultyIds.Resolve(id);
+        return LocalUiText.Get("difficulty.name." + key, NpcDifficultyIds.Name(key));
+    }
 
-    internal static string Summary(string id) =>
-        LocalUiText.Get("difficulty.summary." + id, NpcDifficultyIds.Summary(id));
+    internal static string Summary(string id)
+    {
+        string key = NpcDifficultyIds.Resolve(id);
+        return LocalUiText.Get("difficulty.summary." + key, NpcDifficultyIds.Summary(key));
+    }
 
     internal static string Estimate(string deck, string half) =>
         LocalUiText.Format("pace.estimate", "one meta deck ~{0} h · half collection ~{1} h", deck, half);

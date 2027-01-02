@@ -803,7 +803,9 @@ public sealed partial class LocalProfile : IDisposable
     // V36: Wizard Duels Season 1 feats, PVPDR_Hero_* synthetic skins, card backs 208/216/219, DuelsFeatUnlocks, and
     // WinsAfterSecondLoss; V35 rejects those hero skins, card backs, and feat ledgers on load. Every V35 save upgrades
     // with a .v35.bak backup.
-    private const int CurrentVersion = 36;
+    // V37: opt-in Unfair NPC difficulty ("unfair", normalizing legacy "extreme"), which V36 rejects on load.
+    // Every V36 save upgrades with a .v36.bak backup.
+    private const int CurrentVersion = 37;
     internal const int SaveVersion = CurrentVersion;
     internal const string ClassicFormat = "Classic";
     internal const string StandardFormat = "Standard";
@@ -848,12 +850,13 @@ public sealed partial class LocalProfile : IDisposable
     public string NpcDifficulty => NpcDifficultyIds.Resolve(data.NpcDifficulty);
 
     // Options > NPC Difficulty and the save page: any selectable level, any time; the next match uses it (a pending or running
-    // match keeps the level it began with). Extreme is locked.
+    // match keeps the level it began with). Unfair is opt-in.
     public bool SetNpcDifficulty(string id)
     {
         if (!NpcDifficultyIds.IsSelectable(id)) throw new ArgumentException("NPC difficulty not selectable: " + id);
-        if (NpcDifficulty == id) return false;   // picking Hard on an old save (no field) leaves its bytes alone
-        var next = Snapshot(); next.NpcDifficulty = id; Commit(next);
+        string canonical = NpcDifficultyIds.Resolve(id);
+        if (NpcDifficulty == canonical) return false;   // picking Hard on an old save (no field) leaves its bytes alone
+        var next = Snapshot(); next.NpcDifficulty = canonical; Commit(next);
         return true;
     }
 
@@ -1065,7 +1068,54 @@ public sealed partial class LocalProfile : IDisposable
 
     // Versions the constructor loads (older ones are upgraded in place). The startup preflight shares this so the two cannot drift.
     internal static bool IsSupportedVersion(int version) =>
-        version == 13 || version == 14 || version == 15 || version == ClassicMigrationVersion || version == 17 || version == 18 || version == 19 || version == 20 || version == 21 || version == 22 || version == 23 || version == 24 || version == 25 || version == 26 || version == 27 || version == 28 || version == 29 || version == 30 || version == AdventureFeatsVersion || version == 32 || version == 33 || version == 34 || version == 35 || version == CurrentVersion;
+        version == 13 || version == 14 || version == 15 || version == ClassicMigrationVersion || version == 17 || version == 18 || version == 19 || version == 20 || version == 21 || version == 22 || version == 23 || version == 24 || version == 25 || version == 26 || version == 27 || version == 28 || version == 29 || version == 30 || version == AdventureFeatsVersion || version == 32 || version == 33 || version == 34 || version == 35 || version == 36 || version == CurrentVersion;
+
+    private static string NormalizeStoredNpcDifficulty(string id) =>
+        string.Equals(id, NpcDifficultyIds.LegacyExtreme, StringComparison.Ordinal) ? NpcDifficultyIds.Unfair : id;
+
+    private static string NormalizeMatchNpcDifficulty(string id)
+    {
+        if (id == null) return null;
+        string canonical = NormalizeStoredNpcDifficulty(id);
+        return canonical == NpcDifficultyIds.Hard ? null : canonical;
+    }
+
+    private static bool NormalizeLegacyNpcDifficulties(LocalProfileData profile)
+    {
+        bool changed = false;
+        if (profile.NpcDifficulty != null)
+        {
+            string canonical = NormalizeStoredNpcDifficulty(profile.NpcDifficulty);
+            if (!string.Equals(canonical, profile.NpcDifficulty, StringComparison.Ordinal))
+            {
+                profile.NpcDifficulty = canonical;
+                changed = true;
+            }
+        }
+        if (profile.Pending?.NpcDifficulty != null)
+        {
+            string canonical = NormalizeMatchNpcDifficulty(profile.Pending.NpcDifficulty);
+            if (!string.Equals(canonical, profile.Pending.NpcDifficulty, StringComparison.Ordinal))
+            {
+                profile.Pending.NpcDifficulty = canonical;
+                changed = true;
+            }
+        }
+        if (profile.Matches != null)
+        {
+            foreach (var match in profile.Matches)
+            {
+                if (match?.NpcDifficulty == null) continue;
+                string canonical = NormalizeMatchNpcDifficulty(match.NpcDifficulty);
+                if (!string.Equals(canonical, match.NpcDifficulty, StringComparison.Ordinal))
+                {
+                    match.NpcDifficulty = canonical;
+                    changed = true;
+                }
+            }
+        }
+        return changed;
+    }
 
     public LocalProfile(string path) : this(path, false) { }
 
@@ -1133,6 +1183,7 @@ public sealed partial class LocalProfile : IDisposable
                     BackfillLegacyAdventureConsumables(loaded);
                 }
                 ValidateV14(loaded, profileOptions.AllCosmetics, profileOptions.LegendRating, profileOptions.AllDecks);
+                bool difficultyNormalized = NormalizeLegacyNpcDifficulties(loaded);
                 if (upgrade && !snapshot) {
                     EnsureBackup(File.ReadAllBytes(this.path), fromVersion);
                     Commit(loaded);
@@ -1152,7 +1203,7 @@ public sealed partial class LocalProfile : IDisposable
                 var repaired = RepairDeckPremiums(loaded, profileOptions.AllCosmetics);
                 var reprintGrants = GrantClassicReprints(loaded);
                 bool granted = adventureCosmeticsBackfilled | AdoptAchievementHeroSkins(loaded) | GrantCoreUnlocks(loaded) | reprintGrants.Count > 0 | GrantClassRewards(loaded, null) | LocalCardMastery.Grant(loaded, null);
-                if ((granted || classicLegendBackRestored || paceChanged || repaired.Count > 0) && !snapshot) { Commit(loaded); LogDeckRepairs(repaired); LogDeckRepairs(reprintGrants); }
+                if ((granted || classicLegendBackRestored || paceChanged || (difficultyNormalized && !upgrade) || repaired.Count > 0) && !snapshot) { Commit(loaded); LogDeckRepairs(repaired); LogDeckRepairs(reprintGrants); }
                 else data = loaded;
             }
             if (!snapshot) {
@@ -1230,8 +1281,13 @@ public sealed partial class LocalProfile : IDisposable
         bool debugScenario = armedDebugScenario; armedDebugScenario = false;
         int firstPlayer = armedFirstPlayer ?? StableSeed.MatchFirstPlayer(seed); armedFirstPlayer = null;
         string npcDifficulty = armedNpcDifficulty; armedNpcDifficulty = null;
-        if (npcDifficulty == NpcDifficultyIds.Hard || npcId == null) npcDifficulty = null;
-        if (npcDifficulty != null && !NpcDifficultyIds.IsSelectable(npcDifficulty)) throw new ArgumentException("Invalid NPC difficulty.");
+        if (npcId == null) npcDifficulty = null;
+        if (npcDifficulty != null)
+        {
+            if (!NpcDifficultyIds.IsSelectable(npcDifficulty)) throw new ArgumentException("Invalid NPC difficulty.");
+            npcDifficulty = NpcDifficultyIds.Resolve(npcDifficulty);
+            if (npcDifficulty == NpcDifficultyIds.Hard) npcDifficulty = null;
+        }
         if (!ValidNpcFields(npcId, npcDeckId, npcRating)) throw new ArgumentException("Invalid NPC encounter.");
         if (mode != null && mode != CasualRules.ClassicRanked && mode != CasualRules.WildRanked && !CasualRules.IsCasual(mode) && !ArenaRules.IsArena(mode)) throw new ArgumentException("Unknown match mode.");
         if (data.Pending != null) throw new InvalidOperationException("A local match is already pending.");
@@ -2711,7 +2767,7 @@ public sealed partial class LocalProfile : IDisposable
         var source = data;
         return new LocalProfileData {
         SourceLedger = source,
-        Version = CurrentVersion, GrindTier = source.GrindTier, NpcDifficulty = source.NpcDifficulty,
+        Version = CurrentVersion, GrindTier = source.GrindTier, NpcDifficulty = NormalizeStoredNpcDifficulty(source.NpcDifficulty),
         ArenaRun = source.ArenaRun?.Copy(),
         ClassicArenaRun = source.ClassicArenaRun?.Copy(),
         UndergroundArenaRun = source.UndergroundArenaRun?.Copy(),
@@ -3948,7 +4004,7 @@ public sealed partial class LocalProfile : IDisposable
         Pet = match.Pet, PetXpBefore = match.PetXpBefore, PetXpAfter = match.PetXpAfter, PetRules = match.PetRules,
         PetSmall = match.PetSmall, PetMedium = match.PetMedium, PetLarge = match.PetLarge, PetPacingPercent = match.PetPacingPercent,
         NpcId = match.NpcId, NpcDeckId = match.NpcDeckId, NpcRating = match.NpcRating, NpcConceded = match.NpcConceded,
-        NpcDifficulty = match.NpcDifficulty, PlacementOpponent = Copy(match.PlacementOpponent), RivalGold = match.RivalGold,
+        NpcDifficulty = NormalizeMatchNpcDifficulty(match.NpcDifficulty), PlacementOpponent = Copy(match.PlacementOpponent), RivalGold = match.RivalGold,
         AchievementContext = Copy(match.AchievementContext), AchievementEvidenceFingerprint = match.AchievementEvidenceFingerprint,
         AchievementGrants = match.AchievementGrants?.Select(Copy).ToList(), Mode = match.Mode,
         ArenaMode = match.ArenaMode, ArenaRunId = match.ArenaRunId, ArenaWins = match.ArenaWins, ArenaLosses = match.ArenaLosses,

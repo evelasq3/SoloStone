@@ -130,6 +130,10 @@ public sealed class ReplyJob : INodeJob
             return;
         }
         if (Samples.Count == 0) {
+            if (ended.IsUnfairFullInfo) {
+                Samples = new[] { new HandSample(Array.Empty<string>(), 1.0) };
+                return;
+            }
             var f = ended.Facts;
             var brain = profile.Budget.Brain;
             Samples = brain != null && brain.ReplyPrior != ReplyPrior.Class
@@ -179,7 +183,7 @@ public sealed class ReplyJob : INodeJob
                 return;
             }
             if (beam == null) {
-                var roots = ReplyModel.SampleRoots(ended, Samples[index], SampleSeed, KeepDeckOrder, searchPolicy: true);
+                var roots = ReplyModel.SampleRoots(ended, Samples[index], SampleSeed, KeepDeckOrder, searchPolicy: !ended.IsUnfairFullInfo);
                 actualRoot = roots.Policy != null ? roots.Actual : null;
                 sampleRoot = roots.Policy ?? roots.Actual;
                 beam = GoldenAblation.LegacyEval ? new TurnBeam(sampleRoot, s => s.Evaluate(), replyNodes, ReplyModel.BeamWidth, true)

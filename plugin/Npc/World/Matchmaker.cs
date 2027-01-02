@@ -30,7 +30,7 @@ public sealed class MatchRequest
         IEnumerable<PastEncounter> history, NpcDifficultyLevel difficulty = null)
     { ProfileSeed = profileSeed; MatchIndex = matchIndex; StarIndex = starIndex; HiddenRating = hiddenRating;
       LegendNumber = legendNumber; History = GoldenData.Copy(history); Difficulty = difficulty; }
-    internal bool Shifted => Difficulty != null && !Difficulty.IsHard;
+    internal bool Shifted => Difficulty != null && Difficulty.IsShifted;
     // Easy/Medium: the shifted ladder position in stars (negative at the Core step); Hard: the star index.
     internal int Position => Shifted ? Difficulty.LadderPosition(StarIndex) : StarIndex;
     // The band whose decks this match draws: the shifted position's (Bronze at the Core step).

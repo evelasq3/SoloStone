@@ -93,7 +93,8 @@ public sealed class SkilledPilot : IFrameSlicedGoldenPilot, IGoldenPilotHost
             ? new Budget(b.TurnNodes, b.PlanNodes, lethal, 1, 0, Math.Max(b.ReplyR, 2 * b.PlanNodes + 64), b.OwnBeamWidth, b.Dedupe, b.TurnSearchSeconds, b.TurnWallSeconds, b.Brain)
             : new Budget(b.TurnNodes, b.PlanNodes, lethal, b.ReplyK, b.ReplyL, b.ReplyR, b.OwnBeamWidth, b.Dedupe, b.TurnSearchSeconds, b.TurnWallSeconds, b.Brain);
         return new NpcProfile(profile.Id, profile.Version, profile.DisplayName, profile.DeckId, profile.HeroSkin,
-            profile.CardBack, personality, budget, profile.PlanId, profile.HeroSkinPower, skill == null ? profile.Fixes : profile.Fixes.ForSoftmax(skill.Temperature)).WithArenaPlay(profile.Arena, profile.SkillRollId);
+            profile.CardBack, personality, budget, profile.PlanId, profile.HeroSkinPower, skill == null ? profile.Fixes : profile.Fixes.ForSoftmax(skill.Temperature))
+            .WithArenaPlay(profile.Arena, profile.SkillRollId).WithUnfairFullInfo(profile.UnfairFullInfo);
     }
 
     // Fork only decision state; views and public inputs are supplied by the harness, never authoritative state.

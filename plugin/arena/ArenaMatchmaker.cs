@@ -28,7 +28,7 @@ public sealed class ArenaRequest
         UsedDeckIds = GoldenData.Copy(usedDeckIds ?? new string[0]); UsedNpcIds = GoldenData.Copy(usedNpcIds ?? new string[0]);
         Difficulty = difficulty;
     }
-    internal bool Shifted => Difficulty != null && !Difficulty.IsHard;
+    internal bool Shifted => Difficulty != null && Difficulty.IsShifted;
 }
 
 // Arena deck catalog: data/npc/arena-decks-v1.json. Deck rows have the same shape as decks-v1.json (cards as {id, count}, counts
@@ -186,7 +186,7 @@ public sealed class ArenaQueueRules
     public double EasyBucketShift { get; set; } = 1.0;
     public double MediumBucketShift { get; set; } = 0.5;
     public double BucketShiftFor(NpcDifficultyLevel level) =>
-        level == null || level.IsHard ? 0 : level.Id == NpcDifficulties.EasyId ? EasyBucketShift : MediumBucketShift;
+        level == null || !level.IsShifted ? 0 : level.Id == NpcDifficulties.EasyId ? EasyBucketShift : MediumBucketShift;
     // The field's spread narrows with the wins like the deck spread: NpcSigma at 0 wins, NpcSigmaPerWin less per win, never
     // below NpcSigmaMin, so a deep run rarely meets a weak pilot.
     public double NpcSigma { get; set; } = 150;

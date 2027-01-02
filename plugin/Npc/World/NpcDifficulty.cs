@@ -5,7 +5,7 @@ using System.Linq;
 // Player-chosen NPC difficulty (owner 2026-11-15). Hard is today's NPCs, unchanged: every Hard path returns the encounter
 // the matchmaker built, untouched. Easy and Medium are "the ladder, shifted down": the matchmaker serves the opponents a player
 // ShiftStars stars lower would meet (deck band and rating target), with a Core step below Bronze (the class's Core starter
-// deck) and a beginner boost on the NPC's play that fades as the player climbs. Extreme is shown but locked (no AI yet).
+// deck) and a beginner boost on the NPC's play that fades as the player climbs. Unfair is opt-in (sees hidden cards, zero mistakes, Master-sized exact-hand search).
 // NPCs are displayed at the player's rank (DisplayShift); every Elo update still uses the NPC's real rating.
 // Naturalness floors: lethalMiss never applies under SkillCatalog.MinMissableLethalActions, mistakes stay the guarded
 // SkilledPilot kinds (each one a real candidate within maxValueLoss), and the plan search never drops below MinPlanNodes.
@@ -43,6 +43,7 @@ public sealed class NpcDifficultyLevel
     public string Name { get; }
     public string Summary { get; }
     public bool Locked { get; }
+    public bool IsUnfair { get; }
     public int ShiftStars { get; }             // the ladder offset: Medium one league (30 stars), Easy two
     public double SoftKeep { get; }            // at the Core step: chance a soft picked deck (power tier >= 4, not Aggro) stays
     public DifficultyBoost Bottom { get; }     // boost at the Core step and Bronze (position <= 0)
@@ -53,21 +54,22 @@ public sealed class NpcDifficultyLevel
     // Casual keeps a share of its themed decks even at the bottom.
     public double CasualCoreShare { get; internal set; }
     internal NpcDifficultyLevel(string id, string name, string summary, bool locked, int shiftStars, double softKeep,
-        DifficultyBoost bottom, DifficultyBoost top)
+        DifficultyBoost bottom, DifficultyBoost top, bool isUnfair = false)
     { Id = id; Name = name; Summary = summary; Locked = locked; ShiftStars = shiftStars; SoftKeep = softKeep;
-      Bottom = bottom; Top = top; }
+      Bottom = bottom; Top = top; IsUnfair = isUnfair; }
 
-    // Hard (and the locked Extreme, which never reaches a match) change nothing.
-    public bool IsHard => ShiftStars == 0 && Bottom == null;
+    // Hard changes nothing; Unfair is opt-in (handled in NpcDifficultyShaper.Shape).
+    public bool IsHard => ShiftStars == 0 && Bottom == null && !IsUnfair;
+    public bool IsShifted => ShiftStars != 0 || Bottom != null;
     public double ShiftRating => ShiftStars * LadderRules.RatingPerStar;
-    public double DisplayShift => IsHard ? 0 : ShiftRating;
+    public double DisplayShift => IsHard || IsUnfair ? 0 : ShiftRating;
     public const double DisplaySpread = 60;   // half a league either side of the player's rank
     // The rating an NPC is shown at (owner 2026-11-15: at the player's rank): the player's own rank (Legend: the player's
     // rating, never below Legend) plus the NPC's shifted offset from it, clamped to DisplaySpread. Cosmetic only; Elo and every
-    // stored record use the real rating. Hard shows the real rating.
+    // stored record use the real rating. Hard and Unfair show the real rating.
     public double DisplayRating(double npcRating, int playerStarIndex, double playerRating)
     {
-        if (IsHard) return npcRating;
+        if (IsHard || IsUnfair) return npcRating;
         double anchor = playerStarIndex >= LadderRules.LegendIndex
             ? Math.Max(playerRating, LadderRules.RatingForIndex(LadderRules.LegendIndex)) : LadderRules.RatingForIndex(playerStarIndex);
         double offset = Math.Max(-DisplaySpread, Math.Min(DisplaySpread, npcRating + ShiftRating - anchor));
@@ -82,23 +84,23 @@ public sealed class NpcDifficultyLevel
     public int RatingPosition(double rating) => (int)Math.Floor((rating - LadderRules.BronzeRating) / LadderRules.RatingPerStar) - ShiftStars;
 
     // Share of matches at the Core step: 0 at position 0, rising to 1 one league (30 stars) below.
-    public double CoreChance(int position) => IsHard || position >= 0 ? 0 : Math.Min(1.0, -position / (double)LeagueStars);
+    public double CoreChance(int position) => IsHard || IsUnfair || position >= 0 ? 0 : Math.Min(1.0, -position / (double)LeagueStars);
     public const int LeagueStars = 30;
 
     public DifficultyBoost BoostAt(int position)
     {
-        if (IsHard) return DifficultyBoost.None;
+        if (IsHard || IsUnfair) return DifficultyBoost.None;
         int top = Math.Max(1, LadderRules.LegendIndex - ShiftStars);
         double t = Math.Max(0, Math.Min(1, position / (double)top));
         return DifficultyBoost.Lerp(Bottom, Top, t);
     }
 
     // The NPC's own tier with the boost at this position. template (the weakest tier) supplies maxValueLoss for kinds the
-    // tier lacks. Hard returns skill itself.
+    // tier lacks. Hard and Unfair return skill itself (Unfair upgrades in NpcDifficultyShaper.Shape).
     public SkillProfile Apply(SkillProfile skill, SkillProfile template, int position)
     {
         if (skill == null) throw new ArgumentNullException(nameof(skill));
-        if (IsHard) return skill;
+        if (IsHard || IsUnfair) return skill;
         var boost = BoostAt(position);
         var kinds = new[] { MistakeKind.TradeTarget, MistakeKind.FaceBias, MistakeKind.HoldTooLong, MistakeKind.IgnoreAoeRisk,
             MistakeKind.GreedyMulligan, MistakeKind.LethalMiss };
@@ -134,7 +136,7 @@ public sealed class NpcDifficultyLevel
 public static class NpcDifficulties
 {
     public const string EasyId = NpcDifficultyIds.Easy, MediumId = NpcDifficultyIds.Medium, HardId = NpcDifficultyIds.Hard,
-        ExtremeId = NpcDifficultyIds.Extreme;
+        UnfairId = NpcDifficultyIds.Unfair;
 
     public static readonly NpcDifficultyLevel Easy = new NpcDifficultyLevel(EasyId, NpcDifficultyIds.Name(EasyId),
         NpcDifficultyIds.Summary(EasyId), false, 60, 0,
@@ -147,15 +149,15 @@ public static class NpcDifficulties
         top: DifficultyBoost.None) { BeginnerShare = .40, CasualCoreShare = .55 };
     public static readonly NpcDifficultyLevel Hard = new NpcDifficultyLevel(HardId, NpcDifficultyIds.Name(HardId),
         NpcDifficultyIds.Summary(HardId), false, 0, 0, null, null);
-    public static readonly NpcDifficultyLevel Extreme = new NpcDifficultyLevel(ExtremeId, NpcDifficultyIds.Name(ExtremeId),
-        NpcDifficultyIds.Summary(ExtremeId), NpcDifficultyIds.IsLocked(ExtremeId), 0, 0, null, null);
+    public static readonly NpcDifficultyLevel Unfair = new NpcDifficultyLevel(UnfairId, NpcDifficultyIds.Name(UnfairId),
+        NpcDifficultyIds.Summary(UnfairId), NpcDifficultyIds.IsLocked(UnfairId), 0, 0, null, null, isUnfair: true);
 
-    public static readonly IReadOnlyList<NpcDifficultyLevel> All = Array.AsReadOnly(new[] { Easy, Medium, Hard, Extreme });
+    public static readonly IReadOnlyList<NpcDifficultyLevel> All = Array.AsReadOnly(new[] { Easy, Medium, Hard, Unfair });
     // Saves without the field (every save made before this setting) stay Hard; the Create save form starts at Medium.
     public static NpcDifficultyLevel Default => Find(NpcDifficultyIds.Default);
     public static NpcDifficultyLevel NewSaveDefault => Find(NpcDifficultyIds.NewSaveDefault);
 
-    public static bool IsKnown(string id) => id != null && All.Any(level => level.Id == id);
+    public static bool IsKnown(string id) => NpcDifficultyIds.IsKnown(id);
     public static bool IsSelectable(string id) => IsKnown(id) && !Find(id).Locked;
     // null = Default (Hard). An unknown id throws: a save naming one is refused, never silently changed.
     public static NpcDifficultyLevel Find(string id)
@@ -213,12 +215,46 @@ public static class NpcDifficultyShaper
 {
     public const int StreamCore = 11, StreamSoftKeep = 12, StreamBeginner = 13;
 
+    // Shared Unfair skill builder (production shaping and RunBossPilot): Steam-Deck-safe Master-sized budget
+    // with exact-hand reply parameters (ReplyK = 1, ReplyL = 6) and zero deliberate mistakes or softmax noise.
+    public static SkillProfile UnfairSkill(SkillProfile baseSkill, SkillCatalog skills = null)
+    {
+        if (baseSkill == null) throw new ArgumentNullException(nameof(baseSkill));
+        var b = baseSkill.Budget;
+        var master = skills?.Find("master");
+        var mb = master?.Budget;
+        var budget = new Budget(
+            mb?.TurnNodes ?? 28000,
+            mb?.PlanNodes ?? 7000,
+            mb?.LethalNodes ?? 500,
+            1,
+            6,
+            mb?.ReplyR ?? 160,
+            mb?.OwnBeamWidth ?? 16,
+            b.Dedupe || (mb?.Dedupe ?? false),
+            b.TurnSearchSeconds > 0 ? b.TurnSearchSeconds : (mb?.TurnSearchSeconds ?? 45),
+            b.TurnWallSeconds > 0 ? b.TurnWallSeconds : (mb?.TurnWallSeconds ?? 55),
+            b.Brain);
+        return new SkillProfile(baseSkill.Id + "+" + NpcDifficultyIds.Unfair, master?.Tier ?? baseSkill.Tier,
+            baseSkill.RatingMin, baseSkill.RatingMax, budget, 0, 1,
+            Math.Max(1, baseSkill.ReplyBlendScale), new MistakeRule[0], 0)
+            { PersonalityStyle = baseSkill.PersonalityStyle };
+    }
+
     // The queue has already chosen the served deck. Rematches keep their original deck.
     public static NpcEncounter Shape(NpcEncounter encounter, NpcDifficultyLevel level, int position, NpcWorld world, NpcProfileBuilder build)
     {
         if (encounter == null) throw new ArgumentNullException(nameof(encounter));
         if (level == null || level.IsHard) return encounter;
         if (level.Locked) throw new InvalidOperationException("NPC difficulty " + level.Id + " is locked.");
+        if (level.IsUnfair)
+        {
+            var unfairSkill = UnfairSkill(encounter.Skill, world?.Catalogs?.Skills);
+            var unfairProfile = (build ?? NpcEncounterProfiles.Build)(encounter.Npc, encounter.Deck, encounter.Personality, unfairSkill)
+                .WithUnfairFullInfo(true);
+            return new NpcEncounter(encounter.Npc, encounter.Deck, unfairSkill, encounter.Personality, unfairProfile,
+                encounter.Rating, encounter.MatchSeed, encounter.Reason, level.Id, position);
+        }
         var tiers = world.Catalogs.Skills.Tiers;
         var skill = level.Apply(encounter.Skill, tiers.Count > 0 ? tiers[0] : null, position);
         var profile = (build ?? NpcEncounterProfiles.Build)(encounter.Npc, encounter.Deck, encounter.Personality, skill);
