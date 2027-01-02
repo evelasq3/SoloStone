@@ -54,6 +54,7 @@ internal static class Program
             if (args.Length > 0) throw new ArgumentException("unknown arguments: " + string.Join(" ", args));
             ReportedPlaySuite.Run("mana");
             ReportedPlaySuite.Run("watcher");
+            ReportedPlaySuite.Run("golem");
             ReportedPlaySuite.Run("husk");
             ReplacementLethalSuite.Run();
             CappedPassSuite.Run();
@@ -65,6 +66,7 @@ internal static class Program
             MistakeTargetSuite.Run();
             ZeroCostBlunderSuite.Run();
             DuelsDifficultyCurveSuite.Run();
+            RunBossScaleSuite.Run();
             PopulationSuite.Run();    // WP3
             MatchmakerSuite.Run();    // WP4
             PetSuite.Run();           // NPC pets (PROPOSED)

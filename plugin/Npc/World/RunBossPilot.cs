@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using SabberStoneCore.Model;
@@ -9,6 +10,13 @@ using SabberStoneCore.Model;
 internal static class RunBossPilot
 {
     private static readonly Personality Mission = new Personality(0, 0, 0, 0, new EmoteProfile(0, 0), .35, 0, 0);
+
+    // Evaluator multipliers (BrainOptions.ScaleNames) for a boss whose hero power the shared weights misjudge.
+    private static readonly Dictionary<string, IReadOnlyDictionary<string, double>> BossScales =
+        new Dictionary<string, IReadOnlyDictionary<string, double>>(StringComparer.Ordinal) {
+            // Lyris the Wild Mage: Arcane Infusion adds Arcane Missiles to the hand every turn, so cards held or drawn are worth less.
+            ["LOOTA_BOSS_37h"] = new Dictionary<string, double>(StringComparer.Ordinal) { ["hand"] = .5 }
+        };
 
     // The shipped skill tiers (data/npc/skills-v1.json), read once from the embedded copy. A boss met while no opponent world
     // is installed scales by round and difficulty from these, as one met with a world does from the world's. Null in a host
@@ -145,6 +153,8 @@ internal static class RunBossPilot
                 }
             }
         }
+        if (skill != null && BossScales.TryGetValue(hero, out var scales))
+            skill = skill.WithBudget(skill.Budget.WithBrain((skill.Budget.Brain ?? new BrainOptions()).WithScales(scales)));
         // A personality-bearing encounter (Duels) takes its pacing, reply risk, concessions and emote profile from the
         // shared archetype, styled onto the skill budget exactly as NpcEncounterProfiles.Build does for ladder NPCs.
         // An unknown id keeps the boss Mission personality rather than failing the match.

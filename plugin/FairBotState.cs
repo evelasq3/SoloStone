@@ -146,12 +146,13 @@ public sealed class FairCard
     internal readonly bool PassiveCantAttack;
     public readonly int AttacksThisTurn, AttackLimit;
 
+    // A Deathrattle is priced on its own (BoardTotal), so it does not make the body an attacker: Brimstone Warden's Stone Golem.
     internal static bool IsPassiveNonAttacker(EngineMinion minion) =>
         minion.CantAttack && (minion.Card.CantAttack || minion[GameTag.CANT_ATTACK] != 0) && !minion.HasTaunt
-        && (minion.IsSilenced || !ActiveText(minion.Power)) && !minion.HasDeathrattle
+        && (minion.IsSilenced || !ActiveText(minion.Power))
         && minion.AppliedEnchantments?.Any(effect => ActiveText(effect.Power)) != true;
 
-    private static bool ActiveText(Power power) => power?.Trigger != null || power?.Aura != null || power?.DeathrattleTask != null;
+    private static bool ActiveText(Power power) => power?.Trigger != null || power?.Aura != null;
 }
 
 // Value-only summaries of public card definitions; never execute tasks or inspect creator/payload identities.

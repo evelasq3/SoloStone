@@ -47,6 +47,8 @@ public sealed class SkillProfile
           : Mistakes.Select(m => m.MaxValueLoss).DefaultIfEmpty(0).Max(); }
     // AI-leap research: apply the personality's evaluation style (PersonalityArchetype.Style) on this tier. Default off.
     public bool PersonalityStyle { get; internal set; }
+    internal SkillProfile WithBudget(Budget budget) => new SkillProfile(Id, Tier, RatingMin, RatingMax, budget, Temperature, TopN,
+        ReplyBlendScale, Mistakes, SoftmaxMaxValueLoss) { PersonalityStyle = PersonalityStyle };
     public double Chance(MistakeKind kind) => Mistakes.Where(m => m.Kind == kind).Select(m => m.Chance).DefaultIfEmpty(0).Max();
     public MistakeRule Rule(MistakeKind kind) => Mistakes.Where(m => m.Kind == kind).OrderByDescending(m => m.Chance).FirstOrDefault();
     // Elite: no mistakes and no noise, so SkilledPilot returns the search's own choice unchanged.

@@ -16,6 +16,7 @@ internal static class ReportedPlaySuite
         {
             case "mana": UnusedMana(); ManaPayoffs(); break;
             case "watcher": AncientWatcher(); break;
+            case "golem": StoneGolem(); break;
             case "husk": Husk(); break;
             default: throw new ArgumentException("Unknown report: " + scenario);
         }
@@ -103,6 +104,21 @@ internal static class ReportedPlaySuite
         var ragnaros = Entity.FromCard(game.Player2, Cards.FromId("EX1_298"), zone: game.Player2.BoardZone);
         var threat = PassivitySuite.View(game).Facts.Opponent.Board.Single(c => c.EntityId == ragnaros.Id);
         Program.Require(threat.CantAttack && !threat.PassiveCantAttack, "Ragnaros remains a threat through its end-of-turn trigger");
+    }
+
+    // Brimstone Warden: a 15/5 that cannot attack is no attacker, even though it has a Deathrattle (lose a Mana Crystal).
+    private static void StoneGolem()
+    {
+        var game = PassivitySuite.Fixture(1, "EX1_238");
+        var golem = (Minion)Entity.FromCard(game.Player1, Cards.FromId("LOOTA_BOSS_20t"), zone: game.Player1.BoardZone);
+        game.SummonedMinions.Clear();
+        var asleep = PassivitySuite.View(game).Facts.Own.Board.Single();
+        Program.Require(asleep.CantAttack && asleep.PassiveCantAttack && asleep.Death != null,
+            "a Stone Golem that cannot attack is priced as a body at rest, its Deathrattle apart");
+        golem.Silence();
+        golem[GameTag.CANT_ATTACK] = 0;
+        var awake = PassivitySuite.View(game).Facts.Own.Board.Single();
+        Program.Require(!awake.PassiveCantAttack && awake.Death == null, "a silenced Stone Golem is a full 15/5");
     }
 
     private static void Husk()
