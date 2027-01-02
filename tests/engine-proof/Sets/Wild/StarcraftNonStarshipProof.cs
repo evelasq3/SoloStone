@@ -242,6 +242,11 @@ internal static class StarcraftNonStarshipProof
                     "SC_020 is not offered when no friendly location is in play");
                 Check(!eg.Process(PlayCardTask.Any(ep, eConsume, null)),
                     "SC_020 rejects null target when no friendly location is in play");
+
+                // Another card can still cast it then (Chaotic Tendril): nothing happens.
+                ep.Hero.Damage = 12;
+                AutoPlayRules.Play(Entity.FromCard(ep, Cards.FromId("SC_020"), zone: ep.SetasideZone), ep.Hero);
+                Check(ep.Hero.Damage == 12, "SC_020 cast without a friendly location restores nothing");
             }
 
             var enemyLoc = (BoardObject)Entity.FromCard(p.Opponent, Cards.FromId("SC_000"));
