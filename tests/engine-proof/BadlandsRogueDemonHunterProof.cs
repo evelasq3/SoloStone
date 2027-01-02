@@ -107,6 +107,8 @@ internal static class BadlandsRogueDemonHunterProof
     private static void Wolf()
     {
         var g=Fixture();var p=g.Player1;Play(g,p,"WW_406");Core2026Proof.Check(p.BoardZone.Count(x=>x.Card.Id=="WW_406")==2,"edge Wolf copies itself");
+        g=Fixture();p=g.Player1;for(int i=0;i<6;i++)Summon(p,"CS2_182");Play(g,p,"WW_406");
+        Core2026Proof.Check(p.BoardZone.IsFull&&p.BoardZone.Count(x=>x.Card.Id=="WW_406")==1,"an edge Wolf that fills the board has no room for its copy");
     }
     private static void Desperado()
     {
