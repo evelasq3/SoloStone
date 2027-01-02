@@ -101,6 +101,7 @@ public sealed class LocalMatchRecord
     // matches and older saves stay byte-identical (no version bump).
     public string NpcDifficulty;
     public bool ShouldSerializeNpcDifficulty() => NpcDifficulty != null;
+    public LocalChosenOpponent ChosenOpponent;
     public LocalPlacementOpponent PlacementOpponent;
     // XmlSerializer writes xsi:nil for a null Nullable<T>; *Specified omits the element so older saves stay byte-identical.
     [XmlIgnore] public bool NpcRatingSpecified { get => NpcRating.HasValue; set { } }
@@ -143,6 +144,11 @@ public sealed class LocalMatchRecord
     public bool ShouldSerializeBonusCardBackId() => BonusCardBackId != 0;
     public string BonusHeroSkinId;
     public bool ShouldSerializeBonusHeroSkinId() => BonusHeroSkinId != null;
+}
+
+public sealed class LocalChosenOpponent
+{
+    public string Name, Class;
 }
 
 public sealed class LocalCasualReceipt
@@ -380,6 +386,7 @@ public sealed class LocalProfileData
     [XmlIgnore] public bool WildCasualRatingSpecified { get => WildCasualRating.HasValue; set { } }
     public double? CasualRating;
     [XmlIgnore] public bool CasualRatingSpecified { get => CasualRating.HasValue; set { } }
+    public string CasualOpponentDeckKey;
     // #608 cash in rank: the current ladder season per format (absent = 1; written only once above 1) and, per format,
     // the ranked match count the last cash-in reset the ladder after (0 = none), so ValidateLadderCore can restart the
     // receipt replay from a fresh ladder at that point. Season cash-ins keep their own receipt list.
@@ -846,6 +853,15 @@ public sealed partial class LocalProfile : IDisposable
     // The file this instance holds the lock on: what "the open save" means to the catalog (ProfileCatalog.IsOpenSave).
     internal string FilePath => path;
 
+    internal string CasualOpponentDeckKey => data.CasualOpponentDeckKey;
+    internal PendingProfileWrite BeginCasualOpponentDeck(string key)
+    {
+        if (key == data.CasualOpponentDeckKey) return null;
+        var next = Snapshot();
+        next.CasualOpponentDeckKey = key;
+        return BeginProfileWrite(next);
+    }
+
     // The save's NPC difficulty id; absent in the save = Hard (NpcDifficultyIds.Default).
     public string NpcDifficulty => NpcDifficultyIds.Resolve(data.NpcDifficulty);
 
@@ -1257,6 +1273,10 @@ public sealed partial class LocalProfile : IDisposable
     private bool armedDebugScenario;
     internal void ArmDebugScenario() { armedDebugScenario = true; }
     // One-shot: the NEXT Begin stamps this NPC difficulty on its world encounter (LocalProfileNpcWorld sets it from the encounter).
+    private LocalChosenOpponent armedChosenOpponent;
+    internal void ArmChosenOpponent(string name, string opponentClass) =>
+        armedChosenOpponent = new LocalChosenOpponent { Name = name, Class = opponentClass };
+
     private string armedNpcDifficulty;
     internal void ArmNpcDifficulty(string id) { armedNpcDifficulty = id; }
     internal void DisarmDebugScenario() { armedDebugScenario = false; armedFirstPlayer = null; }
@@ -1280,6 +1300,7 @@ public sealed partial class LocalProfile : IDisposable
         int? pacing = armedPetPacing; armedPetPacing = null;
         bool debugScenario = armedDebugScenario; armedDebugScenario = false;
         int firstPlayer = armedFirstPlayer ?? StableSeed.MatchFirstPlayer(seed); armedFirstPlayer = null;
+        var chosenOpponent = armedChosenOpponent; armedChosenOpponent = null;
         string npcDifficulty = armedNpcDifficulty; armedNpcDifficulty = null;
         if (npcId == null) npcDifficulty = null;
         if (npcDifficulty != null)
@@ -1322,6 +1343,7 @@ public sealed partial class LocalProfile : IDisposable
         next.Pending = new LocalMatchRecord {
             Id = Guid.NewGuid().ToString(), Deck = deck, DeckHero = ResolveDeckHero(deck, data), Opponent = opponent, Seed = seed, FirstPlayer = firstPlayer,
             StartedUtc = DateTime.UtcNow.ToString("o"), RewardVersion = LocalEconomy.RollRewardVersion, GrindTier = GrindTier.Id, RewardFacts = DefaultFacts(), Unstarted = unstarted, DebugScenario = debugScenario,
+            ChosenOpponent = CasualRules.IsCasual(mode) ? chosenOpponent : null,
             NpcId = npcId, NpcDeckId = npcDeckId, NpcRating = npcRating, NpcDifficulty = npcDifficulty, Mode = mode,
             ArenaRunId = arenaRun?.RunId, ArenaMode = arenaRun?.Mode ?? ArenaMode.Legacy,
             ArenaPlayableRedraftCardId = arenaRun?.PlayableRedraftCard(),
@@ -2140,6 +2162,26 @@ public sealed partial class LocalProfile : IDisposable
         return "The saved deck is incomplete. Acquire missing cards before playing.";
     }
 
+    internal LocalDeck OpponentRecipe(string key)
+    {
+        if (IsHideableLoaner(key) && !IsLoanerHidden(key)) return LocalDecks.Get(key);
+        const string prefix = "custom:";
+        if (!key.StartsWith(prefix, StringComparison.Ordinal)
+            || !long.TryParse(key.Substring(prefix.Length), System.Globalization.NumberStyles.None,
+                System.Globalization.CultureInfo.InvariantCulture, out long id))
+            throw new InvalidOperationException("Choose a saved opponent deck.");
+        return OpponentRecipe(id);
+    }
+
+    internal LocalDeck OpponentRecipe(long id)
+    {
+        var d = GetDraft(id);
+        if (d == null || WildCards(id).Count != 0 ||
+            (d.Format != null && d.Format != StandardFormat && d.Format != WildFormat && d.Format != ClassicFormat))
+            throw new InvalidOperationException(NotPlayableReason(id));
+        return PlayableDeck(d.Name, d.Hero, d.Cards, d.Sideboards, d.Format);
+    }
+
     public bool IsDeckComplete(long id)
     {
         var deck = GetDraft(id);
@@ -2767,6 +2809,7 @@ public sealed partial class LocalProfile : IDisposable
         var source = data;
         return new LocalProfileData {
         SourceLedger = source,
+        CasualOpponentDeckKey = source.CasualOpponentDeckKey,
         Version = CurrentVersion, GrindTier = source.GrindTier, NpcDifficulty = NormalizeStoredNpcDifficulty(source.NpcDifficulty),
         ArenaRun = source.ArenaRun?.Copy(),
         ClassicArenaRun = source.ClassicArenaRun?.Copy(),
@@ -2916,6 +2959,65 @@ public sealed partial class LocalProfile : IDisposable
             activeFinalization = null;
         }
         completion?.TrySetResult(true);
+    }
+
+    internal sealed class PendingProfileWrite
+    {
+        internal LocalProfile Owner;
+        internal System.Threading.Tasks.Task<CommitWriteResult> Task;
+        internal bool Finalized;
+        internal string[] Seen;
+    }
+
+    private PendingProfileWrite BeginProfileWrite(LocalProfileData next)
+    {
+        var reservation = ReserveCommit(expectedSource: next.SourceLedger);
+        try
+        {
+            var write = new PendingProfileWrite { Owner = this, Seen = SnapshotPendingSeen() };
+            var previous = data;
+            bool disposingNow;
+            Action<CommitWriteResult> done = written => FinishProfileWrite(write, written);
+            Action abort = () => AbortProfileWrite(write);
+            lock (commitGate)
+            {
+                write.Task = System.Threading.Tasks.Task.Run(() => ExecuteCommitOnDisk(next, previous, allowRecoveredResult: true));
+                activeCommitTask = write.Task;
+                activeCommitApply = done;
+                activeCommitAbort = abort;
+                disposingNow = disposing;
+            }
+            if (disposingNow)
+                write.Task.ContinueWith(completed => FinalizeCommitTask(completed, done, abort), System.Threading.Tasks.TaskScheduler.Default);
+            return write;
+        }
+        catch
+        {
+            ReleaseCommit(reservation);
+            throw;
+        }
+    }
+
+    internal void FinishProfileWrite(PendingProfileWrite write, CommitWriteResult written)
+    {
+        lock (commitGate)
+        {
+            if (write.Owner != this) throw new InvalidOperationException("The write belongs to another profile.");
+            if (write.Finalized) return;
+            ApplyCommitted(written, write.Seen);
+            write.Finalized = true;
+            ReleaseCommit(activeFinalization);
+        }
+    }
+
+    internal void AbortProfileWrite(PendingProfileWrite write)
+    {
+        lock (commitGate)
+        {
+            if (write.Owner != this || write.Finalized) return;
+            write.Finalized = true;
+            ReleaseCommit(activeFinalization);
+        }
     }
 
     private void Commit(LocalProfileData next, string backupReason = null, bool allowDuringDispose = false)
@@ -3552,6 +3654,11 @@ public sealed partial class LocalProfile : IDisposable
             || (match.NpcDifficulty != null && (match.NpcId == null || match.NpcDifficulty == NpcDifficultyIds.Hard
                 || !NpcDifficultyIds.IsSelectable(match.NpcDifficulty))))
             throw new InvalidOperationException("Invalid NPC encounter record.");
+        if (match.ChosenOpponent != null && (!CasualRules.IsCasual(match.Mode) || match.NpcId == null
+            || match.NpcDeckId == null || match.NpcDeckId != match.Opponent
+            || !LocalDecks.ValidDeckName(match.ChosenOpponent.Name)
+            || LocalCoreProgression.HeroForClass(match.ChosenOpponent.Class) == null))
+            throw new InvalidOperationException("Invalid chosen Casual opponent record.");
         var placement = match.PlacementOpponent;
         if (placement != null)
         {
@@ -4004,6 +4111,7 @@ public sealed partial class LocalProfile : IDisposable
         Pet = match.Pet, PetXpBefore = match.PetXpBefore, PetXpAfter = match.PetXpAfter, PetRules = match.PetRules,
         PetSmall = match.PetSmall, PetMedium = match.PetMedium, PetLarge = match.PetLarge, PetPacingPercent = match.PetPacingPercent,
         NpcId = match.NpcId, NpcDeckId = match.NpcDeckId, NpcRating = match.NpcRating, NpcConceded = match.NpcConceded,
+        ChosenOpponent = match.ChosenOpponent == null ? null : new LocalChosenOpponent { Name = match.ChosenOpponent.Name, Class = match.ChosenOpponent.Class },
         NpcDifficulty = NormalizeMatchNpcDifficulty(match.NpcDifficulty), PlacementOpponent = Copy(match.PlacementOpponent), RivalGold = match.RivalGold,
         AchievementContext = Copy(match.AchievementContext), AchievementEvidenceFingerprint = match.AchievementEvidenceFingerprint,
         AchievementGrants = match.AchievementGrants?.Select(Copy).ToList(), Mode = match.Mode,

@@ -537,7 +537,10 @@ internal static class PluginSourcePins
             failures.Add("Dungeon Run: preserve native click handling and acknowledge the batch after dismissal.");
         // A run fight marker whose rollback the save refused refuses every match start until a relaunch: each start and each
         // scene change rolls it back first, and a refused run write is a failed save, not a blocked UI.
-        if (!Body(ladder, "bool casual = false, bool arena = false, bool wild = false)").Contains("NativeRunModes.FlushFailedStart();", StringComparison.Ordinal)
+        const string startSelected = "internal static void StartSelected(string selected, LocalDeck resolved, bool personal, bool nativeMatchmaking = false,\n"
+            + "        bool rematch = false, bool casual = false, bool arena = false, bool wild = false,\n"
+            + "        CasualOpponentPreference casualOpponent = null)";
+        if (!Body(ladder.ReplaceLineEndings("\n"), startSelected).Contains("NativeRunModes.FlushFailedStart();", StringComparison.Ordinal)
             || !Body(probe, "public static void Navigate(").Contains("NativeRunModes.FlushFailedStart();", StringComparison.Ordinal)
             || !Body(probe, "private static bool SavePreferences(").Contains("NativeRunModes.TryWrite(request)", StringComparison.Ordinal))
             failures.Add("Dungeon Run: every match start and every scene change must roll back a refused run fight marker first (FlushFailedStart), and a refused run write is answered as a failed save (TryWrite)");

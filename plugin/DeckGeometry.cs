@@ -209,3 +209,22 @@ internal static class ChestRewardsLayout
         return null;
     }
 }
+
+internal static class CasualPickerLayout
+{
+    internal static float SettingsX(float width, float height) => width / 2f + 126 * height / 1080f;
+    internal const float SlotY = 717, SlotWidth = 234, SlotHeight = 104, DragStart = 14;
+    internal static bool OnSlot(float x, float y) =>
+        Math.Abs(x) <= SlotWidth / 2 && Math.Abs(y - SlotY) <= SlotHeight / 2;
+
+    internal const float HeldScale = 1.05f;
+    internal static bool CoversSlot(float x, float y) =>
+        Math.Abs(x) < SlotWidth * HeldScale && Math.Abs(y - SlotY) < SlotHeight * HeldScale;
+
+    internal static bool StartsDrag(float startX, float startY, float x, float y) =>
+        (x - startX) * (x - startX) + (y - startY) * (y - startY) >= DragStart * DragStart;
+
+    internal static float Unit(float playX, float playY, float screenWidth, float screenHeight) =>
+        Math.Min(screenHeight / 1080f, Math.Min((screenHeight - playY) / (SlotY + 150),
+            Math.Min(playX, screenWidth - playX) / 170f));
+}

@@ -458,7 +458,11 @@ F	Assembly-CSharp	CollectionDeck	TemplateSource	Assets.DeckTemplate+SourceType
 F	Assembly-CSharp	CollectionDeck	UIHeroOverrideCardID	System.String
 F	Assembly-CSharp	CollectionDeck	UIHeroOverridePremium	TAG_PREMIUM
 F	Assembly-CSharp	CollectionDeckBoxVisual	m_deleteButton	PegUIElement
+F	Assembly-CSharp	CollectionDeckBoxVisual	m_highlight	UnityEngine.GameObject
 F	Assembly-CSharp	CollectionDeckBoxVisual	m_invalidCardCountIndicator	*
+F	Assembly-CSharp	CollectionDeckBoxVisual	m_invalidCardCountIndicator	UnityEngine.GameObject
+F	Assembly-CSharp	CollectionDeckBoxVisual	m_invalidCardCountIndicatorText	*
+F	Assembly-CSharp	CollectionDeckBoxVisual	m_invalidDeckIndicator	UnityEngine.GameObject
 F	Assembly-CSharp	CollectionDeckBoxVisual	m_tooltipZone	TooltipZone
 F	Assembly-CSharp	CollectionManager	m_baseDecks	*
 F	Assembly-CSharp	CollectionManager	m_decks	*
@@ -1548,17 +1552,24 @@ M	Assembly-CSharp	CollectionDeck	set_FormatType	System.Void(PegasusShared.Format
 M	Assembly-CSharp	CollectionDeck	set_HeroCardID	System.Void(System.String)
 M	Assembly-CSharp	CollectionDeck	set_Name	System.Void(System.String)
 M	Assembly-CSharp	CollectionDeck	set_Type	System.Void(PegasusShared.DeckType)
+M	Assembly-CSharp	CollectionDeckBoxVisual	AssignFromCollectionDeck	System.Void(CollectionDeck,System.Boolean)
 M	Assembly-CSharp	CollectionDeckBoxVisual	CanShowInvalidCardCountIndicator	()
 M	Assembly-CSharp	CollectionDeckBoxVisual	CanShowInvalidCardCountIndicator	*
 M	Assembly-CSharp	CollectionDeckBoxVisual	GetCollectionDeck	CollectionDeck()
 M	Assembly-CSharp	CollectionDeckBoxVisual	GetDeckID	System.Int64()
+M	Assembly-CSharp	CollectionDeckBoxVisual	HideBanner	System.Void()
 M	Assembly-CSharp	CollectionDeckBoxVisual	IsLocked	System.Boolean()
 M	Assembly-CSharp	CollectionDeckBoxVisual	OnDeleteButtonConfirmationResponse	(AlertPopup+Response,System.Object)
 M	Assembly-CSharp	CollectionDeckBoxVisual	OnDeleteButtonConfirmationResponse	*
 M	Assembly-CSharp	CollectionDeckBoxVisual	OnOver	*
+M	Assembly-CSharp	CollectionDeckBoxVisual	PlayPopDownAnimationImmediately	System.Void()
 M	Assembly-CSharp	CollectionDeckBoxVisual	SetDeckID	*
 M	Assembly-CSharp	CollectionDeckBoxVisual	SetDeckID	System.Void(System.Int64)
 M	Assembly-CSharp	CollectionDeckBoxVisual	SetDeckName	System.Void(System.String)
+M	Assembly-CSharp	CollectionDeckBoxVisual	SetDeckNameAsSingleLine	System.Void(System.Boolean)
+M	Assembly-CSharp	CollectionDeckBoxVisual	SetIsSelected	System.Void(System.Boolean)
+M	Assembly-CSharp	CollectionDeckBoxVisual	SetShowGlow	System.Void(System.Boolean)
+M	Assembly-CSharp	CollectionDeckBoxVisual	Show	System.Void()
 M	Assembly-CSharp	CollectionDeckBoxVisual	ShowDeleteButton	(System.Boolean)
 M	Assembly-CSharp	CollectionDeckBoxVisual	ShowDeleteButton	*
 M	Assembly-CSharp	CollectionDeckBoxVisual	ShowDeleteButton	System.Void(System.Boolean)
@@ -2512,6 +2523,7 @@ M	Assembly-CSharp	Hearthstone.UI.StateAction	get_DataContext	Hearthstone.UI.IDat
 M	Assembly-CSharp	Hearthstone.UI.StateAction	get_TargetGameObject	UnityEngine.GameObject()
 M	Assembly-CSharp	Hearthstone.UI.StateAction	get_Type	Hearthstone.UI.StateAction+ActionType()
 M	Assembly-CSharp	Hearthstone.UI.UIContext	DismissPopup	System.Void(UnityEngine.GameObject)
+M	Assembly-CSharp	Hearthstone.UI.UIContext	GetLatestPopup	Hearthstone.UI.UIContext+PopupRecord()
 M	Assembly-CSharp	Hearthstone.UI.UIContext	GetRoot	Hearthstone.UI.UIContext()
 M	Assembly-CSharp	Hearthstone.UI.UIContext	ShowPopup	Hearthstone.UI.PopupRoot(UnityEngine.GameObject,Hearthstone.UI.UIContext+BlurType,Hearthstone.UI.UIContext+ProjectionType)
 M	Assembly-CSharp	Hearthstone.UI.VisualController	get_HasPendingActions	System.Boolean()
@@ -3166,6 +3178,8 @@ M	Assembly-CSharp	PackOpeningDirector	get_IsDoneButtonShown	System.Boolean()
 M	Assembly-CSharp	PegUI	AddInputCamera	System.Void(UnityEngine.Camera)
 M	Assembly-CSharp	PegUI	FindHitElement	PegUIElement()
 M	Assembly-CSharp	PegUI	Get	PegUI()
+M	Assembly-CSharp	PegUI	GetMouseDownElement	PegUIElement()
+M	Assembly-CSharp	PegUI	RemoveAsMouseDownElement	System.Void(PegUIElement)
 M	Assembly-CSharp	PegUI	RemoveInputCamera	System.Void(UnityEngine.Camera)
 M	Assembly-CSharp	PegUIElement	AddEventListener	System.Boolean(UIEventType,UIEvent+Handler)
 M	Assembly-CSharp	PegUIElement	ClearEventListeners	System.Void()
@@ -3847,6 +3861,7 @@ M	UnityEngine.CoreModule	UnityEngine.Renderer	set_forceRenderingOff	System.Void(
 M	UnityEngine.CoreModule	UnityEngine.Renderer	set_shadowCastingMode	System.Void(UnityEngine.Rendering.ShadowCastingMode)
 M	UnityEngine.CoreModule	UnityEngine.Renderer	set_sharedMaterial	System.Void(UnityEngine.Material)
 M	UnityEngine.CoreModule	UnityEngine.Renderer	set_sharedMaterials	System.Void(UnityEngine.Material[])
+M	UnityEngine.CoreModule	UnityEngine.Renderer	set_sortingOrder	System.Void(System.Int32)
 M	UnityEngine.CoreModule	UnityEngine.Resources	FindObjectsOfTypeAll	!!0[]()
 M	UnityEngine.CoreModule	UnityEngine.Screen	get_height	System.Int32()
 M	UnityEngine.CoreModule	UnityEngine.Screen	get_width	System.Int32()
@@ -4656,6 +4671,7 @@ T	Assembly-CSharp	Hearthstone.UI.StateActionImplementation
 T	Assembly-CSharp	Hearthstone.UI.TriggerEventParameters		
 T	Assembly-CSharp	Hearthstone.UI.UIContext		
 T	Assembly-CSharp	Hearthstone.UI.UIContext+BlurType		
+T	Assembly-CSharp	Hearthstone.UI.UIContext+PopupRecord		
 T	Assembly-CSharp	Hearthstone.UI.UIContext+ProjectionType		
 T	Assembly-CSharp	Hearthstone.UI.VisualController		
 T	Assembly-CSharp	Hearthstone.UI.WeakAssetReference		
