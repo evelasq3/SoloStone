@@ -51,6 +51,14 @@ internal static class BadlandsPriestPaladinProof
         PlayEntity(g,p,p.HandZone.Single());Check(p.BoardZone.Count==7,"Bottled Lightbugs summon quantity");
         p=Fixture(out g);End(g);Play(g,p.Opponent,"CS2_182");Play(g,p.Opponent,"GAME_005");End(g);
         Play(g,p,"WW_053");Check(p.HandZone.Any(c=>c.Card.Id=="CS2_182")&&p.HandZone.Any(c=>c.Card.Id=="GAME_005"),"Tram Heist copies previous opponent plays");
+        // Each copy adds to the history being read. Start at different lengths, so that some runs fill a block of it midway.
+        for(int earlier=0;earlier<24;earlier++){
+            p=Fixture(out g);End(g);
+            for(int i=0;i<earlier;i++)p.Opponent.SetasideZone.Add(p.Opponent.HandZone.Remove(Add(p.Opponent,"CS2_182")));
+            for(int i=0;i<6;i++)Play(g,p.Opponent,"CS2_231");
+            End(g);int wisps=p.HandZone.Count(c=>c.Card.Id=="CS2_231");
+            Play(g,p,"WW_053");Check(p.HandZone.Count(c=>c.Card.Id=="CS2_231")==wisps+6,"Tram Heist copies all six plays ("+earlier+" earlier draws)");
+        }
         p=Fixture(out g);Play(g,p,"WW_335");var holy=Add(p,"WW_395");g.AuraUpdate();Check(holy.Cost==0,"Holy Cowboy discounts next Holy spell");
         p.Hero.Damage=10;PlayEntity(g,p,holy,p.Hero);holy=Add(p,"WW_395");g.AuraUpdate();Check(holy.Cost==2,"Holy Cowboy consumed");
         p=Fixture(out g,singleton:true);Check(p.StartedWithoutDuplicates,"actual singleton starting deck");

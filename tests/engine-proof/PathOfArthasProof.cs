@@ -108,6 +108,33 @@ internal static class PathOfArthasProof
             && player.BoardZone.All(minion => minion.Id != trapped.Id && minion.Id != watcher.Id),
             "the bounced attacker is not resummoned; only the fallen watcher returns fresh");
         Check(trapPrey.Damage == 1, "the remaining attacker still strikes the prey once the bounce skips it");
+
+        // Each resummon appends to HistoryFacts while FriendlyDeaths is being iterated. Vary the starting history length so
+        // the resummon loop crosses the 64-fact chunk boundary mid-enumeration without throwing or truncating.
+        for (int earlier = 0; earlier < 64; earlier += 4)
+        {
+            player = Prep(out game);
+            for (int i = 0; i < earlier; i++)
+                player.Opponent.SetasideZone.Add(player.Opponent.HandZone.Remove(Generic.DrawCard(player.Opponent, Cards.FromId("CS2_231"))));
+            var bigPrey = Core2026Proof.Summon(player.Opponent, "CS2_200"); // 6/7 Ogre kills every 1/1 Wisp
+            for (int i = 0; i < 5; i++) Core2026Proof.Summon(player, "CS2_231");
+            Core2026Proof.Play(game, player, "RLK_056", bigPrey);
+            Check(player.BoardZone.Count == 5 && player.BoardZone.All(minion => minion.Card.Id == "CS2_231"),
+                $"Unholy Frenzy resummons all five fallen Wisps across history chunk boundary ({earlier} earlier draws)");
+        }
+
+        // Direct check that HistoryFacts.Records also stays snapshot-safe when facts are appended across a chunk boundary.
+        player = Prep(out game);
+        while (game.HistoryFacts.Count < 62)
+            player.Opponent.SetasideZone.Add(player.Opponent.HandZone.Remove(Generic.DrawCard(player.Opponent, Cards.FromId("CS2_231"))));
+        int beforeRecords = game.HistoryFacts.Count, seenRecords = 0;
+        foreach (var _ in game.HistoryFacts.Records)
+        {
+            seenRecords++;
+            if (seenRecords <= 5)
+                player.Opponent.SetasideZone.Add(player.Opponent.HandZone.Remove(Generic.DrawCard(player.Opponent, Cards.FromId("CS2_231"))));
+        }
+        Check(seenRecords == beforeRecords, $"HistoryFacts.Records snapshot saw {seenRecords}, expected {beforeRecords}");
     }
 
     // [RLK_110] Ymirjar Frostbreaker: +1 Attack per Frost spell in hand — schools count, other cards do not.

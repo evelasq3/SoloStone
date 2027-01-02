@@ -246,13 +246,15 @@ namespace SabberStoneCore.Model
 		public long EntriesExamined { get; private set; }
 		public IEnumerable<T> Events<T>(HistoryWindow? window=null) where T:HistoryFact
 		{
-			// Chunks are immutable: skip those whose kinds or turn range cannot match. A query cost O(match length) per
-			// call before this, and the search asks several times per node. The per-fact test below still decides.
+			// Chunks are immutable and append-only: snapshot counts and tail so mutations while iterating stay safe.
 			ulong mask=HistoryKinds<T>.Mask; int? turn=window.HasValue?window.Value.Turn:null;
-			int c=0;
-			foreach(var chunk in _store.PublishedChunks)
+			var chunks=_store.PublishedChunks;
+			int chunkCount=chunks.Count, tailCount=_store.TailCount;
+			var tail=_store.TailChunk;
+			for(int c=0;c<chunkCount;c++)
 			{
-				var summary=_store.Summary(c++);
+				var chunk=chunks[c];
+				var summary=_store.Summary(c);
 				if((summary.Kinds&mask)==0 || turn.HasValue && (summary.MaxTurn<turn.Value || summary.MinTurn>turn.Value)) { EntriesExamined+=chunk.Length; continue; }
 				for(int i=0;i<chunk.Length;i++)
 				{
@@ -261,9 +263,9 @@ namespace SabberStoneCore.Model
 					if(fact is T value && fact.Sequence<_before && (!window.HasValue || window.Value.Includes(fact))) yield return value;
 				}
 			}
-			for(int i=0;i<_store.TailCount;i++)
+			for(int i=0;i<tailCount;i++)
 			{
-				var fact=_store.TailChunk[i];
+				var fact=tail[i];
 				EntriesExamined++;
 				if(fact is T value && fact.Sequence<_before && (!window.HasValue || window.Value.Includes(fact))) yield return value;
 			}
@@ -406,8 +408,17 @@ namespace SabberStoneCore.Model
 		public HistoryQuery Query => new HistoryQuery(this);
 		public IEnumerable<HistoryFact> Records
 		{
-			get { foreach(var chunk in _chunks) foreach(var fact in chunk) yield return fact;
-				for(int i=0;i<_tailCount;i++) yield return _tail[i]; }
+			get
+			{
+				int chunkCount=_chunks.Count, tailCount=_tailCount;
+				var tail=_tail;
+				for(int c=0;c<chunkCount;c++)
+				{
+					var chunk=_chunks[c];
+					for(int i=0;i<chunk.Length;i++) yield return chunk[i];
+				}
+				for(int i=0;i<tailCount;i++) yield return tail[i];
+			}
 		}
         /// <summary>Constant-time size check for bounded consumers; no history enumeration.</summary>
         public long RecordCount => _nextSequence - 1;

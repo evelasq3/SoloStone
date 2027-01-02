@@ -1430,6 +1430,17 @@ internal static class WhizbangProof
             g4.Player1.UsedMana = 0;
             Check(Play(g4.Player1, Hand(g4.Player1, "TOY_960")), "TOY_960 Jepetto replays 1-Atk/1-Hp minions");
             Check(g4.Player1.HandZone.Any(x => x.Card.Id == "CS2_231"), "TOY_960 gave copy of played Wisp");
+            // Each copy adds to the history being read. Start at different lengths, so that some runs fill a block of it midway.
+            for (int earlier = 0; earlier < 24; earlier++)
+            {
+                var g5 = NewGame();
+                foreach (var held in g5.Player1.HandZone.ToArray()) g5.Player1.SetasideZone.Add(g5.Player1.HandZone.Remove(held));
+                for (int i = 0; i < earlier; i++) Generic.DrawCard(g5.Player2, Cards.FromId("CS2_231"));
+                for (int i = 0; i < 6; i++) Check(Play(g5.Player1, Hand(g5.Player1, "CS2_231")), "Wisp for Jepetto");
+                g5.Player1.UsedMana = 0;
+                Check(Play(g5.Player1, Hand(g5.Player1, "TOY_960")), "TOY_960 after six Wisps");
+                Check(g5.Player1.HandZone.Count(x => x.Card.Id == "CS2_231") == 6, $"TOY_960 copies all six Wisps ({earlier} earlier draws)");
+            }
         }
     }
 
