@@ -84,7 +84,7 @@ namespace SabberStoneCore.CardSets.Client.Adventures.DalaranHeist
 			{
 				DeathrattleTask = new CustomTask((g, c, s, t, stack) =>
 				{
-					if (HeistC3Bearer(s) is Minion me) Summon(g, me.Controller, me.Card, me, me.LastBoardPosition);
+					if (HeistC3Bearer(s) is Minion me) Summon(g, me.Controller, me.Card, me, EffectSystem.EffectContext.DeathrattlePosition(me.Controller, me));
 				})
 			}));
 

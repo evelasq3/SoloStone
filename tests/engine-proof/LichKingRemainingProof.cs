@@ -34,6 +34,7 @@ internal static class LichKingRemainingProof
         Peddler();
         Thaddius();
         Phoenix();
+        ReturnToShrunkenBoard();
         Training();
         Bonelord();
         DevourerAndTroll();
@@ -165,6 +166,38 @@ internal static class LichKingRemainingProof
         Check(p.BoardZone.Single().Card.Id=="RLK_604b"&&!p.BoardZone.Single().IsDormant,"second Fire spell revives final Phoenix");
         Kill(game,p.BoardZone.Single());
         Check(p.BoardZone.IsEmpty,"Phoenix stops reviving after second revival");
+    }
+
+    // Minions that die together all leave before their Deathrattles resolve, so the old place can lie past the end of
+    // what is left of the board.
+    private static void ReturnToShrunkenBoard()
+    {
+        foreach(var (id,back) in new[]{("RLK_604","RLK_604t"),("RLK_604a","RLK_604t2"),("CS2_120","CS2_120")})
+        foreach(int survivors in new[]{0,1}){
+            var game=Fixture();var p=game.Player1;
+            for(int i=0;i<survivors;i++)Summon(p,"CS2_182");
+            var dying=new List<Minion>();
+            for(int i=0;i<3;i++)dying.Add(Summon(p,"CS2_182"));
+            var last=Summon(p,id);dying.Add(last);
+            // Boogie Woogie: "Deathrattle: Resummon this minion."
+            if(id==back)Generic.AddEnchantmentBlock(game,Cards.FromId("DALA_BOSS_53e"),p.Hero,last);
+            foreach(var minion in dying)minion.ToBeDestroyed=true;
+            game.DeathProcessingAndAuraUpdate();
+            Check(p.BoardZone.Count==survivors+1&&p.BoardZone[survivors].Card.Id==back,
+                id+" is the right-most of four that die together, and returns at the end of a board of "+survivors);
+        }
+        // Triggering the Deathrattle while the minion is still alive on board must summon immediately to its right, not slot 0.
+        foreach(var (id,back) in new[]{("RLK_604","RLK_604t"),("RLK_604a","RLK_604t2"),("CS2_120","CS2_120")}){
+            var game=Fixture();var p=game.Player1;
+            Summon(p,"CS2_182");
+            var bearer=Summon(p,id);
+            if(id==back)Generic.AddEnchantmentBlock(game,Cards.FromId("DALA_BOSS_53e"),p.Hero,bearer);
+            var playDead=Generic.DrawCard(p,Cards.FromId("ICC_052"));
+            p.BaseMana=10;p.UsedMana=0;
+            game.Process(SabberStoneCore.Tasks.PlayerTasks.PlayCardTask.SpellTarget(p,playDead,bearer));
+            Check(p.BoardZone.Count==3&&p.BoardZone[1]==bearer&&p.BoardZone[2].Card.Id==back,
+                id+" living Play Dead trigger summons "+back+" to the bearer's right");
+        }
     }
 
     private static void Training()

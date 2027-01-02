@@ -101,7 +101,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
                 if(c.BoardZone.IsFull)return;
                 var dormant=(Minion)Entity.FromCard(c,Cards.FromId(egg));
                 DormantRules.PrepareConditionalEntry(dormant);
-                Generic.SummonEntry(g,dormant,((Minion)s).LastBoardPosition,s);
+                Generic.SummonEntry(g,dormant,EffectSystem.EffectContext.DeathrattlePosition(c,s),s);
             }));
             void Egg(Card card,string next){
                 card.ConsumesHistory=true;
