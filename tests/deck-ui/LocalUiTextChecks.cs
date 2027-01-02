@@ -639,11 +639,16 @@ internal static class LocalUiTextChecks
                         && !body.Contains("<i>", StringComparison.Ordinal) && !body.Any(char.IsSurrogate),
                         id + " Credits page " + i + " fits budget and uses safe plain text");
 
-                    string context = header + " " + body;
+                    string styled = NativeCreditsText.FormatForDisplay(i, body);
+                    check(i == 0 ? styled == body : styled.Contains("<b>", StringComparison.Ordinal) && styled.Contains("<color=", StringComparison.Ordinal)
+                        && styled.Contains("• ", StringComparison.Ordinal)
+                        && Regex.Matches(styled, @"<color=[^>]+>").Count == Regex.Matches(styled, @"</color>").Count
+                        && Regex.Matches(styled, @"<b>").Count == Regex.Matches(styled, @"</b>").Count,
+                        id + " Credits display formatting balances rich-text tags on page " + i);
                     var pageSnap = new UiSnapshot();
                     if (NativeCreditsText.HasNext(i))
-                        pageSnap.Elements.Add(new UiElement { Id = NativeCreditsText.NextId, Type = "Button", Label = NativeCreditsText.NextLabel, Context = context });
-                    pageSnap.Elements.Add(new UiElement { Id = NativeCreditsText.CloseId, Type = "Button", Label = NativeCreditsText.CloseLabel, Context = context });
+                        pageSnap.Elements.Add(new UiElement { Id = NativeCreditsText.NextId, Type = "Button", Label = NativeCreditsText.NextLabel, Context = header + " " + styled });
+                    pageSnap.Elements.Add(new UiElement { Id = NativeCreditsText.CloseId, Type = "Button", Label = NativeCreditsText.CloseLabel, Context = header + " " + styled });
                     UiRules.Finish(pageSnap);
                     check(pageSnap.Elements.All(e => e.Denied == null), id + " TestControl allows Credits dialog buttons on page " + i);
                 }

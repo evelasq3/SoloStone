@@ -34,15 +34,15 @@ internal static class NativeCreditsText
             "KeyStarr - Creator: engine, plugin, launcher, Wild, Arena, Duels, AI\n" +
             "Slayer - Dungeon Run, Monster Hunt, Classic, Blackrock, Duels, macOS, CI\n" +
             "bubbl3 - Deck Tracker, Stats, Linux/Wine, Options, languages, DH\n" +
-            "Vladislove - Tracker locales, 37.0 fix, card flight, save/FPS, VFX audit\n" +
+            "Wiggy - Wild card crashes & freezes, Proton/Linux, Solo Back, AI, CI\n" +
+            "Vladislove - Tracker locales, 37.0, card flight, glow, save/FPS, VFX\n" +
             "AyLmao - AI wave 1, resizable tracker, Classic UI, Feats, Sylvanas\n" +
             "blamefire - Dalaran Heist, Tombs of Terror, chapter run framework\n" +
             "HY-Kai741 - Path of Arthas, Scholomance, Barrens, Stormwind, Nathria, Tides\n" +
             "Mryicode - Turn-90 draw, mulligan order, hero triggers, taught spells\n" +
-            "Ruslikisss - TITANS, March of the Lich King, Badlands and minisets\n" +
-            "CR.OVER.9.8 & Tom - Catrina, Floop, buff thumbnails, weapon/hand\n" +
-            "More PRs: Wiggy (Proton/Linux, UI), evelasq3 (60 FPS, loaners), Molter (Arena),\n" +
-            "Zephyrus00 (synergy), Malekabokhatwa (Vek'lor), kaister1231 (zhCN), youlingse (notice)"),
+            "Helmonhm (Imbue FX, Multi-Strike, HP UI), Ruslikisss (TITANS, MotLK, Badlands)\n" +
+            "CR.OVER.9.8 & Tom (Catrina, Floop, buffs), evelasq3 (60 FPS, loaners)\n" +
+            "More: Molter, Zephyrus00, 1269bc, Malekabokhatwa, kaister1231, youlingse"),
         new CreditsPage("lorekeepers", "LOREKEEPERS",
             "Retail rules checks and Wild animation logs.\n\n" +
             "Zephyrus00 - Retail rules across 18+ threads, 37.2/Brawl logs, video proofs\n" +
@@ -56,13 +56,13 @@ internal static class NativeCreditsText
             "krushkavodu (38) - Dungeon heroes, Betrug, Sargeras, Tamsin, N'Zoth, logs\n" +
             "tsukii (24) - Jin'zo + Barnes, S'thara, LoE Reno HP, Origin Stone\n" +
             "From Lions (24) - Lethal lag, Classic crashes, Sylvanas AoE, Phone rewards\n" +
-            "TheBathMan (18) - Titan pips, Vol'jin, Zzeraku, Kil'jaeden, Starships, VFX\n" +
+            "TheBathMan (20) - Titan pips, Vol'jin, Zzeraku, Kil'jaeden, Starships, VFX\n" +
             "Blaidd (11) - DK turn-end locks, Amirdrassil, Dormant Rush\n" +
             "wegg (11) - Reno glow, Corrupted Awakening\n" +
             "Zephyrus00 (10) - Wild Legacy, Morchie Rewind, Stormbrewer, outdated Wild\n" +
             "johnny tightlips (9) - Dungeon secrets, C'Thun, Legend back, Fatespinner\n\n" +
-            "Also: fiambre (8), yakikorosu (7), voodoodeer (6), Queen Chrysalis (6),\n" +
-            "Zercrow (5), xiebian, Sheikah, Kingleo, Decoy13, Jennifer, stevenc, Arn, Bergium, Circular, bodelaier, Flandre"),
+            "Also: fiambre (8), yakikorosu (7), voodoodeer (6), Queen Chrysalis (6), Zercrow (5),\n" +
+            "Kingleo, xiebian, Sheikah, Jennifer, Darshe0, Decoy13, stevenc, Arn, Bergium, Circular, bodelaier, Flandre"),
         new CreditsPage("hearthkeepers", "HEARTHKEEPERS",
             "Player support and bug triage.\n\n" +
             "Zephyrus00 - 19+ bug threads triaged, card IDs, retail vs. mod checks\n" +
@@ -77,9 +77,10 @@ internal static class NativeCreditsText
             "Ideas that shaped SoloStone.\n\n" +
             "Grayenjoyer50 - Crowdsourced Wild animation logs, offline HSReplay scrubber\n" +
             "Fanny Chmelar - Classic mode (2014 Hearthstone)\n" +
-            "Jennifer - Wave-by-wave Wild rollout (29 expansions, 5,000+ cards), logo\n" +
+            "Jennifer - Wave-by-wave Wild rollout (29 sets, 5,000+ cards), keep-client uninstall\n" +
+            "Tylernol - Original Wild format request\n" +
             "mallery - Experimental custom cards collab (Kael'thas)\n" +
-            "LetGaming - Selectable NPC difficulty tiers\n" +
+            "LetGaming - Selectable NPC difficulty tiers (Easy to Unfair)\n" +
             "From Lions - Random post-game drops, Phone tracker side, Arena wheel/skip\n\n" +
             "More ideas: tsukii (Ranked chest), Blaidd (AI concedes), fiambre (tracker),\n" +
             "xiebian (deck export), Liukupukki (multi-pack), Sheikah (Arena), Slayer (concede)"),
@@ -113,6 +114,106 @@ internal static class NativeCreditsText
         (roleOverride ?? Pages[page].Role) + " (" + (page + 1) + "/" + Pages.Length + ")";
 
     internal static string PageBody(int page) => Pages[page].Body;
+
+    private const string SubtitleColor = "#c8bda8";
+    private const string BulletPrefix = "<color=#e6b44c>• </color>";
+    private const string NameOpen = "<color=#ffd966><b>", NameClose = "</b></color>";
+    private const string CountOpen = "<color=#a9b8cc>", SepStyled = "<color=#8f98a6> - </color>";
+    private const string FooterLabelOpen = "<color=#e6b44c><b>", FooterBodyOpen = "<color=#d8d2c5>", ColorClose = "</color>";
+
+    // Styles contributor pages (1..N-1) at display time so all 14 locale JSON files stay clean plain text within budget.
+    internal static string FormatForDisplay(int page, string body)
+    {
+        if (string.IsNullOrEmpty(body) || page <= 0) return body;
+        string[] lines = body.Split('\n');
+        bool inFooter = false;
+        for (int i = 0; i < lines.Length; i++)
+        {
+            string line = lines[i];
+            if (string.IsNullOrWhiteSpace(line)) continue;
+            if (i == 0)
+            {
+                lines[i] = "<color=" + SubtitleColor + ">" + line + ColorClose;
+                continue;
+            }
+            if (inFooter)
+            {
+                lines[i] = FooterBodyOpen + line + ColorClose;
+                continue;
+            }
+            int dash = line.IndexOf(" - ", StringComparison.Ordinal);
+            if (dash > 0)
+            {
+                lines[i] = BulletPrefix + StyleNameWithCount(line.Substring(0, dash)) + SepStyled + line.Substring(dash + 3);
+                continue;
+            }
+            int colon = FindFooterColon(line);
+            if (colon > 0)
+            {
+                inFooter = true;
+                lines[i] = FooterLabelOpen + line.Substring(0, colon + 1) + NameClose + FooterBodyOpen + line.Substring(colon + 1) + ColorClose;
+                continue;
+            }
+            string paired = TryStylePairedLine(line);
+            if (paired != null)
+            {
+                lines[i] = BulletPrefix + paired;
+                continue;
+            }
+            lines[i] = line;
+        }
+        return string.Join("\n", lines);
+    }
+
+    private static string StyleNameWithCount(string left)
+    {
+        if (left.EndsWith(")", StringComparison.Ordinal))
+        {
+            int open = left.LastIndexOf(" (", StringComparison.Ordinal);
+            if (open > 0)
+                return NameOpen + left.Substring(0, open) + NameClose + " " + CountOpen + left.Substring(open + 1) + ColorClose;
+        }
+        return NameOpen + left + NameClose;
+    }
+
+    private static int FindFooterColon(string line)
+    {
+        int ascii = line.IndexOf(':');
+        int full = line.IndexOf('：');
+        int colon = ascii >= 0 && full >= 0 ? Math.Min(ascii, full) : Math.Max(ascii, full);
+        if (colon <= 0 || colon > 24) return -1;
+        int paren = FirstParen(line);
+        return paren >= 0 && paren < colon ? -1 : colon;
+    }
+
+    private static string TryStylePairedLine(string line)
+    {
+        string sep = line.IndexOf("), ", StringComparison.Ordinal) >= 0 ? "), "
+            : line.IndexOf("）、", StringComparison.Ordinal) >= 0 ? "）、" : null;
+        if (sep == null) return null;
+        int split = line.IndexOf(sep, StringComparison.Ordinal);
+        string first = StyleNameBeforeParen(line.Substring(0, split + 1));
+        string second = StyleNameBeforeParen(line.Substring(split + sep.Length));
+        if (first == null || second == null) return null;
+        return first + sep.Substring(1) + second;
+    }
+
+    private static string StyleNameBeforeParen(string segment)
+    {
+        int paren = FirstParen(segment);
+        if (paren <= 0) return null;
+        int nameEnd = paren;
+        while (nameEnd > 0 && segment[nameEnd - 1] == ' ') nameEnd--;
+        if (nameEnd <= 0) return null;
+        return NameOpen + segment.Substring(0, nameEnd) + NameClose + segment.Substring(nameEnd);
+    }
+
+    private static int FirstParen(string text)
+    {
+        int ascii = text.IndexOf('(');
+        int full = text.IndexOf('（');
+        return ascii >= 0 && full >= 0 ? Math.Min(ascii, full) : Math.Max(ascii, full);
+    }
 
     // Pages 0..N-2 show NEXT (confirm) and CLOSE (cancel); the last page shows CLOSE alone (also Escape). Other popups keep their ids (null here).
     internal static string DialogButtonId(string popupId, string button)
