@@ -11,7 +11,7 @@ on:
 
 # A new push to a pull request cancels its older runs; runs on main always finish.
 concurrency:
-  group: tests-${{ github.event.pull_request.number || github.ref }}
+  group: tests-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -27,7 +27,7 @@ jobs:
       run_macos: ${{ steps.check.outputs.run_macos }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || github.event_name == 'push'
         with:
           fetch-depth: 0
       - id: check
@@ -35,12 +35,53 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_AFTER: ${{ github.sha }}
         run: |
           set -eu
+          emit() {
+            echo "mode=$1" >> "$GITHUB_OUTPUT"
+            echo "manifest_changed=$2" >> "$GITHUB_OUTPUT"
+            echo "run_macos=$3" >> "$GITHUB_OUTPUT"
+            echo "Classified $EVENT_NAME as mode=$1 manifest_changed=$2 run_macos=$3"
+          }
+          is_macos_input() {
+            case "$1" in
+              installer/*|plugin/ClientBindingRows.cs|plugin/*-bindings.txt|global.json|tests/run.py|.github/workflows/tests.yml) return 0 ;;
+              *) return 1 ;;
+            esac
+          }
+          if [ "$EVENT_NAME" = "push" ]; then
+            if [ -z "$PUSH_BEFORE" ] || [ "$PUSH_BEFORE" = "0000000000000000000000000000000000000000" ]; then
+              emit full false true
+              exit 0
+            fi
+            git fetch --no-tags origin "$PUSH_BEFORE" "$PUSH_AFTER" 2>/dev/null || true
+            if ! git cat-file -e "$PUSH_BEFORE^{commit}" 2>/dev/null \
+              || ! git cat-file -e "$PUSH_AFTER^{commit}" 2>/dev/null \
+              || ! git merge-base --is-ancestor "$PUSH_BEFORE" "$PUSH_AFTER" 2>/dev/null; then
+              emit full false true
+              exit 0
+            fi
+            files_file="$(mktemp)"
+            trap 'rm -f "$files_file"' EXIT
+            git diff --no-renames --name-only -z "$PUSH_BEFORE..$PUSH_AFTER" > "$files_file"
+            if [ ! -s "$files_file" ]; then
+              emit full false true
+              exit 0
+            fi
+            run_macos="false"
+            while IFS= read -r -d '' path; do
+              if is_macos_input "$path"; then
+                run_macos="true"
+                break
+              fi
+            done < "$files_file"
+            emit full false "$run_macos"
+            exit 0
+          fi
           if [ "$EVENT_NAME" != "pull_request" ]; then
-            echo "mode=full" >> "$GITHUB_OUTPUT"
-            echo "manifest_changed=false" >> "$GITHUB_OUTPUT"
-            echo "run_macos=true" >> "$GITHUB_OUTPUT"
+            emit full false true
             exit 0
           fi
           git fetch --no-tags origin "$BASE_SHA" "$HEAD_SHA" 2>/dev/null || true
@@ -48,29 +89,25 @@ jobs:
           trap 'rm -f "$files_file"' EXIT
           git diff --no-renames --name-only -z "$BASE_SHA...$HEAD_SHA" > "$files_file"
           if [ ! -s "$files_file" ]; then
-            echo "mode=full" >> "$GITHUB_OUTPUT"
-            echo "manifest_changed=false" >> "$GITHUB_OUTPUT"
-            echo "run_macos=true" >> "$GITHUB_OUTPUT"
+            emit full false true
             exit 0
           fi
           mode="docs-or-manifest"
           manifest_changed="false"
           run_macos="false"
           while IFS= read -r -d '' path; do
-            case "$path" in
-              README.md|docs/*.md|github-pages/*) ;;
-              release-manifest.json|release-manifest.json.minisig) manifest_changed="true" ;;
-              installer/*|plugin/ClientBindingRows.cs|plugin/*-bindings.txt|global.json|tests/run.py|.github/workflows/tests.yml)
-                mode="full"
-                run_macos="true"
-                ;;
-              *) mode="full" ;;
-            esac
+            if is_macos_input "$path"; then
+              mode="full"
+              run_macos="true"
+            else
+              case "$path" in
+                README.md|docs/*.md|github-pages/*) ;;
+                release-manifest.json|release-manifest.json.minisig) manifest_changed="true" ;;
+                *) mode="full" ;;
+              esac
+            fi
           done < "$files_file"
-          echo "mode=$mode" >> "$GITHUB_OUTPUT"
-          echo "manifest_changed=$manifest_changed" >> "$GITHUB_OUTPUT"
-          echo "run_macos=$run_macos" >> "$GITHUB_OUTPUT"
-          echo "Classified PR as mode=$mode manifest_changed=$manifest_changed run_macos=$run_macos"
+          emit "$mode" "$manifest_changed" "$run_macos"
 
   shard:
     needs: classify
@@ -101,11 +138,11 @@ jobs:
 
   macos-launcher:
     needs: classify
-    # Runs on pushes to main, on manual dispatch, and on pull requests only when
-    # launcher/installer inputs change (see `classify`). Unrelated PRs skip it
-    # to avoid starving macos-latest queues; the `launcher` and `launcher-macos`
-    # suites still run on Ubuntu (shard 2) for every full PR, and launcher PRs
-    # still get the real-host build before merge.
+    # Runs on manual dispatch, and on pull requests and pushes to main only when
+    # launcher/installer inputs change (see `classify`). Unrelated PRs and main
+    # merges skip it to avoid starving macos-latest queues; the `launcher` and
+    # `launcher-macos` suites still run on Ubuntu (shard 2) for every full run,
+    # and launcher PRs still get the real-host build before merge.
     if: needs.classify.outputs.mode == 'full' && needs.classify.outputs.run_macos == 'true'
     runs-on: macos-latest
     timeout-minutes: 30
@@ -169,6 +206,7 @@ jobs:
     steps:
       - name: Require all selected checks to pass
         env:
+          EVENT_NAME: ${{ github.event_name }}
           CLASSIFY_RESULT: ${{ needs.classify.result }}
           MODE: ${{ needs.classify.outputs.mode }}
           MANIFEST_CHANGED: ${{ needs.classify.outputs.manifest_changed }}
@@ -182,7 +220,15 @@ jobs:
           if [ "$MODE" = "full" ]; then
             test "$SHARD_RESULT" = "success" || { echo "::error::shard matrix did not succeed ($SHARD_RESULT)"; exit 1; }
             if [ "$RUN_MACOS" = "true" ]; then
-              test "$MACOS_RESULT" = "success" || { echo "::error::macOS launcher checks did not succeed ($MACOS_RESULT)"; exit 1; }
+              # "abandoned" means GitHub never found a macOS machine ("The job was not acquired by Runner of type hosted"), so no step
+              # ran and the change was not judged. On non-PR runs (pushes to main / manual dispatch), let that one result through with
+              # a warning so main does not go red during runner shortages; on pull requests touching launcher inputs, still require a
+              # real macOS run before merge. Any failed, cancelled or timed-out job always fails here.
+              if [ "$MACOS_RESULT" = "abandoned" ] && [ "$EVENT_NAME" != "pull_request" ]; then
+                echo "::warning title=macOS launcher not checked::GitHub had no macOS machine, so the native macOS launcher build and host checks did not run. Re-run the macos-launcher job before a release."
+              else
+                test "$MACOS_RESULT" = "success" || { echo "::error::macOS launcher checks did not succeed ($MACOS_RESULT)"; exit 1; }
+              fi
             elif [ "$RUN_MACOS" = "false" ]; then
               test "$MACOS_RESULT" = "skipped" || { echo "::error::macos-launcher should be skipped when run_macos=false, got ($MACOS_RESULT)"; exit 1; }
             else

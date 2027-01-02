@@ -115,12 +115,13 @@ file lock so crashed runs release immediately). Queueing is skipped for `--list`
 GitHub runs the same suites with `python3 tests/run.py --ci` on every push to `main`, on every pull request, and when a
 maintainer starts it by hand ([tests.yml](../.github/workflows/tests.yml)). With `--ci` the runner leaves the `client`
 tier out and **a skipped suite fails the run**, so a whole suite cannot silently stop running in CI. (A suite can still
-skip single checks inside itself, as `launcher` does without a client; those show in its own output.) The
-`macos-launcher` job, which builds the native macOS launcher on a real macOS host, is the one exception: on pull
-requests it runs only when `installer/`, the shared plugin binding files it compiles (`plugin/ClientBindingRows.cs`,
-`plugin/*-bindings.txt`), `global.json`, `tests/run.py`, or `.github/workflows/tests.yml` change (the `launcher` and
-`launcher-macos` suites themselves run on Ubuntu for every full PR), and it always runs on pushes to `main` and on
-manual dispatch.
+skip single checks inside itself, as `launcher` does without a client; those show in its own output.) The `macos-launcher` job, which builds the native macOS launcher and runs its macOS-only host checks on a real macOS
+host, is the one exception: on pull requests and pushes to `main` it runs only when `installer/`, the shared plugin
+binding files it compiles (`plugin/ClientBindingRows.cs`, `plugin/*-bindings.txt`), `global.json`, `tests/run.py`, or
+`.github/workflows/tests.yml` change (the `launcher` and `launcher-macos` suites themselves run on Ubuntu for every full
+run), and it always runs on manual dispatch. On non-PR runs, if GitHub has no macOS machine to give, that job is
+abandoned before its first step and `tests` passes with a warning that the native macOS launcher build and host checks
+did not run; on pull requests that touch those files, or for any other non-success result, `tests` fails.
 
 Three checks in the `ci` tier read your client's own library, so they skip on a machine without one and run on a machine
 with one (see "The client tier"): the pinned section-loader code of the native shop (`shop`), the pinned sideboard tag
