@@ -534,23 +534,11 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild.GreatDarkBeyond
             {
                 PowerTask = new AddEnchantmentTask("GDB_874e", EntityType.CONTROLLER)
             });
-            Reg(111413, "GDB_874e", card => card.Power = new Power
-            {
-                Trigger = new Trigger(TriggerType.TURN_START)
-                {
-                    SingleTask = new CustomTask((g, c, s, t, stack) =>
-                    {
-                        IEntity src = s is Enchantment e ? (e.Creator ?? (IEntity)c.Hero) : s;
-                        if (s is Enchantment enc) enc.Remove();
-                        var offers = OfflineCardPools.SampleDistinct(g, DiscoverClassSpell, c.HeroClass, 111412, PoolDestination.Hand, controller: c);
-                        if (offers.Length == 0) return;
-                        Generic.CreateChoiceCards.Invoke(c, src, null, ChoiceType.GENERAL, ChoiceAction.HAND, offers, null);
-                        if (c.Choice != null)
-                            foreach (int id in c.Choice.Choices)
-                                DiscoverRealRules.PrepareDiscover(src, g.IdEntityDic[id]);
-                    })
-                }
-            });
+            Reg(111413, "GDB_874e", card => card.Power = new Power { RetainEnchantmentActor = true });
+            StartOfTurnDecisionRules.RegisterPlayerOffer("GDB_874e", StateTaskList.Suspendable("wild/GDB_874e/v1",
+                new DiscoverThenContinueTask(
+                    (g, c, s, stack) => OfflineCardPools.SampleDistinct(g, DiscoverClassSpell, c.HeroClass, 111412, PoolDestination.Hand, controller: c),
+                    markDiscover: true, addToHand: true)));
 
             // [GDB_877] Escape Pod (3, 2/1) — Rush. Deathrattle: Give adjacent minions +1/+1 and Rush.
             Reg(111410, "GDB_877", card => card.Power = new Power

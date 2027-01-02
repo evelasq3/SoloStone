@@ -748,6 +748,12 @@ namespace SabberStoneCore.Model
 
             CheckDeadHeroes();
             SettleTerminalState();
+            if (result && gameTask is ChooseTask)
+            {
+                Actions.ObjectiveRules.Resume(this);
+                CheckDeadHeroes();
+                SettleTerminalState();
+            }
             // A failed action can leave its queue stranded. A human concession still has a real terminal outcome;
             // keep the queue untouched and record only that outcome, with no further action or achievement execution.
             if (_interruptedAction && gameTask is ConcedeTask && gameTask.Controller == Player1 && State == State.COMPLETE
@@ -1385,6 +1391,12 @@ namespace SabberStoneCore.Model
             if (Actions.LichKingGuessRules.OpenNext(CurrentPlayer))
             {
                 this[Objectives.ObjectiveState.PendingStart] = 2;
+                return;
+            }
+            if (!Actions.StartOfTurnDecisionRules.OpenPlayerOffers(CurrentPlayer))
+            {
+                if (Resolution.HasSuspendedEffect || Player1.Choice != null || Player2.Choice != null)
+                    this[Objectives.ObjectiveState.PendingStart] = 2;
                 return;
             }
 			if (History)

@@ -1222,6 +1222,191 @@ internal static class GdbNonStarshipProof
         Check(g.Player1.Choice != null, "GDB_874 opens spell Discover at start of next turn");
         PickFirstChoice(g, g.Player1);
 
+        // GDB_874 with another start-of-turn choice, in both play orders: the other one first, then the Discover before the draw.
+        foreach (var order in new[] { new[] { "SCH_259", "GDB_874" }, new[] { "GDB_874", "SCH_259" }, new[] { "WW_824t", "GDB_874" } })
+        {
+            string label = string.Join(" then ", order);
+            g = NewGame(CardClass.MAGE, CardClass.WARRIOR);
+            ClearHand(g.Player1);
+            foreach (var id in order)
+                if (id == "WW_824t") PutBoard(g.Player1, id); else Play(g, PutHand(g.Player1, id));
+            var other = order.First(id => id != "GDB_874");
+            g.Process(EndTurnTask.Any(g.Player1));
+            g.Process(EndTurnTask.Any(g.Player2));
+            Check(g.Player1.Choice != null && g.IdEntityDic[g.Player1.Choice.SourceId].Card.Id == other && g.Player1.Choice.NextChoice == null
+                && g.Step == Step.MAIN_START_TRIGGERS,
+                $"{label}: {other} asks first, alone, before the draw");
+            foreach (var fork in new[] { g, g.CloneExact(history: true), Game.LoadSnapshotWithPools(g.SaveSnapshot(), g.OfflinePools) })
+            {
+                PickFirstChoice(fork, fork.Player1);
+                Check(fork.Step == Step.MAIN_START_TRIGGERS
+                    && fork.Player1.Choice != null && fork.IdEntityDic[fork.Player1.Choice.SourceId].Card.Id == "GDB_874"
+                    && fork.Player1.Choice.HistoryDiscoverId > 0
+                    && fork.Player1.Choice.Choices.All(id => fork.IdEntityDic[id].Card.Type == CardType.SPELL
+                        && fork.IdEntityDic[id][Generic.PrivateDecisionOfferTag] == fork.Player1.PlayerId),
+                    $"{label}: then GDB_874 suspends in MAIN_START_TRIGGERS with a marked spell Discover");
+                int held = fork.Player1.HandZone.Count;
+                int deckBefore = fork.Player1.DeckZone.Count;
+                PickFirstChoice(fork, fork.Player1);
+                Check(fork.Player1.Choice == null && fork.Player1.HandZone.Count == held + 2
+                    && fork.Player1.DeckZone.Count == deckBefore - 1 && fork.Step == Step.MAIN_ACTION,
+                    $"{label}: the spell is taken, then the natural draw lands and the turn goes on");
+            }
+        }
+
+        // GDB_874 at 9 cards in hand: Discovered spell enters as 10th card, natural turn draw burns after Discover.
+        {
+            g = NewGame(CardClass.MAGE, CardClass.WARRIOR, p1Deck: new[] { "CS2_182", "CS2_182" });
+            ClearHand(g.Player1);
+            Play(g, PutHand(g.Player1, "GDB_874"));
+            for (int i = 0; i < 9; i++) PutHand(g.Player1, "CS2_182");
+            g.Process(EndTurnTask.Any(g.Player1));
+            g.Process(EndTurnTask.Any(g.Player2));
+            Check(g.Step == Step.MAIN_START_TRIGGERS && g.Player1.HandZone.Count == 9 && g.Player1.Choice != null,
+                "GDB_874 9-card hand: Discover opens before turn draw");
+            var pickedCard = g.IdEntityDic[g.Player1.Choice.Choices[0]].Card;
+            PickFirstChoice(g, g.Player1);
+            Check(g.Step == Step.MAIN_ACTION && g.Player1.HandZone.Count == 10
+                && g.Player1.HandZone.Any(c => c.Card.Id == pickedCard.Id),
+                "GDB_874 9-card hand: Discovered spell entered hand as 10th card and natural draw burned");
+        }
+
+        // GDB_874 stolen by opponent (Mind Control) before turn start: original owner still Discovers without NRE.
+        {
+            g = NewGame(CardClass.MAGE, CardClass.PRIEST);
+            ClearHand(g.Player1);
+            var astro = (Minion)PutHand(g.Player1, "GDB_874");
+            Play(g, astro);
+            g.Process(EndTurnTask.Any(g.Player1));
+            Play(g, PutHand(g.Player2, "CS1_113"), astro); // Mind Control
+            Check(astro.Controller == g.Player2, "GDB_874 stolen by opponent");
+            g.Process(EndTurnTask.Any(g.Player2));
+            Check(g.Step == Step.MAIN_START_TRIGGERS && g.Player1.Choice != null
+                && g.Player1.Choice.SourceId == astro.Id && g.Player1.Choice.HistoryDiscoverId > 0
+                && g.Player1.Choice.Choices.All(id => g.IdEntityDic[id][Generic.PrivateDecisionOfferTag] == g.Player1.PlayerId),
+                "GDB_874 stolen: original owner opens marked Discover cleanly without NRE");
+            foreach (var fork in new[] { g, Game.LoadSnapshotWithPools(g.SaveSnapshot(), g.OfflinePools) })
+            {
+                int held = fork.Player1.HandZone.Count;
+                PickFirstChoice(fork, fork.Player1);
+                Check(fork.Step == Step.MAIN_ACTION && fork.Player1.Choice == null && fork.Player1.HandZone.Count == held + 2,
+                    "GDB_874 stolen: Discover + natural draw complete cleanly");
+            }
+        }
+
+        // 2x GDB_874: both Discovers resolve sequentially, both marked as Discover, both tag offers, then 1 natural draw.
+        {
+            g = NewGame(CardClass.MAGE, CardClass.WARRIOR);
+            ClearHand(g.Player1);
+            Play(g, PutHand(g.Player1, "GDB_874"));
+            Play(g, PutHand(g.Player1, "GDB_874"));
+            g.Process(EndTurnTask.Any(g.Player1));
+            g.Process(EndTurnTask.Any(g.Player2));
+            Check(g.Step == Step.MAIN_START_TRIGGERS && g.Player1.Choice != null && g.Player1.Choice.NextChoice == null
+                && g.Player1.Choice.HistoryDiscoverId > 0
+                && g.Player1.Choice.Choices.All(id => g.IdEntityDic[id][Generic.PrivateDecisionOfferTag] == g.Player1.PlayerId),
+                "2x GDB_874: first Discover opens alone in MAIN_START_TRIGGERS");
+            long firstDiscoverId = g.Player1.Choice.HistoryDiscoverId;
+            PickFirstChoice(g, g.Player1);
+            Check(g.Step == Step.MAIN_START_TRIGGERS && g.Player1.Choice != null && g.Player1.Choice.NextChoice == null
+                && g.Player1.Choice.HistoryDiscoverId > 0 && g.Player1.Choice.HistoryDiscoverId != firstDiscoverId
+                && g.Player1.Choice.Choices.All(id => g.IdEntityDic[id][Generic.PrivateDecisionOfferTag] == g.Player1.PlayerId),
+                "2x GDB_874: second Discover opens right after first with its own HistoryDiscoverId and offer tags");
+            Check(g.Player1.HandZone.Count == 1, "2x GDB_874: only first Discovered spell is in hand before second finishes");
+            PickFirstChoice(g, g.Player1);
+            Check(g.Step == Step.MAIN_ACTION && g.Player1.Choice == null && g.Player1.HandZone.Count == 3,
+                "2x GDB_874: both Discovered spells + 1 natural draw entered hand");
+        }
+
+        // GDB_874 + suspendable draw-replacement (Commander Geddon CATA_591e and Discs of Norgannon BE_250e): no crash.
+        foreach (var replacementCard in new[] { "CATA_591", "BE_250" })
+        {
+            g = NewGame(CardClass.MAGE, CardClass.WARRIOR, p1Deck: new[] { "CS2_182", "CS2_172", "EX1_012", "CS2_029" });
+            ClearHand(g.Player1);
+            Play(g, PutHand(g.Player1, replacementCard));
+            Play(g, PutHand(g.Player1, "GDB_874"));
+            g.Process(EndTurnTask.Any(g.Player1));
+            g.Process(EndTurnTask.Any(g.Player2));
+            Check(g.Step == Step.MAIN_START_TRIGGERS && g.Player1.Choice != null
+                && g.IdEntityDic[g.Player1.Choice.SourceId].Card.Id == "GDB_874",
+                $"GDB_874 + {replacementCard}: Astrobiologist Discover opens first in MAIN_START_TRIGGERS");
+            PickFirstChoice(g, g.Player1);
+            Check(g.Player1.Choice != null && g.IdEntityDic[g.Player1.Choice.SourceId].Card.Id == replacementCard + "e",
+                $"GDB_874 + {replacementCard}: draw-replacement choice opens cleanly after Astrobiologist");
+            PickFirstChoice(g, g.Player1);
+            Check(g.Player1.Choice == null && g.Step == Step.MAIN_ACTION && g.Player1.HandZone.Count == 2,
+                $"GDB_874 + {replacementCard}: both choices complete cleanly into MAIN_ACTION");
+        }
+
+        // GDB_874 + legacy TURN_START choice (Duels Infinite Arcane PVPDR_SCH_Maget5): defers without throwing, then opens GDB_874.
+        {
+            g = NewGame(CardClass.MAGE, CardClass.WARRIOR, p1Deck: new[] { "CS2_182", "CS2_172", "EX1_012", "CS2_029" });
+            ClearHand(g.Player1);
+            Play(g, PutHand(g.Player1, "PVPDR_SCH_Maget5")); // Infinite Arcane
+            Play(g, PutHand(g.Player1, "GDB_874"));
+            g.Process(EndTurnTask.Any(g.Player1));
+            g.Process(EndTurnTask.Any(g.Player2));
+            Check(g.Step == Step.MAIN_START_TRIGGERS && g.Player1.Choice != null
+                && g.IdEntityDic[g.Player1.Choice.SourceId].Card.Id == "PVPDR_SCH_Maget5e"
+                && g.Player1.AppliedEnchantments.Any(e => e.Card.Id == "GDB_874e"),
+                "GDB_874 + Infinite Arcane: legacy choice opens first while GDB_874e stays armed");
+            PickFirstChoice(g, g.Player1);
+            Check(g.Step == Step.MAIN_START_TRIGGERS && g.Player1.Choice != null
+                && g.IdEntityDic[g.Player1.Choice.SourceId].Card.Id == "GDB_874",
+                "GDB_874 + Infinite Arcane: GDB_874 opens right after legacy choice resolves");
+            PickFirstChoice(g, g.Player1);
+            Check(g.Player1.Choice == null && g.Step == Step.MAIN_ACTION && g.Player1.HandZone.Count == 2,
+                "GDB_874 + Infinite Arcane: both choices complete cleanly into MAIN_ACTION");
+        }
+
+        // GDB_874 at 9 cards with TLC_460 (7/8) and Rangari Scout (GDB_841): Discovered spell enters slot 10 before listeners/quest reward.
+        {
+            g = NewGame(CardClass.MAGE, CardClass.WARRIOR, p1Deck: new[] { "CS2_182", "CS2_182" });
+            ClearHand(g.Player1);
+            Play(g, PutHand(g.Player1, "TLC_460"));
+            var quest = g.Player1.SecretZone.ModernQuests.Single(q => q.Card.Id == "TLC_460");
+            for (int i = 0; i < 7; i++) QuestRules.Advance(quest);
+            PutBoard(g.Player1, "GDB_841"); // Rangari Scout
+            Play(g, PutHand(g.Player1, "GDB_874"));
+            for (int i = 0; i < 9; i++) PutHand(g.Player1, "CS2_182");
+            g.Process(EndTurnTask.Any(g.Player1));
+            g.Process(EndTurnTask.Any(g.Player2));
+            Check(g.Step == Step.MAIN_START_TRIGGERS && g.Player1.Choice != null && g.Player1.HandZone.Count == 9,
+                "GDB_874 9-card + TLC_460/Rangari: Discover opens at 9 cards");
+            int pickedId = g.Player1.Choice.Choices[0];
+            PickFirstChoice(g, g.Player1);
+            Check(g.Step == Step.MAIN_ACTION && g.Player1.HandZone.Count == 10
+                && g.Player1.HandZone.Any(c => c.Id == pickedId),
+                "GDB_874 9-card + TLC_460/Rangari: Discovered spell took slot 10 instead of being burned by quest reward or Rangari copy");
+        }
+
+        // GDB_874 at 10 cards (full hand) with History=true: publishes selected-only REVEALED=1 ShowEntity before burn for both seats.
+        foreach (bool p2Seat in new[] { false, true })
+        {
+            g = NewGame(CardClass.MAGE, CardClass.MAGE, p1Deck: new[] { "CS2_182", "CS2_182" }, p2Deck: new[] { "CS2_182", "CS2_182" });
+            ClearHand(g.Player1); ClearHand(g.Player2);
+            if (p2Seat) g.Process(EndTurnTask.Any(g.Player1));
+            var seat = p2Seat ? g.Player2 : g.Player1;
+            var otherSeat = p2Seat ? g.Player1 : g.Player2;
+            Play(g, PutHand(seat, "GDB_874"));
+            for (int i = 0; i < 10; i++) PutHand(seat, "CS2_182");
+            g.Process(EndTurnTask.Any(seat));
+            g.Process(EndTurnTask.Any(otherSeat));
+            Check(g.Step == Step.MAIN_START_TRIGGERS && seat.Choice != null && seat.HandZone.Count == 10,
+                $"GDB_874 full-hand seat {(p2Seat ? 2 : 1)}: Discover opens at 10 cards");
+            int pickedId = seat.Choice.Choices[0];
+            var unchosenIds = seat.Choice.Choices.Skip(1).ToArray();
+            int cursor = g.PowerHistory.Full.Count;
+            PickFirstChoice(g, seat);
+            var shown = g.PowerHistory.Full.Skip(cursor).OfType<SabberStoneCore.Kettle.PowerHistoryShowEntity>().ToArray();
+            Check(shown.Any(s => s.Entity.Id == pickedId && s.Entity.Tags.TryGetValue(GameTag.REVEALED, out int rev) && rev == 1),
+                $"GDB_874 full-hand seat {(p2Seat ? 2 : 1)}: selected burned spell emitted REVEALED=1 ShowEntity");
+            Check(!shown.Any(s => unchosenIds.Contains(s.Entity.Id)),
+                $"GDB_874 full-hand seat {(p2Seat ? 2 : 1)}: unchosen offers were not revealed");
+            Check(g.IdEntityDic[pickedId].Zone == seat.GraveyardZone && g.Step == Step.MAIN_ACTION,
+                $"GDB_874 full-hand seat {(p2Seat ? 2 : 1)}: burned spell is in graveyard and turn enters MAIN_ACTION");
+        }
+
         g = NewGame(CardClass.MAGE, CardClass.WARRIOR);
         var leftM = PutBoard(g.Player1, "CS2_182");
         var pod = PutBoard(g.Player1, "GDB_877");

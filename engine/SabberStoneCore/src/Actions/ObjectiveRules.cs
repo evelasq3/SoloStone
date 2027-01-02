@@ -106,7 +106,8 @@ namespace SabberStoneCore.Actions
         }
         internal static void Resume(Game game)
         {
-            if (game[ObjectiveState.PendingStart] == 0 || game.Resolution.HasSuspendedEffect || game.State == State.COMPLETE) return;
+            if (game[ObjectiveState.PendingStart] == 0 || game.Resolution.HasSuspendedEffect
+                || game.Player1.Choice != null || game.Player2.Choice != null || game.State == State.COMPLETE) return;
             int pending = game[ObjectiveState.PendingStart];
             game[ObjectiveState.PendingStart] = 0;
             // 1: a secret/objective suspended before its tick ran — rerun the whole phase.

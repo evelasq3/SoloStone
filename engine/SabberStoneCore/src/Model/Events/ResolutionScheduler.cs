@@ -199,15 +199,16 @@ namespace SabberStoneCore.Model.Events
             var step = EffectFrameRecipes.Resolve(frame.RecipeKey)[frame.NextStep - 1];
             // Capture rejected offers before the deck changes. Notify listeners with the delivered entity.
             bool boundDiscover = completedDiscover && step is DiscoverThenContinueTask { EntitySource: not null };
-            if (boundDiscover) Actions.AutoPlayRules.CaptureDiscover(choice, selected);
+            bool handDiscover = completedDiscover && step is DiscoverThenContinueTask { DeliversToHand: true };
+            if (boundDiscover || handDiscover) Actions.AutoPlayRules.CaptureDiscover(choice, selected);
             else if (completedDiscover) Actions.DiscoverRealRules.Completed(choice, selected);
             game.ControllerById(frame.ControllerId).Choice = null;
             bool repeat = false;
             if (step is DiscoverThenContinueTask discover)
                 selected = discover.Resolve(game.ControllerById(frame.ControllerId), frame.SourceId,
-                    choice, selected, boundDiscover, out repeat);
+                    choice, selected, boundDiscover || handDiscover, out repeat);
             // Let Shatter use the available hand slots before the Discover Quest grants its reward.
-            if (boundDiscover) Actions.AutoPlayRules.AdvanceDiscoverQuest(choice.Controller);
+            if (boundDiscover || handDiscover) Actions.AutoPlayRules.AdvanceDiscoverQuest(choice.Controller);
             if (step is DiscoverEntitiesWithDarkGiftThenContinueTask)
             {
                 var chosen = game.IdEntityDic[selected];

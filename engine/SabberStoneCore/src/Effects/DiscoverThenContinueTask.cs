@@ -22,14 +22,15 @@ namespace SabberStoneCore.Tasks.SimpleTasks
             Action<IEntity,IPlayable> prepareOffer = null) : this(offers, prepareOffer, false) { }
 
         public DiscoverThenContinueTask(Func<Game, Controller, IEntity, TaskStack, Card[]> offers,
-            bool markDiscover) : this(offers, null, markDiscover) { }
+            bool markDiscover, bool addToHand = false) : this(offers, null, markDiscover, addToHand) { }
 
         private DiscoverThenContinueTask(Func<Game, Controller, IEntity, TaskStack, Card[]> offers,
-            Action<IEntity,IPlayable> prepareOffer, bool markDiscover)
+            Action<IEntity,IPlayable> prepareOffer, bool markDiscover, bool addToHand = false)
         {
             _offers = offers ?? throw new ArgumentNullException(nameof(offers));
             if (prepareOffer != null) OfferPreparations[offers] = prepareOffer;
             if (markDiscover) MarkedDiscovers[this] = 0;
+            if (addToHand) HandDeliveries[this] = 0;
         }
         // Definition callbacks are installed recipes; they must not alter the historical task field layout.
         private static readonly System.Collections.Concurrent.ConcurrentDictionary<Func<Game, Controller, IEntity, TaskStack, Card[]>, Action<IEntity,IPlayable>>
@@ -52,6 +53,9 @@ namespace SabberStoneCore.Tasks.SimpleTasks
         // OfferPreparations so the historical SnapshotSchema task field layout stays unchanged.
         private static readonly System.Collections.Concurrent.ConcurrentDictionary<DiscoverThenContinueTask, byte>
             MarkedDiscovers = new System.Collections.Concurrent.ConcurrentDictionary<DiscoverThenContinueTask, byte>();
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<DiscoverThenContinueTask, byte>
+            HandDeliveries = new System.Collections.Concurrent.ConcurrentDictionary<DiscoverThenContinueTask, byte>();
+        internal bool DeliversToHand => HandDeliveries.ContainsKey(this);
 
         public DiscoverThenContinueTask(DiscoverEntitySource source, DiscoverEntityAction action = DiscoverEntityAction.Select,
             RejectedOfferAction rejected = RejectedOfferAction.Keep, int count = 3, string discount = null,
@@ -158,6 +162,27 @@ namespace SabberStoneCore.Tasks.SimpleTasks
                 return selected;
             }
             if (!EntitySource.HasValue && _reductionBudget == 0) {
+                if (DeliversToHand)
+                {
+                    var handChosen = controller.Game.IdEntityDic[selected];
+                    if (handChosen.Zone == controller.SetasideZone)
+                    {
+                        if (controller.Game.History && handChosen[GameTag.ZONE] == (int)Zone.SETASIDE && controller.HandZone.IsFull)
+                        {
+                            var reveal = Kettle.PowerHistoryBuilder.ShowEntity(handChosen);
+                            reveal.Entity.Tags[GameTag.REVEALED] = 1;
+                            controller.Game.PowerHistory.Add(reveal);
+                        }
+                        using (controller.HandZone.DeferCardStateEntry())
+                        {
+                            Generic.AddHandPhase(controller, controller.SetasideZone.Remove(handChosen));
+                            if (completedDiscover) DiscoverRealRules.NotifyCompletionListeners(controller, handChosen);
+                        }
+                    }
+                    else if (completedDiscover)
+                        DiscoverRealRules.NotifyCompletionListeners(controller, handChosen);
+                    return selected;
+                }
                 if (controller.Game.IdEntityDic.TryGetValue(sourceId, out var mapSource) && mapSource.Card.Id == "TLC_464") {
                     var mapChosen = controller.Game.IdEntityDic[selected];
                     Generic.AddHandPhase(controller, controller.SetasideZone.Remove(mapChosen));
