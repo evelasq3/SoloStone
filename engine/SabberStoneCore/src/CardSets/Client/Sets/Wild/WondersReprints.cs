@@ -155,7 +155,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
                                 if (c.BoardZone.IsFull) return;
                                 var dormant = (Minion)Entity.FromCard(c, Cards.FromId("WON_011"));
                                 DormantRules.PrepareConditionalEntry(dormant);
-                                Generic.SummonEntry(g, dormant, ((Minion)s).LastBoardPosition, s);
+                                Generic.SummonEntry(g, dormant, EffectSystem.EffectContext.DeathrattlePosition(c, s), s);
                             })
                         };
                     // Anub'arak (WON_076): preserve WON_076 -> WON_076t -> WON_076 printing chain.

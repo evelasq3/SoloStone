@@ -29,6 +29,7 @@ internal static class BatchCardGameplayProof
         FullBoardDiamondSpellstone();
         SpellstoneProgressHistoryProof();
         ReplayedMalorneDeathrattle();
+        MalorneOnShrunkenBoard();
         RemainingDeathrattleConsumers();
         UndatakahSkipsGrantedDeathrattle();
         ComposedHistoryEnrollment();
@@ -37,7 +38,7 @@ internal static class BatchCardGameplayProof
         HeldCostAuraSupersededTransform();
         TogwaggleDeckSwap();
         KeymasterAlabasterExplicitCost();
-        Console.WriteLine("PASS Poison Seeds (3 board shapes and 2 Deathrattle orders), Twisting Nether shares the serialized Deathrattle order, Dragon Soul (including full board), Amirdrassil (3 charges and definition compatibility), pre-v8 archive decode, archived death-selection definitions, Sol'etos (one and both halves), deck-transform Patches, Malorne death selection and replay, full-board Diamond Spellstone, three additional Deathrattle consumers, Da Undatakah skips granted Deathrattles, composed history enrollment, copied cost transform, held-cost aura ordering, superseded queued additions, Togwaggle deck swap, Keymaster Alabaster explicit cost");
+        Console.WriteLine("PASS Poison Seeds (3 board shapes and 2 Deathrattle orders), Twisting Nether shares the serialized Deathrattle order, Dragon Soul (including full board), Amirdrassil (3 charges and definition compatibility), pre-v8 archive decode, archived death-selection definitions, Sol'etos (one and both halves), deck-transform Patches, Malorne death selection, replay and place on a shrunken board, full-board Diamond Spellstone, three additional Deathrattle consumers, Da Undatakah skips granted Deathrattles, composed history enrollment, copied cost transform, held-cost aura ordering, superseded queued additions, Togwaggle deck swap, Keymaster Alabaster explicit cost");
     }
 
     private static void PoisonSeeds()
@@ -343,6 +344,41 @@ internal static class BatchCardGameplayProof
                 && owner.BoardZone.Count(m => m.Card.Id == "GVG_035") == 2
                 && !owner.SetasideZone.Any(m => m.Card.Id == "GVG_035"),
                 "N'Zoth resurrects both innate Deathrattle Malorne deaths even when one died silenced, including after snapshot load");
+        }
+    }
+
+    // Minions that die together all leave before their Deathrattles resolve, so Malorne's old place can lie past
+    // the end of what is left of the board.
+    private static void MalorneOnShrunkenBoard()
+    {
+        foreach (string id in new[] { "GVG_035", "WON_011" })
+        foreach (int survivors in new[] { 0, 1 })
+        {
+            var game = QuestLifecycleProof.Fixture();
+            var p = game.Player1;
+            var dying = new System.Collections.Generic.List<Minion>();
+            for (int i = 0; i < survivors; i++) Summon(p, "CS2_182");
+            for (int i = 0; i < 3; i++) dying.Add(Summon(p, "CS2_120"));
+            dying.Add(Summon(p, id));
+            foreach (var minion in dying) minion.ToBeDestroyed = true;
+            game.DeathProcessingAndAuraUpdate();
+            Core2026Proof.Check(p.BoardZone.Count == survivors + 1 && p.BoardZone[survivors].Card.Id == id
+                && p.BoardZone[survivors].Untouchable,
+                $"{id}: right-most of four that die together, it returns Dormant at the end of a board of {survivors}");
+        }
+        // Triggering the Deathrattle while Malorne is still alive on board must summon immediately to his right, not slot 0.
+        foreach (string id in new[] { "GVG_035", "WON_011" })
+        {
+            var game = QuestLifecycleProof.Fixture();
+            var p = game.Player1;
+            Summon(p, "CS2_182");
+            var malorne = Summon(p, id);
+            var playDead = Generic.DrawCard(p, Cards.FromId("ICC_052"));
+            p.BaseMana = 10; p.UsedMana = 0;
+            game.Process(PlayCardTask.SpellTarget(p, playDead, malorne));
+            Core2026Proof.Check(p.BoardZone.Count == 3 && p.BoardZone[1] == malorne
+                && p.BoardZone[2].Card.Id == id && p.BoardZone[2].Untouchable,
+                $"{id}: living Play Dead trigger summons Dormant copy to Malorne's right");
         }
     }
 

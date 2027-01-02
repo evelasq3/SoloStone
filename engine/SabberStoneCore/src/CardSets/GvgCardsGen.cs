@@ -97,7 +97,7 @@ namespace SabberStoneCore.CardSets
 					if (c.BoardZone.IsFull) return;
 					var dormant = (Minion)Entity.FromCard(c, Cards.FromId("GVG_035"));
 					DormantRules.PrepareConditionalEntry(dormant);
-					Generic.SummonEntry(g, dormant, ((Minion)s).LastBoardPosition, s);
+					Generic.SummonEntry(g, dormant, EffectSystem.EffectContext.DeathrattlePosition(c, s), s);
 				})
 			}) {
 				Configure = card => {
