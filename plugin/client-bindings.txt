@@ -224,7 +224,10 @@ F	Assembly-CSharp	AbsDeckPickerTrayDisplay	m_heroPowerActor	*
 F	Assembly-CSharp	AbsDeckPickerTrayDisplay	m_heroPowerContainer	*
 F	Assembly-CSharp	AbsDeckPickerTrayDisplay	m_hierarchyDetails	UnityEngine.GameObject
 F	Assembly-CSharp	AbsDeckPickerTrayDisplay	m_playButton	*
+F	Assembly-CSharp	Actor	m_cardMesh	UnityEngine.GameObject
 F	Assembly-CSharp	Actor	m_manaObject	UnityEngine.GameObject
+F	Assembly-CSharp	Actor	m_portraitMesh	UnityEngine.GameObject
+F	Assembly-CSharp	Actor	m_portraitMeshRTT	UnityEngine.GameObject
 F	Assembly-CSharp	ActorAttackSpell	m_waitingToAct	*
 F	Assembly-CSharp	AdjustBuyingAmount	m_decrementClickable	*
 F	Assembly-CSharp	AdjustBuyingAmount	m_incrementClickable	*
@@ -373,17 +376,28 @@ F	Assembly-CSharp	ButtonListMenuDef	m_templateHorizontalDivider	UnityEngine.Game
 F	Assembly-CSharp	BuyProductEventArgs	PaymentCurrency	CurrencyType
 F	Assembly-CSharp	BuyProductEventArgs	PmtProductId	System.Int64
 F	Assembly-CSharp	BuyProductEventArgs	Quantity	System.Int32
+F	Assembly-CSharp	Card	m_actorLoading	*
 F	Assembly-CSharp	Card	m_actorReady	*
 F	Assembly-CSharp	Card	m_beingDrawnByOpponent	*
+F	Assembly-CSharp	Card	m_cardDef	*
 F	Assembly-CSharp	Card	m_customDeathSpellOverride	*
 F	Assembly-CSharp	Card	m_emotes	*
+F	Assembly-CSharp	Card	m_inputEnabled	*
 F	Assembly-CSharp	Card	m_keywordDeathDelaySec	*
 F	Assembly-CSharp	Card	m_suppressKeywordDeaths	*
 F	Assembly-CSharp	CardBackInfoManager	m_currentCardBackIdx	*
 F	Assembly-CSharp	CardBackInfoManager	m_description	*
 F	Assembly-CSharp	CardBackInfoManager	m_isStoreTransactionActive	*
 F	Assembly-CSharp	CardDef	m_CollectionHeroDefPath	System.String
+F	Assembly-CSharp	CardDef	m_CustomDeathSpellPath	*
+F	Assembly-CSharp	CardDef	m_CustomDiscardSpellPath	*
+F	Assembly-CSharp	CardDef	m_CustomSpawnSpellPath	*
+F	Assembly-CSharp	CardDef	m_CustomSummonSpellPath	*
 F	Assembly-CSharp	CardDef	m_EmoteDefs	System.Collections.Generic.List`1<EmoteEntryDef>
+F	Assembly-CSharp	CardDef	m_GoldenCustomDeathSpellPath	*
+F	Assembly-CSharp	CardDef	m_GoldenCustomDiscardSpellPath	*
+F	Assembly-CSharp	CardDef	m_GoldenCustomSpawnSpellPath	*
+F	Assembly-CSharp	CardDef	m_GoldenCustomSummonSpellPath	*
 F	Assembly-CSharp	CardDef	m_PortraitTexturePath	System.String
 F	Assembly-CSharp	CardDef	m_SubSpellEffectDefs	System.Collections.Generic.List`1<CardEffectDef>
 F	Assembly-CSharp	CardEffect	m_owner	*
@@ -551,6 +565,7 @@ F	Assembly-CSharp	DraftDisplay	m_heroPower	*
 F	Assembly-CSharp	DraftDisplay	m_maxDeckCount	System.Int32
 F	Assembly-CSharp	DraftDisplay	m_netCacheReady	*
 F	Assembly-CSharp	DraftDisplay	m_redraftCardSlotWidgets	System.Collections.Generic.List`1<Hearthstone.UI.WidgetInstance>
+F	Assembly-CSharp	DraftDisplay	m_retireButtonWidget	Hearthstone.UI.WidgetInstance
 F	Assembly-CSharp	DraftManager	m_baseUndergroundRedraftDeck	CollectionDeck
 F	Assembly-CSharp	DraftManager	m_currentSlot	*
 F	Assembly-CSharp	DraftManager	m_currentUndergroundSlot	*
@@ -916,6 +931,8 @@ F	Assembly-CSharp	StorePurchaseAuth	m_transaction	*
 F	Assembly-CSharp	StoreQuantityPrompt	m_clickCatcherClickable	Hearthstone.UI.Clickable
 F	Assembly-CSharp	SubSpellController+SubSpellInstance	SpellInstance	*
 F	Assembly-CSharp	SubSpellController+SubSpellInstance	SubSpellStartTask	*
+F	Assembly-CSharp	SuperSpell	m_createCardsInSetAside	*
+F	Assembly-CSharp	SuperSpell	m_visualTargets	*
 F	Assembly-CSharp	SwitchFormatButton	m_buttonRenderer	UnityEngine.MeshRenderer
 F	Assembly-CSharp	SwitchFormatButton	m_visualsFormatType	VisualsFormatType
 F	Assembly-CSharp	TargetReticleManager	SHOW_DAMAGE_INDICATOR_ON_ENTITY	*
@@ -1040,7 +1057,9 @@ M	Assembly-CSharp	Actor	GetMeshRenderer	UnityEngine.MeshRenderer(System.Boolean)
 M	Assembly-CSharp	Actor	GetPortraitMaterial	UnityEngine.Material()
 M	Assembly-CSharp	Actor	GetPortraitTexture	UnityEngine.Texture()
 M	Assembly-CSharp	Actor	GetPremium	TAG_PREMIUM()
+M	Assembly-CSharp	Actor	GetRootObject	UnityEngine.GameObject()
 M	Assembly-CSharp	Actor	GetSpell	*
+M	Assembly-CSharp	Actor	GetSpellIfLoaded	*
 M	Assembly-CSharp	Actor	IsColliderEnabled	System.Boolean()
 M	Assembly-CSharp	Actor	IsShown	System.Boolean()
 M	Assembly-CSharp	Actor	SetBlockTextComponentUpdate	System.Void(System.Boolean)
@@ -1050,12 +1069,16 @@ M	Assembly-CSharp	Actor	SetPortraitMaterial	System.Void(UnityEngine.Material,Sys
 M	Assembly-CSharp	Actor	SetPortraitTexture	System.Void(UnityEngine.Texture)
 M	Assembly-CSharp	Actor	SetPortraitTextureOverride	System.Void(UnityEngine.Texture)
 M	Assembly-CSharp	Actor	SetPremium	System.Void(TAG_PREMIUM)
+M	Assembly-CSharp	Actor	Show	System.Void()
 M	Assembly-CSharp	Actor	UpdateActivatableMinionPips	*
 M	Assembly-CSharp	Actor	UpdateAllComponents	System.Void(System.Boolean)
 M	Assembly-CSharp	Actor	UpdatePortraitTexture	*
 M	Assembly-CSharp	Actor	UpdateTextComponents	System.Void()
 M	Assembly-CSharp	Actor	UpdateUldirQuarantinePips	*
 M	Assembly-CSharp	ActorNames	GetHandActor	System.String(EntityDef,TAG_PREMIUM)
+M	Assembly-CSharp	ActorNames	GetNameWithPremiumType	*
+M	Assembly-CSharp	ActorNames	GetNameWithPremiumType	System.String(ActorNames+ACTOR_ASSET,TAG_PREMIUM,System.String,Entity)
+M	Assembly-CSharp	ActorNames	GetZoneActor	System.String(EntityBase,TAG_ZONE,Player,TAG_PREMIUM,System.Boolean)
 M	Assembly-CSharp	AdjustBuyingAmount	RefreshQuantity	()
 M	Assembly-CSharp	AdventureChooserTray	BackToGameModes	*
 M	Assembly-CSharp	AdventureConfig	CanPlayMode	*
@@ -1169,6 +1192,7 @@ M	Assembly-CSharp	ArenaLandingPageManager	GetWidget	Hearthstone.UI.Widget()
 M	Assembly-CSharp	ArenaLandingPageManager	IsLoadingComplete	System.Boolean()
 M	Assembly-CSharp	ArenaLandingPageManager	NotifySceneLoadedWhenReady	*
 M	Assembly-CSharp	ArenaLandingPageManager	OnDestroy	*
+M	Assembly-CSharp	ArenaLandingPageManager	OnMoveToDeck	*
 M	Assembly-CSharp	ArenaLandingPageManager	OnNavigateBack	*
 M	Assembly-CSharp	ArenaLandingPageManager	OnNavigateBack	System.Boolean()
 M	Assembly-CSharp	ArenaLandingPageManager	ShowArenaDisclaimer	*
@@ -1178,9 +1202,11 @@ M	Assembly-CSharp	ArenaLandingPageManager	StartMatchmaking	*
 M	Assembly-CSharp	ArenaLandingPageManager	ToggleUndergroundState	*
 M	Assembly-CSharp	ArenaLandingPageManager	UpdateArenaRatingValues	*
 M	Assembly-CSharp	ArenaModeToggleButton	DetermineStartingState	*
+M	Assembly-CSharp	AssetLoader	Get	()
 M	Assembly-CSharp	AssetLoader	Get	*
 M	Assembly-CSharp	AssetLoader	GetRuntimeAssetVariant	(AssetReference,Hearthstone.AssetVariantTags+Quality,System.Boolean)
 M	Assembly-CSharp	AssetLoader	InstantiatePrefab	*
+M	Assembly-CSharp	AssetLoader	IsAssetAvailable	*
 M	Assembly-CSharp	AssetLoader	IsRuntimeAssetVariantAvailable	*
 M	Assembly-CSharp	AssetLoader	LoadAsset	*
 M	Assembly-CSharp	AssetLoader	LoadGameObject	*
@@ -1330,12 +1356,16 @@ M	Assembly-CSharp	CameraOverridePass	get_viewMatrixOverride	UnityEngine.Matrix4x
 M	Assembly-CSharp	CameraUtils	CreateInputBlocker	UnityEngine.GameObject(UnityEngine.Camera,System.String,UnityEngine.Component,UnityEngine.Component,System.Single)
 M	Assembly-CSharp	CameraUtils	FindFirstByLayer	(System.Int32)
 M	Assembly-CSharp	CameraUtils	FindFirstByLayerMask	UnityEngine.Camera(UnityEngine.LayerMask)
+M	Assembly-CSharp	Card	DetermineSummonOutSpell_HandToPlay	(Card)
 M	Assembly-CSharp	Card	EnableAttacking	System.Void(System.Boolean)
+M	Assembly-CSharp	Card	FinishActorLoad	(Actor)
 M	Assembly-CSharp	Card	GetActor	Actor()
+M	Assembly-CSharp	Card	GetBestSummonSpell	()
 M	Assembly-CSharp	Card	GetController	Player()
 M	Assembly-CSharp	Card	GetEmoteEntry	EmoteEntry(EmoteType,System.Boolean)
 M	Assembly-CSharp	Card	GetEntity	Entity()
 M	Assembly-CSharp	Card	GetPlaySpell	Spell(System.Int32,System.Boolean)
+M	Assembly-CSharp	Card	GetPrevZone	Zone()
 M	Assembly-CSharp	Card	GetTriggerSpell	Spell(System.Int32,System.Boolean)
 M	Assembly-CSharp	Card	GetZone	Zone()
 M	Assembly-CSharp	Card	GetZonePosition	System.Int32()
@@ -1347,10 +1377,18 @@ M	Assembly-CSharp	Card	IsActorReady	System.Boolean()
 M	Assembly-CSharp	Card	IsInputEnabled	System.Boolean()
 M	Assembly-CSharp	Card	IsShowingTooltip	System.Boolean()
 M	Assembly-CSharp	Card	IsShown	System.Boolean()
+M	Assembly-CSharp	Card	MakeCustomSpellLoadRequest	Card+PrefabLoadRequest(System.Func`3<TAG_PREMIUM,System.Int32,System.String>,Card+CardPrefabLoadedHandler)
 M	Assembly-CSharp	Card	OnActorChanged	(Actor)
 M	Assembly-CSharp	Card	OnActorChanged	*
+M	Assembly-CSharp	Card	OnActorLoaded	*
+M	Assembly-CSharp	Card	OnCustomDeathSpellLoaded	*
+M	Assembly-CSharp	Card	OnCustomDiscardSpellLoaded	*
+M	Assembly-CSharp	Card	OnCustomSpawnSpellLoaded	*
+M	Assembly-CSharp	Card	OnCustomSummonSpellLoaded	*
 M	Assembly-CSharp	Card	OnMetaData	(Network+HistMetaData)
 M	Assembly-CSharp	Card	OnSpellFinished_HandToPlay_SummonIn	(Spell,System.Object)
+M	Assembly-CSharp	Card	OnSpellFinished_HandToPlay_SummonIn	*
+M	Assembly-CSharp	Card	OnSpellFinished_HandToPlay_SummonOut	*
 M	Assembly-CSharp	Card	OnSpellFinished_StandardSpawnCharacter	(Spell,System.Object)
 M	Assembly-CSharp	Card	OverrideCustomDeathSpell	(Spell)
 M	Assembly-CSharp	Card	OverrideCustomDeathSpell	System.Void(Spell)
@@ -1877,6 +1915,7 @@ M	Assembly-CSharp	DraftDisplay	OnMovedToLanding	*
 M	Assembly-CSharp	DraftDisplay	OnNavigateBack	System.Boolean()
 M	Assembly-CSharp	DraftDisplay	OnScenePreUnload	System.Void(SceneMgr+Mode,PegasusScene,System.Object)
 M	Assembly-CSharp	DraftDisplay	PlayButtonPress	*
+M	Assembly-CSharp	DraftDisplay	RetireButtonPress	*
 M	Assembly-CSharp	DraftDisplay	Start	*
 M	Assembly-CSharp	DraftDisplay	Unload	*
 M	Assembly-CSharp	DraftDisplay	get_IsRewardsFlowPending	System.Boolean()
@@ -2179,6 +2218,7 @@ M	Assembly-CSharp	GameUtils	IsFormatPlayable	(VisualsFormatType)
 M	Assembly-CSharp	GameUtils	IsGameTypeRanked	()
 M	Assembly-CSharp	GameUtils	IsLegacySet	System.Boolean(TAG_CARD_SET)
 M	Assembly-CSharp	GameUtils	IsMatchmadeGameType	System.Boolean(PegasusShared.GameType,System.Nullable`1<System.Int32>)
+M	Assembly-CSharp	GameUtils	IsOnVFXDenylist	System.Boolean(System.String)
 M	Assembly-CSharp	GameUtils	IsSetRotated	(TAG_CARD_SET,System.DateTime)
 M	Assembly-CSharp	GameUtils	IsSetRotated	*
 M	Assembly-CSharp	GameUtils	IsSetRotated	System.Boolean(TAG_CARD_SET)
@@ -3406,21 +3446,27 @@ M	Assembly-CSharp	SoundOptionsMenu	IsShown	System.Boolean()
 M	Assembly-CSharp	Spell	ActivateState	*
 M	Assembly-CSharp	Spell	AddMultiplePowerTargets	*
 M	Assembly-CSharp	Spell	AddSinglePowerTarget	*
+M	Assembly-CSharp	Spell	AddTarget	(UnityEngine.GameObject)
+M	Assembly-CSharp	Spell	AddTargetFromMetaData	(System.Int32,Card)
+M	Assembly-CSharp	Spell	AddTargets	*
 M	Assembly-CSharp	Spell	AttachPowerTaskList	(PowerTaskList)
 M	Assembly-CSharp	Spell	ChangeStateImpl	*
 M	Assembly-CSharp	Spell	ForceDeactivate	()
 M	Assembly-CSharp	Spell	GetSourceCard	()
 M	Assembly-CSharp	Spell	GetSourceCard	*
+M	Assembly-CSharp	Spell	GetTargetCardFromPowerTask	(System.Int32,PowerTask)
 M	Assembly-CSharp	Spell	IsActive	()
 M	Assembly-CSharp	Spell	IsValidSpellTarget	(Entity)
 M	Assembly-CSharp	Spell	ReleaseSpell	()
 M	Assembly-CSharp	Spell	RemoveStateFinishedCallback	*
+M	Assembly-CSharp	SpellController	AddTarget	(Card)
 M	Assembly-CSharp	SpellController	AttachPowerTaskList	(PowerTaskList)
 M	Assembly-CSharp	SpellController	ForceKill	System.Void()
 M	Assembly-CSharp	SpellController	GetPowerTaskList	PowerTaskList()
 M	Assembly-CSharp	SpellController	GetSource	Card()
 M	Assembly-CSharp	SpellController	GetSources	System.Collections.Generic.List`1<Card>()
 M	Assembly-CSharp	SpellController	GetTarget	Card()
+M	Assembly-CSharp	SpellController	GetTargetCardFromPowerTask	(PowerTask)
 M	Assembly-CSharp	SpellController	GetTargets	System.Collections.Generic.List`1<Card>()
 M	Assembly-CSharp	SpellController	IsCardBusy	(Card)
 M	Assembly-CSharp	SpellController	IsProcessingTaskList	System.Boolean()
@@ -3478,6 +3524,10 @@ M	Assembly-CSharp	SubSpellController	GetSubSpellInstanceForTasklist	(PowerTaskLi
 M	Assembly-CSharp	SubSpellController	OnSubSpellFinished	(Spell,System.Object)
 M	Assembly-CSharp	SubSpellController	OnSubSpellLoadAttempted	*
 M	Assembly-CSharp	SubSpellController	OnSubSpellStateFinished	*
+M	Assembly-CSharp	SuperSpell	AddTargetFromMetaData	(System.Int32,Card)
+M	Assembly-CSharp	SuperSpell	AddVisualTarget	(UnityEngine.GameObject)
+M	Assembly-CSharp	SuperSpell	AddVisualTargets	*
+M	Assembly-CSharp	SuperSpell	GenerateCreatedCardsTargets	(TAG_ZONE,System.Boolean,System.Boolean,System.Boolean)
 M	Assembly-CSharp	SwitchFormatButton	UpdateIcon	*
 M	Assembly-CSharp	TavernTicketDisplay	OpenTavernTicketProductPage	*
 M	Assembly-CSharp	TextUtils	GetDefaultTextVariant	System.String(System.String)
@@ -3665,6 +3715,7 @@ M	UnityEngine.CoreModule	UnityEngine.GameObject	GetComponentInParent	!!0()
 M	UnityEngine.CoreModule	UnityEngine.GameObject	GetComponents	!!0[]()
 M	UnityEngine.CoreModule	UnityEngine.GameObject	GetComponentsInChildren	!!0[]()
 M	UnityEngine.CoreModule	UnityEngine.GameObject	GetComponentsInChildren	!!0[](System.Boolean)
+M	UnityEngine.CoreModule	UnityEngine.GameObject	GetComponentsInChildren	System.Void(System.Boolean,System.Collections.Generic.List`1<!!0>)
 M	UnityEngine.CoreModule	UnityEngine.GameObject	GetComponentsInChildren	UnityEngine.Component[](System.Type,System.Boolean)
 M	UnityEngine.CoreModule	UnityEngine.GameObject	SetActive	System.Void(System.Boolean)
 M	UnityEngine.CoreModule	UnityEngine.GameObject	get_activeInHierarchy	System.Boolean()
@@ -4244,6 +4295,7 @@ T	Assembly-CSharp	AchievementSubcategoryDbfRecord
 T	Assembly-CSharp	Actor		
 T	Assembly-CSharp	ActorAttackSpell		
 T	Assembly-CSharp	ActorNames		
+T	Assembly-CSharp	ActorNames+ACTOR_ASSET		
 T	Assembly-CSharp	AdjustBuyingAmount		
 T	Assembly-CSharp	AdventureBonusChallengeDisplay		
 T	Assembly-CSharp	AdventureChooserTray		
@@ -4876,6 +4928,7 @@ T	Assembly-CSharp	StorePurchaseAuth
 T	Assembly-CSharp	StorePurchaseAuth+ButtonStyle		
 T	Assembly-CSharp	StoreQuantityPrompt		
 T	Assembly-CSharp	SubSpellController		
+T	Assembly-CSharp	SuperSpell		
 T	Assembly-CSharp	SwapGameStateSpellController		
 T	Assembly-CSharp	SwitchFormatButton		
 T	Assembly-CSharp	TAG_CARDTYPE		
@@ -4936,6 +4989,7 @@ T	Assembly-CSharp	ZoneChangeList
 T	Assembly-CSharp	ZoneDeck		
 T	Assembly-CSharp	ZoneGraveyard		
 T	Assembly-CSharp	ZoneHand		
+T	Assembly-CSharp	ZoneHero		
 T	Assembly-CSharp	ZoneMgr		
 T	Assembly-CSharp	ZonePlay		
 T	Assembly-CSharp	ZoneSecret		
@@ -5341,6 +5395,7 @@ V	Assembly-CSharp	StoreButton+State	SHOWN	0
 V	Assembly-CSharp	StorePurchaseAuth+ButtonStyle	NoButton	1
 V	Assembly-CSharp	TAG_CARDTYPE	LOCATION	39
 V	Assembly-CSharp	TAG_CARDTYPE	MINION	4
+V	Assembly-CSharp	TAG_CARDTYPE	PET	45
 V	Assembly-CSharp	TAG_CARD_SET	VANILLA	1646
 V	Assembly-CSharp	TAG_CLASS	DEATHKNIGHT	1
 V	Assembly-CSharp	TAG_PREMIUM	DIAMOND	2

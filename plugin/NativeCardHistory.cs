@@ -183,7 +183,7 @@ internal static class NativeCardHistory
         {
             // Measured once on the first model: the prefab's own scale to the wanted height on screen.
             var actor = model.GetComponent<Actor>();
-            Rect drawn = MatchOverlay.GuiRect(actor?.GetMeshRenderer(), model.layer);
+            Rect drawn = MatchOverlay.ActorGuiRect(actor, model.layer);
             if (drawn.height <= 0f) return;
             thumbnailScale = model.transform.localScale.x * height / drawn.height;
         }

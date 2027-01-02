@@ -146,12 +146,12 @@ internal static class NativeCardChips
         }
     }
 
-    // A card's rendered bounds in GUI coordinates: its main mesh, else all of its renderers.
+    // A card's rendered bounds in GUI coordinates: its main/portrait mesh, else all of its renderers.
     internal static Rect CardRect(Card card)
     {
         var actor = card?.GetActor();
         if (actor == null || !actor.gameObject.activeInHierarchy) return Rect.zero;
-        Rect rect = GuiRect(actor.GetMeshRenderer(), actor.gameObject.layer);
+        Rect rect = ActorGuiRect(actor);
         if (rect.width > 0) return rect;
         Camera view = CameraUtils.FindFirstByLayerMask(1 << actor.gameObject.layer);
         if (view == null) return Rect.zero;

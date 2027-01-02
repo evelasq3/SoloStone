@@ -167,6 +167,15 @@ internal static class PluginSourcePins
             failures.Add("deck tracker panel must size through TrackerSizing, save its size when a drag ends, and take input only while its panel is shown");
         if (File.ReadAllText(Path.Combine(root, "plugin/OfflineProbe.cs")).Contains("NativeMatchTracker.Draw") == false)
             failures.Add("OfflineProbe.OnGUI must still call NativeMatchTracker.Draw (it carries the tracker's mouse and wheel events)");
+        string overlaySource = File.ReadAllText(Path.Combine(root, "plugin/MatchOverlay.cs"));
+        foreach (string required in new[] { "ActorGuiRect(Actor actor", "actor.GetMeshRenderer(false)", "actor.GetMeshRenderer(true)",
+            "actor.m_portraitMeshRTT", "actor.m_portraitMesh", "actor.m_cardMesh", "actor.GetCollider()" })
+            if (!overlaySource.Contains(required, StringComparison.Ordinal))
+                failures.Add("MatchOverlay.ActorGuiRect lost 3D/custom-frame hero portrait rect fallback (#978): " + required);
+        if (!trackerSource.Contains("MatchOverlay.ActorGuiRect(actor)", StringComparison.Ordinal))
+            failures.Add("NativeMatchTracker.HeroRect must resolve hero bounds through MatchOverlay.ActorGuiRect (#978)");
+        if (!bridge.Contains("NativeCardVisualGuards.Initialize(harmony, logger)", StringComparison.Ordinal))
+            failures.Add("ClientBridge.Initialize must install NativeCardVisualGuards (#598, #732, #299)");
         string Body(string source, string opening)
         {
             int start = source.IndexOf(opening, StringComparison.Ordinal);

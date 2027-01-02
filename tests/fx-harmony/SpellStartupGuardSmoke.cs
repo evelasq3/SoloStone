@@ -507,6 +507,13 @@ internal sealed class Actor
     }
     public void UpdateAllComponents(bool value) => FullUpdates++;
     public void UpdateTextComponents() => TextUpdates++;
+    internal bool Shown, ActorDestroyed;
+    internal Spell LoadedOutSpell;
+    public void Show() => Shown = true;
+    public void Hide() => Shown = false;
+    public bool IsShown() => Shown;
+    public void Destroy() => ActorDestroyed = true;
+    public object GetSpellIfLoaded(SpellType type) => LoadedOutSpell;
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     public void UpdateActivatableMinionPips(GAME_TAG tagChanged = GAME_TAG.TAG_NOT_SET, int newValue = 1)
@@ -562,15 +569,21 @@ internal enum GAME_TAG
     ULDIR_QUARANTINE_PIP_UNHOLY = 4950,
 }
 
-internal enum SpellType { NONE, DAMAGE, TITAN_PIPS = 242, OLD_GOD_PIPS = 320, ULDIR_QUARANTINE_TRACKER = 333 }
+internal enum SpellType { NONE, DAMAGE, SUMMON_OUT, TITAN_PIPS = 242, OLD_GOD_PIPS = 320, ULDIR_QUARANTINE_TRACKER = 333 }
 internal enum TAG_ZONE { INVALID, PLAY, GRAVEYARD, HAND, COSMETIC = 9 }
-internal class Zone
+internal enum TAG_CARDTYPE { INVALID, MINION, SPELL, PET }
+internal enum TAG_PREMIUM { NORMAL = 0, GOLDEN = 1, DIAMOND = 2, SIGNATURE = 3 }
+internal partial class Zone
 {
+    internal TAG_ZONE m_ServerTag;
     internal int LayoutUpdates;
     public void UpdateLayout() => LayoutUpdates++;
 }
 internal sealed class ZoneGraveyard : Zone { }
 internal sealed class ZoneWeapon : Zone { }
+internal sealed class ZoneHand : Zone { public ZoneHand() { m_ServerTag = TAG_ZONE.HAND; } }
+internal sealed class ZonePlay : Zone { public ZonePlay() { m_ServerTag = TAG_ZONE.PLAY; } }
+internal sealed class ZoneHero : Zone { public ZoneHero() { m_ServerTag = TAG_ZONE.PLAY; } }
 internal sealed class ZoneChangeList
 {
     internal PowerTaskList TaskList;
@@ -599,15 +612,27 @@ internal sealed class Entity
     internal Card Card;
     internal string Name;
     internal TAG_ZONE Zone = TAG_ZONE.PLAY;
+    internal TAG_CARDTYPE CardType = TAG_CARDTYPE.MINION;
+    internal TAG_PREMIUM Premium = TAG_PREMIUM.NORMAL;
+    internal string CardId = "TEST_001";
+    internal int PremiumVariantId;
+    internal bool QueuedChangeEntity;
+    internal Player OwnerPlayer;
     internal readonly Dictionary<int, int> Tags = new Dictionary<int, int>();
     public int GetEntityId() => Id;
     public string GetName() => Name;
+    public string GetCardId() => CardId;
     public bool IsHero() => Hero;
     public bool IsWeapon() => Weapon;
     public bool IsPet() => Pet;
     public int GetDamage() => Damage;
     public Card GetCard() => Card;
     public TAG_ZONE GetZone() => Zone;
+    public TAG_CARDTYPE GetCardType() => CardType;
+    public TAG_PREMIUM GetPremiumType() => Premium;
+    public int GetPremiumVariantID() => PremiumVariantId;
+    public bool HasQueuedChangeEntity() => QueuedChangeEntity;
+    public Player GetController() => OwnerPlayer;
     public int GetTag(int tag) => tag == (int)GAME_TAG.ZONE ? (Tags.TryGetValue(tag, out int z) ? z : (int)Zone)
         : Tags.TryGetValue(tag, out int value) ? value : 0;
 }
@@ -624,8 +649,9 @@ namespace UnityEngine
     internal static class Time { internal static float Now; public static float realtimeSinceStartup => Now; }
 }
 
-internal sealed class Card
+internal partial class Card
 {
+    internal UnityEngine.GameObject GameObj;
     internal Actor Actor;
     internal Entity Entity;
     internal Player Controller;
@@ -636,14 +662,14 @@ internal sealed class Card
     internal int TransitionCalls;
     internal int SpawnCallbacksCompleted;
     internal bool ThrowOnTransition;
-    private bool m_actorReady;
+    internal bool m_actorReady;
     internal bool ActorReady => m_actorReady;
     public void EnableAttacking(bool value) => Attacking = value;
     internal bool TryClick() => !Attacking;
     public Actor GetActor() => Actor;
     public Entity GetEntity() => Entity;
     public Player GetController() => Controller;
-    public Zone GetZone() => Zone;
+    public Zone GetZone() => m_zone ?? Zone;
     public Spell GetPlaySpell(int index, bool loadIfNeeded = true) => index == 0 ? PlaySpell : null;
     public Spell GetTriggerSpell(int index, bool loadIfNeeded = true) => index == 0 ? TriggerSpell : null;
     internal void InvokeHandToPlaySummonIn() => OnSpellFinished_HandToPlay_SummonIn(null, null);
@@ -651,8 +677,11 @@ internal sealed class Card
     [MethodImpl(MethodImplOptions.NoInlining)]
     private void OnSpellFinished_HandToPlay_SummonIn(Spell spell, object userData)
     {
+        Actor?.Show();
         m_actorReady = true;
+        m_inputEnabled = true;
         SpawnCallbacksCompleted++;
+        SummonInFinishes++;
     }
     [MethodImpl(MethodImplOptions.NoInlining)]
     private void OnSpellFinished_StandardSpawnCharacter(Spell spell, object userData)
@@ -773,6 +802,12 @@ internal class SpellController
     public bool IsProcessingTaskList() => processing;
     public Card GetSource() => Source;
     public PowerTaskList GetPowerTaskList() => task;
+    internal readonly List<Card> ControllerTargets = new List<Card>();
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    protected Card GetTargetCardFromPowerTask(PowerTask powerTask) => powerTask?.Power as Card;
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void AddTarget(Card card) { if (card != null) ControllerTargets.Add(card); }
+    internal Card InvokeGetTargetCard(PowerTask powerTask) => GetTargetCardFromPowerTask(powerTask);
     internal void SetTaskList(PowerTaskList list) => task = list;
     internal void SetProcessing(bool isProcessing, PowerTaskList list) { processing = isProcessing; task = list; }
     public static implicit operator bool(SpellController ctrl) => ctrl != null && !ctrl.Destroyed;
@@ -1011,6 +1046,7 @@ namespace BepInEx.Logging
     internal sealed class ManualLogSource
     {
         internal readonly List<string> Messages = new List<string>();
+        public void LogInfo(object message) => Messages.Add(message.ToString());
         public void LogWarning(object message) => Messages.Add(message.ToString());
     }
 }

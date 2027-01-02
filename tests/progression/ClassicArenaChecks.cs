@@ -190,10 +190,14 @@ internal static class ClassicArenaChecks
             Fund(profile);
             var service = new ArenaService(profile, () => true, ArenaMode.Classic);
             if (!ArenaService.ClassicArenaAvailable) return;
-            Ok(service.Begin("classic-retire")); Ok(service.Choose(0, 1));
+            Ok(service.Begin("classic-retire"));
+            Check(service.Retire().Error == ArenaService.RetireBeforeDraftCompleteError, "Classic pre-hero retire refused (#916)");
+            Ok(service.Choose(0, 1));
             Ok(service.Choose(1, 0));
             string copy = retire + "-copy.xml"; File.Copy(retire, copy, true);
             using (new LocalProfile(copy)) { }
+            Check(service.Retire().Error == ArenaService.RetireBeforeDraftCompleteError, "Classic mid-draft retire refused (#916)");
+            for (int slot = 2; slot <= service.View().MaxSlot; slot++) Ok(service.Choose(slot, 0));
             int classicPacks = Packs(profile, FairPackRules.Classic);
             var view = service.Retire(); Ok(view);
             Check(profile.GetArenaRun(ArenaMode.Classic).Phase == ArenaPhase.RewardPending && profile.GetArenaRun(ArenaMode.Classic).Retired

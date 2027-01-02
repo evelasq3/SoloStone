@@ -731,6 +731,39 @@ row M Actor GetSpell # reflected single-arg SpellType lookup for weapon damage s
 row M Actor ActivateSpellBirthState # reflected single-arg SpellType lookup for weapon damage visual birth
 site NativeWeaponDurabilityGate.FindActorSpellMethod | Enumerate | Actor.(members chosen at run time) # resolves Actor.GetSpell and Actor.ActivateSpellBirthState without referencing Blizzard.T5.Game
 
+# NativeCardVisualGuards and OfflineProbe.ConfigureUnsupportedOptionKeys (#588, #598, #732, #299)
+row M AssetLoader IsRuntimeAssetVariantAvailable # checks whether a Golden custom spell or premium actor variant exists
+row M AssetLoader IsAssetAvailable # single-arg AssetReference fallback availability check
+row M AssetLoader InstantiatePrefab # 4-arg prefab load with PrefabCallback<GameObject>, callbackData and AssetLoadingOptions
+site NativeCardVisualGuards.ResolveAssetLoaderBindings | Enumerate | AssetLoader.(members chosen at run time) # rows above: AssetReference, PrefabCallback and AssetLoadingOptions are outside references/game
+site NativeCardVisualGuards.CreateAssetReference | Ctor | (unknown type) # AssetReference(string) constructor (outside references/game); degrades cleanly on null
+site NativeCardVisualGuards.CreateAssetReference | Method | (unknown type) # AssetReference.op_Implicit(string) (outside references/game); degrades cleanly on null
+row M Spell AddTargets # bulk spell target filtering prefix (#598)
+row M SuperSpell AddVisualTargets # bulk visual target filtering prefix (#598)
+site NativeCardVisualGuards.InstallPetSpellTargetGuards | Method | Spell.AddTargets (not on this type) # row above: generic List<GameObject> parameter is spelled differently by the scanner
+site NativeCardVisualGuards.InstallPetSpellTargetGuards | MethodDeclared | SuperSpell.AddVisualTargets (not on this type) # row above: generic List<GameObject> parameter is spelled differently by the scanner
+row P DefLoader+DisposableCardDef CardDef # reads the underlying CardDef from Card.m_cardDef
+row F CardDef m_CustomSummonSpellPath # base custom summon spell path for Golden fallback
+row F CardDef m_GoldenCustomSummonSpellPath # Golden custom summon spell path
+row F CardDef m_CustomSpawnSpellPath # base custom spawn spell path for Golden fallback
+row F CardDef m_GoldenCustomSpawnSpellPath # Golden custom spawn spell path
+row F CardDef m_CustomDeathSpellPath # base custom death spell path for Golden fallback
+row F CardDef m_GoldenCustomDeathSpellPath # Golden custom death spell path
+row F CardDef m_CustomDiscardSpellPath # base custom discard spell path for Golden fallback
+row F CardDef m_GoldenCustomDiscardSpellPath # Golden custom discard spell path
+row M Card MakeCustomSpellLoadRequest Card+PrefabLoadRequest(System.Func`3<TAG_PREMIUM,System.Int32,System.String>,Card+CardPrefabLoadedHandler) # 37.2 variant-aware custom spell path getter for Golden fallback
+row M Card OnCustomSummonSpellLoaded # reactive Golden custom summon spell retry prefix
+row M Card OnCustomSpawnSpellLoaded # reactive Golden custom spawn spell retry prefix
+row M Card OnCustomDeathSpellLoaded # reactive Golden custom death spell retry prefix
+row M Card OnCustomDiscardSpellLoaded # reactive Golden custom discard spell retry prefix
+row M Card OnSpellFinished_HandToPlay_SummonIn # tracks HandToPlay completion and guards duplicate late callbacks
+site NativeCardVisualGuards.InstallGoldenCustomSpellGuards | Property | (unknown type) # row above: DefLoader+DisposableCardDef.CardDef resolved via Card.m_cardDef.FieldType
+site ClientBridge.Initialize | Enumerate | Card.(members chosen at run time) # row above: InstallMakeCustomSpellLoadRequestPatch selects Card.MakeCustomSpellLoadRequest by exact signature
+row M Actor GetSpellIfLoaded # single-arg SpellType lookup without referencing Blizzard.T5.Game
+row M Card OnActorLoaded # recovers missing or null zone actor prefab loads
+site NativeCardVisualGuards.InstallActorAndHandToPlayGuards | Enumerate | Actor.(members chosen at run time) # row above: resolves Actor.GetSpellIfLoaded(SpellType) without referencing Blizzard.T5.Game
+site OfflineProbe.ConfigureUnsupportedOptionKeys | Enumerate | Option.(members chosen at run time) # scans Option enum fields and DescriptionAttributes at startup to strip untyped options.txt entries (#588)
+
 # Code that tolerates a missing target. It must not block players; each line goes stale if the code stops reading the client.
 skip NativeShopTilePrices.Mirror # cosmetic: copies price text style, and skips any field a client lacks (field != null)
 skip NativeCreationPortrait.Install # cosmetic: patches Actor.UpdatePortraitTexture only if it exists (self-adapting, ClientChecks.NoteSelfAdapting); a miss leaves the stock Creation art

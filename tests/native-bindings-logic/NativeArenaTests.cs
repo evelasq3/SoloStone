@@ -171,6 +171,15 @@ internal static partial class NativeArena
         errorsBefore = errorSeq; Unavailable();
         Check(errorSeq == errorsBefore && DialogManager.Last.m_text.Contains("unavailable"), "unavailable is a notice");
         disabled = false;
+        Check(!CanRetire(null)
+            && !CanRetire(new ArenaView { Phase = ArenaPhase.None })
+            && !CanRetire(new ArenaView { Phase = ArenaPhase.ChoosingHero })
+            && !CanRetire(new ArenaView { Phase = ArenaPhase.Drafting })
+            && CanRetire(new ArenaView { Phase = ArenaPhase.Ready })
+            && CanRetire(new ArenaView { Phase = ArenaPhase.RedraftPending })
+            && CanRetire(new ArenaView { Phase = ArenaPhase.Redrafting })
+            && CanRetire(new ArenaView { Phase = ArenaPhase.Editing }),
+            "retire gate blocks pre-class and mid-draft phases while allowing completed decks (#916)");
         RunFavoriteHeroSkinTests();
         RunHeroPremiumTests();
         ArenaServiceRegistry.Current = null; NativeUIProbe.Active = false; LocalLadder.Profile = null;

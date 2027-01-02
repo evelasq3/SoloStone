@@ -20,7 +20,9 @@ internal static class BoardCornerListsTests
         SingleForeignPropInUnscopedContainer();
         ToggleTrackerPreservesInactiveAndSharedSuppression();
         CrossCornerWrapperWithClaimedChild();
-        Console.WriteLine("PASS board corner lists (7 boards, tokens, edge cases, toggle tracker, all-corner shutdown, idempotency, nulls and duplicates)");
+        PandariaAndGvgMultiCornerCoordinators();
+        DuplicateClaimedSingleCornerFsmRelocatesIntact();
+        Console.WriteLine("PASS board corner lists (9 boards, tokens, edge cases, toggle tracker, all-corner shutdown, idempotency, nulls and duplicates)");
     }
 
     private static void Tokens()
@@ -282,6 +284,54 @@ internal static class BoardCornerListsTests
         var parent = new Node(2, "Wrapper", null, Corner.TopRight, Corner.TopRight, false, true, false, child);
         var result = Normalize(1, Lists(bottomRight: new[] { child, parent }), Lists(bottomRight: new[] { child }));
         Require(result.Expanded == 1 && result.Moved == 0, "cross-corner parent with child claimed here expands cleanly");
+    }
+
+    private static void PandariaAndGvgMultiCornerCoordinators()
+    {
+        var tl = Prop(1, "Laser", Corner.TopLeft);
+        var tr = Prop(2, "Rocket", Corner.TopRight);
+        var bl = Prop(3, "Furnace", Corner.BottomLeft);
+        var br = Prop(4, "Teleporter", Corner.BottomRight);
+        // Shared coordinator PlayMakerFSM (ownCollider=false, ownInteractive=true) even when pivot leans BottomLeft:
+        var gvgCoordinator = new Node(5, "InteractiveCoordinator", null, Corner.BottomLeft, Corner.BottomLeft,
+            ownCollider: false, ownInteractive: true, interactive: true, ownGeometry: false, tl, tr, bl, br);
+        var gvg = Normalize(6, Lists(new[] { gvgCoordinator }, new[] { gvgCoordinator }, new[] { gvgCoordinator }, new[] { gvgCoordinator }),
+            Lists(new[] { tl }, new[] { tr }, new[] { bl }, new[] { br }));
+        Require(!Hidden(gvg, tl, Corner.BottomLeft) && !Hidden(gvg, tr, Corner.BottomLeft) && !Hidden(gvg, br, Corner.BottomLeft)
+            && Hidden(gvg, bl, Corner.BottomLeft), "GvG coordinator FSM leaves TL/TR/BR interactive when BL pet is equipped (#790)");
+
+        // Shared base-mesh parent without corner token (ownCollider=false, ownInteractive=false, ownGeometry=true) listed only in BL:
+        var mopMeshParent = new Node(6, "SharedBoardPropsMesh", null, Corner.BottomLeft, Corner.BottomLeft,
+            ownCollider: false, ownInteractive: false, interactive: true, ownGeometry: true, tl, tr, bl, br);
+        var mop = Normalize(3, Lists(bottomLeft: new[] { mopMeshParent }),
+            Lists(new[] { tl }, new[] { tr }, new[] { bl }, new[] { br }));
+        Require(mop.Expanded == 1 && !Hidden(mop, tl, Corner.BottomLeft) && !Hidden(mop, tr, Corner.BottomLeft)
+            && !Hidden(mop, br, Corner.BottomLeft) && Hidden(mop, bl, Corner.BottomLeft),
+            "Pandaria shared-mesh container splits per corner so BL pet keeps TL/TR/BR interactive (#790)");
+    }
+
+    private static void DuplicateClaimedSingleCornerFsmRelocatesIntact()
+    {
+        var trChild = Prop(1, "CatapultLever", Corner.TopRight);
+        // 1. Single-corner FSM parent with SpatialCorner=TopRight and its own geometry, duplicate-claimed in BL and TR:
+        var singleFsmSpatial = new Node(2, "CatapultFsmRoot", null, Corner.TopRight, Corner.TopRight,
+            ownCollider: false, ownInteractive: true, interactive: true, ownGeometry: true, trChild);
+        var resSpatial = Normalize(7, Lists(right: new[] { singleFsmSpatial }, bottomLeft: new[] { singleFsmSpatial }),
+            Lists(right: new[] { singleFsmSpatial }));
+        Require(resSpatial.Expanded == 0 && resSpatial.Moved == 1
+            && resSpatial.Lists[(int)Corner.TopRight].Single() == singleFsmSpatial
+            && resSpatial.Lists[(int)Corner.BottomLeft].Count == 0,
+            "duplicate-claimed single-corner FSM parent relocates intact to TopRight without losing its own geometry/FSM (#790)");
+
+        // 2. Single-corner FSM parent with origin-centered own geometry (SpatialCorner=null), whose descendants only classify into TR:
+        var singleFsmOrigin = new Node(3, "OriginCatapultFsmRoot", null, null, null,
+            ownCollider: false, ownInteractive: true, interactive: true, ownGeometry: true, trChild);
+        var resOrigin = Normalize(8, Lists(right: new[] { singleFsmOrigin }, bottomLeft: new[] { singleFsmOrigin }),
+            Lists(right: new[] { singleFsmOrigin }));
+        Require(resOrigin.Expanded == 0 && resOrigin.Moved == 1
+            && resOrigin.Lists[(int)Corner.TopRight].Single() == singleFsmOrigin
+            && resOrigin.Lists[(int)Corner.BottomLeft].Count == 0,
+            "origin-mesh single-corner FSM parent duplicate-claimed across corners relocates intact to its single descendant corner (#790)");
     }
 
     private static Node Group(int id, string name, params Node[] children) => new Node(id, name, children: children);

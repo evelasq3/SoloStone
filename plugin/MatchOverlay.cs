@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using BepInEx.Configuration;
 using BepInEx.Logging;
 using HarmonyLib;
@@ -45,10 +47,162 @@ internal static class MatchOverlay
     internal static Rect GuiRect(Renderer renderer, int layer)
     {
         if (renderer == null || !renderer.enabled || !renderer.gameObject.activeInHierarchy) return Rect.zero;
-        Camera view = CameraUtils.FindFirstByLayerMask(1 << layer);
+        return GuiBoundsRect(renderer.bounds, renderer.gameObject.layer, layer);
+    }
+
+    // Hero and card actors with custom/3D/legendary/Diamond frames (e.g. Ursoc, animated 3D Paladin skins, #978) disable or
+    // omit the legacy "Mesh" renderer returned by GetMeshRenderer() (which also causes Actor.GetCollider() to return null) and
+    // render through m_portraitMeshRTT, m_portraitMesh (where a disabled root MeshRenderer may sit above an active child
+    // SkinnedMeshRenderer), m_cardMesh, or a portrait/root hitbox Collider instead. Resolved components are cached per Actor
+    // (invalidated only if part roots swap or the component disables) so OnGUI performs zero per-frame hierarchy scans, and
+    // whole-actor descendant walks are avoided so friendly heroes never absorb mid-board tray/VFX geometry.
+    private sealed class CachedActorVisual
+    {
+        internal bool RendererResolved, ColliderResolved;
+        internal GameObject RttRoot, PortraitRoot, CardRoot, ActorRoot;
+        internal Renderer Renderer;
+        internal Collider Collider;
+    }
+
+    private static readonly ConditionalWeakTable<Actor, CachedActorVisual> actorVisuals =
+        new ConditionalWeakTable<Actor, CachedActorVisual>();
+    private static readonly List<Renderer> rendererBuffer = new List<Renderer>(8);
+    private static readonly List<Collider> colliderBuffer = new List<Collider>(4);
+
+    internal static Rect ActorGuiRect(Actor actor, int? fallbackLayer = null)
+    {
+        if (actor == null || !actor.gameObject.activeInHierarchy) return Rect.zero;
+        int layer = fallbackLayer ?? actor.gameObject.layer;
+        Rect rect = GuiRect(actor.GetMeshRenderer(false), layer);
+        if (rect.width > 0f) return rect;
+        rect = GuiRect(actor.GetMeshRenderer(true), layer);
+        if (rect.width > 0f) return rect;
+
+        GameObject rtt = actor.m_portraitMeshRTT;
+        GameObject portrait = actor.m_portraitMesh;
+        GameObject cardMesh = actor.m_cardMesh;
+        GameObject actorRoot = actor.GetRootObject();
+        CachedActorVisual cache = actorVisuals.GetOrCreateValue(actor);
+        if (!ReferenceEquals(cache.RttRoot, rtt)
+            || !ReferenceEquals(cache.PortraitRoot, portrait)
+            || !ReferenceEquals(cache.CardRoot, cardMesh)
+            || !ReferenceEquals(cache.ActorRoot, actorRoot))
+        {
+            cache.RttRoot = rtt;
+            cache.PortraitRoot = portrait;
+            cache.CardRoot = cardMesh;
+            cache.ActorRoot = actorRoot;
+            cache.RendererResolved = false;
+            cache.ColliderResolved = false;
+            cache.Renderer = null;
+            cache.Collider = null;
+        }
+
+        if (cache.Renderer != null && !IsUsableRenderer(cache.Renderer))
+        {
+            cache.Renderer = null;
+            cache.RendererResolved = false;
+        }
+        if (!cache.RendererResolved)
+        {
+            cache.Renderer = FindEnabledPartRenderer(rtt)
+                ?? FindEnabledPartRenderer(portrait)
+                ?? FindEnabledPartRenderer(cardMesh);
+            if (cache.Renderer != null)
+                cache.RendererResolved = true;
+        }
+        if (cache.Renderer != null)
+        {
+            rect = GuiRect(cache.Renderer, layer);
+            if (rect.width > 0f) return rect;
+        }
+
+        if (cache.Collider != null && !IsUsableCollider(cache.Collider))
+        {
+            cache.Collider = null;
+            cache.ColliderResolved = false;
+        }
+        if (!cache.ColliderResolved)
+        {
+            Collider legacy = actor.GetCollider();
+            cache.Collider = IsUsableCollider(legacy) ? legacy
+                : FindEnabledPartCollider(rtt)
+                    ?? FindEnabledPartCollider(portrait)
+                    ?? FindEnabledPartCollider(cardMesh)
+                    ?? DirectUsableCollider(actor.gameObject)
+                    ?? DirectUsableCollider(actorRoot);
+            if (cache.Collider != null)
+            {
+                cache.ColliderResolved = true;
+                // Lock renderer cache once a fallback collider is active so collider-only actors do zero per-frame scans
+                // unless m_portraitMesh / m_portraitMeshRTT / m_cardMesh swaps (e.g. ApplyCustomFrame).
+                cache.RendererResolved = true;
+            }
+        }
+        if (cache.Collider != null)
+            return GuiBoundsRect(cache.Collider.bounds, cache.Collider.gameObject.layer, layer);
+        return Rect.zero;
+    }
+
+    private static bool IsUsableRenderer(Renderer renderer) =>
+        renderer != null && renderer.enabled && renderer.gameObject.activeInHierarchy && renderer.bounds.size.sqrMagnitude > 0f;
+
+    private static bool IsUsableCollider(Collider collider) =>
+        collider != null && collider.enabled && collider.gameObject.activeInHierarchy && collider.bounds.size.sqrMagnitude > 0f;
+
+    private static Renderer FindEnabledPartRenderer(GameObject part)
+    {
+        if (part == null || !part.activeInHierarchy) return null;
+        rendererBuffer.Clear();
+        part.GetComponentsInChildren<Renderer>(false, rendererBuffer);
+        Renderer found = null;
+        for (int i = 0; i < rendererBuffer.Count; i++)
+        {
+            if (IsUsableRenderer(rendererBuffer[i]))
+            {
+                found = rendererBuffer[i];
+                break;
+            }
+        }
+        rendererBuffer.Clear();
+        return found;
+    }
+
+    private static Collider FindEnabledPartCollider(GameObject part)
+    {
+        if (part == null || !part.activeInHierarchy) return null;
+        colliderBuffer.Clear();
+        part.GetComponentsInChildren<Collider>(false, colliderBuffer);
+        Collider found = null;
+        for (int i = 0; i < colliderBuffer.Count; i++)
+        {
+            if (IsUsableCollider(colliderBuffer[i]))
+            {
+                found = colliderBuffer[i];
+                break;
+            }
+        }
+        colliderBuffer.Clear();
+        return found;
+    }
+
+    private static Collider DirectUsableCollider(GameObject target)
+    {
+        if (target == null || !target.activeInHierarchy) return null;
+        Collider collider = target.GetComponent<Collider>();
+        return IsUsableCollider(collider) ? collider : null;
+    }
+
+    private static Rect GuiBoundsRect(Bounds bounds, int primaryLayer, int fallbackLayer)
+    {
+        if (bounds.size.sqrMagnitude <= 0f) return Rect.zero;
+        Camera view = CameraUtils.FindFirstByLayerMask(1 << primaryLayer);
+        if (view == null && fallbackLayer != primaryLayer)
+            view = CameraUtils.FindFirstByLayerMask(1 << fallbackLayer);
+        if (view == null) view = Camera.main;
         if (view == null) return Rect.zero;
-        Rect screen = DeckLayout.Project(renderer.bounds, view);
-        return screen.width <= 0 ? Rect.zero : new Rect(screen.xMin, Screen.height - screen.yMax, screen.width, screen.height);
+        Rect screen = DeckLayout.Project(bounds, view);
+        return screen.width <= 0f ? Rect.zero : new Rect(screen.xMin, Screen.height - screen.yMax, screen.width, screen.height);
     }
 
     internal enum Align { Left, Center, Right }

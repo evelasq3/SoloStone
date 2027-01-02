@@ -539,6 +539,7 @@ internal static partial class NativeArena
         Check(profile.Gold == 850 && received.Count(row => row.Id == 246) == begins, "refused begin charges nothing");
         Refused(() => ChoiceRequest(DeckId, 5, 1, 1, false, false, new List<int>()), "stale hero slot");
         Refused(() => ChoiceRequest(DeckId, 0, 4, 1, false, false, new List<int>()), "hero index out of range");
+        Refused(() => RetireRequest(DeckId, NativeSlot(view), 1, false), "retire before picking a hero (#916)");
 
         string hero = view.HeroOffers[1];
         ChoiceRequest(DeckId, NativeSlot(view), 2, 1, false, false, new List<int>());
@@ -546,6 +547,7 @@ internal static partial class NativeArena
         Tick();
         view = service.View();
         Check(view.Phase == ArenaPhase.Drafting && view.HeroCardId == hero && view.Slot == 1 && view.Offers.Count == 3, "hero choice maps to the service slot numbering");
+        Refused(() => RetireRequest(DeckId, NativeSlot(view), 1, false), "retire during drafting before 30 cards (#916)");
         var afterHero = (Network.DraftChosen)received.Last(row => row.Id == 249).Payload;
         ContentsRequest(false); Tick();
         var firstContents = (Network.DraftChoicesAndContents)received.Last().Payload;

@@ -119,6 +119,8 @@ internal static partial class NativeArena
         Patch(harmony, typeof(ArenaLandingPageManager), "StartMatchmaking", nameof(FindGame));
         Patch(harmony, typeof(DraftManager), "FindGame", nameof(FindGame));
         Patch(harmony, typeof(DraftDisplay), "PlayButtonPress", nameof(PlayButtonPress));
+        Patch(harmony, typeof(DraftDisplay), "RetireButtonPress", nameof(BeforeRetireButtonPress));
+        Patch(harmony, typeof(ArenaLandingPageManager), "OnMoveToDeck", nameof(BeforeMoveToDeck));
         Patch(harmony, typeof(DraftDisplay), "OnEditDeckButtonReleased", nameof(ConfirmDeckEdit));
         Patch(harmony, typeof(DraftManager), "SetUndergroundState", nameof(NormalMode));
         Patch(harmony, typeof(DraftManager), "IsRedraftOnLossEnabled", nameof(RedraftEnabled));
@@ -219,6 +221,29 @@ internal static partial class NativeArena
         if (EntryBlocked) { Unavailable(); return false; }
         NativeUIProbe.Navigate(SceneMgr.Mode.DRAFT);
         return false;
+    }
+    private static bool BeforeRetireButtonPress()
+    {
+        if (!Offline) return true;
+        if (disabled) return Inert();
+        if (!CanRetire(Read()))
+        {
+            Notice("Finish drafting your Arena deck before retiring.");
+            return false;
+        }
+        return true;
+    }
+    private static bool BeforeMoveToDeck(ArenaLandingPageManager __instance)
+    {
+        if (!Offline) return true;
+        if (disabled) return Inert();
+        if (Read().Phase == ArenaPhase.ChoosingHero)
+        {
+            __instance?.GetWidget()?.TriggerEvent("MOVETO_DRAFTING");
+            __instance?.GetWidget()?.TriggerEvent("DRAFTING");
+            return false;
+        }
+        return true;
     }
 
     internal static void Update()
@@ -420,6 +445,9 @@ internal static partial class NativeArena
             else ___m_currentSlot -= __1.PackageCardDefs.Count;
         }
     }
+    internal static bool CanRetire(ArenaView view) => view != null
+        && view.Phase != ArenaPhase.None && view.Phase != ArenaPhase.ChoosingHero && view.Phase != ArenaPhase.Drafting;
+
     private static bool RetireRequest(long __0, int __1, int __2, bool __3)
     {
         if (!Offline) return true;

@@ -210,7 +210,7 @@ internal static class DuelsFeatChecks
         return null;
     }
 
-    private static (RunDefinition Def, RunEngine Engine, DuelsMatchmaker Matchmaker) BuildFixture()
+    internal static (RunDefinition Def, RunEngine Engine, DuelsMatchmaker Matchmaker) BuildFixture()
     {
         NpcWorldJson.Parser = EmbeddedJson.Parse;
         var neutralCards = new[] { "CS2_182", "CS2_189", "CS2_120", "CS2_121", "CS2_122", "EX1_015", "CS2_142", "CS2_147", "CS2_168", "CS2_172", "CS2_173", "CS2_179", "CS2_186", "CS2_187", "CS2_196" };

@@ -63,7 +63,7 @@ internal static class NativeTrackerPreview
             if (scale <= 0f)
             {
                 // Measured on the model as placed: the prefab's own scale to the wanted height on screen.
-                Rect drawn = MatchOverlay.GuiRect(model.GetComponent<Actor>()?.GetMeshRenderer(), layer);
+                Rect drawn = MatchOverlay.ActorGuiRect(model.GetComponent<Actor>(), layer);
                 if (drawn.height <= 0f) return;
                 scale = model.transform.localScale.x * height / drawn.height;
             }

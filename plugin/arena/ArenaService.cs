@@ -237,15 +237,21 @@ public sealed class ArenaService : IArenaService, IArenaRedraft
         });
     }
 
+    internal const string RetireBeforeDraftCompleteError = "Finish drafting your Arena deck before retiring.";
+
     public ArenaView Retire()
     {
         var run = profile.GetArenaRun(Mode);
         if (run == null) return Error("No Arena run.");
         if (run.Phase == ArenaPhase.RewardPending) return View();
+        if (run.Phase == ArenaPhase.ChoosingHero || run.Phase == ArenaPhase.Drafting)
+            return Error(RetireBeforeDraftCompleteError);
         if (profile.Pending != null) return Error("A match is pending.");
         return Change(next => {
             var current = next.FindArenaRun(run.RunId);
             if (current == null || current.Phase == ArenaPhase.RewardPending) throw new InvalidOperationException("No matching active Arena run.");
+            if (current.Phase == ArenaPhase.ChoosingHero || current.Phase == ArenaPhase.Drafting)
+                throw new InvalidOperationException(RetireBeforeDraftCompleteError);
             if (next.Pending != null) throw new InvalidOperationException("A match is pending.");
             current.End(true, LocalProfile.ArenaRewardPack(next, current));
             LocalProfile.PayArenaReward(next, current);

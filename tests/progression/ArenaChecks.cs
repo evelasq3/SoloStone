@@ -109,14 +109,16 @@ internal static class ArenaChecks
             Ok(service.AcknowledgeReward(runId)); Ok(service.AcknowledgeReward(runId));
             Check(service.View().Phase == ArenaPhase.None && profile.FeatsSnapshot().ArenaReceipts.Count == 1, "ack keeps receipt");
             Unchanged(profile, path, () => service.Begin("entry-1"), "spent entry id is refused, not a fake success"); var bytes = File.ReadAllBytes(path);
-            Ok(service.Begin("entry-2")); Ok(service.Retire());
-            Check(service.View().Reward.Wins == 0, "retire at hero choice");
-            Ok(service.AcknowledgeReward(service.View().RunId));
-            Ok(service.Begin("entry-3")); Ok(service.Choose(0, 0)); Ok(service.Retire());
-            Check(service.View().Reward.Wins == 0, "retire before first card");
+            Ok(service.Begin("entry-2"));
+            Unchanged(profile, path, service.Retire, "retire at hero choice refused (#916)");
+            Ok(service.Choose(0, 0));
+            Unchanged(profile, path, service.Retire, "retire before first card refused (#916)");
+            for (int slot = 1; slot <= service.View().MaxSlot; slot++) Ok(service.Choose(slot, 0));
+            Ok(service.Retire());
+            Check(service.View().Reward.Wins == 0, "retire after completing 30-card draft");
             Ok(service.AcknowledgeReward(service.View().RunId));
             for (int i = 0; i < 21; i++) {
-                Fund(profile); Ok(service.Begin("rolling-" + i)); Ok(service.Retire());
+                Fund(profile); Ok(service.Begin("rolling-" + i)); Draft(service); Ok(service.Retire());
                 Ok(service.AcknowledgeReward(service.View().RunId));
             }
             Check(profile.FeatsSnapshot().ArenaReceipts.Count == 20 && !profile.FeatsSnapshot().ArenaReceipts.Any(row => row.RunId == runId), "audit receipts bounded");
@@ -167,8 +169,30 @@ internal static class ArenaChecks
 
     private static void RetireAfterPackage(string root)
     {
+        // #916: Retiring before picking a class or completing the 30-card draft is refused across Regular, Underground,
+        // and Sandbox (InfiniteGold) profiles, and Heroic Duels cannot retire before completing the starter deck.
+        // Historical saves that already stored a mid-draft RewardPending chest still reload and claim cleanly.
+        string sandboxPath = Path.Combine(root, "arena-sandbox-no-free-packs.xml");
+        using (var sandbox = new LocalProfile(sandboxPath, new ProfileOptions { InfiniteGold = true })) {
+            int startPacks = sandbox.FeatsSnapshot().UnopenedPacks.Sum(row => row.Count);
+            foreach (var mode in new[] { ArenaMode.Regular, ArenaMode.Underground }) {
+                var svc = new ArenaService(sandbox, () => true, mode);
+                Ok(svc.Begin("sandbox-" + mode));
+                Check(svc.Retire().Error == ArenaService.RetireBeforeDraftCompleteError, mode + " pre-class retire refused (#916)");
+                Ok(svc.Choose(0, 0));
+                Check(svc.Retire().Error == ArenaService.RetireBeforeDraftCompleteError, mode + " pre-card retire refused (#916)");
+                Ok(svc.Choose(1, 0));
+                Check(svc.Retire().Error == ArenaService.RetireBeforeDraftCompleteError, mode + " mid-draft retire refused (#916)");
+            }
+            var duelsEngine = DuelsFeatChecks.BuildFixture().Engine;
+            sandbox.BeginHeroicDuelsDraft(duelsEngine, 916);
+            Reject(() => sandbox.RetireRun(duelsEngine), "Heroic Duels pre-deck retire refused (#916)");
+            Check(sandbox.FeatsSnapshot().UnopenedPacks.Sum(row => row.Count) == startPacks,
+                "zero packs awarded when retiring before draft completion across Arena and Heroic Duels (#916)");
+        }
+
         string path = Path.Combine(root, "arena-retire-after-package.xml");
-        ArenaReward reward;
+        ArenaReward reward = null;
         (int Gold, long Dust, int Packs) Balances(LocalProfile profile) =>
             (profile.Gold, profile.DustBalance, profile.FeatsSnapshot().UnopenedPacks.Sum(row => row.Count));
         (int Gold, long Dust, int Packs) paid;
@@ -177,14 +201,21 @@ internal static class ArenaChecks
             var service = new ArenaService(profile, () => true);
             Ok(service.Begin("mid-draft-retire")); Ok(service.Choose(0, 0)); Ok(service.Choose(1, 0));
             var draft = service.View();
-            Check(draft.Phase == ArenaPhase.Drafting && draft.Slot == 2 && draft.Deck.Count == 4, "retire immediately after the four-card pick");
+            Check(draft.Phase == ArenaPhase.Drafting && draft.Slot == 2 && draft.Deck.Count == 4, "four-card pick mid-draft");
+            Unchanged(profile, path, service.Retire, "live mid-draft retire refused (#916)");
+            // Simulate a historical pre-#916 save that already paid and entered RewardPending mid-draft.
             var before = Balances(profile);
-            var retired = service.Retire(); Ok(retired);
-            reward = retired.Reward;
+            profile.CommitChange(next => {
+                var old = next.ArenaRun;
+                old.End(true, LocalProfile.ArenaRewardPack(next, old));
+                LocalProfile.PayArenaReward(next, old);
+                reward = ArenaRun.CopyReward(old.Reward);
+                return true;
+            });
             paid = Balances(profile);
-            Check(retired.Phase == ArenaPhase.RewardPending && reward.Wins == 0 && reward.PackTypes.Count == 1
+            Check(service.View().Phase == ArenaPhase.RewardPending && reward.Wins == 0 && reward.PackTypes.Count == 1
                 && paid == (before.Gold + reward.Gold, before.Dust + reward.Dust, before.Packs + reward.PackTypes.Count),
-                "mid-draft retire pays the zero-win chest once");
+                "historical mid-draft chest stores paid zero-win reward");
         }
         using (var profile = new LocalProfile(path)) {
             var service = new ArenaService(profile, () => true);
@@ -192,15 +223,15 @@ internal static class ArenaChecks
             Check(restored.Phase == ArenaPhase.RewardPending && restored.Deck.Count == 4 && restored.Reward.RunId == reward.RunId
                 && restored.Reward.Wins == reward.Wins && restored.Reward.Gold == reward.Gold && restored.Reward.Dust == reward.Dust
                 && restored.Reward.PackTypes.SequenceEqual(reward.PackTypes) && Balances(profile) == paid,
-                "reloading the mid-draft chest preserves the four cards and paid reward");
+                "reloading historical mid-draft chest preserves the four cards and paid reward");
             byte[] pending = File.ReadAllBytes(path);
             Ok(service.Retire()); Ok(service.Retire());
-            Check(pending.SequenceEqual(File.ReadAllBytes(path)) && Balances(profile) == paid, "repeated mid-draft retire leaves the chest and payout unchanged");
+            Check(pending.SequenceEqual(File.ReadAllBytes(path)) && Balances(profile) == paid, "repeated retire on historical RewardPending chest is idempotent");
             Ok(service.AcknowledgeReward(reward.RunId));
             byte[] claimed = File.ReadAllBytes(path);
             Ok(service.AcknowledgeReward(reward.RunId));
             Check(service.View().Phase == ArenaPhase.None && Balances(profile) == paid && claimed.SequenceEqual(File.ReadAllBytes(path))
-                && profile.FeatsSnapshot().ArenaReceipts.Single().RunId == reward.RunId, "repeated mid-draft chest claims leave one paid receipt");
+                && profile.FeatsSnapshot().ArenaReceipts.Single().RunId == reward.RunId, "repeated historical mid-draft chest claims leave one paid receipt");
         }
     }
 
@@ -547,6 +578,7 @@ internal static class ArenaChecks
                 "inactive slots expose their selected mode");
             Ok(regular.Begin("mode-template"));
             var template = profile.ArenaRun;
+            Draft(regular);
             Ok(regular.Retire());
             Ok(regular.AcknowledgeReward(template.RunId));
             var classicRun = template.Copy();
@@ -575,6 +607,7 @@ internal static class ArenaChecks
                 && !profile.FindArenaRun(classicId).PremiumsDisabled
                 && ArenaService.PremiumEntries(profile.FindArenaRunByDeckKey(key)).All(card => card.Premium == 0),
                 "disabling Underground premiums only affects its deck");
+            Draft(regular);
             Ok(regular.Retire());
             Ok(regular.AcknowledgeReward(regular.View().RunId));
             // Simulate a historical paid receipt even on a headless client without Classic packs.
@@ -594,6 +627,7 @@ internal static class ArenaChecks
             for (int i = 0; i < 21; i++) {
                 Fund(profile);
                 Ok(regular.Begin("mode-rolling-" + i));
+                Draft(regular);
                 Ok(regular.Retire());
                 Ok(regular.AcknowledgeReward(regular.View().RunId));
             }
@@ -634,7 +668,7 @@ internal static class ArenaChecks
         Fund(profile, 149); var service = new ArenaService(profile, () => true);
         Unchanged(profile, path, () => service.Begin("poor"), "under 150");
         Fund(profile, 150); Ok(service.Begin("exact")); Check(profile.Gold == 0, "exact 150 entry");
-        Ok(service.Retire()); Ok(service.AcknowledgeReward(service.View().RunId)); Fund(profile);
+        Draft(service); Ok(service.Retire()); Ok(service.AcknowledgeReward(service.View().RunId)); Fund(profile);
         var match = profile.Begin("mage", "mage", 101);
         Unchanged(profile, path, () => service.Begin("pending"), "pending match");
         profile.Settle(match.Id, "Won", 12, false);
@@ -984,7 +1018,7 @@ internal static class ArenaChecks
         string shown;
         using (var profile = new LocalProfile(path)) {
             Fund(profile); var service = new ArenaService(profile, () => true);
-            Ok(service.Begin("old-run")); Ok(service.Retire()); Ok(service.AcknowledgeReward(service.View().RunId));
+            Ok(service.Begin("old-run")); Draft(service); Ok(service.Retire()); Ok(service.AcknowledgeReward(service.View().RunId));
             Ok(service.Begin("live-run")); Ok(service.Choose(0, 0));
             for (int slot = 1; slot <= 5; slot++) Ok(service.Choose(slot, 1));
             shown = string.Join(",", service.View().Offers);

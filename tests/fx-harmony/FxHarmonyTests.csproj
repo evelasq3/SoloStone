@@ -19,6 +19,7 @@
     <Compile Include="../../plugin/NativeWeaponDurabilityGate.cs" Link="NativeWeaponDurabilityGate.cs" />
     <Compile Include="../../plugin/NativeBigCardLoadRecovery.cs" Link="NativeBigCardLoadRecovery.cs" />
     <Compile Include="../../plugin/NativeLocalReconnect.cs" Link="NativeLocalReconnect.cs" />
+    <Compile Include="../../plugin/NativeCardVisualGuards.cs" Link="NativeCardVisualGuards.cs" />
   </ItemGroup>
   <Target Name="ExtractTelemetryHooks" BeforeTargets="CoreCompile">
     <Exec Command="&quot;$(SoloStonePython)&quot; -X utf8 &quot;$(MSBuildProjectDirectory)/extract_hooks.py&quot; &quot;$(IntermediateOutputPath)FxHooks.g.cs&quot;" />

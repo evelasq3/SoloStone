@@ -313,15 +313,20 @@ public sealed class OfflineProbe : BaseUnityPlugin
             catch (Exception error) when (!(error is OutOfMemoryException)) { ClassicCompatibility.Disable("Classic card hook: " + error.Message); }
         }
 #endif
-        // Register before native parsing so the account-only checkbox reloads as a local bool.
+        // Register before native parsing so the account-only checkbox reloads as a local bool, and block any
+        // untyped/unsupported Option enum description flushed to options.txt (e.g. when saving Vibration /
+        // ScreenshakeEnabled=False, #588) before LocalOptions.LoadLine indexes OptionDataTables.s_typeMap.
         if (AccessTools.Field(typeof(LocalOptions), "m_path").GetValue(LocalOptions.Get()) != null)
             throw new InvalidOperationException("Native options initialized before local settings registration");
         OptionDataTables.s_typeMap[SpectatorOpenJoin] = typeof(bool);
         Options.Get().GetClientOptions()[SpectatorOpenJoin] = "spectatoropenjoin";
+        LocalOptionsRecovery.OnFault = message => Logger.LogWarning(message);
+        ConfigureUnsupportedOptionKeys();
         harmony.Patch(AccessTools.Method(typeof(LocalOptions), "LoadAllLines",
                 new[] { typeof(string[]), typeof(bool).MakeByRefType() })
             ?? throw new MissingMethodException(nameof(LocalOptions), "LoadAllLines"),
-            prefix: new HarmonyMethod(typeof(LocalOptionsRecovery), nameof(LocalOptionsRecovery.SkipMalformedOptionLines)));
+            prefix: new HarmonyMethod(typeof(LocalOptionsRecovery), nameof(LocalOptionsRecovery.SkipMalformedOptionLines)),
+            finalizer: new HarmonyMethod(typeof(LocalOptionsRecovery), nameof(LocalOptionsRecovery.RecoverLoadAllLinesException)));
         harmony.Patch(AccessTools.Method(typeof(LocalOptions), nameof(LocalOptions.SetByLine), new[] { typeof(string), typeof(bool) })
             ?? throw new MissingMethodException(nameof(LocalOptions), nameof(LocalOptions.SetByLine)),
             prefix: new HarmonyMethod(typeof(LocalOptionsRecovery), nameof(LocalOptionsRecovery.HasOptionAssignment)));
@@ -340,6 +345,23 @@ public sealed class OfflineProbe : BaseUnityPlugin
         initializeGameplay = () => InitializeGameplay(harmony, launch, args, identity);
         ClientChecks.ArmCardCheck(Time.realtimeSinceStartup);
 #endif
+    }
+
+    private static void ConfigureUnsupportedOptionKeys()
+    {
+        var unsupported = new System.Collections.Generic.List<string>();
+        foreach (var field in typeof(Option).GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static))
+        {
+            if (!field.IsLiteral) continue;
+            Option option = ClientEnum.Named<Option>(field.Name);
+            if (OptionDataTables.s_typeMap.TryGetValue(option, out Type valueType)
+                && LocalOptionsRecovery.IsSupportedOptionType(valueType))
+                continue;
+            var attr = (System.ComponentModel.DescriptionAttribute)Attribute.GetCustomAttribute(
+                field, typeof(System.ComponentModel.DescriptionAttribute));
+            unsupported.Add(!string.IsNullOrEmpty(attr?.Description) ? attr.Description : field.Name);
+        }
+        LocalOptionsRecovery.ConfigureUnsupportedKeys(unsupported);
     }
 
 #if !STANDARD_PROOF

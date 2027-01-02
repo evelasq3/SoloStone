@@ -14,24 +14,35 @@ internal static class BoardCornerLists
         internal readonly string Name;
         internal readonly Corner? AncestorCorner, SpatialCorner, FallbackCorner;
         internal readonly Corner? ExplicitCorner, DirectCorner;
-        internal readonly bool OwnInteractive, Interactive, OwnGeometry;
+        internal readonly bool OwnCollider, OwnInteractive, Interactive, OwnGeometry;
         internal readonly IReadOnlyList<Node> Children;
         internal bool IsUnscopedWrapper => !ExplicitCorner.HasValue && !OwnInteractive && !OwnGeometry && Children.Count != 0;
 
+        // Shared multi-corner coordinators (e.g. Pandaria / GvG root PlayMakerFSM or base-mesh containers without an own
+        // Collider or corner token whose descendants genuinely classify into multiple distinct corners, #790) must split
+        // into their per-corner children. Single-corner FSM parents keep their root intact even if duplicate-claimed.
+        internal bool IsMultiCornerContainer(int classifiedMask) =>
+            !ExplicitCorner.HasValue && !OwnCollider && Children.Count != 0 && Multiple(classifiedMask);
+
         internal Node(int id, string name, Corner? ancestorCorner = null, Corner? spatialCorner = null,
             bool interactive = false, bool ownGeometry = false, params Node[] children)
-            : this(id, name, ancestorCorner, spatialCorner, spatialCorner, interactive, interactive, ownGeometry, children) { }
+            : this(id, name, ancestorCorner, spatialCorner, spatialCorner, interactive, interactive, interactive, ownGeometry, children) { }
 
         internal Node(int id, string name, Corner? ancestorCorner, Corner? spatialCorner, Corner? fallbackCorner,
             bool ownInteractive, bool interactive, bool ownGeometry, params Node[] children)
+            : this(id, name, ancestorCorner, spatialCorner, fallbackCorner, ownInteractive, ownInteractive, interactive, ownGeometry, children) { }
+
+        internal Node(int id, string name, Corner? ancestorCorner, Corner? spatialCorner, Corner? fallbackCorner,
+            bool ownCollider, bool ownInteractive, bool interactive, bool ownGeometry, params Node[] children)
         {
             Id = id;
             Name = name;
             AncestorCorner = ancestorCorner;
             SpatialCorner = spatialCorner;
             FallbackCorner = fallbackCorner ?? spatialCorner;
+            OwnCollider = ownCollider;
             OwnInteractive = ownInteractive;
-            Interactive = ownInteractive || interactive || children.Any(child => child.Interactive);
+            Interactive = ownCollider || ownInteractive || interactive || children.Any(child => child.Interactive);
             OwnGeometry = ownGeometry;
             Children = children;
             // An enclosing named corner group (e.g. Board_CATA/TR/BaseClickables_TR) overrides a copy-pasted child prefix (BL_Barrel).
@@ -79,6 +90,13 @@ internal static class BoardCornerLists
     private static int Bit(Corner corner) => 1 << (int)corner;
     private static int Mask(Corner? corner) => corner.HasValue ? Bit(corner.Value) : 0;
     private static bool Multiple(int mask) => (mask & (mask - 1)) != 0;
+    private static Corner? SingleCorner(int mask)
+    {
+        if (mask == 0 || Multiple(mask)) return null;
+        foreach (var corner in Corners)
+            if (mask == Bit(corner)) return corner;
+        return null;
+    }
 
     internal static Result Normalize(IReadOnlyList<Node>[] lists)
     {
@@ -127,12 +145,15 @@ internal static class BoardCornerLists
             {
                 if (node == null || !seen.Add(node.Id)) continue;
                 var branch = branches[node.Id];
-                bool relocateDirect = !node.IsUnscopedWrapper && node.DirectCorner is Corner target && target != corner
-                    && (node.OwnInteractive || ((branch.Claims & ~Bit(target)) == 0
+                Corner? directTarget = node.DirectCorner ?? (node.OwnInteractive && !node.OwnCollider ? SingleCorner(branch.Classified) : null);
+                bool relocateDirect = !node.IsUnscopedWrapper
+                    && !node.IsMultiCornerContainer(branch.Classified)
+                    && directTarget is Corner target && target != corner
+                    && (node.OwnCollider || ((branch.Claims & ~Bit(target)) == 0
                         && (node.ExplicitCorner.HasValue || (branch.Classified & ~Bit(target)) == 0)));
                 if (relocateDirect)
                 {
-                    Corner destination = node.DirectCorner.Value;
+                    Corner destination = directTarget.Value;
                     moved++;
                     anyMoved = true;
                     relocatedTransfers[(int)destination].Add(node);
@@ -175,6 +196,9 @@ internal static class BoardCornerLists
         Corner? Resolve(Node node, bool allowFallback)
         {
             if (node.DirectCorner is Corner direct) return direct;
+            if (node.OwnInteractive && !node.OwnCollider && branches.TryGetValue(node.Id, out var ownBranch)
+                && SingleCorner(ownBranch.Classified) is Corner singleDescendant)
+                return singleDescendant;
             int mask = Claims(node);
             foreach (var corner in Corners)
                 if (mask == Bit(corner)) return corner;
@@ -192,9 +216,10 @@ internal static class BoardCornerLists
                 // Only explicit corner hints, exclusive claims, and interactive spatial props classify a container;
                 // unlabeled non-interactive ambient FX never splits an otherwise intact corner. Pure unscoped wrappers
                 // propagate descendant classifications so ambient geometry cannot mask a foreign interactive child.
-                int classified = child.IsUnscopedWrapper && below.Classified != 0
+                int classified = (child.IsUnscopedWrapper || !child.ExplicitCorner.HasValue && !child.OwnCollider && Multiple(below.Classified))
+                    && below.Classified != 0
                     ? below.Classified : Mask(Resolve(child, allowFallback: false));
-                if (classified == 0 || !child.OwnGeometry && !child.ExplicitCorner.HasValue && Multiple(below.Classified))
+                if (classified == 0 || !child.OwnCollider && !child.ExplicitCorner.HasValue && Multiple(below.Classified))
                     classified |= below.Classified;
                 branch.Classified |= classified;
             }
@@ -205,12 +230,15 @@ internal static class BoardCornerLists
         bool MustExpand(Node node, Corner corner)
         {
             var branch = branches[node.Id];
-            // Replacing an interactive owner with only its children would lose the owner's collider or FSM.
-            if (node.Children.Count == 0 || node.OwnInteractive) return false;
+            if (node.Children.Count == 0) return false;
+            if (node.IsMultiCornerContainer(branch.Classified)) return true;
+            // Replacing a single-corner interactive owner with only its children would lose the owner's collider or FSM.
+            if (node.OwnInteractive) return false;
             if (Multiple(Claims(node)) || (branch.Claims & ~Bit(corner)) != 0) return true;
             if (node.DirectCorner is Corner target && target != corner) return true;
             // Already corner-scoped subtrees (e.g. Board_CATA/TR) are not split by child bounds or copy-pasted leaf names.
-            return node.IsUnscopedWrapper && (branch.Classified & ~Bit(corner)) != 0;
+            return (node.IsUnscopedWrapper || !node.ExplicitCorner.HasValue && !node.OwnCollider && !node.OwnInteractive)
+                && (branch.Classified & ~Bit(corner)) != 0;
         }
 
         void Expand(Node node, Corner source)
@@ -218,10 +246,13 @@ internal static class BoardCornerLists
             expanded.Add(node.Id);
             foreach (var child in node.Children)
             {
-                Corner? owner = Resolve(child, allowFallback: true);
-                bool nestedForeignWrapper = child.IsUnscopedWrapper && ((branches[child.Id].Classified & ~Bit(source)) != 0
-                    || owner.HasValue && owner.Value != source && (Claims(child) & Bit(owner.Value)) == 0);
-                if (MustExpand(child, owner ?? source) || nestedForeignWrapper || !owner.HasValue && !child.OwnInteractive && branches[child.Id].Classified != 0)
+                Corner? owner = child.IsMultiCornerContainer(branches[child.Id].Classified)
+                    ? null : Resolve(child, allowFallback: true);
+                bool nestedForeignWrapper = (child.IsUnscopedWrapper || child.IsMultiCornerContainer(branches[child.Id].Classified))
+                    && ((branches[child.Id].Classified & ~Bit(source)) != 0
+                        || owner.HasValue && owner.Value != source && (Claims(child) & Bit(owner.Value)) == 0);
+                if (MustExpand(child, owner ?? source) || nestedForeignWrapper
+                    || !owner.HasValue && !child.OwnCollider && (!child.OwnInteractive || Multiple(branches[child.Id].Classified)) && branches[child.Id].Classified != 0)
                     Expand(child, source);
                 else if (owner.HasValue)
                 {

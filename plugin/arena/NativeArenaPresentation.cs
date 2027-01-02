@@ -28,7 +28,10 @@ internal static partial class NativeArena
         // Never during loading either: SceneMgr waits for the first states to settle (DraftDisplay.NotifySceneLoadedWhenReady).
         if (SceneMgr.Get().IsSceneLoaded() && !SceneMgr.Get().IsTransitioning())
         {
-            var screen = new List<Component> { landing, page, DraftDisplay.Get() };
+            var display = DraftDisplay.Get();
+            var retireClickable = display?.m_retireButtonWidget?.GetComponentInChildren<Hearthstone.UI.Clickable>();
+            if (retireClickable != null) retireClickable.enabled = CanRetire(view);
+            var screen = new List<Component> { landing, page, display };
             var activeRun = AccessTools.Field(typeof(ArenaLandingPage), "m_playButtonActiveRun").GetValue(page) as GameObject;
             foreach (var play in new[] { root, activeRun }) if (play != null) screen.Add(play.transform);
             HideCrowdsFavor(landing, screen);

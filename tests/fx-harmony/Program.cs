@@ -18,6 +18,7 @@ internal static class Program
             TitanPipsSmoke.Run();
             WeaponDurabilityGateSmoke.Run();
             BigCardLoadRecoverySmoke.Run();
+            CardVisualGuardsSmoke.Run();
             // The sub-spell pin reads the client's own library and the plugin built against it (run.py builds the plugin when a client is set up).
             if (File.Exists(PinnedSubSpellHooks.ClientLibrary) && File.Exists(PinnedSubSpellHooks.BuiltPlugin)) PinnedSubSpellHooks.Run();
             else Console.WriteLine("SKIP pinned sub-spell hooks: needs the client's Assembly-CSharp.dll (run.py --client) and the plugin built against it");
@@ -105,6 +106,75 @@ internal class Spell
         ChangeState(state);
         return true;
     }
+    internal readonly List<UnityEngine.GameObject> Targets = new List<UnityEngine.GameObject>();
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    protected virtual Card GetTargetCardFromPowerTask(int index, PowerTask task) => task?.Power as Card;
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public virtual void AddTarget(UnityEngine.GameObject go) { if (go != null) Targets.Add(go); }
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public virtual void AddTargets(List<UnityEngine.GameObject> targets) { if (targets != null) Targets.AddRange(targets); }
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    protected virtual void AddTargetFromMetaData(int metaDataIndex, Card targetCard)
+    {
+        if (targetCard?.Actor != null || targetCard != null)
+            AddTarget(targetCard?.GameObj);
+    }
+    internal Card InvokeGetTargetCard(int index, PowerTask task) => GetTargetCardFromPowerTask(index, task);
+    internal void InvokeAddTargetFromMetaData(int metaDataIndex, Card targetCard) => AddTargetFromMetaData(metaDataIndex, targetCard);
+}
+
+internal class SuperSpell : Spell
+{
+    protected readonly List<UnityEngine.GameObject> m_visualTargets = new List<UnityEngine.GameObject>();
+    internal readonly Dictionary<int, int> m_visualToTargetIndexMap = new Dictionary<int, int>();
+    internal readonly Dictionary<int, int> m_targetToMetaDataMap = new Dictionary<int, int>();
+    private readonly List<int> m_createCardsInSetAside = new List<int>();
+    internal List<int> SetAsideIds => m_createCardsInSetAside;
+
+    public List<UnityEngine.GameObject> GetVisualTargets() => m_visualTargets;
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public virtual void AddVisualTarget(UnityEngine.GameObject go) { if (go != null) m_visualTargets.Add(go); }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public virtual void AddVisualTargets(List<UnityEngine.GameObject> targets) { if (targets != null) m_visualTargets.AddRange(targets); }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    protected override void AddTargetFromMetaData(int metaDataIndex, Card targetCard)
+    {
+        int count = Targets.Count;
+        m_targetToMetaDataMap[count] = metaDataIndex;
+        AddTarget(targetCard?.GameObj);
+    }
+
+    internal void AddAllTargetsAsVisualTargets()
+    {
+        for (int i = 0; i < Targets.Count; i++)
+        {
+            int count = m_visualTargets.Count;
+            m_visualToTargetIndexMap[count] = i;
+            AddVisualTarget(Targets[i]);
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private void GenerateCreatedCardsTargets(TAG_ZONE onlyAffectZone = TAG_ZONE.INVALID, bool includeZoneChange = false, bool onlyMinions = false, bool allShown = false)
+    {
+        if (m_taskList == null) return;
+        foreach (var task in m_taskList.GetTaskList())
+        {
+            if (task.Power is Entity created)
+            {
+                if (created.GetZone() == TAG_ZONE.INVALID)
+                    m_createCardsInSetAside.Add(created.GetEntityId());
+                else if (created.GetCard()?.GameObj != null)
+                    m_visualTargets.Add(created.GetCard().GameObj);
+            }
+        }
+    }
+
+    internal void InvokeGenerateCreatedCardsTargets(TAG_ZONE zone = TAG_ZONE.INVALID) =>
+        GenerateCreatedCardsTargets(zone, false, false, false);
 }
 
 internal sealed class ActorAttackSpell : Spell

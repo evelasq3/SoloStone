@@ -141,6 +141,7 @@ internal static partial class ClientBridge
         NativeSpellStartupGuard.Initialize(harmony, logger);
         NativeTitanPips.Initialize(harmony, logger);
         NativeWeaponDurabilityGate.Initialize(harmony, logger);
+        NativeCardVisualGuards.Initialize(harmony, logger);
         Patch(harmony, typeof(InputManager), "ActivatePlaySpell", nameof(BeforeLocalPlaySpell), new[] { typeof(Card) });
         Patch(harmony, typeof(InputManager), "ShowTooltipIfNecessary", nameof(BeforeBoardTooltip), Type.EmptyTypes);
         var powerAnimation = AccessTools.DeclaredMethod(typeof(PowerProcessor), "DoTaskListWithSpellController",

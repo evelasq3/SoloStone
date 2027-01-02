@@ -166,15 +166,19 @@ internal static class NativeBoardCorners
             int id = obj.GetInstanceID();
             if (nodes.TryGetValue(id, out var saved)) return saved.Node;
 
-            bool ownInteractive = false, ownGeometry = false;
+            bool ownCollider = false, ownInteractive = false, ownGeometry = false;
             var geometry = new Geometry();
             foreach (var component in obj.GetComponents<Component>())
             {
                 switch (component)
                 {
                     case Collider collider:
-                        ownInteractive = ownGeometry = true;
-                        if (collider.enabled) Include(ref geometry.Colliders, collider.bounds);
+                        ownGeometry = true;
+                        if (collider.enabled)
+                        {
+                            ownCollider = ownInteractive = true;
+                            Include(ref geometry.Colliders, collider.bounds);
+                        }
                         break;
                     case Renderer renderer:
                         ownGeometry |= renderer is MeshRenderer || renderer is SkinnedMeshRenderer;
@@ -204,14 +208,17 @@ internal static class NativeBoardCorners
                 Include(ref geometry.Renderers, childGeometry.Renderers);
             }
 
-            // A child handle must not pull a parent with its own interaction into another corner.
-            var classificationGeometry = ownInteractive ? ownBounds : geometry;
+            // A child handle must not pull a parent with its own physical geometry or non-origin position into another corner,
+            // whereas a Maya-exported origin-pivot PlayMakerFSM group (Pandaria/GvG, #790) has no own bounds and sits where its children sit.
+            var ownExtent = ownBounds.Colliders ?? ownBounds.EnabledRenderers ?? ownBounds.Renderers;
+            bool hasOwnLocation = ownExtent.HasValue || (transform.position - root.position).sqrMagnitude > 0.000001f;
+            var classificationGeometry = ownInteractive && hasOwnLocation ? ownBounds : geometry;
             var extent = classificationGeometry.Colliders ?? classificationGeometry.EnabledRenderers ?? classificationGeometry.Renderers;
             var center = extent?.center ?? transform.position;
             bool hasPosition = extent.HasValue || (center - root.position).sqrMagnitude > 0.000001f;
             Corner? spatial = hasPosition ? Quadrant(center, 0.04f) : null;
             Corner? fallback = hasPosition ? (spatial ?? Quadrant(center, 0f)) : null;
-            var result = new Node(id, obj.name, AncestorCorner(transform), spatial, fallback, ownInteractive, interactive, ownGeometry, children);
+            var result = new Node(id, obj.name, AncestorCorner(transform), spatial, fallback, ownCollider, ownInteractive, interactive, ownGeometry, children);
             Objects.Add(id, obj);
             nodes.Add(id, (result, geometry));
             return result;

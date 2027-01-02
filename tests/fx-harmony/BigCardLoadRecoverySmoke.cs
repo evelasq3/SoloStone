@@ -396,18 +396,39 @@ namespace UnityEngine
     internal class Object
     {
         internal bool Destroyed;
-        public static void Destroy(Object value) => value.Destroyed = true;
+        public static void Destroy(Object value) { if (value != null) value.Destroyed = true; }
     }
 
-    internal sealed class GameObject : Object { internal bool InstallsCard; internal Exception LoadFault; }
+    internal sealed class GameObject : Object
+    {
+        internal bool InstallsCard;
+        internal Exception LoadFault;
+        internal Card AttachedCard;
+        internal Spell AttachedSpell;
+        internal Actor AttachedActor;
+        public T GetComponent<T>() where T : class =>
+            typeof(T) == typeof(Card) ? AttachedCard as T : typeof(T) == typeof(Actor) ? AttachedActor as T : null;
+        public object GetComponent(Type type) =>
+            type == typeof(Spell) ? (object)AttachedSpell : type == typeof(Actor) ? (object)AttachedActor : type == typeof(Card) ? (object)AttachedCard : null;
+    }
 }
 
-internal enum AssetLoadingOptions { Default }
+internal enum AssetLoadingOptions { Default = 0, IgnorePrefabPosition = 2 }
 internal sealed class AssetLoader
 {
     internal delegate void PrefabCallback(object asset, GameObject prefab, object entry);
+    internal static AssetLoader Instance;
     internal bool Accept;
+    internal readonly System.Collections.Generic.HashSet<string> Unavailable = new System.Collections.Generic.HashSet<string>();
+    internal Func<object, PrefabCallback, object, AssetLoadingOptions, bool> CustomInstantiate;
+
+    public static AssetLoader Get() => Instance;
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    public bool InstantiatePrefab(object asset, PrefabCallback callback, object entry, AssetLoadingOptions options) => Accept;
+    public bool IsRuntimeAssetVariantAvailable(object asset, AssetLoadingOptions options) =>
+        asset == null || !Unavailable.Contains(asset.ToString());
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public bool InstantiatePrefab(object asset, PrefabCallback callback, object entry, AssetLoadingOptions options) =>
+        CustomInstantiate != null ? CustomInstantiate(asset, callback, entry, options) : Accept;
 }

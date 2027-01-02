@@ -224,9 +224,8 @@ internal static class NativeMatchTracker
     private static Rect HeroRect(Player player)
     {
         var actor = player?.GetHero()?.GetCard()?.GetActor();
-        if (actor == null || !actor.gameObject.activeInHierarchy) return Rect.zero;
-        // The portrait mesh only: the whole actor's renderers reach far beyond it (the friendly hero's measured to mid-board).
-        return MatchOverlay.GuiRect(actor.GetMeshRenderer(), actor.gameObject.layer);
+        // Scoped portrait/frame/collider bounds only (#978): whole-actor renderers reach to mid-board on friendly heroes.
+        return MatchOverlay.ActorGuiRect(actor);
     }
 
     private static DeckTrackerRows.Card Describe(string id)
@@ -672,7 +671,7 @@ internal static class NativeMatchTracker
         {
             var actor = card?.GetActor();
             if (actor == null || !actor.gameObject.activeInHierarchy) continue;
-            Rect rect = MatchOverlay.GuiRect(actor.GetMeshRenderer(), actor.gameObject.layer);
+            Rect rect = MatchOverlay.ActorGuiRect(actor);
             if (rect.width <= 0) continue;
             var stat = stats.For(card.GetEntity()?.GetCardId());
             var area = new Rect(rect.center.x - line * 3.3f, rect.yMax + line * .3f, line * 6.6f, line * 2.1f);
