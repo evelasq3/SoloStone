@@ -59,6 +59,12 @@ namespace SabberStoneCore.Actions
                 });
         }
 
+        /// <summary>A reprint shares the original's Power; its duration is kept by card number, so it needs its own entry.</summary>
+        internal static void CopyFrom(Card original, Card reprint)
+        {
+            if (Definitions.TryGetValue(original.AssetId, out var definition)) Definitions[reprint.AssetId] = definition;
+        }
+
         public static bool IsActive(IPlayable spell) => spell is Spell && spell.Zone == spell.Controller.SecretZone
             && spell.Controller.SecretZone.Auras.Contains(spell);
         public static bool HasActive(Controller owner) => owner.SecretZone.Auras.Count != 0;

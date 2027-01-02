@@ -708,6 +708,33 @@ internal static class LegacyCoreGiftsProof
 
         // LEG_TTN_908 Crusader Aura mirrors TTN_908
         Check(Cards.FromId("LEG_TTN_908").Power == Cards.FromId("TTN_908").Power, "LEG_TTN_908 shares Power with TTN_908");
+        foreach (string id in new[] { "TTN_908", "LEG_TTN_908" })
+        {
+            g = NewGame(CardClass.PALADIN);
+            var crusader = (Spell)Give(g.Player1, id);
+            Play(g, crusader);
+            Check(AuraSpellRules.IsActive(crusader) && AuraSpellRules.Remaining(crusader) == 3, id + " is active for three turns");
+            var attacker = Board(g.Player1, "CS2_182");
+            attacker.IsExhausted = false;
+            attacker.BoardEntryTurn = 0;
+            Check(g.Process(MinionAttackTask.Any(g.Player1, attacker, g.Player2.Hero)), id + ": attack");
+            Check(attacker.AttackDamage == 6 && attacker.BaseHealth == 6 && g.Player2.Hero.Damage == 6, id + " gives an attacking minion +2/+1");
+            for (int turn = 2; turn >= 0; turn--)
+            {
+                EndTurn(g);
+                Check(AuraSpellRules.Remaining(crusader) == turn && AuraSpellRules.IsActive(crusader) == turn > 0, $"{id} has {turn} turns left");
+                EndTurn(g);
+            }
+        }
+        // Every printing of a timed Aura needs its duration, not only the card it copies.
+        var auras = Cards.All.Where(c => c.Implemented && c.Type == CardType.SPELL && c[(GameTag)3429] == 1).ToArray();
+        Check(auras.Length >= 16, "timed Auras found: " + auras.Length);
+        foreach (var aura in auras)
+        {
+            g = NewGame(CardClass.PALADIN);
+            var installed = AuraSpellRules.Install((Spell)Entity.FromCard(g.Player1, aura, zone: g.Player1.SetasideZone));
+            Check(AuraSpellRules.IsActive(installed) && AuraSpellRules.Remaining(installed) > 0, aura.Id + " can be put into play");
+        }
     }
 
     private static void ProofBobAllFourActionsAndSnapshots()
