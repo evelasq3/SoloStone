@@ -334,7 +334,7 @@ CATA_580t	N	no pre-play condition (unconditional, scaling or target-limited effe
 CATA_581	N	no pre-play condition (unconditional, scaling or target-limited effect)	existing	Decimation
 CATA_582	N	no pre-play condition (unconditional, scaling or target-limited effect)	existing	Searing Fissure
 CATA_582e	N	not a hand play effect: enchantment, trigger, deathrattle or aura	existing	Flamebound
-CATA_584	N	location activation checks Fire spell history, not a hand play effect	existing	Erupting Volcano
+CATA_584	G	lights in play: Fire spell played this turn	existing	Erupting Volcano
 CATA_585	N	no pre-play condition (unconditional, scaling or target-limited effect)	existing	Torch
 CATA_591	N	no pre-play condition (unconditional selection effect)	existing	Commander Geddon
 CATA_591e	N	not a hand play effect: enchantment	existing	Barren
@@ -1230,7 +1230,7 @@ EX1_622	N	no pre-play condition (unconditional, scaling or target-limited effect
 EX1_623	N	no pre-play condition (unconditional, scaling or target-limited effect)	legacy	Temple Enforcer
 EX1_623e	N	not a hand play effect: enchantment, trigger, deathrattle or aura	legacy	Infusion
 EX1_624	N	no pre-play condition (unconditional, scaling or target-limited effect)	legacy	Holy Fire
-EX1_625	G	Hero Power is Mind Spike or Voidform	legacy	Shadowform
+EX1_625	N	no pre-play condition (unconditional, scaling or target-limited effect)	legacy	Shadowform
 EX1_625t	N	not a hand play effect: enchantment, trigger, deathrattle or aura	legacy	Mind Spike
 EX1_625t2	N	not a hand play effect: enchantment, trigger, deathrattle or aura	legacy	Mind Shatter
 EX1_626	N	no pre-play condition (unconditional, scaling or target-limited effect)	legacy	Mass Dispel

@@ -325,18 +325,20 @@ namespace SabberStoneCore.CardSets.Client.Adventures.Duels
         // =========================================================================
         // 9. Instructor Fireheart (Shaman)
         // =========================================================================
+        private static bool Overloaded(IPlayable source) => source.Controller.OverloadLocked > 0 || source.Controller.OverloadOwed > 0;
+
         private static void ApplyFireheart(Action<int, string, Action<Card>> register)
         {
             register(63475, "PVPDR_Hero_Fireheart", DuelsCards.Plain);
 
             // Totemic Power (2): Summon a random basic Totem. If you're Overloaded, summon a non-basic Totem instead.
             register(64791, "PVPDR_SCH_Shamanp1", card => {
+                card.PoweredUpInPlayWhen(Overloaded);
                 card.SetPlayRequirements(new Dictionary<PlayReq, int> { { PlayReq.REQ_NUM_MINION_SLOTS, 1 } });
                 card.Power = new Power {
                     PowerTask = new CustomTask((g, c, s, t, stack) => {
                         if (c.BoardZone.IsFull) return;
-                        bool overloaded = c.OverloadLocked > 0 || c.OverloadOwed > 0;
-                        if (overloaded)
+                        if (Overloaded((IPlayable)s))
                         {
                             var nonBasic = DuelsCards.RandomPool(g, cardDef => cardDef.Type == CardType.MINION
                                 && cardDef.IsRace(Race.TOTEM) && !BasicTotemIds.Contains(cardDef.Id), c);

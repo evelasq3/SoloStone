@@ -155,8 +155,26 @@ internal static partial class PoweredUpGlowTests
         foreach (string id in ids)
         {
             fixture.ClearHand();
-            var card = fixture.Draw(id);
-            Check(card.Zone == fixture.Player.HandZone, "read-only fixture must be in hand: " + id);
+            var cardDef = Cards.FromId(id);
+            bool inPlay = PoweredUp.HasInPlayCondition(cardDef);
+            bool heroPower = inPlay && cardDef.Type == CardType.HERO_POWER;
+            SabberStoneCore.Model.Card prevPower = heroPower ? fixture.Player.Hero.HeroPower.Card : null;
+            IPlayable card;
+            if (heroPower)
+            {
+                new SabberStoneCore.Tasks.SimpleTasks.ReplaceHeroPower(cardDef).Process(fixture.Game, fixture.Player, fixture.Player.Hero, null);
+                card = fixture.Player.Hero.HeroPower;
+            }
+            else if (inPlay)
+            {
+                card = (IPlayable)SabberStoneCore.Model.Entities.Entity.FromCard(fixture.Player, cardDef, zone: fixture.Player.BoardZone);
+                Check(card.Zone == fixture.Player.BoardZone, "read-only fixture must be on board: " + id);
+            }
+            else
+            {
+                card = fixture.Draw(id);
+                Check(card.Zone == fixture.Player.HandZone, "read-only fixture must be in hand: " + id);
+            }
             var entities = fixture.Game.IdEntityDic.Values.Cast<IEntity>()
                 .Concat(new IEntity[] { fixture.Game, fixture.Player, fixture.Game.Player2 }).Distinct().ToArray();
             var tags = entities.ToDictionary(e => e, e => new Dictionary<GameTag, int>(e.NativeTags));
@@ -171,8 +189,13 @@ internal static partial class PoweredUpGlowTests
                 Check(entity.NativeTags.Count == tags[entity].Count
                     && tags[entity].All(pair => entity.NativeTags.TryGetValue(pair.Key, out int value) && value == pair.Value),
                     "condition changed entity tags: " + id + "/" + entity.Id);
-            fixture.Player.SetasideZone.Add(fixture.Player.HandZone.Remove(card));
-            Check(!PoweredUp.IsMet(card), "condition true outside hand: " + id);
+            if (heroPower)
+                new SabberStoneCore.Tasks.SimpleTasks.ReplaceHeroPower(prevPower).Process(fixture.Game, fixture.Player, fixture.Player.Hero, null);
+            else if (inPlay)
+                fixture.Player.SetasideZone.Add(fixture.Player.BoardZone.Remove((BoardObject)card));
+            else
+                fixture.Player.SetasideZone.Add(fixture.Player.HandZone.Remove(card));
+            Check(!PoweredUp.IsMet(card), "condition true outside active zone: " + id);
         }
     }
 

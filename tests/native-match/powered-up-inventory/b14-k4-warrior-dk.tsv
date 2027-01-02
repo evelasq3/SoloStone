@@ -1,5 +1,5 @@
 id	class	reason	inventory	name
-BE_561	N	no pre-play condition (unconditional, scaling or target-limited effect)	existing	Forge of Origination
+BE_561	G	lights in play: 3 Armor to spend	existing	Forge of Origination
 BE_561e	N	no pre-play condition (unconditional, scaling or target-limited effect)	existing	Extra Steel
 CATA_586	N	no pre-play condition (unconditional, scaling or target-limited effect)	existing	Destructive Blaze
 CORE_CATA_007	N	no pre-play condition (unconditional, scaling or target-limited effect)	existing	Consumption

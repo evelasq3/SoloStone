@@ -1131,6 +1131,9 @@ namespace SabberStoneCore.Model
 		/// </summary>
 		public void PoweredUpWhen(Func<IPlayable, bool> condition) => PoweredUp.Register(this, condition);
 
+		/// <summary>The same for a location or a Hero Power: it lights in play, where its effect is used, and never in hand.</summary>
+		public void PoweredUpInPlayWhen(Func<IPlayable, bool> condition) => PoweredUp.RegisterInPlay(this, condition);
+
 		private sealed class HistoryDisplayRecipe
 		{
 			internal readonly GameTag Tag;

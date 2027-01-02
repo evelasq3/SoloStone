@@ -36,7 +36,7 @@ TIME_013	N	after-cast board trigger	existing	Farseer Wo
 TIME_016	N	unconditional Discover and buff	existing	Neon Innovation
 TIME_016e	N	enchantment	existing	Neon Sign
 TIME_444	N	weapon Deathrattle	existing	Time-Lost Glaive
-TIME_446	N	location activation; next-minion condition checked on use	existing	The Eternal Hold
+TIME_446	G	lights in play: no minion in the deck	existing	The Eternal Hold
 TIME_446e	N	player enchantment	existing	Jailbreak
 TIME_704	N	unconditional Battlecry	existing	Highborne Mentor
 TIME_704t	N	stored spell Battlecry	existing	Highborne Pupil

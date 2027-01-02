@@ -169,27 +169,16 @@ internal static partial class PoweredUpGlowTests
             return weapon.Card.Id == "CS2_106";
         });
 
-        Scenario("EX1_625", (f, card, met) => {
-            if (met) f.Process(PlayCardTask.Spell(f.Player, f.Draw("EX1_625")));
-        }, (f, card) => PlayCardTask.Spell(f.Player, card), (f, card) => {
-            string power = f.Player.Hero.HeroPower.Card.Id;
-            Check(power == "EX1_625t" || power == "EX1_625t2", "Shadowform replaces power");
-            return power == "EX1_625t2";
-        });
-
-        // Preserve the legacy special case and known third-cast downgrade; do not repair rules in glow work.
-        foreach (string initialPower in new[] { "ICC_830p", "EX1_625t2" })
+        // Only the Classic printing upgrades an earlier Shadowform (tests/classic-cards), so this one has no condition to show.
+        foreach (string initialPower in new[] { "ICC_830p", "EX1_625t" })
         {
             var f = new Fixture();
             var card = f.Draw("EX1_625");
             new ReplaceHeroPower(Cards.FromId(initialPower)).Process(f.Game, f.Player, card, null);
             f.Flush();
-            bool met = initialPower == "ICC_830p";
-            f.Expected(card, met ? 1 : 0, "Shadowform legacy starting power " + initialPower);
+            f.Expected(card, 0, "Shadowform with Hero Power " + initialPower);
             f.Process(PlayCardTask.Spell(f.Player, card));
-            f.Expected(card, 0, "Shadowform legacy branch reset");
-            Check(f.Player.Hero.HeroPower.Card.Id == (met ? "EX1_625t2" : "EX1_625t"),
-                "Shadowform legacy outcome disagrees with glow for " + initialPower);
+            Check(f.Player.Hero.HeroPower.Card.Id == "EX1_625t", "Shadowform replaces " + initialPower + " with Mind Spike");
         }
     }
 }

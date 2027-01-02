@@ -50,14 +50,17 @@ namespace SabberStoneCore.CardSets.Client.Adventures.Duels
         // =========================================================================
         // 1. Demon Hunter (Stelina)
         // =========================================================================
+        private static bool OutcastPlayed(IPlayable source) => OutcastRules.PlayedOutcastThisTurn(source.Controller);
+
         private static void ApplyDemonHunter(Action<int, string, Action<Card>> register)
         {
             // Outlander (1): If you played an Outcast card this turn, Discover a Fel Spell.
             register(66732, "PVPDR_DMF_DemonHunterp1e", DuelsCards.Plain);
             register(66729, "PVPDR_DMF_DemonHunterp1", card => {
+                card.PoweredUpInPlayWhen(OutcastPlayed);
                 card.Power = new Power {
                     PowerTask = new CustomTask((g, c, s, t, stack) => {
-                        if (!OutcastRules.PlayedOutcastThisTurn(c) || c.Choice != null) return;
+                        if (!OutcastPlayed((IPlayable)s) || c.Choice != null) return;
                         var pool = DuelsCards.RandomPool(g, def => def.Type == CardType.SPELL && def[GameTag.SPELL_SCHOOL] == 7, c);
                         var offers = DuelsCards.PickDistinct(g, pool, 3).ToArray();
                         if (offers.Length == 0) return;
