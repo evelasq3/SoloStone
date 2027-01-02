@@ -7,10 +7,10 @@ using System.Linq;
 // every save made before the setting); each match stamps the level it was played on (LocalMatchRecord.NpcDifficulty).
 public static class NpcDifficultyIds
 {
-    public const string Easy = "easy", Medium = "medium", Hard = "hard", Unfair = "unfair";
+    public const string Easy = "easy", Medium = "medium", Hard = "hard", Unfair = "unfair", Neural = "neural";
     public const string LegacyExtreme = "extreme";
     // Display order. Unfair is opt-in (sees your hidden cards; no intentional mistakes).
-    public static readonly IReadOnlyList<string> All = Array.AsReadOnly(new[] { Easy, Medium, Hard, Unfair });
+    public static readonly IReadOnlyList<string> All = Array.AsReadOnly(new[] { Easy, Medium, Hard, Unfair, Neural });
     public const string Default = Hard;          // saves without the field
     public const string NewSaveDefault = Medium;  // the Create save form's starting choice
 
@@ -26,6 +26,13 @@ public static class NpcDifficultyIds
         return id;
     }
 
+    internal static string ResolveStored(string id, bool neural)
+    {
+        if (id == Neural || (neural && id != Hard))
+            throw new InvalidOperationException("Invalid stored NPC difficulty.");
+        return neural ? Neural : Resolve(id);
+    }
+
     public static string Name(string id)
     {
         switch (Resolve(id))
@@ -33,6 +40,7 @@ public static class NpcDifficultyIds
             case Easy: return "Easy";
             case Medium: return "Medium";
             case Hard: return "Hard";
+            case Neural: return "Neural";
             default: return "Unfair";
         }
     }
@@ -45,6 +53,7 @@ public static class NpcDifficultyIds
             case Easy: return "Relaxed: softer decks and beginner NPCs";
             case Medium: return "Balanced: a step below the full ladder";
             case Hard: return "The full ladder: strong decks, sharp NPCs";
+            case Neural: return "The strongest fair NPCs. Hard where unsupported.";
             default: return "Sees your hidden cards; no intentional mistakes";
         }
     }

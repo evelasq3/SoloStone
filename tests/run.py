@@ -138,6 +138,8 @@ SUITES = [
     Suite('ai', 'dotnet', 'opponent AI fairness: it may not see hidden information', 'tests/ai/AiTests.csproj'),
     Suite('ai-audit', 'dotnet', 'the dated AI audit reproduction of 2026-10-31 that the fairness suite does not reach (C1; C4 runs there already)',
           'tests/ai/AiTests.csproj', args=['--audit', 'C1']),
+    Suite('standard-ai', 'dotnet', 'neural decisions and opening hands on matches with exchanged hidden cards',
+          'tests/standard-ai/StandardAiTests.csproj'),
     Suite('ai-golden', 'dotnet', 'opponent AI decisions on recorded positions (lethal, replies, planning, mulligan) and the three golden decks',
           'tests/ai-golden/GoldenTests.csproj'),
     Suite('ai-golden-audit', 'dotnet', 'the dated AI audit reproductions of 2026-10-31 for planning, replies, lethal and mulligan',

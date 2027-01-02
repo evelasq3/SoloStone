@@ -17,12 +17,13 @@ internal static class NpcDifficultyChecks
 
     internal static void Run(string root)
     {
-        Check(NpcDifficultyIds.All.SequenceEqual(new[] { "easy", "medium", "hard", "unfair" }), "four levels in order");
+        Check(NpcDifficultyIds.All.SequenceEqual(new[] { "easy", "medium", "hard", "unfair", "neural" }), "five levels in order");
         Check(NpcDifficultyIds.Resolve(null) == "hard" && NpcDifficultyIds.NewSaveDefault == "medium", "absent = Hard, new saves Medium");
         Check(NpcDifficultyIds.IsKnown("extreme") && NpcDifficultyIds.Resolve("extreme") == "unfair", "legacy extreme resolves to unfair");
         Check(NpcDifficultyIds.IsSelectable("unfair") && !NpcDifficultyIds.IsLocked("unfair")
             && NpcDifficultyIds.Name("unfair") == "Unfair"
             && NpcDifficultyIds.Summary("unfair") == "Sees your hidden cards; no intentional mistakes", "Unfair unlocked with expected copy");
+        Check(NpcDifficultyIds.IsSelectable("neural") && NpcDifficultyIds.Name("neural") == "Neural", "Neural selectable");
         Reject<InvalidOperationException>(() => NpcDifficultyIds.Resolve("nightmare"));
 
         string dir = Path.Combine(root, "npc-difficulty"); Directory.CreateDirectory(dir);
@@ -104,6 +105,39 @@ internal static class NpcDifficultyChecks
                 $"V{oldVersion} upgrade preserves save difficulty");
             Check(profile.History.Any(match => match.NpcDifficulty == NpcDifficultyIds.Easy), $"V{oldVersion} upgrade preserves match difficulty");
         }
+
+        string catalog = Path.Combine(dir, "neural", "profile.xml");
+        var created = ProfileCatalog.Create(catalog, "Neural", new ProfileOptions { NpcDifficulty = NpcDifficultyIds.Neural });
+        string slot = ProfileCatalog.ProfilePathForId(catalog, created.Id);
+        Check(Read(slot).NpcDifficulty == NpcDifficultyIds.Hard && Read(slot).NeuralNpcDifficulty, "Neural is stored as Hard with its flag");
+        var options = ProfileCatalog.OptionsForProfile(catalog, slot);
+        Check(options.NpcDifficulty == NpcDifficultyIds.Hard, "the options file names only levels an older version knows");
+        using (var profile = new LocalProfile(slot, options))
+        {
+            Check(profile.NpcDifficulty == NpcDifficultyIds.Neural, "the save's own level wins over the options file");
+            foreach (string mode in new[] { null, CasualRules.Mode })
+            {
+                profile.ArmNpcDifficulty(NpcDifficultyIds.Neural);
+                var match = profile.Begin("mage", "priest", 30, "npc.g.0001", "priest", 1450, mode);
+                profile.Settle(match.Id, "Won", 10, false);
+                profile.AcknowledgeRewardPresentation(match.Id);
+            }
+            profile.SetNpcDifficulty(NpcDifficultyIds.Hard);
+        }
+        using (var profile = new LocalProfile(slot, options))
+            Check(profile.NpcDifficulty == NpcDifficultyIds.Hard && profile.History.Count == 2
+                && profile.History.All(match => match.EffectiveNpcDifficulty == NpcDifficultyIds.Neural), "Ranked and Casual matches keep their level");
+
+        string contradictory = Path.Combine(dir, "contradictory.xml");
+        var invalid = Read(slot);
+        invalid.NpcDifficulty = NpcDifficultyIds.Easy;
+        invalid.NeuralNpcDifficulty = true;
+        Write(contradictory, invalid);
+        Reject<InvalidOperationException>(() => { using var _ = new LocalProfile(contradictory); });
+        invalid.NpcDifficulty = NpcDifficultyIds.Hard;
+        invalid.Matches.First().NpcDifficulty = NpcDifficultyIds.Easy;
+        Write(contradictory, invalid);
+        Reject<InvalidOperationException>(() => { using var _ = new LocalProfile(contradictory); });
 
         // Legacy "extreme" V35 save + settled match stamp upgrade cleanly to V37 with .v35.bak and persist canonical "unfair".
         {
@@ -226,8 +260,8 @@ internal static class NpcDifficultyChecks
         }
 
         // Unknown values in a save are refused, never silently changed.
+        foreach (string bad in new[] { "nightmare", "neural" })
         {
-            const string bad = "nightmare";
             string path = Path.Combine(dir, "bad-" + bad + ".xml");
             File.Copy(chosen, path);
             var broken = Read(path); broken.NpcDifficulty = bad; Write(path, broken);

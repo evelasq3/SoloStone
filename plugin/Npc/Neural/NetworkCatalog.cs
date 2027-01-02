@@ -1,0 +1,115 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Security.Cryptography;
+using SabberStoneCore.Config;
+using SabberStoneCore.Model;
+using SoloStone.ClassicAi;
+
+internal static class NetworkCatalog
+{
+    internal const string VioletHold = "violet-hold";
+    internal const int Lines = 2000;
+    internal const double SoftMilliseconds = 2000, TurnMilliseconds = 12000;
+
+    internal sealed class Model
+    {
+        internal readonly string Name, Kind, Pool;
+        private readonly Dictionary<string, byte[]> files;
+        internal Model(string name, string kind, string pool, Dictionary<string, byte[]> files)
+        {
+            Name = name;
+            Kind = kind;
+            Pool = pool;
+            this.files = files;
+        }
+
+        private Stream Open(string file) => new MemoryStream(files[file], false);
+        private string Text(string file)
+        {
+            using (var reader = new StreamReader(Open(file))) return reader.ReadToEnd();
+        }
+
+        private SoloStone.NeuralAi.NeuralModel engine;
+        internal SoloStone.NeuralAi.NeuralModel Engine()
+        {
+            lock (files)
+            {
+                if (engine != null) return engine;
+                var decks = NpcDeckLibrary.Parse(Text("decks.json")).Decks;
+                return engine = SoloStone.NeuralAi.NeuralModel.Load(
+                    new StringReader(Text("net-1.txt") + Text("net-2.txt")), Text("words.txt"),
+                    Text("counters.txt"), decks, GenerationFormat.Standard);
+            }
+        }
+
+        internal IClassicBrain Player(out string reason)
+        {
+            reason = null;
+            return Player(Lines);
+        }
+        internal SoloStone.NeuralAi.NeuralPlayer Player(int lines) => new SoloStone.NeuralAi.NeuralPlayer(Engine(), lines, Certainty);
+
+        /// Measured in games against the same network at 1: .25 wins about 60 of 100.
+        private const float Certainty = .25f;
+    }
+
+    private static int warming;
+    internal static void Warm()
+    {
+        if (System.Threading.Interlocked.Exchange(ref warming, 1) != 0) return;
+        _ = System.Threading.Tasks.Task.Run(() => {
+            try { For(VioletHold)?.Engine(); }
+            catch (Exception error) when (!(error is OutOfMemoryException)) { System.Diagnostics.Trace.WriteLine(error.Message); }
+        });
+    }
+
+    internal static Model For(GenerationFormat format) =>
+        format == GenerationFormat.Standard && OfflinePoolPolicy.Load().ActiveMetaId == VioletHold ? For(VioletHold) : null;
+
+    private static readonly Lazy<Dictionary<string, Model>> selected = new Lazy<Dictionary<string, Model>>(() => Load(Resource));
+    internal static Model For(string pool) => selected.Value.TryGetValue(pool ?? "", out var model) ? model : null;
+
+    internal static Stream Resource(string file) =>
+        typeof(NetworkCatalog).Assembly.GetManifestResourceStream("SoloStone.Networks." + file.Replace('/', '.'));
+
+    internal static Dictionary<string, Model> Load(Func<string, Stream> open)
+    {
+        var models = new Dictionary<string, Model>();
+        var seen = new HashSet<string>();
+        try
+        {
+            using (var reader = new StreamReader(open("networks.tsv")))
+            for (string line; (line = reader.ReadLine()) != null;)
+            {
+                if (line.StartsWith("#") || line.Length == 0) continue;
+                var parts = line.Split('\t');
+                if (parts.Length != 3 || parts[0] != "standard") continue;
+                string kind = parts[0], name = parts[1], pool = VioletHold;
+                if (!seen.Add(pool)) { models.Remove(pool); continue; }
+                try
+                {
+                    var files = new Dictionary<string, byte[]>();
+                    var names = new[] { "net-1.txt", "net-2.txt", "words.txt", "counters.txt", "decks.json" };
+                    using (var hash = SHA256.Create())
+                    {
+                        var sums = new List<string>();
+                        foreach (var file in names)
+                        using (var stream = open(name + "/" + file))
+                        using (var buffer = new MemoryStream())
+                        {
+                            if (stream == null) throw new FileNotFoundException(file);
+                            stream.CopyTo(buffer);
+                            var bytes = files[file] = buffer.ToArray();
+                            sums.Add(BitConverter.ToString(hash.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant());
+                        }
+                        if (string.Join(",", sums) == parts[2]) models.Add(pool, new Model(name, kind, pool, files));
+                    }
+                }
+                catch (Exception e) when (!(e is OutOfMemoryException)) { /* Only this entry is unavailable. */ }
+            }
+        }
+        catch (Exception e) when (!(e is OutOfMemoryException)) { models.Clear(); }
+        return models;
+    }
+}

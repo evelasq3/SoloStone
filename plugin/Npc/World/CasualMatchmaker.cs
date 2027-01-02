@@ -248,7 +248,7 @@ public sealed class CasualMatchmaker
             throw new InvalidOperationException("NPC " + chosen.Npc.Id + " references an unknown skill or personality.");
         var profile = buildProfile(chosen.Npc, deck, personality, skill);
         int matchSeed = StableSeed.Derive(seed, StreamMatch) & int.MaxValue;
-        var encounter = NpcDifficultyShaper.Shape(new NpcEncounter(chosen.Npc, deck, skill, personality, profile, chosen.Rating, matchSeed,
+        var encounter = NpcDifficultyShaper.ShapeQueue(new NpcEncounter(chosen.Npc, deck, skill, personality, profile, chosen.Rating, matchSeed,
             fun ? "casual-fun" : "casual-own"), request.Difficulty, request.Position, World, buildProfile);
         return new MatchPick(encounter, target, level, false, false, regularDraw);
     }

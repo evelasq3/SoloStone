@@ -3,7 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 
 // NPC difficulty (owner 2026-11-15, NpcDifficulty.cs): Hard is today's matchmaker unchanged; Easy and Medium are the ladder
-// shifted down with a Core step below Bronze and a beginner boost that fades with rank; Unfair is opt-in (sees hidden cards, zero mistakes, Master-sized exact-hand search).
+// shifted down with a Core step below Bronze and a beginner boost that fades with rank; Unfair is opt-in (sees hidden cards, zero mistakes, Master-sized exact-hand search);
+// Neural is Hard's matchmaker, marked for the network.
 internal static class DifficultySuite
 {
     private static NpcWorld Real(bool casual = false)
@@ -42,11 +43,12 @@ internal static class DifficultySuite
     {
         Program.Require(NpcDifficulties.Find(null) == NpcDifficulties.Hard, "absent difficulty is Hard");
         Program.Require(NpcDifficulties.NewSaveDefault == NpcDifficulties.Medium, "new saves start at Medium");
-        Program.Require(NpcDifficulties.All.Select(l => l.Id).SequenceEqual(new[] { "easy", "medium", "hard", "unfair" }), "level order");
+        Program.Require(NpcDifficulties.All.Select(l => l.Id).SequenceEqual(new[] { "easy", "medium", "hard", "unfair", "neural" }), "level order");
         Program.Require(!NpcDifficulties.Unfair.Locked && NpcDifficulties.IsSelectable("unfair") && NpcDifficulties.IsKnown("unfair"), "Unfair unlocked");
         Program.Require(NpcDifficulties.IsKnown("extreme") && NpcDifficulties.Find("extreme") == NpcDifficulties.Unfair, "legacy extreme resolves to Unfair");
         Program.Require(NpcDifficulties.Unfair.IsUnfair && !NpcDifficulties.Unfair.IsShifted && !NpcDifficulties.Unfair.IsHard, "Unfair flags");
         Program.Require(!NpcDifficulties.Hard.IsUnfair && !NpcDifficulties.Easy.IsUnfair && !NpcDifficulties.Medium.IsUnfair, "only Unfair sets IsUnfair");
+        Program.Require(NpcDifficulties.Neural.IsHard && NpcDifficulties.IsSelectable("neural"), "Neural keeps Hard deck shaping");
         Program.Require(NpcDifficulties.IsSelectable("easy") && NpcDifficulties.IsSelectable("hard") && !NpcDifficulties.IsKnown("nightmare"), "selectable levels");
         bool threw = false;
         try { NpcDifficulties.Find("nightmare"); } catch (InvalidOperationException) { threw = true; }
@@ -150,6 +152,13 @@ internal static class DifficultySuite
                 && a.MatchSeed == b.MatchSeed && a.Reason == b.Reason && plain[i].Target == hard[i].Target && b.Difficulty == null
                 && !b.Profile.UnfairFullInfo,
                 "Hard is today's matchmaker at match " + i);
+        }
+        int index = 0;
+        foreach (var request in Ladder(NpcDifficulties.Neural))
+        {
+            var neural = mm.Choose(request);
+            SameButMarked(plain[index].Encounter, neural.Encounter, request.StarIndex, "Ranked match " + index);
+            Program.Require(plain[index++].Target == neural.Target, "Neural keeps the target rating");
         }
     }
 
@@ -289,6 +298,12 @@ internal static class DifficultySuite
             }
         }
     }
+
+    private static void SameButMarked(NpcEncounter hard, NpcEncounter neural, int position, string match) =>
+        Program.Require(hard.Npc.Id == neural.Npc.Id && hard.Deck.Id == neural.Deck.Id && ReferenceEquals(hard.Skill, neural.Skill)
+            && hard.Rating == neural.Rating && hard.MatchSeed == neural.MatchSeed && hard.Reason == neural.Reason
+            && neural.Difficulty == NpcDifficultyIds.Neural && neural.DifficultyPosition == position,
+            "Neural meets Hard's opponent: " + match);
 
     private static void ShiftScalesWithRank(LadderMatchmaker mm, NpcWorld world)
     {
@@ -473,6 +488,7 @@ internal static class DifficultySuite
         {
             var plain = mm.Choose(new CasualRequest(Profile, i, 10, 1300, null));
             var hard = mm.Choose(new CasualRequest(Profile, i, 10, 1300, null, NpcDifficulties.Hard));
+            SameButMarked(plain.Encounter, mm.Choose(new CasualRequest(Profile, i, 10, 1300, null, NpcDifficulties.Neural, 40)).Encounter, 0, "Casual match " + i);
             Program.Require(plain.Encounter.Npc.Id == hard.Encounter.Npc.Id && plain.Encounter.Deck.Id == hard.Encounter.Deck.Id
                 && ReferenceEquals(plain.Encounter.Skill, hard.Encounter.Skill) && hard.Encounter.Difficulty == null, "Casual Hard unchanged");
             var easy = mm.Choose(new CasualRequest(Profile, i, 10, 1300, null, NpcDifficulties.Easy));

@@ -45,7 +45,7 @@ namespace SabberStoneCore.CardSets.Client.Sets
             for(int i=0;i<n&&!p.BoardZone.IsFull;i++){int idx=g.Random.Next(8);g.OnRandomHappened(true);new SummonTask("TTN_480t"+(idx==0?"":idx.ToString())).Process(g,p,s,t,st);}
         }
         private static void Raden(Game g,Controller p,IEntity s,IPlayable t,TaskStack st){
-            foreach(var fact in g.HistoryFacts.Query.Plays().Where(f=>f.ControllerId==p.Id&&f.EntityId!=s.Id&&f.CardType==CardType.MINION&&f.DefinitionKnown&&f.OriginKnown&&!f.StartedInDeck).ToArray()){
+            foreach(var fact in g.HistoryFacts.Query.ForeignPlays(p.Id).Where(f=>f.EntityId!=s.Id&&f.CardType==CardType.MINION&&f.DefinitionKnown).ToArray()){
                 if(p.BoardZone.IsFull)break;var minion=(Minion)Entity.FromCard(p,fact.Definition.ReadDefinition());Generic.SummonBlock(g,minion,-1,s);
             }
         }

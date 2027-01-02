@@ -19,6 +19,11 @@ namespace SabberStoneCore.Actions
 
         public static bool IsInternalTag(GameTag tag) => tag == CounteredMinionTag;
 
+        // Retail logs from the other side name a Secret when it goes off or is destroyed (Flare), not when it is countered or held by a
+        // Soldier of Cannonmaster Smythe.
+        public static bool IsPublic(IPlayable secret) => secret != null && (secret[GameTag.REVEALED] != 0
+            || secret.Zone?.Type == Zone.GRAVEYARD && !(secret is Spell spell && spell.IsCountered));
+
         public static bool Controls(Controller me) => me != null && me.SecretZone.Count > 0;
 
         public static bool ControlsSecret(IPlayable card) => Controls(card?.Controller);

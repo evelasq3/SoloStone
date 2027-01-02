@@ -47,7 +47,7 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 		internal static bool CanAttach(Minion source) => source.Card.Modular && source.Power?.PowerTask is MagneticTask
 			&& source.Controller.BoardZone.AnyInteractable(host=>CanHost(source,host));
 
-		internal static Minion HostAt(Minion source, int slot)
+		public static Minion HostAt(Minion source, int slot)
 		{
 			var board = source.Controller.BoardZone;
 			return source.Card.Modular && slot >= 0 && slot < board.SlotCount

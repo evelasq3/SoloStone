@@ -167,8 +167,8 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild.Dragons
             if (holdingDragon) new DiscoverTask(DiscoverType.SPELL).Process(game, c, source, target, stack);
         }
 
-        private static int ManaGiantDiscount(IPlayable source) => source.Game.HistoryFacts.Query.Plays()
-            .Count(play => play.ControllerId == source.Controller.Id && !play.StartedInDeck);
+        private static int ManaGiantDiscount(IPlayable source) => source.Game.HistoryFacts.Query
+            .ForeignPlays(source.Controller.Id).Count();
 
         private static Card[] MalygosOffers(Game game, Controller c, IEntity source, TaskStack stack)
         {

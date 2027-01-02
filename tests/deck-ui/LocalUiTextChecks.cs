@@ -81,7 +81,7 @@ internal static class LocalUiTextChecks
             check(LocalUiText.Get("save.choose", "") == "选择存档" && LocalUiText.Get("save.create", "") == "创建存档", "Chinese save headers");
             check(LocalUiText.Get("save.cosmetics", "") == "解锁全部外观" && LocalUiText.Get("save.cards", "") == "解锁当前环境全部卡牌"
                 && LocalUiText.Get("save.hint", "").Contains("无法更改"), "Chinese sandbox options and lock warning");
-            check(NpcDifficultyIds.All.Select(SaveMenuText.Level).SequenceEqual(new[] { "简单", "中等", "困难", "不公平" })
+            check(NpcDifficultyIds.All.Select(SaveMenuText.Level).SequenceEqual(new[] { "简单", "中等", "困难", "不公平", "神经网络" })
                 && SaveMenuText.Level(NpcDifficultyIds.Unfair) == "不公平"
                 && SaveMenuText.Summary(NpcDifficultyIds.Unfair) == "透视隐藏卡牌，无刻意失误"
                 && SaveMenuText.Level(NpcDifficultyIds.LegacyExtreme) == "不公平"

@@ -58,7 +58,7 @@ public sealed class NpcDifficultyLevel
     { Id = id; Name = name; Summary = summary; Locked = locked; ShiftStars = shiftStars; SoftKeep = softKeep;
       Bottom = bottom; Top = top; IsUnfair = isUnfair; }
 
-    // Hard changes nothing; Unfair is opt-in (handled in NpcDifficultyShaper.Shape).
+    // Hard and Neural change nothing; Unfair is opt-in (handled in NpcDifficultyShaper.Shape).
     public bool IsHard => ShiftStars == 0 && Bottom == null && !IsUnfair;
     public bool IsShifted => ShiftStars != 0 || Bottom != null;
     public double ShiftRating => ShiftStars * LadderRules.RatingPerStar;
@@ -131,12 +131,12 @@ public sealed class NpcDifficultyLevel
     }
 }
 
-// The four levels. Rows are code (like GrindTiers); tune Easy and Medium here, never Hard. Starting values are the design's
+// The five levels. Rows are code (like GrindTiers); tune Easy and Medium here, never Hard. Starting values are the design's
 // (private/docs/roadmap/2026-11-15-npc-difficulty.md) until the sim round replaces them.
 public static class NpcDifficulties
 {
     public const string EasyId = NpcDifficultyIds.Easy, MediumId = NpcDifficultyIds.Medium, HardId = NpcDifficultyIds.Hard,
-        UnfairId = NpcDifficultyIds.Unfair;
+        UnfairId = NpcDifficultyIds.Unfair, NeuralId = NpcDifficultyIds.Neural;
 
     public static readonly NpcDifficultyLevel Easy = new NpcDifficultyLevel(EasyId, NpcDifficultyIds.Name(EasyId),
         NpcDifficultyIds.Summary(EasyId), false, 60, 0,
@@ -152,7 +152,10 @@ public static class NpcDifficulties
     public static readonly NpcDifficultyLevel Unfair = new NpcDifficultyLevel(UnfairId, NpcDifficultyIds.Name(UnfairId),
         NpcDifficultyIds.Summary(UnfairId), NpcDifficultyIds.IsLocked(UnfairId), 0, 0, null, null, isUnfair: true);
 
-    public static readonly IReadOnlyList<NpcDifficultyLevel> All = Array.AsReadOnly(new[] { Easy, Medium, Hard, Unfair });
+    public static readonly NpcDifficultyLevel Neural = new NpcDifficultyLevel(NeuralId, NpcDifficultyIds.Name(NeuralId),
+        NpcDifficultyIds.Summary(NeuralId), NpcDifficultyIds.IsLocked(NeuralId), 0, 0, null, null);
+
+    public static readonly IReadOnlyList<NpcDifficultyLevel> All = Array.AsReadOnly(new[] { Easy, Medium, Hard, Unfair, Neural });
     // Saves without the field (every save made before this setting) stay Hard; the Create save form starts at Medium.
     public static NpcDifficultyLevel Default => Find(NpcDifficultyIds.Default);
     public static NpcDifficultyLevel NewSaveDefault => Find(NpcDifficultyIds.NewSaveDefault);
@@ -261,6 +264,9 @@ public static class NpcDifficultyShaper
         return new NpcEncounter(encounter.Npc, encounter.Deck, skill, encounter.Personality, profile, encounter.Rating, encounter.MatchSeed,
             encounter.Reason, level.Id, position);
     }
+
+    public static NpcEncounter ShapeQueue(NpcEncounter encounter, NpcDifficultyLevel level, int position, NpcWorld world, NpcProfileBuilder build) =>
+        level?.Id == NpcDifficultyIds.Neural ? encounter.WithDifficulty(level.Id, position) : Shape(encounter, level, position, world, build);
 
     // The Core decision of one match, rolled once (streams 11 and 12): whether this match is at the Core step and whether a soft
     // deck keeps its place. The matchmaker rolls it before it builds candidates, so the queue rules judge the decks actually served.
