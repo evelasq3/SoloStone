@@ -1911,12 +1911,14 @@ M	Assembly-CSharp	DraftDisplay	IsLoadingComplete	System.Boolean()
 M	Assembly-CSharp	DraftDisplay	NotifySceneLoadedWhenReady	*
 M	Assembly-CSharp	DraftDisplay	OnDestroy	*
 M	Assembly-CSharp	DraftDisplay	OnEditDeckButtonReleased	*
+M	Assembly-CSharp	DraftDisplay	OnMoveFromLanding	*
 M	Assembly-CSharp	DraftDisplay	OnMovedToLanding	*
 M	Assembly-CSharp	DraftDisplay	OnNavigateBack	System.Boolean()
 M	Assembly-CSharp	DraftDisplay	OnScenePreUnload	System.Void(SceneMgr+Mode,PegasusScene,System.Object)
 M	Assembly-CSharp	DraftDisplay	PlayButtonPress	*
 M	Assembly-CSharp	DraftDisplay	RetireButtonPress	*
 M	Assembly-CSharp	DraftDisplay	Start	*
+M	Assembly-CSharp	DraftDisplay	TriggerRedraft	System.Void(System.Boolean)
 M	Assembly-CSharp	DraftDisplay	Unload	*
 M	Assembly-CSharp	DraftDisplay	get_IsRewardsFlowPending	System.Boolean()
 M	Assembly-CSharp	DraftManager	AddCardAndPackageCardsToDeck	(CollectionDeck,Network+CardChoice)
@@ -1948,6 +1950,8 @@ M	Assembly-CSharp	DraftManager	OnLoggedIn	*
 M	Assembly-CSharp	DraftManager	OnLoggedIn	System.Void()
 M	Assembly-CSharp	DraftManager	PromptToDisablePremium	()
 M	Assembly-CSharp	DraftManager	PromptToDisablePremium	*
+M	Assembly-CSharp	DraftManager	SetArenaState	System.Void(PegasusShared.ArenaSessionState,System.Boolean)
+M	Assembly-CSharp	DraftManager	SetClientState	(ArenaClientStateType)
 M	Assembly-CSharp	DraftManager	SetUndergroundState	*
 M	Assembly-CSharp	DraftManager	SetUndergroundState	System.Void(System.Boolean)
 M	Assembly-CSharp	DraftScene	NotifySceneLoadedWhenReady	*
@@ -5173,6 +5177,8 @@ V	Assembly-CSharp	AlertPopup+ResponseDisplay	NONE	0
 V	Assembly-CSharp	AlertPopup+ResponseDisplay	OK	1
 V	Assembly-CSharp	Anchor	TOP_LEFT_XZ	11
 V	Assembly-CSharp	Anchor	TOP_RIGHT_XZ	13
+V	Assembly-CSharp	ArenaClientStateType	Underground_Draft	9
+V	Assembly-CSharp	ArenaClientStateType	Underground_Redraft	10
 V	Assembly-CSharp	Assets.AdventureData+Adventuresubscene	ADVENTURER_PICKER	6
 V	Assembly-CSharp	Assets.AdventureData+Adventuresubscene	BONUS_CHALLENGE	7
 V	Assembly-CSharp	Assets.AdventureData+Adventuresubscene	CHOOSER	0

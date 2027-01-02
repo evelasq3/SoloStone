@@ -119,10 +119,12 @@ internal static partial class NativeArena
         Patch(harmony, typeof(ArenaLandingPageManager), "StartMatchmaking", nameof(FindGame));
         Patch(harmony, typeof(DraftManager), "FindGame", nameof(FindGame));
         Patch(harmony, typeof(DraftDisplay), "PlayButtonPress", nameof(PlayButtonPress));
+        Patch(harmony, typeof(DraftDisplay), "OnMoveFromLanding", nameof(ResumePendingRedraft));
         Patch(harmony, typeof(DraftDisplay), "RetireButtonPress", nameof(BeforeRetireButtonPress));
         Patch(harmony, typeof(ArenaLandingPageManager), "OnMoveToDeck", nameof(BeforeMoveToDeck));
         Patch(harmony, typeof(DraftDisplay), "OnEditDeckButtonReleased", nameof(ConfirmDeckEdit));
         Patch(harmony, typeof(DraftManager), "SetUndergroundState", nameof(NormalMode));
+        Patch(harmony, typeof(DraftManager), "SetClientState", nameof(RedraftClientState), typeof(ArenaClientStateType));
         Patch(harmony, typeof(DraftManager), "IsRedraftOnLossEnabled", nameof(RedraftEnabled));
         Patch(harmony, typeof(DraftManager), "PromptToDisablePremium", nameof(BeforePremiumPrompt));
         Patch(harmony, typeof(DraftManager), "OnDraftRemovePremiumsResponse", nameof(RemoveEditingPremiums));
@@ -606,6 +608,63 @@ internal static partial class NativeArena
         return false;
     }
 
+    // Moving from the Underground landing page while a redraft is pending skips PlayButtonPress,
+    // and retail OnMoveFromLanding ignores MIDRUN_REDRAFT_PENDING. Commit the first offer here and
+    // run retail TriggerRedraft so opening the landing page or Midrun stays read-only.
+    private static bool ResumePendingRedraft(DraftDisplay __instance)
+    {
+        if (!Live) return true;
+        var view = Read();
+        if (view.Mode != ArenaMode.Underground || view.Phase != ArenaPhase.RedraftPending) return true;
+        if (!StartPendingRedraft()) return false;
+        __instance.TriggerRedraft();
+        return false;
+    }
+
+    // The landing page enters the ordinary draft screen when resuming an active Underground redraft.
+    // Keep session state synchronized and never enter ordinary Underground_Draft while a redraft is pending.
+    private static bool RedraftClientState(DraftManager __instance, ref ArenaClientStateType __0)
+    {
+        if (__0 != ArenaClientStateType.Underground_Draft || !Live) return true;
+        var view = Read();
+        if (view.Mode != ArenaMode.Underground) return true;
+        if (view.Phase == ArenaPhase.RedraftPending)
+        {
+            if (mutationPending) return false;
+            RedraftRequest(true);
+            view = Read();
+            if (view.Phase != ArenaPhase.Redrafting) return false;
+        }
+        if (view.Phase == ArenaPhase.Redrafting)
+        {
+            if (__instance != null && __instance.GetArenaState(true) != ArenaSessionState.REDRAFTING)
+                __instance.SetArenaState(ArenaSessionState.REDRAFTING, true);
+            __0 = ArenaClientStateType.Underground_Redraft;
+        }
+        return true;
+    }
+
+    private static bool StartPendingRedraft()
+    {
+        if (mutationPending || !(Service() is IArenaRedraft redraft)) return false;
+        try
+        {
+            var view = redraft.BeginRedraft();
+            if (view == null || !string.IsNullOrEmpty(view.Error))
+            {
+                Refuse(view?.Error ?? "Arena returned no state.");
+                return false;
+            }
+            lastError = null;
+            return true;
+        }
+        catch (Exception error)
+        {
+            Refuse(error.GetBaseException().Message);
+            return false;
+        }
+    }
+
     // The real Play button starts a redraft by requesting contents. It does not send RedraftBegin.
     // Keep its UI transition, but commit the first offer before the client's contents request.
     private static bool PlayButtonPress()
@@ -614,10 +673,7 @@ internal static partial class NativeArena
         var phase = Read().Phase;
         if (phase == ArenaPhase.Redrafting) return true;
         if (phase != ArenaPhase.RedraftPending) return FindGame();
-        if (mutationPending || !(Service() is IArenaRedraft redraft)) return false;
-        var view = redraft.BeginRedraft();
-        if (view.Error != null) { Refuse(view.Error); return false; }
-        return true;
+        return StartPendingRedraft();
     }
 
     private static bool FindGame()
