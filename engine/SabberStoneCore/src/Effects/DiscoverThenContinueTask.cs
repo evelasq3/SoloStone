@@ -138,6 +138,8 @@ namespace SabberStoneCore.Tasks.SimpleTasks
                 foreach (int id in controller.Choice.Choices)
                     game.IdEntityDic[id][Actions.Generic.PrivateDecisionOfferTag] = controller.PlayerId;
             if (controller.Choice == null && _reductionBudget > 0) source[DiscoverRealRules.Budget] = 0;
+            // The next step reads the pick from this list, so nothing offered must be an empty list and not a missing one.
+            if (controller.Choice == null && stack != null) stack.Playables ??= new List<IPlayable>();
             return controller.Choice != null ? TaskState.SUSPENDED : result;
         }
 

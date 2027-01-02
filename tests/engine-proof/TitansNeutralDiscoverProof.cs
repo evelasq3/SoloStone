@@ -51,6 +51,8 @@ internal static class TitansNeutralDiscoverProof
             g=New(history,CardClass.DEATHKNIGHT);c=g.Player1;CorpseRules.Gain(c,3);Play(c,"YOG_511");var runed=Choose(g,c);Check(runed.Card.Type==CardType.WEAPON&&CorpseRules.Available(c)==0,"Runes spends three corpses");
             Check(((Weapon)runed).AttackDamage==runed.Card.ATK+1&&((Weapon)runed).Durability==runed.Card[GameTag.DURABILITY]+1,"runed weapon stats");
             g=New(history,CardClass.DEATHKNIGHT);c=g.Player1;var frost=(IPlayable)Entity.FromCard(c,Cards.FromId("CS2_024"),zone:c.DeckZone);var enemy=Summon(c.Opponent,"CS2_182");Play(c,"TTN_735");Choose(g,c);Check(frost.Zone==c.HandZone&&enemy.IsFrozen,"Northern Navigation frost draw");
+            g=New(history,CardClass.DEATHKNIGHT);c=g.Player1;enemy=Summon(c.Opponent,"CS2_182");int held=c.HandZone.Count;Play(c,"TTN_735");
+            Check(c.Choice==null&&c.HandZone.Count==held&&!enemy.IsFrozen&&g.Process(EndTurnTask.Any(c)),"Northern Navigation does nothing without a spell in the deck, and the game goes on");
             g=New(history);c=g.Player1;Play(c,"TTN_744");var locked=c.Opponent.HandZone.Where(PlayLockRules.BlocksPlay).ToArray();Check(locked.Length==2,"Frozen Over locks only two");
             Check(g.Process(EndTurnTask.Any(c))&&locked.All(PlayLockRules.BlocksPlay),"locks next opponent turn");
             Check(g.Process(EndTurnTask.Any(c.Opponent))&&locked.All(x=>!PlayLockRules.BlocksPlay(x)),"unlock after opponent end");
