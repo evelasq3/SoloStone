@@ -97,7 +97,7 @@ internal static class RunBossPilot
         int losses = Math.Max(0, encounter.PlayerLosses);
         hardTarget = Math.Max(DuelsRatingFloor,
             baseRating + wins * DuelsRatingPerWin - losses * DuelsRatingPerLoss + DuelsRatingBonus(encounter.PlayerDuelsRating));
-        if (difficulty == null || difficulty.IsHard) return hardTarget;
+        if (difficulty == null || !difficulty.IsShifted) return hardTarget;
         return Math.Max(DuelsRatingFloor, hardTarget - difficulty.ShiftRating);
     }
 
@@ -112,7 +112,7 @@ internal static class RunBossPilot
         while (tierIndex >= 0 && tiers.Tiers[tierIndex].Id == "elite") tierIndex--;
         if (tierIndex < 0) return null;
         SkillProfile baseSkill = tiers.Tiers[tierIndex];
-        if (difficulty.IsHard) return baseSkill;
+        if (!difficulty.IsShifted) return baseSkill;
         int position = difficulty.RatingPosition(hardTarget);
         return difficulty.Apply(baseSkill, tiers.Tiers[0], position);
     }
@@ -132,6 +132,8 @@ internal static class RunBossPilot
         // With an empty deck, Derive supplies the same baseline weights and empty card rules.
         DeckPlan plan = AutoDeckPlan.Derive(deck);
         SkillCatalog tiers = catalog ?? Shipped;
+        NpcDifficultyLevel difficulty = NpcDifficulties.Find(difficultyId);
+        bool unfair = difficulty.IsUnfair;
         SkillProfile skill = null;
         if (tiers?.Tiers.Count > 0)
         {
@@ -149,9 +151,14 @@ internal static class RunBossPilot
                 if (tier >= 0)
                 {
                     int position = (round - 1) * LadderRules.LegendIndex / denom;
-                    skill = NpcDifficulties.Find(difficultyId).Apply(tiers.Tiers[tier], tiers.Tiers[0], position);
+                    skill = difficulty.Apply(tiers.Tiers[tier], tiers.Tiers[0], position);
                 }
             }
+        }
+        if (unfair)
+        {
+            SkillProfile baseSkill = skill ?? new SkillProfile("default", 0, 0, 0, NpcCatalog.All[0].Budget, 0, 1, 1, new MistakeRule[0], 0);
+            skill = NpcDifficultyShaper.UnfairSkill(baseSkill, tiers);
         }
         if (skill != null && BossScales.TryGetValue(hero, out var scales))
             skill = skill.WithBudget(skill.Budget.WithBrain((skill.Budget.Brain ?? new BrainOptions()).WithScales(scales)));
@@ -164,6 +171,7 @@ internal static class RunBossPilot
         Budget budget = skill == null ? NpcCatalog.All[0].Budget
             : personalityArchetype == null ? skill.Budget : NpcEncounterProfiles.StyledBudget(skill, personalityArchetype);
         profile = new NpcProfile(id, 1, deck.Name, deck.Id, null, 0, personality, budget, plan.Id);
+        if (unfair) profile = profile.WithUnfairFullInfo(true);
         return skill == null ? (IFrameSlicedGoldenPilot)new GoldenPilot(profile, plan) : SkilledPilot.Wrap(profile, skill, seed, plan);
     }
 }

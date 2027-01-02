@@ -81,8 +81,11 @@ internal static class LocalUiTextChecks
             check(LocalUiText.Get("save.choose", "") == "选择存档" && LocalUiText.Get("save.create", "") == "创建存档", "Chinese save headers");
             check(LocalUiText.Get("save.cosmetics", "") == "解锁全部外观" && LocalUiText.Get("save.cards", "") == "解锁当前环境全部卡牌"
                 && LocalUiText.Get("save.hint", "").Contains("无法更改"), "Chinese sandbox options and lock warning");
-            check(NpcDifficultyIds.All.Select(SaveMenuText.Level).SequenceEqual(new[] { "简单", "中等", "困难", "极限" })
-                && SaveMenuText.Summary(NpcDifficultyIds.Extreme) == "敬请期待", "Chinese difficulty rows");
+            check(NpcDifficultyIds.All.Select(SaveMenuText.Level).SequenceEqual(new[] { "简单", "中等", "困难", "不公平" })
+                && SaveMenuText.Level(NpcDifficultyIds.Unfair) == "不公平"
+                && SaveMenuText.Summary(NpcDifficultyIds.Unfair) == "透视隐藏卡牌，无刻意失误"
+                && SaveMenuText.Level(NpcDifficultyIds.LegacyExtreme) == "不公平"
+                && SaveMenuText.Summary(NpcDifficultyIds.LegacyExtreme) == "透视隐藏卡牌，无刻意失误", "Chinese difficulty rows");
             check(SaveMenuText.PaceRow(0.75, 6, 2).Contains("0.75 倍职业经验") && SaveMenuText.PaceTip("relaxed-6x", "").Contains("6 倍"), "Chinese pace");
             const string name = "自定义 {0} Save";
             const string created = "2026-01-02T00:00:00Z";
@@ -636,11 +639,16 @@ internal static class LocalUiTextChecks
                         && !body.Contains("<i>", StringComparison.Ordinal) && !body.Any(char.IsSurrogate),
                         id + " Credits page " + i + " fits budget and uses safe plain text");
 
-                    string context = header + " " + body;
+                    string styled = NativeCreditsText.FormatForDisplay(i, body);
+                    check(i == 0 ? styled == body : styled.Contains("<b>", StringComparison.Ordinal) && styled.Contains("<color=", StringComparison.Ordinal)
+                        && styled.Contains("• ", StringComparison.Ordinal)
+                        && Regex.Matches(styled, @"<color=[^>]+>").Count == Regex.Matches(styled, @"</color>").Count
+                        && Regex.Matches(styled, @"<b>").Count == Regex.Matches(styled, @"</b>").Count,
+                        id + " Credits display formatting balances rich-text tags on page " + i);
                     var pageSnap = new UiSnapshot();
                     if (NativeCreditsText.HasNext(i))
-                        pageSnap.Elements.Add(new UiElement { Id = NativeCreditsText.NextId, Type = "Button", Label = NativeCreditsText.NextLabel, Context = context });
-                    pageSnap.Elements.Add(new UiElement { Id = NativeCreditsText.CloseId, Type = "Button", Label = NativeCreditsText.CloseLabel, Context = context });
+                        pageSnap.Elements.Add(new UiElement { Id = NativeCreditsText.NextId, Type = "Button", Label = NativeCreditsText.NextLabel, Context = header + " " + styled });
+                    pageSnap.Elements.Add(new UiElement { Id = NativeCreditsText.CloseId, Type = "Button", Label = NativeCreditsText.CloseLabel, Context = header + " " + styled });
                     UiRules.Finish(pageSnap);
                     check(pageSnap.Elements.All(e => e.Denied == null), id + " TestControl allows Credits dialog buttons on page " + i);
                 }

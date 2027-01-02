@@ -185,7 +185,7 @@ internal static class NativeHelpUI
             bool next = NativeCreditsText.HasNext(page);
             var entry = NativeCreditsText.Pages[page];
             string header = NativeCreditsText.PageHeader(page, LocalUiText.Get(entry.TitleKey, entry.Role));
-            string body = LocalUiText.Get(entry.BodyKey, entry.Body);
+            string body = NativeCreditsText.FormatForDisplay(page, LocalUiText.Get(entry.BodyKey, entry.Body));
             bool shown = dialogs.ShowUniquePopup(new AlertPopup.PopupInfo {
                 m_id = NativeCreditsText.PopupId(page),
                 m_headerText = header,

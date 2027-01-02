@@ -32,10 +32,18 @@ public sealed class NpcProfile
         copy.SkillRollId = rollId;
         return copy;
     }
+    internal bool UnfairFullInfo { get; private set; }
+    internal NpcProfile WithUnfairFullInfo(bool unfair)
+    {
+        if (UnfairFullInfo == unfair) return this;
+        var copy = (NpcProfile)MemberwiseClone();
+        copy.UnfairFullInfo = unfair;
+        return copy;
+    }
     public NpcProfile WithFixes(AiFixes fixes) => new NpcProfile(Id, Version, DisplayName, DeckId, HeroSkin,
-        CardBack, Personality, Budget, PlanId, HeroSkinPower, fixes).WithArenaPlay(Arena, SkillRollId);
+        CardBack, Personality, Budget, PlanId, HeroSkinPower, fixes).WithArenaPlay(Arena, SkillRollId).WithUnfairFullInfo(UnfairFullInfo);
     public NpcProfile WithBudget(Budget budget) => new NpcProfile(Id, Version, DisplayName, DeckId, HeroSkin,
-        CardBack, Personality, budget, PlanId, HeroSkinPower, Fixes).WithArenaPlay(Arena, SkillRollId);
+        CardBack, Personality, budget, PlanId, HeroSkinPower, Fixes).WithArenaPlay(Arena, SkillRollId).WithUnfairFullInfo(UnfairFullInfo);
 }
 
 public sealed class Personality

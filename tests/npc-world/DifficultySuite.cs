@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 
 // NPC difficulty (owner 2026-11-15, NpcDifficulty.cs): Hard is today's matchmaker unchanged; Easy and Medium are the ladder
-// shifted down with a Core step below Bronze and a beginner boost that fades with rank; Extreme is locked.
+// shifted down with a Core step below Bronze and a beginner boost that fades with rank; Unfair is opt-in (sees hidden cards, zero mistakes, Master-sized exact-hand search).
 internal static class DifficultySuite
 {
     private static NpcWorld Real(bool casual = false)
@@ -24,6 +24,7 @@ internal static class DifficultySuite
         CoreDecks(world);
         var mm = new LadderMatchmaker(world);
         HardUnchanged(mm);
+        UnfairShaping(mm, world);
         HardPin.Run();
         ShiftScalesWithRank(mm, world);
         CoreStepAtBronze(mm);
@@ -41,17 +42,21 @@ internal static class DifficultySuite
     {
         Program.Require(NpcDifficulties.Find(null) == NpcDifficulties.Hard, "absent difficulty is Hard");
         Program.Require(NpcDifficulties.NewSaveDefault == NpcDifficulties.Medium, "new saves start at Medium");
-        Program.Require(NpcDifficulties.All.Select(l => l.Id).SequenceEqual(new[] { "easy", "medium", "hard", "extreme" }), "level order");
-        Program.Require(NpcDifficulties.Extreme.Locked && !NpcDifficulties.IsSelectable("extreme") && NpcDifficulties.IsKnown("extreme"), "Extreme locked");
+        Program.Require(NpcDifficulties.All.Select(l => l.Id).SequenceEqual(new[] { "easy", "medium", "hard", "unfair" }), "level order");
+        Program.Require(!NpcDifficulties.Unfair.Locked && NpcDifficulties.IsSelectable("unfair") && NpcDifficulties.IsKnown("unfair"), "Unfair unlocked");
+        Program.Require(NpcDifficulties.IsKnown("extreme") && NpcDifficulties.Find("extreme") == NpcDifficulties.Unfair, "legacy extreme resolves to Unfair");
+        Program.Require(NpcDifficulties.Unfair.IsUnfair && !NpcDifficulties.Unfair.IsShifted && !NpcDifficulties.Unfair.IsHard, "Unfair flags");
+        Program.Require(!NpcDifficulties.Hard.IsUnfair && !NpcDifficulties.Easy.IsUnfair && !NpcDifficulties.Medium.IsUnfair, "only Unfair sets IsUnfair");
         Program.Require(NpcDifficulties.IsSelectable("easy") && NpcDifficulties.IsSelectable("hard") && !NpcDifficulties.IsKnown("nightmare"), "selectable levels");
         bool threw = false;
         try { NpcDifficulties.Find("nightmare"); } catch (InvalidOperationException) { threw = true; }
         Program.Require(threw, "unknown difficulty refused");
-        Program.Require(NpcDifficulties.Hard.IsHard && NpcDifficulties.Extreme.IsHard && !NpcDifficulties.Easy.IsHard, "Hard and locked Extreme change nothing");
+        Program.Require(NpcDifficulties.Hard.IsHard && !NpcDifficulties.Easy.IsHard && !NpcDifficulties.Unfair.IsHard, "only Hard changes nothing");
         Program.Require(NpcDifficulties.Easy.ShiftStars == 60 && NpcDifficulties.Medium.ShiftStars == 30, "shifts: Easy two leagues, Medium one");
-        Program.Require(NpcDifficulties.Easy.DisplayShift == 240 && NpcDifficulties.Hard.DisplayShift == 0, "display shift in rating points");
+        Program.Require(NpcDifficulties.Easy.DisplayShift == 240 && NpcDifficulties.Hard.DisplayShift == 0 && NpcDifficulties.Unfair.DisplayShift == 0, "display shift in rating points");
         Program.Require(NpcDifficulties.Easy.CoreChance(0) == 0 && NpcDifficulties.Easy.CoreChance(-15) == 0.5
             && NpcDifficulties.Easy.CoreChance(-60) == 1, "Core share rises below Bronze 10");
+        Program.Require(NpcDifficulties.Unfair.CoreChance(-60) == 0, "Unfair never uses Core step");
     }
 
     private static void CoreDecks(NpcWorld world)
@@ -138,15 +143,151 @@ internal static class DifficultySuite
     {
         var plain = Ladder(null).Select(r => mm.Choose(r)).ToList();
         var hard = Ladder(NpcDifficulties.Hard).Select(r => mm.Choose(r)).ToList();
-        var extreme = Ladder(NpcDifficulties.Extreme).Select(r => mm.Choose(r)).ToList();
         for (int i = 0; i < plain.Count; i++)
-            foreach (var other in new[] { hard[i], extreme[i] })
+        {
+            var a = plain[i].Encounter; var b = hard[i].Encounter;
+            Program.Require(a.Npc.Id == b.Npc.Id && a.Deck.Id == b.Deck.Id && ReferenceEquals(a.Skill, b.Skill) && a.Rating == b.Rating
+                && a.MatchSeed == b.MatchSeed && a.Reason == b.Reason && plain[i].Target == hard[i].Target && b.Difficulty == null
+                && !b.Profile.UnfairFullInfo,
+                "Hard is today's matchmaker at match " + i);
+        }
+    }
+
+    private static void RequireUnfairBudget(Budget budget, string label)
+    {
+        Program.Require(budget.TurnNodes == 28000
+            && budget.PlanNodes == 7000
+            && budget.LethalNodes == 500
+            && budget.ReplyK == 1
+            && budget.ReplyL == 6
+            && budget.ReplyR == 160
+            && budget.OwnBeamWidth == 16,
+            label + ": expected Master-sized exact-hand budget (28000/7000/500/K1/L6/R160/W16), got "
+            + budget.TurnNodes + "/" + budget.PlanNodes + "/" + budget.LethalNodes
+            + "/K" + budget.ReplyK + "/L" + budget.ReplyL + "/R" + budget.ReplyR + "/W" + budget.OwnBeamWidth);
+    }
+
+    private static void UnfairShaping(LadderMatchmaker mm, NpcWorld world)
+    {
+        var master = world.Catalogs.Skills.Find("master");
+        var elite = world.Catalogs.Skills.Find("elite");
+        Program.Require(master != null && elite != null, "master and elite skills exist");
+        var baseEnc = mm.Choose(new MatchRequest(Profile, 0, 75, LadderRules.RatingForIndex(75) + 30, null, null)).Encounter;
+        var shaped = NpcDifficultyShaper.Shape(baseEnc, NpcDifficulties.Unfair, 75, world, null);
+        Program.Require(shaped.Difficulty == NpcDifficulties.UnfairId, "Unfair shape stamps difficulty");
+        Program.Require(shaped.Profile.UnfairFullInfo, "Unfair shape enables UnfairFullInfo");
+        Program.Require(shaped.Skill.Id.EndsWith("+unfair", StringComparison.Ordinal), "Unfair shape tags skill id");
+        RequireUnfairBudget(shaped.Skill.Budget, "Standard/Wild Unfair skill");
+        RequireUnfairBudget(shaped.Profile.Budget, "Standard/Wild Unfair profile");
+        Program.Require(shaped.Skill.Tier == master.Tier, "Unfair skill uses Master tier");
+        Program.Require(shaped.Skill.Mistakes.Count == 0 && shaped.Skill.Temperature == 0 && shaped.Skill.TopN == 1,
+            "Unfair shape removes mistakes and softmax noise");
+        Program.Require(!baseEnc.Profile.UnfairFullInfo, "Unfair shape does not mutate base encounter profile");
+
+        // Shared UnfairSkill helper caps even elite-tier bases to Master-sized Steam-Deck-safe ceilings and works without a catalog.
+        var fromElite = NpcDifficultyShaper.UnfairSkill(elite, world.Catalogs.Skills);
+        RequireUnfairBudget(fromElite.Budget, "UnfairSkill from elite base");
+        var fallback = NpcDifficultyShaper.UnfairSkill(baseEnc.Skill, null);
+        RequireUnfairBudget(fallback.Budget, "UnfairSkill fallback without catalog");
+        Program.Require(fallback.Budget.TurnSearchSeconds == 45 && fallback.Budget.TurnWallSeconds == 55,
+            "UnfairSkill fallback clock limits");
+
+        foreach (var fairLevel in new[] { NpcDifficulties.Easy, NpcDifficulties.Medium, NpcDifficulties.Hard })
+        {
+            var fairEnc = NpcDifficultyShaper.Shape(baseEnc, fairLevel, 75, world, null);
+            Program.Require(!fairEnc.Profile.UnfairFullInfo, fairLevel.Id + " shape must keep UnfairFullInfo == false");
+        }
+
+        // Matchmaker Unfair matches hard pool/target/deck/npc/seed but shapes skill+profile to Unfair.
+        var hardReq = new MatchRequest(Profile, 3, 75, LadderRules.RatingForIndex(75) + 30, null, null, NpcDifficulties.Hard);
+        var unfairReq = new MatchRequest(Profile, 3, 75, LadderRules.RatingForIndex(75) + 30, null, null, NpcDifficulties.Unfair);
+        var hardPick = mm.Choose(hardReq).Encounter;
+        var unfairPick = mm.Choose(unfairReq).Encounter;
+        Program.Require(hardPick.Npc.Id == unfairPick.Npc.Id && hardPick.Deck.Id == unfairPick.Deck.Id
+            && hardPick.MatchSeed == unfairPick.MatchSeed && unfairPick.Difficulty == NpcDifficulties.UnfairId
+            && unfairPick.Profile.UnfairFullInfo && !hardPick.Profile.UnfairFullInfo,
+            "LadderMatchmaker Unfair shapes Hard encounter with full info");
+
+        // Classic and Arena encounters ALL receive Unfair shaping (Master-sized exact-hand budget + UnfairFullInfo + zero mistakes)
+        // and stay UnfairFullInfo == false under Easy/Medium/Hard.
+        var classicDeck = new NpcDeckEntry("npc-classic-test-warrior", 1, "Classic Test", baseEnc.Deck.Class, baseEnc.Deck.Hero,
+            baseEnc.Deck.Origin, baseEnc.Deck.Admission, null, baseEnc.Deck.Tags, baseEnc.Deck.Source, baseEnc.Deck.Cards, baseEnc.Deck.Sideboards);
+        var classicEnc = new NpcEncounter(baseEnc.Npc, classicDeck, baseEnc.Skill, baseEnc.Personality, baseEnc.Profile,
+            baseEnc.Rating, baseEnc.MatchSeed, baseEnc.Reason);
+        var arenaReasonEnc = new NpcEncounter(baseEnc.Npc, baseEnc.Deck, baseEnc.Skill, baseEnc.Personality, baseEnc.Profile,
+            baseEnc.Rating, baseEnc.MatchSeed, "arena");
+        var draftedDeck = new NpcDeckEntry("npc-arena-draft-test", 1, "Drafted Test", baseEnc.Deck.Class, baseEnc.Deck.Hero,
+            "arena", "arena", null, baseEnc.Deck.Tags, baseEnc.Deck.Source, baseEnc.Deck.Cards, baseEnc.Deck.Sideboards);
+        var draftedEnc = new NpcEncounter(baseEnc.Npc, draftedDeck, baseEnc.Skill, baseEnc.Personality, baseEnc.Profile,
+            baseEnc.Rating, baseEnc.MatchSeed, "ranked");
+
+        foreach (var mode in new[] { ("Classic", classicEnc), ("Arena(reason)", arenaReasonEnc), ("Arena(drafted)", draftedEnc) })
+        {
+            var modeUnfair = NpcDifficultyShaper.Shape(mode.Item2, NpcDifficulties.Unfair, 75, world, null);
+            Program.Require(modeUnfair.Difficulty == NpcDifficulties.UnfairId
+                && modeUnfair.Profile.UnfairFullInfo
+                && modeUnfair.Skill.Mistakes.Count == 0 && modeUnfair.Skill.Temperature == 0 && modeUnfair.Skill.TopN == 1,
+                mode.Item1 + " receives UnfairFullInfo and zero mistakes under Unfair");
+            RequireUnfairBudget(modeUnfair.Skill.Budget, mode.Item1 + " Unfair skill");
+            RequireUnfairBudget(modeUnfair.Profile.Budget, mode.Item1 + " Unfair profile");
+            foreach (var fairLevel in new[] { NpcDifficulties.Easy, NpcDifficulties.Medium, NpcDifficulties.Hard })
             {
-                var a = plain[i].Encounter; var b = other.Encounter;
-                Program.Require(a.Npc.Id == b.Npc.Id && a.Deck.Id == b.Deck.Id && ReferenceEquals(a.Skill, b.Skill) && a.Rating == b.Rating
-                    && a.MatchSeed == b.MatchSeed && a.Reason == b.Reason && plain[i].Target == other.Target && b.Difficulty == null,
-                    "Hard is today's matchmaker at match " + i);
+                var modeFair = NpcDifficultyShaper.Shape(mode.Item2, fairLevel, 75, world, null);
+                Program.Require(!modeFair.Profile.UnfairFullInfo, mode.Item1 + " stays UnfairFullInfo == false under " + fairLevel.Id);
             }
+        }
+
+        // Direct test: SkilledPilot.Tune and SkilledPilot.Wrap preserve UnfairFullInfo == true (and false).
+        var plan = AutoDeckPlan.Derive(baseEnc.Deck);
+        foreach (var variant in new[] { SkilledVariant.None, SkilledVariant.NoReply, SkilledVariant.NoLethal })
+        {
+            Program.Require(SkilledPilot.Tune(shaped.Profile, shaped.Skill, variant).UnfairFullInfo,
+                "SkilledPilot.Tune with skill preserves UnfairFullInfo == true for " + variant);
+            Program.Require(SkilledPilot.Tune(shaped.Profile, null, variant).UnfairFullInfo,
+                "SkilledPilot.Tune without skill preserves UnfairFullInfo == true for " + variant);
+            Program.Require(!SkilledPilot.Tune(baseEnc.Profile, baseEnc.Skill, variant).UnfairFullInfo,
+                "SkilledPilot.Tune preserves UnfairFullInfo == false for " + variant);
+        }
+        var wrappedUnfair = SkilledPilot.Wrap(shaped.Profile, shaped.Skill, 99, plan);
+        Program.Require(wrappedUnfair.Profile.UnfairFullInfo, "SkilledPilot.Wrap preserves UnfairFullInfo == true");
+        var wrappedFair = SkilledPilot.Wrap(baseEnc.Profile, baseEnc.Skill, 99, plan);
+        Program.Require(!wrappedFair.Profile.UnfairFullInfo, "SkilledPilot.Wrap preserves UnfairFullInfo == false");
+
+        // Duels and Solo Run bosses (RunBossPilot) receive UnfairFullInfo == true + zero mistakes + Master-sized exact-hand budget
+        // under Unfair while keeping authored deck and personality intact, and stay UnfairFullInfo == false under Easy/Medium/Hard.
+        var bossDeck = Enumerable.Repeat("CS2_182", 15).ToArray();
+        var duelsSpec = new EncounterSpec
+        {
+            NpcHero = "HERO_08", NpcDeck = bossDeck, PlayerBossesDefeated = 0, PlayerLosses = 0, MaxWins = 12,
+            IsDuels = true, DuelsHeroic = false, PlayerDuelsRating = 0, NpcArchetype = "MIDRANGE",
+            NpcPersonalityId = world.Catalogs.Personalities.Archetypes[0].Id
+        };
+        var soloRunSpec = new EncounterSpec
+        {
+            NpcHero = "HERO_01", NpcDeck = bossDeck, PlayerBossesDefeated = 0, MaxWins = 8,
+            IsDuels = false, NpcArchetype = "CONTROL"
+        };
+        foreach (var runMode in new[] { ("Duels", duelsSpec), ("SoloRun", soloRunSpec) })
+        {
+            var unfairPilot = (SkilledPilot)RunBossPilot.Create(runMode.Item2, 42, NpcDifficulties.UnfairId,
+                world.Catalogs.Skills, world.Catalogs.Personalities, out var unfairBossProfile);
+            Program.Require(unfairBossProfile.UnfairFullInfo && unfairPilot.Profile.UnfairFullInfo,
+                runMode.Item1 + " RunBossPilot enables and preserves UnfairFullInfo under Unfair");
+            Program.Require(unfairPilot.Skill.Mistakes.Count == 0 && unfairPilot.Skill.Temperature == 0 && unfairPilot.Skill.TopN == 1,
+                runMode.Item1 + " RunBossPilot removes mistakes under Unfair");
+            RequireUnfairBudget(unfairPilot.Skill.Budget, runMode.Item1 + " RunBossPilot Unfair skill");
+            RequireUnfairBudget(unfairPilot.Profile.Budget, runMode.Item1 + " RunBossPilot Unfair profile");
+            Program.Require(unfairBossProfile.DeckId == "run-boss:" + runMode.Item2.NpcHero,
+                runMode.Item1 + " RunBossPilot keeps authored deck id");
+
+            foreach (var fairId in new[] { NpcDifficulties.EasyId, NpcDifficulties.MediumId, NpcDifficulties.HardId })
+            {
+                var fairPilot = (SkilledPilot)RunBossPilot.Create(runMode.Item2, 42, fairId,
+                    world.Catalogs.Skills, world.Catalogs.Personalities, out var fairBossProfile);
+                Program.Require(!fairBossProfile.UnfairFullInfo && !fairPilot.Profile.UnfairFullInfo,
+                    runMode.Item1 + " RunBossPilot keeps UnfairFullInfo == false under " + fairId);
+            }
+        }
     }
 
     private static void ShiftScalesWithRank(LadderMatchmaker mm, NpcWorld world)

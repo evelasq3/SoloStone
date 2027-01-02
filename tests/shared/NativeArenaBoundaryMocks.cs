@@ -188,6 +188,9 @@ internal sealed class DraftDisplay
     internal bool IsRewardsFlowPending;
     internal bool HeroZoomed;
     internal int HeroCancels;
+    internal int RedraftTriggers;
+    internal Action OnTriggerRedraft;
+    internal void TriggerRedraft(bool cheating = false) { RedraftTriggers++; OnTriggerRedraft?.Invoke(); }
     internal void RegisterPreUnload() => SceneMgr.PreUnload.Add(OnScenePreUnload);
     private void OnScenePreUnload(SceneMgr.Mode mode, object scene, object userData) { }
     private bool OnNavigateBack()
@@ -320,11 +323,15 @@ internal sealed class CollectionDeck
     internal IEnumerable<CollectionDeckSlot> GetSlotsIncludingSideboards() => Slots;
 #endif
 }
+internal enum ArenaClientStateType { Underground_Draft, Underground_Redraft, Underground_DeckEdit }
 internal sealed class DraftManager
 {
     internal static CollectionDeck EditedDeck;
     internal static DraftManager Get() => new DraftManager();
     internal CollectionDeck GetDraftDeck() => EditedDeck;
+    internal PegasusShared.ArenaSessionState UndergroundState = PegasusShared.ArenaSessionState.NO_RUN;
+    internal PegasusShared.ArenaSessionState GetArenaState(bool isUnderground) => UndergroundState;
+    internal void SetArenaState(PegasusShared.ArenaSessionState state, bool isUnderground) { if (isUnderground) UndergroundState = state; }
 #if ENGINE_SOURCE
     internal CollectionDeck RedraftDeck, BaseDraftDeck;
     internal CollectionDeck GetRedraftDeck() => RedraftDeck;

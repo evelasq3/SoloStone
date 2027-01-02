@@ -21,7 +21,7 @@ public sealed class CasualRequest
         NpcDifficultyLevel difficulty = null, int? starIndex = null)
     { ProfileSeed = profileSeed; CasualIndex = casualIndex; RankedIndex = rankedIndex; CasualRating = casualRating;
       History = GoldenData.Copy(history); Difficulty = difficulty; StarIndex = starIndex; }
-    internal bool Shifted => Difficulty != null && !Difficulty.IsHard;
+    internal bool Shifted => Difficulty != null && Difficulty.IsShifted;
     // Easy/Medium: the shifted ladder position in stars (negative at the Core step): the ranked star index when given, else the
     // hidden Casual rating.
     internal int Position

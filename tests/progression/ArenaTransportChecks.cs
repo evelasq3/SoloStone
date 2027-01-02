@@ -30,6 +30,18 @@ internal static partial class NativeArena
             BeginRequest(true); Time.frameCount++; Update();
             for (int slot = 0; slot <= 27; slot++) {
                 Check(underground == slot && regular == 0, "package advances only the Underground counter by one");
+                if (slot == 1) {
+                    var draftManager = new DraftManager { UndergroundState = ArenaSessionState.DRAFTING };
+                    var draftDisplay = new DraftDisplay();
+                    var draftState = ArenaClientStateType.Underground_Draft;
+                    Check(ResumePendingRedraft(draftDisplay) && draftDisplay.RedraftTriggers == 0,
+                        "normal Underground drafting leaves OnMoveFromLanding untouched");
+                    Check(RedraftClientState(draftManager, ref draftState)
+                        && draftState == ArenaClientStateType.Underground_Draft
+                        && draftManager.UndergroundState == ArenaSessionState.DRAFTING
+                        && service.View().Phase == ArenaPhase.Drafting,
+                        "normal Underground drafting keeps Underground_Draft");
+                }
                 ChoiceRequest(DeckId, underground, 1, 1, false, true, new List<int>());
                 Time.frameCount++; Update();
             }
@@ -87,6 +99,7 @@ internal static partial class NativeArena
         void Tick() { Time.frameCount++; Update(); }
         try {
             CheckUndergroundBack(ArenaPhase.RedraftPending);
+            CheckContentsFirstRedraft(profile);
             bool enabled = false;
             bool unlocked = false;
             Check(!ToggleStartingState(new ArenaModeToggleButton(), ref unlocked) && unlocked && Widget.LastEvent == "START_DEFAULT",
@@ -167,6 +180,196 @@ internal static partial class NativeArena
             LocalLadder.Profile = null;
             ArenaServiceRegistry.Current = null;
             NativeUIProbe.Active = false;
+        }
+    }
+
+    private static void CheckContentsFirstRedraft(LocalProfile profile)
+    {
+        string path = profile.FilePath + ".resume-redraft.xml";
+        string clientPath = profile.FilePath + ".resume-redraft-state.xml";
+        File.Copy(profile.FilePath, path);
+        File.Copy(profile.FilePath, clientPath);
+        using var fork = new LocalProfile(path);
+        using var clientFork = new LocalProfile(clientPath);
+        var previousService = ArenaServiceRegistry.Current;
+        var previousReceive = Network.Receive;
+        try {
+            ArenaServiceRegistry.Current = new ArenaService(fork, () => true, ArenaMode.Underground);
+            var before = Read();
+            byte[] beforeBytes = File.ReadAllBytes(path);
+            Check(before.Phase == ArenaPhase.RedraftPending, "redraft resume check starts in RedraftPending");
+
+            int pendingReplies = 0;
+            Network.Receive = id => {
+                Network.DraftChoicesAndContents contents = null;
+                Check(id == ContentsId && !ContentsReply(ref contents) && contents.Choices.Count == 0
+                    && contents.RedraftSlot == -1 && contents.Session.State == ArenaSessionState.MIDRUN_REDRAFT_PENDING,
+                    "read-only contents request in RedraftPending returns zero choices without mutating");
+                pendingReplies++;
+            };
+            ContentsRequest(true); Time.frameCount++; Update();
+            Check(pendingReplies == 1 && !mutationPending && Read().Phase == ArenaPhase.RedraftPending
+                && File.ReadAllBytes(path).SequenceEqual(beforeBytes),
+                "ContentsRequest in RedraftPending leaves phase and save unchanged");
+
+            // Guards: non-Live, other client states, and non-Underground mode must not mutate or rewrite.
+            var manager = new DraftManager { UndergroundState = ArenaSessionState.MIDRUN_REDRAFT_PENDING };
+            var display = new DraftDisplay();
+            var state = ArenaClientStateType.Underground_Draft;
+            NativeUIProbe.Active = false;
+            Check(ResumePendingRedraft(display) && display.RedraftTriggers == 0
+                && RedraftClientState(manager, ref state) && state == ArenaClientStateType.Underground_Draft
+                && Read().Phase == ArenaPhase.RedraftPending,
+                "inactive probe leaves landing resume and Underground_Draft untouched");
+            NativeUIProbe.Active = true;
+            disabled = true;
+            Check(ResumePendingRedraft(display) && display.RedraftTriggers == 0
+                && RedraftClientState(manager, ref state) && state == ArenaClientStateType.Underground_Draft
+                && Read().Phase == ArenaPhase.RedraftPending,
+                "disabled Arena leaves landing resume and Underground_Draft untouched");
+            disabled = false;
+
+            state = ArenaClientStateType.Underground_DeckEdit;
+            Check(RedraftClientState(manager, ref state) && state == ArenaClientStateType.Underground_DeckEdit
+                && Read().Phase == ArenaPhase.RedraftPending, "leave other client states alone");
+
+            ArenaServiceRegistry.Current = new ArenaService(fork, () => true, ArenaMode.Regular);
+            state = ArenaClientStateType.Underground_Draft;
+            Check(ResumePendingRedraft(display) && display.RedraftTriggers == 0
+                && RedraftClientState(manager, ref state) && state == ArenaClientStateType.Underground_Draft
+                && fork.GetArenaRun(ArenaMode.Underground).Phase == ArenaPhase.RedraftPending,
+                "non-Underground mode leaves landing resume and Underground_Draft untouched");
+            ArenaServiceRegistry.Current = new ArenaService(fork, () => true, ArenaMode.Underground);
+
+            // Pending mutation blocks both landing resume and client-state transition without mutating.
+            mutationPending = true;
+            state = ArenaClientStateType.Underground_Draft;
+            Check(!ResumePendingRedraft(display) && display.RedraftTriggers == 0
+                && !RedraftClientState(manager, ref state) && state == ArenaClientStateType.Underground_Draft
+                && Read().Phase == ArenaPhase.RedraftPending,
+                "mutationPending suppresses pending redraft transition");
+            mutationPending = false;
+
+            // Injected save failure in ResumePendingRedraft refuses cleanly and leaves the run retryable.
+            int errors = 0;
+            Network.Receive = id => {
+                if (id == ErrorId) { DraftError err = null; Check(!ErrorReply(ref err), "refuse error"); errors++; }
+                else if (id == ContentsId) { Network.DraftChoicesAndContents c = null; Check(!ContentsReply(ref c) && c.Choices.Count == 0, "refuse refresh"); }
+                else throw new Exception("unexpected reply on failed BeginRedraft: " + id);
+            };
+            fork.CommitFailure = point => { if (point == "replace") throw new IOException("injected redraft failure"); };
+            try {
+                Check(!ResumePendingRedraft(display) && display.RedraftTriggers == 0
+                    && lastError == "injected redraft failure" && Read().Phase == ArenaPhase.RedraftPending,
+                    "failed BeginRedraft suppresses TriggerRedraft and preserves RedraftPending");
+                Time.frameCount++; Update();
+                Check(errors == 1 && !mutationPending && File.ReadAllBytes(path).SequenceEqual(beforeBytes),
+                    "failed landing resume leaves save intact and retryable");
+            } finally { fork.CommitFailure = null; }
+
+            // Landing-page resume in RedraftPending commits once, runs native TriggerRedraft, and accepts pick 1.
+            long reserveId = 0;
+            int delivered = 0, chosen = 0;
+            Network.Receive = id => {
+                if (id == ContentsId) {
+                    Network.DraftChoicesAndContents contents = null;
+                    Check(!ContentsReply(ref contents) && contents.RedraftSlot == 0
+                        && contents.Choices.Count == 3 && contents.Session.State == ArenaSessionState.REDRAFTING
+                        && contents.Choices.Select(choice => choice.CardDef.Name).SequenceEqual(Read().Offers),
+                        "landing resume receives the first three redraft choices");
+                    reserveId = contents.RedraftDeckId;
+                    delivered++;
+                } else if (id == ChosenId) {
+                    Network.DraftChosen reply = null;
+                    Check(!ChoiceReply(ref reply) && reply.NextChoices.Count == 3, "first redraft pick succeeds after landing resume");
+                    chosen++;
+                } else throw new Exception("unexpected landing resume reply " + id);
+            };
+            display.OnTriggerRedraft = () => {
+                manager.SetArenaState(ArenaSessionState.REDRAFTING, true);
+                var clientState = ArenaClientStateType.Underground_Redraft;
+                Check(RedraftClientState(manager, ref clientState) && clientState == ArenaClientStateType.Underground_Redraft,
+                    "TriggerRedraft passes Underground_Redraft through unchanged");
+                ContentsRequest(true);
+            };
+            Check(!ResumePendingRedraft(display) && display.RedraftTriggers == 1
+                && manager.UndergroundState == ArenaSessionState.REDRAFTING && Read().Phase == ArenaPhase.Redrafting,
+                "landing OnMoveFromLanding commits RedraftPending and delegates to TriggerRedraft");
+            Time.frameCount++; Update();
+            var first = Read();
+            byte[] afterFirstBytes = File.ReadAllBytes(path);
+            Check(delivered == 1 && !mutationPending && first.RedraftSlot == 1 && first.Offers.Count == 3
+                && reserveId != 0 && reserveId != DeckId,
+                "landing resume delivers slot 1 offers with reserve deck id");
+
+            // Re-entering while already Redrafting lets retail OnMoveFromLanding run and redirects Underground_Draft.
+            Check(ResumePendingRedraft(display) && display.RedraftTriggers == 1,
+                "already-Redrafting run lets retail OnMoveFromLanding proceed");
+            manager.UndergroundState = ArenaSessionState.DRAFTING; // stale session state gets resynchronized
+            state = ArenaClientStateType.Underground_Draft;
+            Check(RedraftClientState(manager, ref state) && state == ArenaClientStateType.Underground_Redraft
+                && manager.UndergroundState == ArenaSessionState.REDRAFTING && !mutationPending && replies.Count == 0,
+                "re-entering RedraftClientState syncs REDRAFTING and routes Underground_Draft without re-committing");
+            state = ArenaClientStateType.Underground_DeckEdit;
+            Check(RedraftClientState(manager, ref state) && state == ArenaClientStateType.Underground_DeckEdit,
+                "leave other transitions alone in Redrafting");
+            ContentsRequest(true); Time.frameCount++; Update();
+            var again = Read();
+            Check(delivered == 2 && !mutationPending && again.RedraftSlot == 1
+                && again.Offers.SequenceEqual(first.Offers) && again.Deck.SequenceEqual(before.Deck)
+                && again.Wins == before.Wins && again.Losses == before.Losses
+                && File.ReadAllBytes(path).SequenceEqual(afterFirstBytes),
+                "reopening the redraft keeps the offers, deck, record and save");
+            ChoiceRequest(reserveId, 0, 1, 1, true, true, new List<int>()); Time.frameCount++; Update();
+            Check(chosen == 1 && Read().RedraftSlot == 2 && Read().Reserve.Count == 1,
+                "first redraft pick commits cleanly after landing resume");
+
+            // Direct RedraftClientState fallback in RedraftPending: failure suppresses, success syncs and guards same-frame re-entry.
+            ArenaServiceRegistry.Current = new ArenaService(clientFork, () => true, ArenaMode.Underground);
+            byte[] clientBeforeBytes = File.ReadAllBytes(clientPath);
+            manager.UndergroundState = ArenaSessionState.DRAFTING;
+            int fallbackContents = 0;
+            Network.Receive = id => {
+                if (id == ErrorId) { DraftError err = null; Check(!ErrorReply(ref err), "fallback refuse error"); }
+                else if (id == ContentsId) {
+                    Network.DraftChoicesAndContents contents = null;
+                    Check(!ContentsReply(ref contents), "fallback contents");
+                    if (contents.Choices.Count == 3) {
+                        Check(contents.RedraftSlot == 0 && contents.Session.State == ArenaSessionState.REDRAFTING, "fallback redraft reply");
+                        fallbackContents++;
+                    }
+                } else throw new Exception("unexpected fallback reply " + id);
+            };
+            clientFork.CommitFailure = point => { if (point == "replace") throw new IOException("injected fallback failure"); };
+            try {
+                state = ArenaClientStateType.Underground_Draft;
+                Check(!RedraftClientState(manager, ref state) && state == ArenaClientStateType.Underground_Draft
+                    && Read().Phase == ArenaPhase.RedraftPending,
+                    "failed fallback BeginRedraft suppresses Underground_Draft transition");
+                Time.frameCount++; Update();
+                Check(!mutationPending && File.ReadAllBytes(clientPath).SequenceEqual(clientBeforeBytes),
+                    "failed fallback leaves save untouched");
+            } finally { clientFork.CommitFailure = null; }
+
+            state = ArenaClientStateType.Underground_Draft;
+            Check(RedraftClientState(manager, ref state) && state == ArenaClientStateType.Underground_Redraft
+                && manager.UndergroundState == ArenaSessionState.REDRAFTING && Read().Phase == ArenaPhase.Redrafting
+                && mutationPending && replies.Count == 1,
+                "fallback RedraftClientState commits once, syncs REDRAFTING, and queues one contents reply");
+            // Same-frame re-entry while mutationPending is still true must not double-queue or re-commit.
+            state = ArenaClientStateType.Underground_Draft;
+            Check(RedraftClientState(manager, ref state) && state == ArenaClientStateType.Underground_Redraft
+                && replies.Count == 1,
+                "same-frame re-entry routes to Underground_Redraft without double-queueing");
+            Time.frameCount++; Update();
+            Check(fallbackContents == 1 && !mutationPending && Read().RedraftSlot == 1,
+                "fallback contents delivery completes mutation");
+        } finally {
+            mutationPending = false;
+            NativeUIProbe.Active = true;
+            disabled = false;
+            ArenaServiceRegistry.Current = previousService;
+            Network.Receive = previousReceive;
         }
     }
 

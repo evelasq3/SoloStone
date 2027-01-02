@@ -1,8 +1,8 @@
 using System.Xml.Serialization;
 
 // NPC difficulty on the save (owner 2026-11-15, plugin/NpcDifficultyIds.cs): absent = Hard (every save made before the setting),
-// the Create save choice (default Medium) is written at creation, any selectable level can be set any time, Extreme is locked,
-// and each world match stamps the Easy/Medium level it began on (Hard matches stay byte-identical).
+// the Create save choice (default Medium) is written at creation, any selectable level (including opt-in Unfair) can be set any time,
+// legacy "extreme" resolves to "unfair" for backward compatibility, and each world match stamps the non-Hard level it began on.
 internal static class NpcDifficultyChecks
 {
     private static readonly XmlSerializer Xml = new XmlSerializer(typeof(LocalProfileData));
@@ -17,9 +17,12 @@ internal static class NpcDifficultyChecks
 
     internal static void Run(string root)
     {
-        Check(NpcDifficultyIds.All.SequenceEqual(new[] { "easy", "medium", "hard", "extreme" }), "four levels in order");
+        Check(NpcDifficultyIds.All.SequenceEqual(new[] { "easy", "medium", "hard", "unfair" }), "four levels in order");
         Check(NpcDifficultyIds.Resolve(null) == "hard" && NpcDifficultyIds.NewSaveDefault == "medium", "absent = Hard, new saves Medium");
-        Check(!NpcDifficultyIds.IsSelectable("extreme") && NpcDifficultyIds.IsLocked("extreme") && NpcDifficultyIds.Summary("extreme") == "Coming later", "Extreme locked");
+        Check(NpcDifficultyIds.IsKnown("extreme") && NpcDifficultyIds.Resolve("extreme") == "unfair", "legacy extreme resolves to unfair");
+        Check(NpcDifficultyIds.IsSelectable("unfair") && !NpcDifficultyIds.IsLocked("unfair")
+            && NpcDifficultyIds.Name("unfair") == "Unfair"
+            && NpcDifficultyIds.Summary("unfair") == "Sees your hidden cards; no intentional mistakes", "Unfair unlocked with expected copy");
         Reject<InvalidOperationException>(() => NpcDifficultyIds.Resolve("nightmare"));
 
         string dir = Path.Combine(root, "npc-difficulty"); Directory.CreateDirectory(dir);
@@ -61,9 +64,11 @@ internal static class NpcDifficultyChecks
             Check(profile.NpcDifficulty == "easy", "Create save choice survives reopen");
             byte[] bytes = File.ReadAllBytes(chosen);
             Check(!profile.SetNpcDifficulty("easy") && File.ReadAllBytes(chosen).SequenceEqual(bytes), "same level is idempotent");
-            Reject<ArgumentException>(() => profile.SetNpcDifficulty("extreme"));
             Reject<ArgumentException>(() => profile.SetNpcDifficulty("nightmare"));
             Check(File.ReadAllBytes(chosen).SequenceEqual(bytes), "refused changes leave bytes untouched");
+            Check(profile.SetNpcDifficulty("extreme") && profile.NpcDifficulty == "unfair", "SetNpcDifficulty(extreme) maps to unfair");
+            Check(!profile.SetNpcDifficulty("extreme"), "SetNpcDifficulty(extreme) is idempotent once already unfair");
+            Check(profile.SetNpcDifficulty("easy"), "reset back to easy for match-stamp checks");
 
             // The match stamps the level it began on; a later change never rewrites it.
             profile.ArmNpcDifficulty("easy");
@@ -116,9 +121,129 @@ internal static class NpcDifficultyChecks
                 $"V{oldVersion} upgrade preserves match difficulty and receipt");
         }
 
-        // Unknown or locked values in a save are refused, never silently changed.
-        foreach (string bad in new[] { "extreme", "nightmare" })
+        // Legacy "extreme" V35 save + settled match stamp upgrade cleanly to V38 with .v35.bak and persist canonical "unfair".
         {
+            string v35Extreme = Path.Combine(dir, "v35-legacy-extreme.xml");
+            File.Copy(legacySource, v35Extreme);
+            var legacyData = Read(v35Extreme);
+            legacyData.Version = 35;
+            legacyData.NpcDifficulty = NpcDifficultyIds.LegacyExtreme;
+            legacyData.Matches.First(m => m.NpcDifficulty != null).NpcDifficulty = NpcDifficultyIds.LegacyExtreme;
+            Write(v35Extreme, legacyData);
+
+            using (var profile = new LocalProfile(v35Extreme))
+            {
+                Check(profile.NpcDifficulty == NpcDifficultyIds.Unfair, "V35 legacy extreme save loads as unfair");
+                Check(profile.History.Any(m => m.NpcDifficulty == NpcDifficultyIds.Unfair), "V35 legacy extreme match stamp normalizes to unfair");
+                Check(profile.History.All(m => m.NpcDifficulty != NpcDifficultyIds.LegacyExtreme), "no legacy extreme remains in History");
+            }
+            Check(File.Exists(v35Extreme + ".v35.bak"), "V35 -> V38 upgrade writes .v35.bak backup");
+            var upgradedData = Read(v35Extreme);
+            Check(upgradedData.Version == LocalProfile.SaveVersion && upgradedData.NpcDifficulty == NpcDifficultyIds.Unfair,
+                "upgraded V38 save persists canonical unfair");
+            Check(upgradedData.Matches.Any(m => m.NpcDifficulty == NpcDifficultyIds.Unfair)
+                && upgradedData.Matches.All(m => m.NpcDifficulty != NpcDifficultyIds.LegacyExtreme),
+                "upgraded V38 matches persist canonical unfair");
+            Check(!File.ReadAllText(v35Extreme).Contains(">extreme<"), "zero legacy extreme remains in upgraded XML");
+
+            // Populated V36 save with an ACTIVE pending match carrying legacy "extreme" difficulty upgrades to V38,
+            // normalizes Profile + Pending + Matches to canonical "unfair", preserves .v36.bak, and settles cleanly as "unfair".
+            string v36Pending = Path.Combine(dir, "v36-legacy-extreme-pending.xml");
+            File.Copy(legacySource, v36Pending);
+            string pendingMatchId;
+            using (var seedPending = new LocalProfile(v36Pending))
+            {
+                seedPending.SetNpcDifficulty(NpcDifficultyIds.Unfair);
+                seedPending.ArmNpcDifficulty(NpcDifficultyIds.Unfair);
+                var started = seedPending.PaysGold(seedPending.Begin("player-core-mage", "npc-core-priest", 77, "npc.p", "npc-core-priest", 1560));
+                pendingMatchId = started.Id;
+            }
+            var pendingLegacyData = Read(v36Pending);
+            Check(pendingLegacyData.Pending != null && pendingLegacyData.Pending.Id == pendingMatchId, "fixture: populated pending match persisted");
+            pendingLegacyData.Version = 36;
+            pendingLegacyData.NpcDifficulty = NpcDifficultyIds.LegacyExtreme;
+            pendingLegacyData.Pending.NpcDifficulty = NpcDifficultyIds.LegacyExtreme;
+            pendingLegacyData.Matches.First(m => m.NpcDifficulty != null).NpcDifficulty = NpcDifficultyIds.LegacyExtreme;
+            Write(v36Pending, pendingLegacyData);
+            byte[] v36PendingBytes = File.ReadAllBytes(v36Pending);
+            Check(File.ReadAllText(v36Pending).Contains(">extreme<"), "fixture: V36 XML carries legacy extreme in profile/pending/matches");
+
+            using (var upgradedPending = new LocalProfile(v36Pending))
+            {
+                Check(upgradedPending.NpcDifficulty == NpcDifficultyIds.Unfair, "V36 pending-match save loads profile as unfair");
+                Check(upgradedPending.Pending != null && upgradedPending.Pending.Id == pendingMatchId
+                    && upgradedPending.Pending.NpcDifficulty == NpcDifficultyIds.Unfair,
+                    "V36 active pending match difficulty normalizes to canonical unfair");
+                Check(upgradedPending.History.Any(m => m.NpcDifficulty == NpcDifficultyIds.Unfair)
+                    && upgradedPending.History.All(m => m.NpcDifficulty != NpcDifficultyIds.LegacyExtreme),
+                    "V36 pending-match save normalizes settled match history to unfair");
+            }
+            // Verify on-disk upgraded V38 XML BEFORE settlement (not masked by Pending getter or Settle snapshot copy).
+            Check(File.Exists(v36Pending + ".v36.bak") && File.ReadAllBytes(v36Pending + ".v36.bak").SequenceEqual(v36PendingBytes),
+                "V36 pending-match upgrade writes byte-identical .v36.bak backup");
+            var preSettleData = Read(v36Pending);
+            Check(preSettleData.Version == LocalProfile.SaveVersion && preSettleData.NpcDifficulty == NpcDifficultyIds.Unfair
+                && preSettleData.Pending != null && preSettleData.Pending.Id == pendingMatchId
+                && preSettleData.Pending.NpcDifficulty == NpcDifficultyIds.Unfair
+                && preSettleData.Matches.Any(m => m.NpcDifficulty == NpcDifficultyIds.Unfair)
+                && preSettleData.Matches.All(m => m.NpcDifficulty != NpcDifficultyIds.LegacyExtreme),
+                "upgraded V38 XML persists active pending match with canonical unfair before settlement");
+            Check(!File.ReadAllText(v36Pending).Contains(">extreme<"), "zero legacy extreme remains in upgraded active-pending XML");
+
+            using (var settleProfile = new LocalProfile(v36Pending))
+            {
+                var settledPending = settleProfile.Settle(pendingMatchId, "Won", 9, false);
+                Check(settledPending.NpcDifficulty == NpcDifficultyIds.Unfair && settleProfile.Pending == null,
+                    "settling migrated pending match preserves canonical unfair stamp");
+                settleProfile.AcknowledgeRewardPresentation(settledPending.Id);
+            }
+            var upgradedPendingData = Read(v36Pending);
+            Check(upgradedPendingData.Version == LocalProfile.SaveVersion && upgradedPendingData.Pending == null
+                && upgradedPendingData.NpcDifficulty == NpcDifficultyIds.Unfair
+                && upgradedPendingData.Matches.Any(m => m.Id == pendingMatchId && m.NpcDifficulty == NpcDifficultyIds.Unfair)
+                && upgradedPendingData.Matches.All(m => m.NpcDifficulty != NpcDifficultyIds.LegacyExtreme),
+                "migrated + settled pending match persists canonical unfair in V38 XML");
+            Check(!File.ReadAllText(v36Pending).Contains(">extreme<"), "zero legacy extreme remains in upgraded pending-match XML");
+
+            // Even a current-version save carrying raw "extreme" normalizes cleanly on load and persists canonical "unfair".
+            string v38Extreme = Path.Combine(dir, "v38-legacy-extreme.xml");
+            File.Copy(chosen, v38Extreme);
+            var rawCurrent = Read(v38Extreme);
+            rawCurrent.NpcDifficulty = NpcDifficultyIds.LegacyExtreme;
+            rawCurrent.Matches.First(m => m.NpcDifficulty != null).NpcDifficulty = NpcDifficultyIds.LegacyExtreme;
+            Write(v38Extreme, rawCurrent);
+            using (var profile = new LocalProfile(v38Extreme))
+            {
+                Check(profile.NpcDifficulty == NpcDifficultyIds.Unfair, "V38 legacy extreme save normalizes to unfair");
+                Check(profile.History.Any(m => m.NpcDifficulty == NpcDifficultyIds.Unfair)
+                    && profile.History.All(m => m.NpcDifficulty != NpcDifficultyIds.LegacyExtreme),
+                    "V38 legacy extreme match stamp normalizes to unfair");
+            }
+            Check(!File.ReadAllText(v38Extreme).Contains(">extreme<"), "V38 raw extreme normalized on disk");
+
+            // SetNpcDifficulty("extreme") persists canonical "unfair" on disk.
+            string persistSave = Path.Combine(dir, "persist-extreme.xml");
+            File.Copy(chosen, persistSave);
+            using (var profile = new LocalProfile(persistSave))
+            {
+                Check(profile.SetNpcDifficulty(NpcDifficultyIds.LegacyExtreme) && profile.NpcDifficulty == NpcDifficultyIds.Unfair,
+                    "SetNpcDifficulty(extreme) sets unfair");
+                Check(!profile.SetNpcDifficulty(NpcDifficultyIds.LegacyExtreme), "SetNpcDifficulty(extreme) idempotent when already unfair");
+            }
+            Check(Read(persistSave).NpcDifficulty == NpcDifficultyIds.Unfair, "SetNpcDifficulty(extreme) persists canonical unfair on disk");
+
+            // Rollback protection: a future-version save (SaveVersion + 1) is refused.
+            string futureSave = Path.Combine(dir, "future-version.xml");
+            File.Copy(chosen, futureSave);
+            var futureData = Read(futureSave);
+            futureData.Version = LocalProfile.SaveVersion + 1;
+            Write(futureSave, futureData);
+            Reject<InvalidOperationException>(() => { using var _ = new LocalProfile(futureSave); });
+        }
+
+        // Unknown values in a save are refused, never silently changed.
+        {
+            const string bad = "nightmare";
             string path = Path.Combine(dir, "bad-" + bad + ".xml");
             File.Copy(chosen, path);
             var broken = Read(path); broken.NpcDifficulty = bad; Write(path, broken);
@@ -128,6 +253,6 @@ internal static class NpcDifficultyChecks
             var stamped = Read(match); stamped.Matches.First(m => m.NpcDifficulty != null).NpcDifficulty = bad; Write(match, stamped);
             Reject<InvalidOperationException>(() => { using var _ = new LocalProfile(match); });
         }
-        Console.WriteLine("PASS NPC difficulty on the save: absent = Hard, new saves Medium, set any time, Extreme locked, match stamps");
+        Console.WriteLine("PASS NPC difficulty on the save: absent = Hard, new saves Medium, set any time, Unfair unlocked, legacy extreme compat, match stamps");
     }
 }

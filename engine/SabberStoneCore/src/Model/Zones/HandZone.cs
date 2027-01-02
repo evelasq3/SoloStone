@@ -237,6 +237,13 @@ namespace SabberStoneCore.Model.Zones
             PlayLockRules.HandExit(entity);
             PayloadRules.HandExit(entity);
             if (TemporaryRules.IsTemporary(entity)) TemporaryRules.OnHandExit(entity);
+            // The next hand entry activates a new one; one left behind would double it and outlive the card's cost state.
+            if (entity.OngoingEffect is AdaptiveCostEffect costEffect) costEffect.Remove();
+            else if (GeneratedDefinitionRules.IsCompositeMinion(entity.Card) && entity.OngoingEffect is MultiAura combined)
+            {
+                combined.Remove();
+                Game.Auras.Remove(combined);
+            }
 			var adaptiveBefore = CostRules.CaptureAdaptive(Game);
 			int before = _count;
 			var removed = base.Remove(entity);

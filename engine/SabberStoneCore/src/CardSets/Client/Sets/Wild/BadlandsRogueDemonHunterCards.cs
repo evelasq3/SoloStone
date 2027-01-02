@@ -110,7 +110,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
      Damage(1,spell:false).Process(g,c,s,target,k);g.DeathProcessingAndAuraUpdate();
     }
    })));
-   R(r,100363,"WW_406",card=>Power(card,new CustomTask((g,c,s,t,k)=>{if(OutcastRules.PlayedFromEdge((IPlayable)s))Generic.Copy(c,s,(IPlayable)s,Zone.PLAY);})));
+   R(r,100363,"WW_406",card=>Power(card,new CustomTask((g,c,s,t,k)=>{if(OutcastRules.PlayedFromEdge((IPlayable)s)&&!c.BoardZone.IsFull)Generic.Copy(c,s,(IPlayable)s,Zone.PLAY);})));
    R(r,100365,"WW_407",card=>{card.ConsumesHistory=true;card.PoweredUpWhen(CastSinceHeld);Power(card,new CustomTask((g,c,s,t,k)=>{if(CastSinceHeld((IPlayable)s))Grant(g,c,s,"WW_407e",c.Hero);}));});
    R(r,100366,"WW_407e",card=>card.Power=new Power{Enchant=new Enchant(Effects.Attack_N(3)){IsOneTurnEffect=true}});
    R(r,100367,"WW_408",card=>Power(card,new CustomTask((g,c,s,t,k)=>{

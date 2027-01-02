@@ -91,9 +91,13 @@ internal sealed class TurnLine
         get {
             if (attacksKey != null) return attacksKey;
             var f = State.Facts;
-            var own = f.Own.Board.Concat(new[] { f.Own.Hero }).ToDictionary(c => c.EntityId);
+            var own = new Dictionary<int, FairCard>(f.Own.Board.Count + 1);
+            for (int i = 0; i < f.Own.Board.Count; i++) own[f.Own.Board[i].EntityId] = f.Own.Board[i];
+            if (f.Own.Hero != null) own[f.Own.Hero.EntityId] = f.Own.Hero;
             return attacksKey = string.Join(",", State.Actions.Where(IsAttack).Select(a => a.Source).Distinct().OrderBy(id => id)
-                .Select(id => id + ":" + own[id].Attack + ":" + (own[id].AttackLimit - own[id].AttacksThisTurn)));
+                .Select(id => own.TryGetValue(id, out var c)
+                    ? id + ":" + c.Attack + ":" + (c.AttackLimit - c.AttacksThisTurn)
+                    : id + ":0:0"));
         }
     }
     // Protect distinct kills and intercepting blockers; ordinary body changes use the normal reply slots.
@@ -689,7 +693,7 @@ public sealed class TurnPlannerJob : INodeJob
     private readonly FairBotState root;
     private readonly NpcProfile profile;
     private readonly DeckPlanEvaluator evaluator;
-    private readonly int seed, cap;
+    private readonly int seed, cap, targetReplyK;
     private int verificationReserve;
     private int replyLimit, normalReplyLimit, replyNodes, perReplyAllowance, replyK;
     // starved-replies: capped below the tier's finalists, so samples and finalists are refitted to what the own beam left.
@@ -737,35 +741,36 @@ public sealed class TurnPlannerJob : INodeJob
         this.comparePass = comparePass; forced = firstAction != null; root = state; this.profile = profile; evaluator = DeckPlanEvaluator.ForProfile(plan, profile); this.seed = seed;
         soulPyre = BossTurnRules.HasSoulPyre(state.Facts.Own);
         this.cap = Math.Max(1, cap); played = (publiclyPlayed ?? Enumerable.Empty<string>()).ToArray();
+        targetReplyK = state.IsUnfairFullInfo && profile.Budget.ReplyK > 0 ? 1 : profile.Budget.ReplyK;
         evaluator.SetOpponentEvidence(state.ReplyClass, played);
         if (evaluator.TriggerValue) evaluator.SetTriggerEvidence(state.OwnEvidence, state.OpponentEvidence);
-        rootNeedsReplay = state.MayNeedActualReplay || state.Facts.Own.Hand.Any(c => !c.Unknown && c.CardId == "TSC_032");
+        rootNeedsReplay = !state.IsUnfairFullInfo && (state.MayNeedActualReplay || state.Facts.Own.Hand.Any(c => !c.Unknown && c.CardId == "TSC_032"));
         // Share a full longest-witness reservation across finalists; unused beam/sample nodes refill it.
         // Reserving the worst witness for every hand would erase master finalist diversity on quiet boards.
         // The hard scheduler cap can leave later replies unfinished; only completed replies enter ranking.
         verificationReserve = ReplyModel.VerificationAllowance(ReplyModel.WitnessLimit(profile.Budget.ReplyR, rootNeedsReplay));
         // The opponent model keeps its full strength R on every replan: a smaller allowance scores fewer
         // finalists instead of a weaker reply, which would otherwise make late-turn overextension look safe.
-        int reserve = this.cap * 2 / 3, perLeaf = ReplyModel.SearchAllowance(profile.Budget.ReplyK, profile.Budget.ReplyR, rootNeedsReplay);
+        int reserve = this.cap * 2 / 3, perLeaf = ReplyModel.SearchAllowance(targetReplyK, profile.Budget.ReplyR, rootNeedsReplay);
         int fitBudget = this.cap * 3 / 4 - verificationReserve - 2;
-        int initialBudget = rootNeedsReplay ? fitBudget : this.cap - 3;
+        int initialBudget = rootNeedsReplay || state.IsUnfairFullInfo ? fitBudget : this.cap - 3;
         // An extra hold comparison is admitted like a normal finalist: search allowance, verification from the shared reserve.
         perReplyAllowance = perLeaf;
         // The two-thirds share buys reply search; settlement gets its own reservation from the remaining nodes.
-        replyLimit = Math.Min(profile.Budget.ReplyL, Math.Max(0, (reserve - 2) / (profile.Budget.ReplyK * profile.Budget.ReplyR + 3)));
+        replyLimit = Math.Min(profile.Budget.ReplyL, Math.Max(0, (reserve - 2) / (targetReplyK * profile.Budget.ReplyR + 3)));
         replyLimit = Math.Min(replyLimit, Math.Max(0, initialBudget / perLeaf));
-        if (replyLimit == 0 && (rootNeedsReplay ? perLeaf <= fitBudget : this.cap - 2 - perLeaf >= this.cap / 4)) replyLimit = 1;
+        if (replyLimit == 0 && (rootNeedsReplay || state.IsUnfairFullInfo ? perLeaf <= fitBudget : this.cap - 2 - perLeaf >= this.cap / 4)) replyLimit = 1;
         if (GoldenAblation.NoReply) replyLimit = 0;
         // A pass and a real continuation must both receive the tier's full reply search.
         if (comparePass && !GoldenAblation.NoReply && profile.Budget.ReplyL > 0) replyLimit = Math.Max(2, replyLimit);
         replyNodes = replyLimit == 0 ? 0 : profile.Budget.ReplyR;
-        replyK = profile.Budget.ReplyK;
+        replyK = targetReplyK;
         // Pass validation and mistake pricing (firstAction) compare two arms: both keep the same samples at any cap.
         canRefit = !comparePass && firstAction == null && !GoldenAblation.NoReply && profile.Fixes.On("starved-replies");
         refit = canRefit && replyLimit < profile.Budget.ReplyL;
         if (refit && replyLimit < Math.Min(ComparisonFinalists, profile.Budget.ReplyL)) {
             // Plan the own beam's share as usual, three quarters at most for replies; a tier reply at this cap only prices the leader.
-            var fit = FitReplies(fitBudget, profile.Budget, rootNeedsReplay);
+            var fit = FitReplies(fitBudget, profile.Budget, rootNeedsReplay, targetReplyK);
             replyK = fit.K; replyLimit = fit.Finalists;
             perLeaf = perReplyAllowance = ReplyModel.SearchAllowance(replyK, profile.Budget.ReplyR, rootNeedsReplay);
             replyNodes = replyLimit == 0 ? 0 : profile.Budget.ReplyR;
@@ -782,18 +787,19 @@ public sealed class TurnPlannerJob : INodeJob
         beam = new TurnBeam(state, score, own, GoldenAblation.OwnBeamWidth > 0 ? GoldenAblation.OwnBeamWidth : profile.Budget.OwnBeamWidth, false, evaluator, inputs, profile.Budget.Dedupe,
             profile.Budget.Brain != null && profile.Budget.Brain.Prune, firstAction, heldSources,
             (normalReplyLimit > 2 || soulPyre && normalReplyLimit == 2
-                || refit && this.cap >= (soulPyre ? 2 : 3) * ReplyModel.SearchAllowance(MinReplySamples, profile.Budget.ReplyR, rootNeedsReplay) + verificationReserve + 2) && profile.Fixes.On("survival-scoring"), profile.Fixes.On("attack-allocation"), profile.Fixes.On("face-tiebreak"), profile.Arena);
+                || refit && this.cap >= (soulPyre ? 2 : 3) * ReplyModel.SearchAllowance(Math.Min(targetReplyK, MinReplySamples), profile.Budget.ReplyR, rootNeedsReplay) + verificationReserve + 2) && profile.Fixes.On("survival-scoring"), profile.Fixes.On("attack-allocation"), profile.Fixes.On("face-tiebreak"), profile.Arena);
         Result = new PlannedTurn { Value = state.Evaluate(evaluator), Stop = SearchStop.Nodes };
     }
     // Fewer samples of an unchanged reply beat no reply: K4/R160 agreed with K14 on the diagnosed position, and K1 swung
     // by 50 points, so never below MinReplySamples. A lone finalist compares nothing; below two the nodes go to the own beam.
     internal const int MinReplySamples = 4, ComparisonFinalists = 3;
-    internal static (int K, int Finalists) FitReplies(int nodes, Budget budget, bool ownSecrets)
+    internal static (int K, int Finalists) FitReplies(int nodes, Budget budget, bool ownSecrets, int maxReplyK = -1)
     {
+        int topK = maxReplyK >= 0 ? maxReplyK : budget.ReplyK;
         for (int finalists = Math.Min(ComparisonFinalists, budget.ReplyL); finalists >= 2; finalists--)
-            for (int k = budget.ReplyK; k >= Math.Min(budget.ReplyK, MinReplySamples); k--)
+            for (int k = topK; k >= Math.Min(topK, MinReplySamples); k--)
                 if (finalists * ReplyModel.SearchAllowance(k, budget.ReplyR, ownSecrets) <= nodes) return (k, finalists);
-        return (budget.ReplyK, 0);
+        return (topK, 0);
     }
     // The beam is done. Finalists the cap already paid at the tier's samples stay as they are; a smaller plan is refitted to
     // the nodes the beam actually left. Passing is all there is: nothing to compare, no reply.
@@ -806,14 +812,14 @@ public sealed class TurnPlannerJob : INodeJob
         if (needsReplay)
             verificationReserve = ReplyModel.VerificationAllowance(ReplyModel.WitnessLimit(budget.ReplyR, true));
         int needed = normalReplyLimit * ReplyModel.SearchAllowance(replyK, budget.ReplyR, needsReplay) + verificationReserve;
-        if (replyK == budget.ReplyK && normalReplyLimit >= Math.Min(ComparisonFinalists, budget.ReplyL) && choice && acts
+        if (replyK == targetReplyK && normalReplyLimit >= Math.Min(ComparisonFinalists, budget.ReplyL) && choice && acts
             && (!(needsReplay && !rootNeedsReplay) || needed <= cap - steps))
         {
             perReplyAllowance = ReplyModel.SearchAllowance(replyK, budget.ReplyR, needsReplay);
             return;
         }
         // This step counts in steps, so a beam that used exactly its share leaves the planned replies.
-        var fit = choice && acts ? FitReplies(cap - steps - verificationReserve, budget, needsReplay) : (K: budget.ReplyK, Finalists: 0);
+        var fit = choice && acts ? FitReplies(cap - steps - verificationReserve, budget, needsReplay, targetReplyK) : (K: targetReplyK, Finalists: 0);
         replyK = fit.K;
         perReplyAllowance = ReplyModel.SearchAllowance(replyK, budget.ReplyR, needsReplay);
         normalReplyLimit = replyLimit = fit.Finalists;
@@ -1217,7 +1223,7 @@ public sealed class TurnPlannerJob : INodeJob
         witnessParentEnd = null; witnessVerification = null;
         var candidates = Candidates().ToList();
         var best = TurnLine.Rank(candidates).FirstOrDefault();
-        bool interrupted = stopped || steps >= cap || beam.Capped || !beam.IsDone || replyK < profile.Budget.ReplyK && scored.Count > 0;
+        bool interrupted = stopped || steps >= cap || beam.Capped || !beam.IsDone || replyK < targetReplyK && scored.Count > 0;
         if (beam.PreferDevelopment && best?.Actions.Count == 0 && Math.Abs(best.Value) < 999000)
             best = TurnLine.Rank(candidates.Where(n => CanDevelopSafely(n) && (replyLimit == 0 || scored.Contains(n))))
                 .FirstOrDefault() ?? best;
@@ -1319,7 +1325,7 @@ public sealed class TurnPlannerJob : INodeJob
     private WinningDraws draws;
     private void CountDraws()
     {
-        if (verdict == null || steps >= cap || Result.Line.LastOrDefault()?.Type != PlayerTaskType.END_TURN || !WinningDraws.Applies(root.Facts, Result.Line)) return;
+        if (verdict == null || steps >= cap || root.IsUnfairFullInfo || Result.Line.LastOrDefault()?.Type != PlayerTaskType.END_TURN || !WinningDraws.Applies(root.Facts, Result.Line)) return;
         draws = new WinningDraws(root, new TurnLine { Actions = Result.Line.ToList(), Survival = verdict.Survival, EndTurnAction = verdict.EndTurnAction }, ScoreDraw);
     }
     private void StepDraws()

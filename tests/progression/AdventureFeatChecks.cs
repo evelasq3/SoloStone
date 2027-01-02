@@ -490,7 +490,7 @@ internal static class AdventureFeatChecks
                 && reloaded.PackInventory.Where(p => p.PackType == "WILD").Sum(p => p.Count) == 2,
                 "Reloading upgraded save does not double-grant legacy consumables");
         }
-        foreach (int version in new[] { 31, 32, 33, 34, 35, 36 })
+        foreach (int version in new[] { 31, 32, 33, 34, 35, 36, 37 })
         {
             string path = Path.Combine(root, "adventure-v" + version + ".xml");
             legacy.Version = version;

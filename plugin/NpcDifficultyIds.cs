@@ -7,19 +7,21 @@ using System.Linq;
 // every save made before the setting); each match stamps the level it was played on (LocalMatchRecord.NpcDifficulty).
 public static class NpcDifficultyIds
 {
-    public const string Easy = "easy", Medium = "medium", Hard = "hard", Extreme = "extreme";
-    // Display order. Extreme is shown, locked ("coming later").
-    public static readonly IReadOnlyList<string> All = Array.AsReadOnly(new[] { Easy, Medium, Hard, Extreme });
+    public const string Easy = "easy", Medium = "medium", Hard = "hard", Unfair = "unfair";
+    public const string LegacyExtreme = "extreme";
+    // Display order. Unfair is opt-in (sees your hidden cards; no intentional mistakes).
+    public static readonly IReadOnlyList<string> All = Array.AsReadOnly(new[] { Easy, Medium, Hard, Unfair });
     public const string Default = Hard;          // saves without the field
     public const string NewSaveDefault = Medium;  // the Create save form's starting choice
 
-    public static bool IsKnown(string id) => id != null && All.Contains(id);
-    public static bool IsLocked(string id) => id == Extreme;
+    public static bool IsKnown(string id) => id != null && (All.Contains(id) || id == LegacyExtreme);
+    public static bool IsLocked(string id) => false;
     public static bool IsSelectable(string id) => IsKnown(id) && !IsLocked(id);
-    // null = Default; an unknown id throws (a save naming one is refused, never silently changed).
+    // null = Default; legacy "extreme" maps to Unfair; an unknown id throws (a save naming one is refused, never silently changed).
     public static string Resolve(string id)
     {
         if (id == null) return Default;
+        if (id == LegacyExtreme) return Unfair;
         if (!IsKnown(id)) throw new InvalidOperationException("Unknown NPC difficulty: " + id);
         return id;
     }
@@ -31,7 +33,7 @@ public static class NpcDifficultyIds
             case Easy: return "Easy";
             case Medium: return "Medium";
             case Hard: return "Hard";
-            default: return "Extreme";
+            default: return "Unfair";
         }
     }
 
@@ -43,7 +45,7 @@ public static class NpcDifficultyIds
             case Easy: return "Relaxed: softer decks and beginner NPCs";
             case Medium: return "Balanced: a step below the full ladder";
             case Hard: return "The full ladder: strong decks, sharp NPCs";
-            default: return "Coming later";
+            default: return "Sees your hidden cards; no intentional mistakes";
         }
     }
 }

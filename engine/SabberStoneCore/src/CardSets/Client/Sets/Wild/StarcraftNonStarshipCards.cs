@@ -609,7 +609,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
                             var friendly = LocationRules.FriendlyTargets(c);
                             if (friendly.Length != 0) loc = friendly[g.Random.Next(friendly.Length)];
                         }
-                        if (!LocationRules.ValidFriendlyTarget(c, loc)) return;
+                        if (loc == null || !LocationRules.ValidFriendlyTarget(c, loc)) return;
                         loc[GameTag.DAMAGE] += 1;
                         if (loc.Durability <= 0) loc.Destroy();
                         g.DeathProcessingAndAuraUpdate();

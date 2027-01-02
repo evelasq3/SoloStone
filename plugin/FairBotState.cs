@@ -41,6 +41,8 @@ public sealed class FairOptions
     public bool ShowPublicCaptures;
     // AiFixes "death-chip" (golden factory): the search-free fallbacks score with the pilot's own evaluator. Null keeps the legacy one-ply score.
     public IStateEvaluator FallbackEvaluator;
+    // Opt-in Unfair difficulty / diagnostic seam ONLY (default false): preserves full opponent hand, secrets, and deck order on a simulation clone.
+    public bool UnfairFullInfo;
 }
 
 internal sealed class SimulationFailureException : Exception
@@ -111,12 +113,45 @@ public sealed class FairCard
             }
             var effects = card.AppliedEnchantments;
             if (effects != null)
+            {
+                List<string> boardHeld = null;
                 for (int i = 0; i < effects.Count; i++)
-                    if (effects[i].Power?.DeathrattleTask != null) {
+                {
+#if ENGINE_SOURCE
+                    // Carnivorous Cube (LOOT_161e) stores the publicly destroyed board minion's entity ID in TAG_SCRIPT_DATA_NUM_1.
+                    // Summons TWO full-health printed copies on death; populate both legacy DeathValue and measured Death
+                    // (which respects available board slots via DeckPlanEvaluator.MeasuredDeath).
+                    if (!minion.IsSilenced && effects[i].Card.Id == "LOOT_161e")
+                    {
+                        int swallowedId = effects[i][GameTag.TAG_SCRIPT_DATA_NUM_1];
+                        if (swallowedId > 0 && card.Game != null && card.Game.IdEntityDic.TryGetValue(swallowedId, out var swallowed)
+                            && !(swallowed is EngineUnknown) && swallowed.Card.Type == CardType.MINION)
+                        {
+                            var copyBody = FairDeathValue.Body(swallowed.Card);
+                            DeathValue = DeathValue.Plus(copyBody).Plus(copyBody);
+                            var copyVec = DeathVector.Body(swallowed.Card);
+                            var cubeNow = copyVec.Plus(copyVec);
+                            var swallowedDr = swallowed.Card.Power?.DeathrattleTask != null
+                                ? DeathMeasures.For(swallowed.Card, swallowed.Card) : null;
+                            var cubeLater = swallowedDr != null
+                                ? default(DeathVector).Plus(swallowedDr.Now, 1.3) : default(DeathVector);
+                            var cubeMeasure = new FairDeathMeasure(cubeNow, cubeLater);
+                            Death = Death == null ? cubeMeasure : Death.Plus(cubeMeasure);
+                            if (boardHeld == null) boardHeld = new List<string>();
+                            boardHeld.Add(swallowed.Card.Id);
+                            continue;
+                        }
+                    }
+#endif
+                    if (effects[i].Power?.DeathrattleTask != null)
+                    {
                         DeathValue = DeathValue.Plus(FairDeathValue.For(effects[i].Card, card.Card));
                         var granted = DeathMeasures.For(effects[i].Card, card.Card);
                         Death = Death == null ? granted : Death.Plus(granted);
                     }
+                }
+                if (boardHeld != null && boardHeld.Count > 0) Held = boardHeld.ToArray();
+            }
             if (card[GameTag.REBORN] != 0 && card[GameTag.HAS_BEEN_REBORN] == 0) {
                 RebornValue = FairDeathValue.Body(card.Card, 1);
                 if (card.Card.Power?.DeathrattleTask != null) {
@@ -233,6 +268,7 @@ public sealed class FairPlayer
 {
     public readonly int PlayerId, Mana, BaseMana, MaxMana, ImbueCount, DeckCount;
     public readonly bool HeroDamageCappedToOne;
+    public readonly bool HeroImmuneUntilNextTurn;
     public readonly CardClass Class;
     public readonly PlayState PlayState;
     public readonly FairCard Hero, HeroPower, Weapon;
@@ -268,6 +304,7 @@ public sealed class FairPlayer
         MaxMana = player[GameTag.MAXRESOURCES] > 0 ? Math.Min(99, player[GameTag.MAXRESOURCES]) : 10;
         ImbueCount = player[GameTag.IMBUE];
         HeroDamageCappedToOne = player.Hero.AppliedEnchantments != null && player.Hero.AppliedEnchantments.Any(e => e.Card.Id == "REV_504e");
+        HeroImmuneUntilNextTurn = player.Hero.AppliedEnchantments != null && player.Hero.AppliedEnchantments.Any(e => e.Card.Id == "TRL_302e");
 #else
         MaxMana = 10;
 #endif
@@ -519,6 +556,20 @@ public sealed class FairBotState
         return "";
 #endif
     }
+    // UnfairFullInfo continuation reuse depends on exact ordered decks on both sides (e.g. after random deck insertions like Garrote).
+    internal string UnfairExactDeckOrderKey()
+    {
+        if (!unfairFullInfo) return "";
+        var b = new System.Text.StringBuilder();
+        var opp = Bot == game.Player1 ? game.Player2 : game.Player1;
+        foreach (var p in new[] { Bot, opp }) {
+            b.Append(p.PlayerId).Append(':');
+            foreach (var c in p.DeckZone)
+                b.Append(c.Id).Append('=').Append(c.Card.Id).Append(',');
+            b.Append(';');
+        }
+        return b.ToString();
+    }
     // False for a spell that stays in play, such as a Sigil or Quest.
     internal bool InGraveyard(int id) => game.IdEntityDic.TryGetValue(id, out var card) && card.Zone?.Type == EngineZone.GRAVEYARD;
     // A spell in play that the facts do not show, such as a Sigil or an objective: its effect is still to come.
@@ -613,16 +664,19 @@ public sealed class FairBotState
     private readonly int[] opponentSecretSlots;
     private readonly IReadOnlyDictionary<string, int> ownDeckKnowledge;
     private readonly bool materializeOwnDeckTriggers;
+    private readonly bool unfairFullInfo;
+    public bool IsUnfairFullInfo => unfairFullInfo;
     internal BotAction RewindKeep { get; }
     private EngineController Bot => game.Player1.PlayerId == owner ? game.Player1 : game.Player2;
     private FairBotState(EngineGame game, int owner, DeckStyle style, BotAction rewindKeep = null,
         int opponentSecretCount = 0, IReadOnlyDictionary<string, int> ownDeckKnowledge = null, bool materializeOwnDeckTriggers = false,
-        int[] opponentSecretSlots = null)
+        int[] opponentSecretSlots = null, bool unfairFullInfo = false)
     {
         this.game = game; this.owner = owner; this.style = style; RewindKeep = rewindKeep;
         this.opponentSecretCount = opponentSecretCount;
         this.opponentSecretSlots = opponentSecretSlots ?? Array.Empty<int>();
         this.materializeOwnDeckTriggers = materializeOwnDeckTriggers;
+        this.unfairFullInfo = unfairFullInfo;
         this.ownDeckKnowledge = ownDeckKnowledge ?? new ReadOnlyDictionary<string, int>(new Dictionary<string, int>(StringComparer.Ordinal));
     }
     public static FairBotState Create(EngineGame source, int owner, int artificialSeed, DeckStyle style, FairOptions options = null)
@@ -668,6 +722,44 @@ public sealed class FairBotState
         // Controller.Opponent initializes a serialized cache; do not touch it on the authoritative game.
         var opponent = chooser == source.Player1 ? source.Player2 : source.Player1;
         int secretCount = opponent.SecretZone.Count(card => card.IsSecret);
+        if (!exact && options?.UnfairFullInfo == true)
+        {
+#if ENGINE_SOURCE
+            if (chooser.Choice?.ChoiceAction == ChoiceAction.REWIND)
+                keep = BotAction.From(ChooseTask.Pick(chooser, source.Rewind.KeepEntityId));
+            var unfairCopy = source.CloneForSimulation(artificialSeed);
+            unfairCopy.MarkSearchCopy();
+            var unfairChooser = unfairCopy.Player1.PlayerId == owner ? unfairCopy.Player1 : unfairCopy.Player2;
+            foreach (var c in unfairChooser.DeckZone)
+                if (!(c is EngineUnknown))
+                    known[c.Card.Id] = (known.TryGetValue(c.Card.Id, out int cnt) ? cnt : 0) + 1;
+            var unfairState = new FairBotState(unfairCopy, owner, style, keep, secretCount,
+                new ReadOnlyDictionary<string, int>(new SortedDictionary<string, int>(known, StringComparer.Ordinal)),
+                options.MaterializeOwnDeckTriggers, Array.Empty<int>(), unfairFullInfo: true);
+            unfairState.fallbackEvaluator = options.FallbackEvaluator;
+            unfairState.discards = new PrivateDiscardTally();
+            if (options.TrackOwnDeck)
+                unfairState.deckRoots = new[] { unfairCopy.Player1, unfairCopy.Player2 }.ToDictionary(p => p.PlayerId, p => new HashSet<int>(p.DeckZone.Select(c => c.Id)));
+            unfairState.sampledBranchIds = sampledBranches;
+            return unfairState;
+#else
+            int unfairCloneIdx = source.NextCloneIndex;
+            EngineGame unfairCopy;
+            try { unfairCopy = source.Clone(logging:false, resetRandomSeed:true, history:false); }
+            finally { source.NextCloneIndex = unfairCloneIdx; }
+            unfairCopy.SetRandomSeed(artificialSeed);
+            var unfairChooser = unfairCopy.Player1.PlayerId == owner ? unfairCopy.Player1 : unfairCopy.Player2;
+            foreach (var c in unfairChooser.DeckZone)
+                if (!(c is EngineUnknown))
+                    known[c.Card.Id] = (known.TryGetValue(c.Card.Id, out int cnt) ? cnt : 0) + 1;
+            var unfairState = new FairBotState(unfairCopy, owner, style, keep, secretCount,
+                new ReadOnlyDictionary<string, int>(new SortedDictionary<string, int>(known, StringComparer.Ordinal)),
+                false, Array.Empty<int>(), unfairFullInfo: true);
+            unfairState.fallbackEvaluator = options.FallbackEvaluator;
+            unfairState.discards = new PrivateDiscardTally();
+            return unfairState;
+#endif
+        }
 #if ENGINE_SOURCE
         if (!exact && options != null && (options.TrackOwnDeck || options.MaterializeOwnDeckTriggers))
         {
@@ -1528,12 +1620,16 @@ public sealed class FairBotState
         var bot = game.Player1.PlayerId == botId ? game.Player1 : game.Player2;
         var own = bot.SecretZone.Where(card => card.IsSecret).OrderBy(card => card.Id).ToArray();
         if (own.Length == 0) return;
-        var pool = SecretPool(game.PoolFormat, bot.BaseClass).ToList();
-        var random = new Random(seed);
+        // Remove all private Secrets first so later real slots never bias earlier slots' sampling pools.
         foreach (var old in own)
         {
             old.ActivatedTrigger?.Remove(); old.OngoingEffect?.Remove();
             bot.SecretZone.Remove(old);
+        }
+        var pool = SecretPool(game.PoolFormat, bot.BaseClass).ToList();
+        var random = new Random(seed);
+        foreach (var old in own)
+        {
             var free = pool.Where(id => !bot.SecretZone.Any(c => c.Card.Id == id)).ToList();
             if (free.Count == 0) { bot.SetasideZone.Add(old); Mask(game, bot, old); continue; }
             var fresh = EngineEntity.FromCard(bot, Cards.FromId(free[random.Next(free.Count)]), zone: bot.SecretZone, id: old.Id);
@@ -2659,7 +2755,7 @@ public sealed class FairBotState
     {
 #if ENGINE_SOURCE
         var copy = new FairBotState(game.CloneExact(), owner, style, RewindKeep, opponentSecretCount,
-            ownDeckKnowledge, materializeOwnDeckTriggers, opponentSecretSlots);
+            ownDeckKnowledge, materializeOwnDeckTriggers, opponentSecretSlots, unfairFullInfo);
         InheritReporter(copy); copy.FaultReporter = reporter;
         return copy;
 #else
@@ -2676,8 +2772,8 @@ public sealed class FairBotState
 #if ENGINE_SOURCE
         var clone = game.CloneExact();
         clone.SetRandomSeed(unchecked((int)game.Seed + sampleIndex * (int)0x9E3779B9u));
-        if (materializeOwnDeckTriggers) (clone.Player1.PlayerId == owner ? clone.Player1 : clone.Player2).DeckZone.Shuffle();
-        return InheritReporter(new FairBotState(clone, owner, style, RewindKeep, opponentSecretCount, ownDeckKnowledge, materializeOwnDeckTriggers, opponentSecretSlots));
+        if (materializeOwnDeckTriggers && !unfairFullInfo) (clone.Player1.PlayerId == owner ? clone.Player1 : clone.Player2).DeckZone.Shuffle();
+        return InheritReporter(new FairBotState(clone, owner, style, RewindKeep, opponentSecretCount, ownDeckKnowledge, materializeOwnDeckTriggers, opponentSecretSlots, unfairFullInfo));
 #else
         // The vendor clone retains the authoritative root Seed, so it cannot safely derive fair samples.
         throw new NotSupportedException("Artificial seed samples require the source engine.");
@@ -2688,7 +2784,7 @@ public sealed class FairBotState
     {
         var clone = DeterminizedGame(opponentHand, seed, out var branches);
         var sampled = InheritReporter(new FairBotState(clone, owner, style, RewindKeep, opponentSecretCount, ownDeckKnowledge,
-            materializeOwnDeckTriggers, opponentSecretSlots));
+            materializeOwnDeckTriggers, opponentSecretSlots, unfairFullInfo));
         sampled.sampledBranchIds = branches;
         return sampled;
     }
@@ -2734,7 +2830,7 @@ public sealed class FairBotState
             own.HandZone.Auras.ForEach(a => a.EntityAdded(placed));
         }
         clone.AuraUpdate();
-        return InheritReporter(new FairBotState(clone, owner, style, RewindKeep, opponentSecretCount, ownDeckKnowledge, materializeOwnDeckTriggers, opponentSecretSlots));
+        return InheritReporter(new FairBotState(clone, owner, style, RewindKeep, opponentSecretCount, ownDeckKnowledge, materializeOwnDeckTriggers, opponentSecretSlots, unfairFullInfo));
 #else
         throw new NotSupportedException("Naming a drawn card requires the source engine.");
 #endif
@@ -2746,7 +2842,7 @@ public sealed class FairBotState
         var clone = game.CloneExact();
         var own = clone.Player1.PlayerId == owner ? clone.Player1 : clone.Player2;
         foreach (var card in own.DeckZone.ToArray()) { Mask(clone, own, card); ReplaceUnknown(clone, own, clone.IdEntityDic[card.Id], cardId); }
-        return InheritReporter(new FairBotState(clone, owner, style, RewindKeep, opponentSecretCount, ownDeckKnowledge, materializeOwnDeckTriggers, opponentSecretSlots));
+        return InheritReporter(new FairBotState(clone, owner, style, RewindKeep, opponentSecretCount, ownDeckKnowledge, materializeOwnDeckTriggers, opponentSecretSlots, unfairFullInfo));
 #else
         throw new NotSupportedException("Naming the own deck requires the source engine.");
 #endif
@@ -2908,11 +3004,21 @@ public sealed class FairBotState
 #else
         false;
 #endif
-    internal bool NeedsActualReplay => HasOwnSecrets || HasOwnOkaniChoice;
-    internal bool MayNeedActualReplay => NeedsActualReplay || HasPendingOwnOkaniChoice;
+    internal bool NeedsActualReplay => !unfairFullInfo && (HasOwnSecrets || HasOwnOkaniChoice);
+    internal bool MayNeedActualReplay => !unfairFullInfo && (NeedsActualReplay || HasPendingOwnOkaniChoice);
     internal (FairBotState Actual, FairBotState Policy) SampleReplyRoots(IReadOnlyList<string> opponentHand, int seed,
         bool keepDeckOrder, bool searchPolicy)
     {
+        if (unfairFullInfo)
+        {
+#if ENGINE_SOURCE
+            var exactClone = game.CloneExact();
+#else
+            var exactClone = game.Clone(logging:false, resetRandomSeed:false, history:false);
+#endif
+            exactClone.SetRandomSeed(seed);
+            return (ProjectReply(exactClone, false, true, sampledBranchIds), null);
+        }
         var actual = DeterminizedGame(opponentHand, seed, out var branches);
         EngineGame policy = null;
         // Fork before either perspective masks actors or replaces the actual known Secrets with a policy belief.
@@ -2930,6 +3036,19 @@ public sealed class FairBotState
         if (clone.CurrentPlayer.PlayerId == owner || clone.State == EngineState.COMPLETE)
             throw new InvalidOperationException("Reply view requires the opponent turn after END_TURN.");
         var enemy = (clone.Player1.PlayerId == owner ? clone.Player1 : clone.Player2).Opponent;
+        if (unfairFullInfo)
+        {
+            var bot = clone.Player1.PlayerId == owner ? clone.Player1 : clone.Player2;
+            var replyKnown = new SortedDictionary<string, int>(StringComparer.Ordinal);
+            foreach (var c in enemy.DeckZone)
+                if (!(c is EngineUnknown))
+                    replyKnown[c.Card.Id] = (replyKnown.TryGetValue(c.Card.Id, out int cnt) ? cnt : 0) + 1;
+            var unfairReply = new FairBotState(clone, enemy.PlayerId, style, null,
+                bot.SecretZone.Count(card => card.IsSecret),
+                new ReadOnlyDictionary<string, int>(replyKnown),
+                materializeOwnDeckTriggers, Array.Empty<int>(), unfairFullInfo: true);
+            return InheritReporter(unfairReply);
+        }
         var samples = enemy.HandZone.ToArray();
         if (samples.Any(c => c is EngineUnknown)) throw new InvalidOperationException("Reply hand must be determinized first.");
         // These are already fair samples. Keep their residence: Remove/Add runs quest and reward mechanics.
@@ -2956,6 +3075,17 @@ public sealed class FairBotState
     }
     private FairBotState WithGame(EngineGame clone)
     {
+        if (unfairFullInfo)
+        {
+            var unfairBot = clone.Player1.PlayerId == owner ? clone.Player1 : clone.Player2;
+            var exactKnown = new SortedDictionary<string, int>(StringComparer.Ordinal);
+            foreach (var c in unfairBot.DeckZone)
+                if (!(c is EngineUnknown))
+                    exactKnown[c.Card.Id] = (exactKnown.TryGetValue(c.Card.Id, out int cnt) ? cnt : 0) + 1;
+            int liveOppSecrets = unfairBot.Opponent.SecretZone.Count(card => card.IsSecret);
+            return InheritReporter(new FairBotState(clone, owner, style, null, liveOppSecrets,
+                new ReadOnlyDictionary<string, int>(exactKnown), materializeOwnDeckTriggers, opponentSecretSlots, unfairFullInfo: true));
+        }
         SortedDictionary<string, int> updated = null;
         if (ownDeckKnowledge.Count != 0)
         {
@@ -2978,7 +3108,7 @@ public sealed class FairBotState
             }
         }
         var knowledge = updated == null ? ownDeckKnowledge : new ReadOnlyDictionary<string, int>(updated);
-        return InheritReporter(new FairBotState(clone, owner, style, null, opponentSecretCount, knowledge, materializeOwnDeckTriggers, opponentSecretSlots));
+        return InheritReporter(new FairBotState(clone, owner, style, null, opponentSecretCount, knowledge, materializeOwnDeckTriggers, opponentSecretSlots, unfairFullInfo));
     }
     private static void Mask(EngineGame game, EngineController player, IPlayable old)
     {
@@ -3194,7 +3324,7 @@ public sealed class FairBotState
         catch (Exception error) when (!(error is OutOfMemoryException)) { throw new SimulationFailureException(action, error); }
         discards?.Apply();
 #if ENGINE_SOURCE
-        SabberStoneCore.Actions.DiscoverRealRules.RedactSuspiciousOffers(clone);
+        if (!unfairFullInfo) SabberStoneCore.Actions.DiscoverRealRules.RedactSuspiciousOffers(clone);
 #endif
         var result = WithGame(clone);
 #if ENGINE_SOURCE

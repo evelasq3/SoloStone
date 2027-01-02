@@ -655,7 +655,7 @@ internal static class RewardTrackChecks
             "Collection", "PremiumCollection", "CustomDecks", "NextCustomDeckId", "PackCounters", "Purchases", "Pending"
         };
         Check(oldXml.Root.Element("CoreGrants").Elements().Any(), "the V29 fixture has a permanent Core grant");
-        foreach (int version in new[] { 29, 30, 31, 32, 33, 34, 35, 36 })
+        foreach (int version in new[] { 29, 30, 31, 32, 33, 34, 35, 36, 37 })
         {
             oldXml.Root.Element("Version").Value = version.ToString();
             string label = "V" + version;
@@ -667,7 +667,7 @@ internal static class RewardTrackChecks
             using (var profile = new LocalProfile(path))
             {
                 var migrated = System.Xml.Linq.XDocument.Load(path);
-                Check(LocalProfile.SaveVersion == 37 && (int)migrated.Root.Element("Version") == 37, "upgrades to save schema V37");
+                Check(LocalProfile.SaveVersion == 38 && (int)migrated.Root.Element("Version") == 38, "upgrades to save schema V38");
                 foreach (string field in retainedFields)
                     Check(System.Xml.Linq.XNode.DeepEquals(oldXml.Root.Element(field), migrated.Root.Element(field)), label + " migration preserves " + field);
                 Check(profile.StoredGoldBalance == gold && profile.DustBalance == dust && profile.UnopenedPacks == packs
@@ -700,7 +700,7 @@ internal static class RewardTrackChecks
             string rejection = null;
             try { new LocalProfile(invalidPath).Dispose(); }
             catch (InvalidOperationException error) { rejection = error.Message; }
-            string expected = "A rewards track match requires a V37 profile.";
+            string expected = "A rewards track match requires a V38 profile.";
             Check(rejection == expected
                 && invalid.SequenceEqual(File.ReadAllBytes(invalidPath)) && !File.Exists(invalidPath + backup),
                 label + " refuses an incompatible track match before any migration write");

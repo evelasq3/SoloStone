@@ -9,9 +9,11 @@ internal static class NpcDifficultyUiChecks
             int logs = DifficultySelectionHarness.Logs.Count;
             bool accepted = DifficultySelectionHarness.Choose(NpcDifficultyIds.IsLocked(id), id, () => selected = id);
             check(accepted == NpcDifficultyIds.IsSelectable(id) && selected == (accepted ? id : before),
-                "native row selection accepts known choices and keeps locked selection unchanged: " + id);
-            check(DifficultySelectionHarness.Logs.Count == logs + (accepted ? 0 : 1), "locked native click logs exactly once");
+                "native row selection accepts known choices including Unfair: " + id);
+            check(DifficultySelectionHarness.Logs.Count == logs + (accepted ? 0 : 1), "locked native click logs only when locked: " + id);
         }
+        check(NpcDifficultyIds.IsSelectable(NpcDifficultyIds.Unfair) && !NpcDifficultyIds.IsLocked(NpcDifficultyIds.Unfair)
+            && NpcDifficultyIds.Name(NpcDifficultyIds.Unfair) == "Unfair", "Unfair is unlocked and selectable");
         string path = Path.GetTempFileName();
         try
         {
@@ -20,6 +22,8 @@ internal static class NpcDifficultyUiChecks
                 File.WriteAllText(path, "<LocalProfileData><NpcDifficulty>" + id + "</NpcDifficulty></LocalProfileData>");
                 check(DifficultyReadHarness.ReadDifficulty(path) == id, "picker reads root difficulty: " + id);
             }
+            File.WriteAllText(path, "<LocalProfileData><NpcDifficulty>extreme</NpcDifficulty></LocalProfileData>");
+            check(DifficultyReadHarness.ReadDifficulty(path) == NpcDifficultyIds.Unfair, "picker resolves legacy extreme to unfair");
             File.WriteAllText(path, "<LocalProfileData><History><Match><NpcDifficulty>easy</NpcDifficulty></Match></History></LocalProfileData>");
             check(DifficultyReadHarness.ReadDifficulty(path) == "hard", "old save defaults Hard; match-history difficulty cannot override it");
             File.WriteAllText(path, "<LocalProfileData><NpcDifficulty>medium</NpcDifficulty><History>unread tail");

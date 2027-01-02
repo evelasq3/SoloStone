@@ -62,7 +62,8 @@ public sealed class GoldenPilot : IFrameSlicedGoldenPilot, IGoldenPilotHost
         Options = new DriverOptions { Rewind = KeepRewind, FairViewFactory = (game, owner, seed, style) => {
             var fallbackEval = DeckPlanEvaluator.ForFallback(Plan, Profile);
             var fairOptions = new FairOptions {
-                RemoveOpponentSecrets = true, ShowOwnCarriedCards = Profile.Fixes.On("carried-cards"), ShowPublicCaptures = Profile.Fixes.On("death-value") && Profile.Fixes.On("death-held"),
+                RemoveOpponentSecrets = !Profile.UnfairFullInfo, UnfairFullInfo = Profile.UnfairFullInfo,
+                ShowOwnCarriedCards = Profile.Fixes.On("carried-cards"), ShowPublicCaptures = Profile.Fixes.On("death-value") && Profile.Fixes.On("death-held"),
                 FallbackEvaluator = fallbackEval,
 #if ENGINE_SOURCE
                 TrackOwnDeck = true, MaterializeOwnDeckTriggers = true, Observations = deckObservations
@@ -219,7 +220,8 @@ public sealed class GoldenPilot : IFrameSlicedGoldenPilot, IGoldenPilotHost
     // carried-reuse: an entity-reference host (carved Treant, ...) shows only its payload's entity id, equal in every simulated world, so
     // a plan built on rolled spells also matched the real, different ones. The owner sees the payload, so its identity joins the key.
     internal string PlanKey(FairBotState view) => (PlanReuseFix ? WithoutDeckPrior(ReuseKey(view), view.Facts) : ReuseKey(view))
-        + (Profile.Fixes.On("carried-reuse") ? "|carried:" + view.OwnCarriedKey() : "");
+        + (Profile.Fixes.On("carried-reuse") ? "|carried:" + view.OwnCarriedKey() : "")
+        + (view.IsUnfairFullInfo ? "|unfair-decks:" + view.UnfairExactDeckOrderKey() : "");
     // Every exposed value and tag on both sides plus the legal options; a mismatch forces a replan.
     private static string ReuseKey(FairBotState view)
     {
