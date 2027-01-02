@@ -92,6 +92,23 @@ internal static class BasicTotemChoiceProof
                 L.Check(stoneclaw.AttackDamage == 2, $"Inspire gives the chosen Stoneclaw +2 Attack (attack {stoneclaw.AttackDamage})");
             }
 
+            // Chrono-Lord Deios triggers the Hero Power twice. The second Totemic Call finds the board full, or all four totems
+            // already there, and does nothing.
+            foreach (bool full in new[] { true, false })
+            {
+                var g = L.Game(history: history); var p = g.Player1;
+                L.Minion(p, "TIME_064");
+                foreach (string id in full ? Enumerable.Repeat("CS2_182", 5) : new[] { "CS2_050", "CS2_051", "CS2_052" }) L.Minion(p, id);
+                int before = p.BoardZone.Count;
+                new ReplaceHeroPower(Cards.FromId("CS2_049")).Process(g, p, p.Hero, null);
+                p.UsedMana = 0;
+                L.Check(g.Process(HeroPowerTask.Any(p)), "doubled Totemic Call");
+                L.Check(p.BoardZone.Count == before + 1 && Cards.BasicTotems.Contains(p.BoardZone.Last().Card),
+                    $"the second Totemic Call summons nothing ({(full ? "full board" : "all four totems")}, {before} to {p.BoardZone.Count})");
+                if (!full) L.Check(p.BoardZone.Last().Card.Id == "NEW1_009", "the missing totem is the one summoned");
+                L.End(g);
+            }
+
             // Totemic Slam: whichever choice is offered summons its basic totem.
             {
                 var g = L.Game(history: history); var p = g.Player1;
