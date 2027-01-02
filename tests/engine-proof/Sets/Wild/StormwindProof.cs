@@ -542,6 +542,61 @@ internal static class StormwindProof
             Play(g.Player1, drawn);
             Check(g.Player1.HandZone.Count == handBefore - 1 + 3, "Need for Greed drew 3 cards");
             Mark("DED_506");
+
+            // Traded away and drawn again: its cost effect stays behind neither in the deck nor after the play.
+            g = NewGame(CardClass.DEMONHUNTER, CardClass.MAGE, p1Deck: new[] { "CS2_182", "CS2_182", "CS2_182", "CS2_182", "DED_506" });
+            var greed = Generic.Draw(g.Player1);
+            Check(g.Process(TradeCardTask.Any(g.Player1, greed)) && greed.Zone == g.Player1.DeckZone, "Trade Need for Greed");
+            Check(g.Auras.Count(a => a.Owner == greed) == 0, "a traded card leaves no cost effect behind in the deck");
+            Generic.Draw(g.Player1, greed);
+            g.AuraUpdate();
+            Check(g.Auras.Count(a => a.Owner == greed) == 1 && greed.Cost == 3, $"drawn again it has one cost effect and costs 3 (got {greed.Cost})");
+            handBefore = g.Player1.HandZone.Count;
+            Play(g.Player1, greed);
+            Check(g.Player1.HandZone.Count == handBefore - 1 + 3, "a Need for Greed that was traded before drew 3 cards");
+
+            // Composite minion with hand MultiAura (Zilliax Pylon + Ticking) transferred via RemoveForTrade plays cleanly.
+            g = NewGame(CardClass.WARRIOR, CardClass.MAGE);
+            Board(g.Player1, "CS2_182");
+            var zilliaxCard = GeneratedDefinitionRules.Zilliax(Cards.FromId("TOY_330t95"), Cards.FromId("TOY_330t98"));
+            var zilliax = Entity.FromCard(g.Player1, zilliaxCard);
+            Generic.AddHandPhase(g.Player1, zilliax);
+            g.AuraUpdate();
+            Check(zilliax.OngoingEffect is SabberStoneCore.Auras.MultiAura && zilliax.Cost == zilliaxCard.Cost - 1,
+                $"Zilliax Pylon+Ticking activates hand MultiAura (cost {zilliax.Cost}, base {zilliaxCard.Cost})");
+            SwapRules.TransferHandCard(zilliax, g.Player2, g.Player2.Hero);
+            // Verify immediate removal before AuraUpdate so an immediate clone cannot resurrect the disabled MultiAura.
+            Check(zilliax.Zone == g.Player2.HandZone && g.Auras.Count(a => a.Owner == zilliax) == 1,
+                "transferred composite minion immediately leaves only one MultiAura in Game.Auras");
+            var cloneBeforeFlush = g.CloneExact(history: true);
+            var clonedZilliax = (IPlayable)cloneBeforeFlush.IdEntityDic[zilliax.Id];
+            Check(cloneBeforeFlush.Auras.Count(a => a.Owner == clonedZilliax) == 1,
+                "clone taken before AuraUpdate does not resurrect a disabled MultiAura");
+            cloneBeforeFlush.Player2.BaseMana = 10; cloneBeforeFlush.Player2.UsedMana = 0; cloneBeforeFlush.CurrentPlayer = cloneBeforeFlush.Player2;
+            Play(cloneBeforeFlush.Player2, clonedZilliax);
+            cloneBeforeFlush.AuraUpdate();
+            Check(clonedZilliax.Zone == cloneBeforeFlush.Player2.BoardZone, "cloned transferred composite minion plays cleanly");
+            g.AuraUpdate();
+            Check(g.Auras.Count(a => a.Owner == zilliax) == 1,
+                "transferred composite minion leaves no orphaned MultiAura behind after AuraUpdate");
+            g.Player2.BaseMana = 10; g.Player2.UsedMana = 0; g.CurrentPlayer = g.Player2;
+            Play(g.Player2, zilliax);
+            g.AuraUpdate();
+            Check(zilliax.Zone == g.Player2.BoardZone, "transferred composite minion plays onto board without crashing");
+
+            // Tradeable minion with OngoingEnchant handbuff keeps its handbuff across Trade and redraw.
+            g = NewGame(CardClass.PALADIN, CardClass.MAGE, p1Deck: new[] { "CS2_182", "CS2_182", "CS2_182" });
+            var trader = (Minion)Hand(g.Player1, "SW_061");
+            Generic.AddEnchantmentBlock(g, Cards.FromId("CFM_064e"), g.Player1.Hero, trader);
+            g.AuraUpdate();
+            Check(trader.OngoingEffect is SabberStoneCore.Enchants.OngoingEnchant && trader.AttackDamage == 4 && trader.BaseHealth == 5,
+                $"OngoingEnchant handbuff applied to Guild Trader ({trader.AttackDamage}/{trader.BaseHealth})");
+            Check(g.Process(TradeCardTask.Any(g.Player1, trader)) && trader.Zone == g.Player1.DeckZone, "Trade handbuffed Guild Trader");
+            Check(trader.OngoingEffect is SabberStoneCore.Enchants.OngoingEnchant, "Trade preserves OngoingEnchant handbuff");
+            Generic.Draw(g.Player1, trader);
+            Play(g.Player1, trader);
+            Check(trader.AttackDamage == 4 && trader.BaseHealth == 5,
+                $"redrawn and played Guild Trader retains +1/+1 handbuff ({trader.AttackDamage}/{trader.BaseHealth})");
         }
 
         // Amulet of Undying (DED_512)
