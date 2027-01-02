@@ -1543,7 +1543,8 @@ namespace SabberStoneCore.Model
 			{
 				foreach ((int id, IEffect eff) in OneTurnEffects)
 				{
-					var target = IdEntityDic[id];
+					// Players are not in the entity list, yet "Spell Damage this turn" sits on one.
+					IEntity target = id == Player1.Id ? Player1 : id == Player2.Id ? Player2 : IdEntityDic[id];
 					// Generic weapon modifiers undo raw tag changes, bypassing the history setter.
 					var weapon = History && eff is GenericEffect<ATK, Playable> ? target as Weapon : null;
 					int before = weapon?.AttackDamage ?? 0;

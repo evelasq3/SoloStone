@@ -62,6 +62,7 @@ internal static class BarrensProof
             ("CloneSnapshot", TestCloneAndSnapshotRoundTrip),
             ("AstraReviewFixes", TestAstraReviewFixes),
             ("AstraPass2Fixes", TestAstraPass2Fixes),
+            ("PlayerOneTurnEffects", TestPlayerOneTurnEffects),
         };
         var failures = new List<string>();
         foreach (var (name, test) in tests)
@@ -837,6 +838,33 @@ internal static class BarrensProof
         int hand = g.Player1.HandZone.Count;
         g.Process(EndTurnTask.Any(g.Player1));
         Check(g.Player1.HandZone.Count >= hand + 1, "WC_035 adds Dream card at end of turn while Dormant");
+    }
+
+    // A one-turn effect can sit on the player, who is not in the game's card list. Ending the turn must still undo it.
+    private static void TestPlayerOneTurnEffects()
+    {
+        foreach (bool castSpell in new[] { false, true })
+        foreach (bool clone in new[] { false, true })
+        {
+            var g = NewGame();
+            Play(g, PutInHand(g.Player1, "BAR_064"));
+            Check(g.Player1[GameTag.SPELLPOWER] == 2, "BAR_064 gives the next spell Spell Damage +2");
+            if (castSpell)
+            {
+                Play(g, PutInHand(g.Player1, "CS2_029"), g.Player2.Hero);
+                Check(g.Player2.Hero.Damage == 8 && g.Player1[GameTag.SPELLPOWER] == 0, "BAR_064 boosts one spell, then is used up");
+            }
+            if (clone) g = g.Clone();
+            Check(g.Process(EndTurnTask.Any(g.Player1)) && g.CurrentPlayer == g.Player2, "the turn ends after BAR_064");
+            Check(g.Player1[GameTag.SPELLPOWER] == 0, "BAR_064 lasts one turn");
+        }
+
+        var toys = NewGame(p1: CardClass.DRUID);
+        var dollhouse = PutInHand(toys.Player1, "TOY_850");
+        Play(toys, dollhouse);
+        Check(LocationRules.Activate(toys.Player1, dollhouse) && toys.Player1[GameTag.SPELLPOWER] == 1, "TOY_850 gives Spell Damage +1");
+        Check(toys.Process(EndTurnTask.Any(toys.Player1)) && toys.CurrentPlayer == toys.Player2, "the turn ends after TOY_850");
+        Check(toys.Player1[GameTag.SPELLPOWER] == 0, "TOY_850 lasts one turn");
     }
 
     private static void TestCloneAndSnapshotRoundTrip()
